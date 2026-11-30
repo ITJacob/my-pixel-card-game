@@ -1015,11 +1015,6 @@
                   "type": "translocate",
                   "op": "pull_into",
                   "duration": 15,
-                  "condition": {
-                    "kind": "chance",
-                    "p": 0.4,
-                    "note": "基础 40%；眩晕/冰冻/虚弱 +35%、狂乱/失控 +20%、Boss −20%；R3 登记、单次抽样（R4）、非伤害维度（R5）"
-                  },
                   "note": "目标位格 ≥ 施法者：40% 概率拉入镜中"
                 }
               ],
