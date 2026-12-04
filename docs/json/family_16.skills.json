@@ -1107,7 +1107,7 @@
       "rarity": "legendary",
       "axis": "storm",
       "flagship": false,
-      "describe": "驱散一名敌人全部增益、护甲清零，造成 8 点雷电伤害，并施加易伤 15tick。；浪头把它推开一档——风、雷、雨轮着来。",
+      "describe": "驱散一名敌人全部增益、护甲置 0，造成 8 点雷电伤害，并施加易伤 15tick；随后将其后退 1 格。代价：自身防御 -1（10tick）。",
       "cost": {
         "energy": 6,
         "cooldown": 35,
@@ -1143,8 +1143,8 @@
             {
               "type": "modify_resource",
               "resource": "armor",
-              "value": -99,
-              "mode": "delta"
+              "value": 0,
+              "mode": "set"
             },
             {
               "type": "damage",

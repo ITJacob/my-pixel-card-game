@@ -409,7 +409,7 @@
       "rarity": "uncommon",
       "axis": "plague",
       "flagship": false,
-      "describe": "对一名敌人造成 4 点暗黑伤害，并有 40% 几率使其燃烧。；黑焰燎疾：目标疾病 15tick。；出手即把目标拽进镜面一瞬，再原样放回。",
+      "describe": "对一名敌人造成 4 点暗黑伤害，有 40% 概率使其燃烧 15tick，并使其陷入疾病 15tick；将目标拉入镜中 1tick 后放回原位。代价：自身迷失 +1、攻击 -1（10tick）。",
       "cost": {
         "energy": 3,
         "cooldown": 15,
@@ -440,7 +440,7 @@
             "kind": "chance",
             "p": 0.4
           },
-          "note": "概率写在 EffectRef.condition（R3 登记、R5 限非伤害维度）；元素取 fire（引擎无 dark，黑焰辨识度来自外观与技能名，不共享给猎人）"
+          "note": "燃烧概率写在 EffectRef.condition，已入 R3 登记册，单次抽样且只影响附加状态；主伤害 element:dark 与卡面一致，按无形元素绕过护甲"
         },
         {
           "type": "mount_status",

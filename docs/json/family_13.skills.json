@@ -2452,7 +2452,7 @@
                 "kind": "chance",
                 "p": 0.5
               },
-              "note": "全稿唯一概率（口径：condition 挂在 EffectRef 上，无 Chance 算子）；只作用行动条这一非伤害维度（R5），单次抽样（R4），R3 登记可筛出"
+              "note": "概率挂在 EffectRef.condition，无 Chance 算子；只作用行动条这一非伤害维度（R5），单次抽样（R4），已入随机性治理 R3 登记册"
             },
             {
               "op": "if",

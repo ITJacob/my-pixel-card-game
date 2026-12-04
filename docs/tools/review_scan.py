@@ -321,6 +321,46 @@ def scan_group(num, files):
                 warns.append(("R11", "%s: 被动写战场量表 %s（须单独评审）" % (c.get("id"), n.get("resource"))))
                 break
 
+    # R12–R15 卡面复算、注记冲突与魔术哨兵
+    status_defs = {iid: d for _, iid, d in defs["statusDefs"]}
+    for f, c in cards:
+        desc = c.get("describe") or ""
+        if any(mark in desc for mark in ("。；", "；。", "。。", "；；")):
+            warns.append(("R12", "%s: describe 含异常拼接标点" % c.get("id")))
+        nodes = walk_effects(c.get("effects"))
+        for t in (c.get("triggers") or []):
+            nodes += walk_effects(t.get("effects"))
+        has_self_cost = False
+        for n in nodes:
+            target = n.get("target")
+            value = n.get("value")
+            if n.get("type") == "modify_stat" and target == "self" \
+                    and isinstance(value, (int, float)) and value < 0:
+                has_self_cost = True
+            if n.get("type") == "modify_resource" and target == "self" \
+                    and isinstance(value, (int, float)) and (
+                        (n.get("resource") == "lost" and value > 0) or
+                        (n.get("resource") in ("hp", "energy", "gauge.current", "armor", "shield") and value < 0)):
+                has_self_cost = True
+            if n.get("type") == "damage" and target == "self" \
+                    and isinstance(value, (int, float)) and value > 0:
+                has_self_cost = True
+            if n.get("type") == "mount_status" and target == "self":
+                categories = (status_defs.get(n.get("statusId")) or {}).get("category") or []
+                if "debuff" in categories:
+                    has_self_cost = True
+        if has_self_cost and "代价" not in desc:
+            warns.append(("R13", "%s: 自身代价疑似未写（describe 须含「代价」）" % c.get("id")))
+        elements = {n.get("element") for n in nodes if n.get("type") == "damage"}
+        conflict = any("引擎无 %s" % element in (n.get("note") or "")
+                       for n in nodes for element in elements if element)
+        if conflict:
+            warns.append(("R14", "%s: note 声称引擎不支持实参元素" % c.get("id")))
+        sentinel = any((n.get("value") in (-999, 999, -99)) or
+                       (n.get("stacksDelta") in (-999, 999, -99)) for n in nodes)
+        if sentinel:
+            warns.append(("R15", "%s: 效果仍使用 ±999/−99 魔术哨兵" % c.get("id")))
+
     return warns
 
 

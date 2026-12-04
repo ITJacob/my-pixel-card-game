@@ -163,8 +163,8 @@
           "type": "modify_status",
           "statusId": "death_ledger",
           "target": "all_enemies",
-          "note": "账清：全场死账清零",
-          "stacksDelta": -99
+          "note": "账清：死账上限 10 层，显式扣 10 层并按状态下限钳到 0",
+          "stacksDelta": -10
         }
       ],
       "tentative": false

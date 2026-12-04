@@ -167,10 +167,10 @@
         {
           "type": "modify_resource",
           "resource": "gauge.current",
-          "value": 999,
+          "value": 75,
           "mode": "set",
           "target": "self",
-          "note": "结账：立即回满行动条（预排兑现面）"
+          "note": "结账：行动条显式置到默认阈值 75（预排兑现面）"
         }
       ],
       "tentative": false
@@ -275,10 +275,10 @@
             {
               "type": "modify_resource",
               "resource": "gauge.current",
-              "value": 999,
+              "value": 75,
               "mode": "set",
               "target": "self",
-              "note": "回归满条：行动条回满"
+              "note": "回归满条：行动条显式置到默认阈值 75"
             }
           ],
           "note": "走为上计：放逐 6tick（detached 规避），回归结算"

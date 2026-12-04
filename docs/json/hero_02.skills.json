@@ -334,7 +334,7 @@
       "rarity": "legendary",
       "axis": "form",
       "flagship": true,
-      "describe": "每当你击杀一个单位：使行动条最接近满的一名敌人行动条立即清零（-999，截断为 0），行动条速率 -15（15tick）。；自身形态掌握在场则形态极致，目标速率再 -3；自身带镜子替身则镜中静养，回补 3 点生命。；以替身承伤，真身退入镜后。",
+      "describe": "每当你击杀一个单位：使行动条最接近满的一名敌人行动条立即置 0、行动条速率 -15（15tick）；自身形态掌握在场时目标速率再 -3；自身带镜子替身时回复 3 点生命。随后自身不可被选中 3tick。",
       "hook": [
         "on_kill"
       ],
@@ -345,10 +345,10 @@
             {
               "type": "modify_resource",
               "resource": "gauge.current",
-              "value": -999,
-              "mode": "delta",
+              "value": 0,
+              "mode": "set",
               "target": "enemy",
-              "note": "目标 = 行动条最接近满的敌方单位（fallbackSort: gauge_desc）；负 delta 下限截断为 0"
+              "note": "目标 = 行动条最接近满的敌方单位（fallbackSort: gauge_desc）；显式置 0"
             },
             {
               "type": "modify_stat",
