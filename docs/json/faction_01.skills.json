@@ -313,6 +313,46 @@
         }
       ],
       "tentative": false
+    },
+    {
+      "id": "f01_dusk_reclaim",
+      "name": "收幕",
+      "kind": "active",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "dusk",
+      "flagship": false,
+      "describe": "主动（0 吟唱，15tick CD）。收走已到期的借力：驱散敌方任意单个单位的 1 个增益——不属于自己的光，终要熄灭。",
+      "cost": {
+        "energy": 2,
+        "cooldown": 15,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "board",
+          "pickCount": 1
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "type": "dispel",
+          "dispelTarget": "unit",
+          "category": [
+            "buff"
+          ],
+          "count": 1,
+          "target": "target",
+          "note": "收幕：驱散 1 个增益"
+        }
+      ],
+      "tentative": false
     }
   ],
   "statusDefs": [

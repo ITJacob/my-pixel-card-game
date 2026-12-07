@@ -12,7 +12,7 @@
       "rarity": "uncommon",
       "axis": "steal",
       "flagship": false,
-      "describe": "主动（0 吟唱，20tick CD）。窃取敌方单体 2 点能量归己；代价：10tick 后偿还 3 点能量（2 本 + 1 息），借据默认不可驱散。",
+      "describe": "主动（0 吟唱，20tick CD）。窃取敌方单体 2 点能量归己；代价：立下 1 张 10tick 借据，到期偿还 3 点能量（2 本 + 1 息）。借据逐笔叠层（至多 5 张），默认不可驱散。",
       "cost": {
         "energy": 1,
         "cooldown": 20,
@@ -43,6 +43,8 @@
         {
           "type": "mount_status",
           "statusId": "due_note",
+          "stacks": 1,
+          "stackMode": "add",
           "duration": 10,
           "durationUnit": "tick",
           "target": "self",
@@ -106,7 +108,7 @@
       "rarity": "common",
       "axis": "steal",
       "flagship": false,
-      "describe": "主动（0 吟唱，12tick CD）。若目标能量 ≥2，窃取其 2 点能量归己并立下 10tick 借据，代价：到期偿还 3 点能量；否则窃取其 1 点能量归己，不立借据。",
+      "describe": "主动（0 吟唱，12tick CD）。若目标能量 ≥2，窃取其 2 点能量归己，代价：立下 1 张 10tick 借据，到期偿还 3 点能量；否则窃取其 1 点能量归己，不立借据。借据逐笔叠层，至多 5 张。",
       "cost": {
         "energy": 1,
         "cooldown": 12,
@@ -147,6 +149,8 @@
             {
               "type": "mount_status",
               "statusId": "due_note",
+              "stacks": 1,
+              "stackMode": "add",
               "duration": 10,
               "durationUnit": "tick",
               "target": "self",
@@ -175,7 +179,7 @@
       "rarity": "uncommon",
       "axis": "steal",
       "flagship": false,
-      "describe": "主动（0 吟唱，10tick CD）。若自身持有借据且能量 ≥3，代价：支付 3 点能量并清偿借据；否则不生效。主动清偿不会再次触发到期扣款。",
+      "describe": "主动（0 吟唱，10tick CD）。若自身持有借据且能量 ≥3，代价：支付 3 点能量并清偿 1 张借据；否则不生效。主动清偿不会再次触发到期扣款。",
       "cost": {
         "energy": 0,
         "cooldown": 10,
@@ -227,7 +231,7 @@
               "statusId": "due_note",
               "dispelableOverride": true,
               "target": "self",
-              "note": "清偿窗口：仅本次允许移除借据"
+              "note": "清偿窗口：仅本次允许移除 1 张借据"
             },
             {
               "type": "dispel",
@@ -237,7 +241,7 @@
                 "statusId": "due_note",
                 "count": 1
               },
-              "note": "清偿完成：移除借据；到期扣款仅响应 expired"
+              "note": "清偿完成：移除 1 张借据；到期扣款仅响应 expired"
             }
           ],
           "else": []
@@ -282,8 +286,8 @@
       "dispelable": false,
       "duration": 10,
       "durationUnit": "tick",
-      "maxStacks": 1,
-      "stackPolicy": "refresh",
+      "maxStacks": 5,
+      "stackPolicy": "stack",
       "triggers": [
         {
           "event": "on_remove",
@@ -302,7 +306,7 @@
           ]
         }
       ],
-      "note": "当期卡的归还窗口：默认不可驱散，自然到期强制偿还 3 点能量；赎回借据可显式覆盖可驱散性后主动清偿，主动移除不再次扣款。"
+      "note": "逐笔借款账户：每次大额窃取独立叠加 1 张（至多 5 张），各张按自身到期时间偿还 3 点能量，不再刷新合并旧债；默认不可驱散。赎回借据每次仅清偿 1 张，主动移除不再次扣款。"
     }
   ],
   "unitDefs": [],

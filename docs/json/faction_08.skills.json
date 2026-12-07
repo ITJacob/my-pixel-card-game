@@ -283,6 +283,46 @@
       "hook": [
         "on_turn_start"
       ]
+    },
+    {
+      "id": "f08_unshape",
+      "name": "剥落初形",
+      "kind": "active",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "genesis",
+      "flagship": false,
+      "describe": "主动（0 吟唱，15tick CD）。使敌方任意单个单位的 1 个增益剥落回未成形——既有之形，也可归还奇点。",
+      "cost": {
+        "energy": 2,
+        "cooldown": 15,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "board",
+          "pickCount": 1
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "type": "dispel",
+          "dispelTarget": "unit",
+          "category": [
+            "buff"
+          ],
+          "count": 1,
+          "target": "target",
+          "note": "剥落：驱散 1 个增益"
+        }
+      ],
+      "tentative": false
     }
   ],
   "statusDefs": [

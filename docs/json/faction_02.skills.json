@@ -305,6 +305,54 @@
         }
       ],
       "tentative": false
+    },
+    {
+      "id": "f02_provoke_guard",
+      "name": "拆阵挑衅",
+      "kind": "active",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "war",
+      "flagship": false,
+      "describe": "主动（0 吟唱，15tick CD）。拆掉敌方任意单个单位的 1 个增益，并使冲突计数 +1（双方共享）——先拆阵，再把事挑大。",
+      "cost": {
+        "energy": 2,
+        "cooldown": 15,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "board",
+          "pickCount": 1
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "type": "dispel",
+          "dispelTarget": "unit",
+          "category": [
+            "buff"
+          ],
+          "count": 1,
+          "target": "target",
+          "note": "拆阵：驱散 1 个增益"
+        },
+        {
+          "type": "modify_resource",
+          "resource": "conflict",
+          "value": 1,
+          "mode": "delta",
+          "target": "board",
+          "note": "挑衅：冲突计数 +1"
+        }
+      ],
+      "tentative": false
     }
   ],
   "statusDefs": [

@@ -27,13 +27,13 @@
       "id": "faction_01",
       "name": "暮河",
       "file": "faction_01.skills.json",
-      "cardCount": 39
+      "cardCount": 40
     },
     {
       "id": "faction_02",
       "name": "战祸",
       "file": "faction_02.skills.json",
-      "cardCount": 35
+      "cardCount": 36
     },
     {
       "id": "faction_03",
@@ -63,13 +63,13 @@
       "id": "faction_07",
       "name": "血巢",
       "file": "faction_07.skills.json",
-      "cardCount": 32
+      "cardCount": 33
     },
     {
       "id": "faction_08",
       "name": "奇点",
       "file": "faction_08.skills.json",
-      "cardCount": 47
+      "cardCount": 48
     },
     {
       "id": "faction_09",

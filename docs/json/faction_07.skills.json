@@ -277,6 +277,53 @@
         }
       ],
       "tentative": false
+    },
+    {
+      "id": "f07_blood_cleanse",
+      "name": "净血",
+      "kind": "active",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "life",
+      "flagship": false,
+      "describe": "主动（0 吟唱，15tick CD）。自耗 1 血（钳 1 不致死），为友方任意单个单位祛除 1 个减益——以净血带走沉疴。",
+      "cost": {
+        "energy": 1,
+        "cooldown": 15,
+        "castTime": 0
+      },
+      "reach": "none",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "ally",
+          "scope": "board",
+          "pickCount": 1
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "element": "none",
+          "value": 1,
+          "target": "self",
+          "note": "净血代价：自耗 1 血（钳 1 不致死）"
+        },
+        {
+          "type": "dispel",
+          "dispelTarget": "unit",
+          "category": [
+            "debuff"
+          ],
+          "count": 1,
+          "target": "target",
+          "note": "净血：祛除 1 个减益"
+        }
+      ],
+      "tentative": false
     }
   ],
   "statusDefs": [
