@@ -1804,6 +1804,7 @@
       "note": "高位权柄，与窥秘之眼（感官级）分层不重叠"
     },
     {
+      "$extends": "conceal",
       "id": "info_form",
       "name": "信息化",
       "category": [
@@ -1833,7 +1834,7 @@
           ]
         }
       ],
-      "note": "与 shadow_veil 机制完全同族（0.7 减伤 / charges 2 / 攻击破除，此处 0.6），建议并入潜行母版，本卡只填参数 ｜ 潜行/虚化母版三件套齐备：untargetableByTargeted（不可选中）+ damage_taken_mul（减伤）+ on_deal_damage 破除（攻击即显形）。乘区审批：0.6=深度减免档（石化/集群/直觉类重态）"
+      "note": "通用潜行母版的窥秘人分叉：2 次充能、受伤 ×0.6、攻击时清空充能并显形。乘区审批：0.6=深度减免档（石化/集群/直觉类重态）"
     },
     {
       "id": "reforge",
@@ -1882,6 +1883,7 @@
       "note": "纯数据配置，零新机制；「全队智力 +3」为无效键，改 energy_regen；「将力量赋予知识」的自用部分"
     },
     {
+      "$extends": "conceal",
       "id": "concealment_authority",
       "name": "隐匿权柄",
       "category": [
@@ -1910,7 +1912,7 @@
           ]
         }
       ],
-      "note": "潜行母版（与 shadow_veil / stealth 同源，建议并入）；显形段由伴随状态 concealment_broken 承载"
+      "note": "通用潜行母版的常驻权柄分叉：不可驱散、受伤 ×0.9；攻击后的显形窗口由 concealment_broken 承载"
     },
     {
       "id": "concealment_broken",

@@ -1519,6 +1519,7 @@
   ],
   "statusDefs": [
     {
+      "$extends": "misdirect",
       "id": "overawed",
       "name": "屈服",
       "category": [
@@ -1527,13 +1528,7 @@
       "dispelable": true,
       "charges": 1,
       "duration": 15,
-      "note": "次数型：下一次攻击落空后消耗 1 层归零卸载。已验证",
-      "behaviorModifiers": [
-        {
-          "op": "target_override",
-          "anchor": "first_empty"
-        }
-      ]
+      "note": "通用误导母版的律庭分叉：次数型，下一次攻击落空后消耗 1 层归零卸载。已验证"
     },
     {
       "id": "marked",

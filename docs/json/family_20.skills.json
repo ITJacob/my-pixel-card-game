@@ -12,7 +12,7 @@
       "rarity": "uncommon",
       "axis": "pact",
       "flagship": false,
-      "describe": "主动（0 吟唱，15tick CD）。以血立契：自身生命 −2（最低钳 1 不致死），自身能量 +3——血肉经济的第一笔本金。",
+      "describe": "主动（0 吟唱，15tick CD）。以血立契，代价：自身生命 −2（最低钳 1 不致死），自身能量 +3——血肉经济的第一笔本金。",
       "cost": {
         "energy": 0,
         "cooldown": 15,
@@ -83,6 +83,188 @@
         }
       ],
       "tentative": false
+    },
+    {
+      "id": "j08_reclaim_one",
+      "name": "单笔追偿",
+      "kind": "active",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "graze",
+      "flagship": false,
+      "describe": "主动（0 吟唱，15tick CD）。若自身放牧灵魂 ≥1 层，消耗 1 层并形成 1 层放牧槽，同时自身能量 +1、获得 2 点护盾（15tick）；否则仅获得 1 点护盾（10tick）。",
+      "cost": {
+        "energy": 1,
+        "cooldown": 15,
+        "castTime": 0
+      },
+      "reach": "none",
+      "target": {
+        "selectionMode": "auto",
+        "request": {
+          "mode": "unit",
+          "faction": "self",
+          "scope": "point"
+        },
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "has_status",
+            "side": "self",
+            "id": "soul_herd",
+            "cmp": ">=",
+            "n": 1
+          },
+          "then": [
+            {
+              "type": "modify_status",
+              "statusId": "soul_herd",
+              "stacksDelta": -1,
+              "target": "self",
+              "note": "单笔追偿：消耗 1 层放牧灵魂"
+            },
+            {
+              "type": "mount_status",
+              "statusId": "grazing_slot",
+              "stacks": 1,
+              "stackMode": "add",
+              "target": "self",
+              "note": "收回的灵魂进入放牧槽"
+            },
+            {
+              "type": "modify_resource",
+              "resource": "energy",
+              "value": 1,
+              "mode": "delta",
+              "target": "self",
+              "note": "追偿返息：能量 +1"
+            },
+            {
+              "type": "mount_status",
+              "statusId": "shield",
+              "value": 2,
+              "duration": 15,
+              "target": "self",
+              "note": "围栏护本：2 点护盾"
+            }
+          ],
+          "else": [
+            {
+              "type": "mount_status",
+              "statusId": "shield",
+              "value": 1,
+              "duration": 10,
+              "target": "self",
+              "note": "无灵魂可追：仅 1 点护盾"
+            }
+          ]
+        }
+      ],
+      "tentative": false
+    },
+    {
+      "id": "j08_blood_collect",
+      "name": "血肉收租",
+      "kind": "active",
+      "sequence": 6,
+      "rarity": "uncommon",
+      "axis": "pact",
+      "flagship": false,
+      "describe": "主动（0 吟唱，20tick CD）。若自身放牧槽 ≥1 且放牧灵魂 ≥2 层，消耗 1 层放牧槽与 2 层灵魂，代价：自身生命 −2，对一名敌人造成 5 点无元素伤害；否则代价：自身生命 −1，仅造成 2 点伤害。",
+      "cost": {
+        "energy": 3,
+        "cooldown": 20,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "whole_lane",
+          "pickCount": 1,
+          "anchor": "enemy_front"
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "all_of",
+            "conditions": [
+              {
+                "kind": "has_status",
+                "side": "self",
+                "id": "grazing_slot",
+                "cmp": ">=",
+                "n": 1
+              },
+              {
+                "kind": "has_status",
+                "side": "self",
+                "id": "soul_herd",
+                "cmp": ">=",
+                "n": 2
+              }
+            ]
+          },
+          "then": [
+            {
+              "type": "modify_status",
+              "statusId": "grazing_slot",
+              "stacksDelta": -1,
+              "target": "self",
+              "note": "收租：消耗 1 层放牧槽"
+            },
+            {
+              "type": "modify_status",
+              "statusId": "soul_herd",
+              "stacksDelta": -2,
+              "target": "self",
+              "note": "收租：消耗 2 层放牧灵魂"
+            },
+            {
+              "type": "modify_resource",
+              "resource": "hp",
+              "value": -2,
+              "mode": "delta",
+              "target": "self",
+              "note": "代价：血肉本金 −2"
+            },
+            {
+              "type": "damage",
+              "element": "none",
+              "value": 5,
+              "target": "target",
+              "note": "足额收租：5 点无元素伤害"
+            }
+          ],
+          "else": [
+            {
+              "type": "modify_resource",
+              "resource": "hp",
+              "value": -1,
+              "mode": "delta",
+              "target": "self",
+              "note": "代价：资产不足仍付 1 点血肉"
+            },
+            {
+              "type": "damage",
+              "element": "none",
+              "value": 2,
+              "target": "target",
+              "note": "资产不足：仅 2 点无元素伤害"
+            }
+          ]
+        }
+      ],
+      "tentative": false
     }
   ],
   "statusDefs": [
@@ -119,6 +301,9 @@
       "duration": null,
       "maxStacks": 3,
       "stackPolicy": "stack",
+      "statPerStack": {
+        "gauge.rate": 1
+      },
       "note": "牧灵人的存栏账户（挂自身，每层=一头外放灵魂）：放牧卡产层；每层行动条速率 +1（借能红利）；消散/被夺即资产流失——放牧的灵魂必须可追偿（红线）。"
     },
     {

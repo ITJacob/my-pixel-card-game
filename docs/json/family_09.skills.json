@@ -55,7 +55,7 @@
       "rarity": "common",
       "axis": "tax",
       "flagship": false,
-      "describe": "被动。自身受到位移类效果（击退/换位/放逐）时，行动条速率 +2（3tick）——风浪也是行情。",
+      "describe": "被动。自身受到伤害时，行动条速率 +2（3tick）——先挨住风浪，再谈下一笔行情。",
       "hook": [
         "on_turn_start"
       ],
@@ -71,11 +71,156 @@
               "duration": 3,
               "durationUnit": "tick",
               "target": "self",
-              "note": "套期保值：受击即借风（位移效果的伴随结算面）"
+              "note": "套期保值：受击时获得 3tick 速率增益；位移触发器尚未登记，不声称响应位移"
             }
           ]
         }
       ]
+    },
+    {
+      "id": "j04_tax_settlement",
+      "name": "税务交割",
+      "kind": "active",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "tax",
+      "flagship": false,
+      "describe": "主动（0 吟唱，15tick CD）。若自身持有「时空税·预支」，提前解除该增益，获得 2 点能量并使自身行动条 +10；否则仅使自身行动条 +5。",
+      "cost": {
+        "energy": 1,
+        "cooldown": 15,
+        "castTime": 0
+      },
+      "reach": "none",
+      "target": {
+        "selectionMode": "auto",
+        "request": {
+          "mode": "unit",
+          "faction": "self",
+          "scope": "point"
+        },
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "has_status",
+            "side": "self",
+            "id": "time_tax",
+            "cmp": ">=",
+            "n": 1
+          },
+          "then": [
+            {
+              "type": "dispel",
+              "target": "self",
+              "dispelTarget": "unit",
+              "filter": {
+                "statusId": "time_tax",
+                "count": 1
+              },
+              "note": "提前交割：解除预支增益"
+            },
+            {
+              "type": "modify_resource",
+              "resource": "energy",
+              "value": 2,
+              "mode": "delta",
+              "target": "self",
+              "note": "交割返利：能量 +2"
+            },
+            {
+              "type": "modify_resource",
+              "resource": "gauge.current",
+              "value": 10,
+              "mode": "delta",
+              "target": "self",
+              "note": "提前结账：行动条 +10"
+            }
+          ],
+          "else": [
+            {
+              "type": "modify_resource",
+              "resource": "gauge.current",
+              "value": 5,
+              "mode": "delta",
+              "target": "self",
+              "note": "无预支：仅行动条 +5"
+            }
+          ]
+        }
+      ],
+      "tentative": false
+    },
+    {
+      "id": "j04_prebook_strike",
+      "name": "预订突击",
+      "kind": "active",
+      "sequence": 6,
+      "rarity": "uncommon",
+      "axis": "tax",
+      "flagship": false,
+      "describe": "主动（0 吟唱，20tick CD）。记录一名敌人，10tick 后对其造成 4 点物理伤害；被驱散则不触发。若自身持有「时空税·预支」，提前解除该增益并立即造成 2 点物理伤害。",
+      "cost": {
+        "energy": 2,
+        "cooldown": 20,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "whole_lane",
+          "pickCount": 1,
+          "anchor": "enemy_front"
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "type": "mount_status",
+          "statusId": "prebooked_strike",
+          "duration": 10,
+          "durationUnit": "tick",
+          "target": "target",
+          "note": "预排：10tick 后结算记录的伤害"
+        },
+        {
+          "op": "if",
+          "condition": {
+            "kind": "has_status",
+            "side": "self",
+            "id": "time_tax",
+            "cmp": ">=",
+            "n": 1
+          },
+          "then": [
+            {
+              "type": "dispel",
+              "target": "self",
+              "dispelTarget": "unit",
+              "filter": {
+                "statusId": "time_tax",
+                "count": 1
+              },
+              "note": "预支交割：解除自身预支增益"
+            },
+            {
+              "type": "damage",
+              "element": "physical",
+              "value": 2,
+              "target": "target",
+              "note": "提前结算一部分：立即 2 点物伤"
+            }
+          ],
+          "else": []
+        }
+      ],
+      "tentative": false
     }
   ],
   "statusDefs": [
@@ -153,7 +298,37 @@
           ]
         }
       ],
-      "note": "套期保值的位移红利载体（3tick）。"
+      "note": "套期保值的受击红利载体（3tick）。"
+    },
+    {
+      "id": "prebooked_strike",
+      "name": "预订突击",
+      "category": [
+        "debuff"
+      ],
+      "dispelable": true,
+      "duration": 10,
+      "durationUnit": "tick",
+      "maxStacks": 1,
+      "stackPolicy": "refresh",
+      "triggers": [
+        {
+          "event": "on_remove",
+          "reason": [
+            "expired"
+          ],
+          "effects": [
+            {
+              "type": "damage",
+              "element": "physical",
+              "value": 4,
+              "target": "self",
+              "note": "预订到期：记录持有者受 4 点物伤；被驱散不触发"
+            }
+          ]
+        }
+      ],
+      "note": "学徒的公共预排载体：先记录、到期兑现；对手可在窗口内驱散。"
     }
   ],
   "unitDefs": [],

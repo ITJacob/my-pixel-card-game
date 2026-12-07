@@ -27,31 +27,31 @@
       "id": "faction_01",
       "name": "暮河",
       "file": "faction_01.skills.json",
-      "cardCount": 34
+      "cardCount": 39
     },
     {
       "id": "faction_02",
       "name": "战祸",
       "file": "faction_02.skills.json",
-      "cardCount": 32
+      "cardCount": 35
     },
     {
       "id": "faction_03",
       "name": "律庭",
       "file": "faction_03.skills.json",
-      "cardCount": 37
+      "cardCount": 39
     },
     {
       "id": "faction_04",
       "name": "时隙",
       "file": "faction_04.skills.json",
-      "cardCount": 32
+      "cardCount": 36
     },
     {
       "id": "faction_05",
       "name": "禁知",
       "file": "faction_05.skills.json",
-      "cardCount": 33
+      "cardCount": 35
     },
     {
       "id": "faction_06",
@@ -63,19 +63,19 @@
       "id": "faction_07",
       "name": "血巢",
       "file": "faction_07.skills.json",
-      "cardCount": 30
+      "cardCount": 32
     },
     {
       "id": "faction_08",
       "name": "奇点",
       "file": "faction_08.skills.json",
-      "cardCount": 39
+      "cardCount": 47
     },
     {
       "id": "faction_09",
       "name": "欲狱",
       "file": "faction_09.skills.json",
-      "cardCount": 32
+      "cardCount": 35
     }
   ]
 }

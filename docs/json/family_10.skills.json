@@ -12,7 +12,7 @@
       "rarity": "uncommon",
       "axis": "steal",
       "flagship": false,
-      "describe": "主动（0 吟唱，20tick CD）。窃取敌方单体 2 点能量归己；借据 10tick 后到期：偿还 3 点能量（2 本 + 1 息）——万物有当期。",
+      "describe": "主动（0 吟唱，20tick CD）。窃取敌方单体 2 点能量归己；代价：10tick 后偿还 3 点能量（2 本 + 1 息），借据默认不可驱散。",
       "cost": {
         "energy": 1,
         "cooldown": 20,
@@ -97,6 +97,153 @@
         }
       ],
       "tentative": false
+    },
+    {
+      "id": "j04_appraise_mark",
+      "name": "估价",
+      "kind": "active",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "steal",
+      "flagship": false,
+      "describe": "主动（0 吟唱，12tick CD）。若目标能量 ≥2，窃取其 2 点能量归己并立下 10tick 借据，代价：到期偿还 3 点能量；否则窃取其 1 点能量归己，不立借据。",
+      "cost": {
+        "energy": 1,
+        "cooldown": 12,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "whole_lane",
+          "pickCount": 1,
+          "anchor": "enemy_front"
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "resource_compare",
+            "side": "target",
+            "key": "energy",
+            "cmp": ">=",
+            "n": 2
+          },
+          "then": [
+            {
+              "type": "drain",
+              "resource": "energy",
+              "value": 2,
+              "healRatio": 1.0,
+              "target": "target",
+              "note": "估价足额：窃取 2 点能量归己"
+            },
+            {
+              "type": "mount_status",
+              "statusId": "due_note",
+              "duration": 10,
+              "durationUnit": "tick",
+              "target": "self",
+              "note": "大额立据：10tick 后归还 3 点能量"
+            }
+          ],
+          "else": [
+            {
+              "type": "drain",
+              "resource": "energy",
+              "value": 1,
+              "healRatio": 1.0,
+              "target": "target",
+              "note": "小额顺手：窃取 1 点能量，不立借据"
+            }
+          ]
+        }
+      ],
+      "tentative": false
+    },
+    {
+      "id": "j04_redeem_note",
+      "name": "赎回借据",
+      "kind": "active",
+      "sequence": 6,
+      "rarity": "uncommon",
+      "axis": "steal",
+      "flagship": false,
+      "describe": "主动（0 吟唱，10tick CD）。若自身持有借据且能量 ≥3，代价：支付 3 点能量并清偿借据；否则不生效。主动清偿不会再次触发到期扣款。",
+      "cost": {
+        "energy": 0,
+        "cooldown": 10,
+        "castTime": 0
+      },
+      "reach": "none",
+      "target": {
+        "selectionMode": "auto",
+        "request": {
+          "mode": "unit",
+          "faction": "self",
+          "scope": "point"
+        },
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "all_of",
+            "conditions": [
+              {
+                "kind": "has_status",
+                "side": "self",
+                "id": "due_note",
+                "cmp": ">=",
+                "n": 1
+              },
+              {
+                "kind": "resource_compare",
+                "side": "self",
+                "key": "energy",
+                "cmp": ">=",
+                "n": 3
+              }
+            ]
+          },
+          "then": [
+            {
+              "type": "modify_resource",
+              "resource": "energy",
+              "value": -3,
+              "mode": "delta",
+              "target": "self",
+              "note": "代价：主动清偿支付 3 点能量"
+            },
+            {
+              "type": "modify_status",
+              "statusId": "due_note",
+              "dispelableOverride": true,
+              "target": "self",
+              "note": "清偿窗口：仅本次允许移除借据"
+            },
+            {
+              "type": "dispel",
+              "target": "self",
+              "dispelTarget": "unit",
+              "filter": {
+                "statusId": "due_note",
+                "count": 1
+              },
+              "note": "清偿完成：移除借据；到期扣款仅响应 expired"
+            }
+          ],
+          "else": []
+        }
+      ],
+      "tentative": false
     }
   ],
   "statusDefs": [
@@ -140,6 +287,9 @@
       "triggers": [
         {
           "event": "on_remove",
+          "reason": [
+            "expired"
+          ],
           "effects": [
             {
               "type": "modify_resource",
@@ -152,7 +302,7 @@
           ]
         }
       ],
-      "note": "当期卡的归还窗口：到期强制偿还；窗口内持有者若被驱散借据（不可驱散）则不成立——借据不可抵赖。"
+      "note": "当期卡的归还窗口：默认不可驱散，自然到期强制偿还 3 点能量；赎回借据可显式覆盖可驱散性后主动清偿，主动移除不再次扣款。"
     }
   ],
   "unitDefs": [],

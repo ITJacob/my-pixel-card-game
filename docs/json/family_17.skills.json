@@ -82,6 +82,148 @@
         }
       ],
       "tentative": false
+    },
+    {
+      "id": "j08_stillness_oath",
+      "name": "止行誓约",
+      "kind": "active",
+      "sequence": 6,
+      "rarity": "uncommon",
+      "axis": "chant",
+      "flagship": false,
+      "describe": "主动（吟唱 1tick，25tick CD）。在 2 号规则槽写下 15tick 双边誓约：移动者受 1 点圣光伤害并束缚 2tick，至多惩罚 3 次；若光照度 ≥5，立誓者回复 1 点生命。",
+      "cost": {
+        "energy": 2,
+        "cooldown": 25,
+        "castTime": 1
+      },
+      "reach": "none",
+      "target": {
+        "selectionMode": "auto",
+        "request": {
+          "mode": "unit",
+          "faction": "self",
+          "scope": "point"
+        },
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "type": "write_rule_slot",
+          "slot": 2,
+          "field": "trigger",
+          "value": {
+            "article": "art_move",
+            "duration": 15,
+            "charges": 3
+          },
+          "overwrite": true,
+          "note": "止行誓约：锚定移动法条，双方移动均可违例"
+        },
+        {
+          "type": "write_rule_slot",
+          "slot": 2,
+          "field": "punish",
+          "value": [
+            {
+              "type": "damage",
+              "element": "holy",
+              "value": 1
+            },
+            {
+              "type": "mount_status",
+              "statusId": "immobilize",
+              "duration": 2
+            }
+          ],
+          "overwrite": true,
+          "note": "违约惩罚：1 点圣光与 2tick 束缚"
+        },
+        {
+          "op": "if",
+          "condition": {
+            "kind": "meter_compare",
+            "key": "luminance",
+            "cmp": ">=",
+            "n": 5
+          },
+          "then": [
+            {
+              "type": "heal",
+              "value": 1,
+              "target": "self",
+              "note": "光照充足：立誓者回复 1"
+            }
+          ],
+          "else": []
+        }
+      ],
+      "tentative": false
+    },
+    {
+      "id": "j08_oath_hearing",
+      "name": "履约庭审",
+      "kind": "active",
+      "sequence": 6,
+      "rarity": "uncommon",
+      "axis": "light",
+      "flagship": false,
+      "describe": "主动（0 吟唱，18tick CD）。若光照度 ≥5，在 2 号规则槽的既有惩罚后追加 1 点圣光伤害，并使友方全体回复 2 点生命；否则仅自身回复 1 点生命，不改条款。",
+      "cost": {
+        "energy": 2,
+        "cooldown": 18,
+        "castTime": 0
+      },
+      "reach": "none",
+      "target": {
+        "selectionMode": "auto",
+        "request": {
+          "mode": "unit",
+          "faction": "self",
+          "scope": "point"
+        },
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "meter_compare",
+            "key": "luminance",
+            "cmp": ">=",
+            "n": 5
+          },
+          "then": [
+            {
+              "type": "modify_rule_slot",
+              "slot": 2,
+              "field": "punish",
+              "mode": "append",
+              "value": {
+                "type": "damage",
+                "element": "holy",
+                "value": 1
+              },
+              "note": "正午加章：向既有罚则追加 1 点圣光"
+            },
+            {
+              "type": "heal",
+              "value": 2,
+              "target": "all_allies",
+              "note": "庭审光护：友方全体回复 2"
+            }
+          ],
+          "else": [
+            {
+              "type": "heal",
+              "value": 1,
+              "target": "self",
+              "note": "光照不足：仅自身回复 1，不改条款"
+            }
+          ]
+        }
+      ],
+      "tentative": false
     }
   ],
   "statusDefs": [],

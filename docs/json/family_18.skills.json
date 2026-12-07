@@ -81,6 +81,136 @@
         }
       ],
       "tentative": false
+    },
+    {
+      "id": "j08_trade_intel",
+      "name": "情报兑现",
+      "kind": "active",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "read",
+      "flagship": false,
+      "describe": "主动（0 吟唱，15tick CD）。若目标带有「已读」，消耗该标记并使自身能量 +2；否则不生效。过期前把情报卖出去。",
+      "cost": {
+        "energy": 0,
+        "cooldown": 15,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "whole_lane",
+          "pickCount": 1,
+          "anchor": "enemy_front"
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "has_status",
+            "side": "target",
+            "id": "analyzed",
+            "cmp": ">=",
+            "n": 1
+          },
+          "then": [
+            {
+              "type": "dispel",
+              "target": "target",
+              "dispelTarget": "unit",
+              "filter": {
+                "statusId": "analyzed",
+                "count": 1
+              },
+              "note": "兑现：消耗已读情报"
+            },
+            {
+              "type": "modify_resource",
+              "resource": "energy",
+              "value": 2,
+              "mode": "delta",
+              "target": "self",
+              "note": "情报交易：能量 +2"
+            }
+          ],
+          "else": []
+        }
+      ],
+      "tentative": false
+    },
+    {
+      "id": "j08_exploit_record",
+      "name": "档案打击",
+      "kind": "active",
+      "sequence": 6,
+      "rarity": "uncommon",
+      "axis": "read",
+      "flagship": false,
+      "describe": "主动（0 吟唱，18tick CD）。对一名敌人造成 2 点精神伤害；若其带有「已读」，消耗该标记并追加 3 点精神伤害。",
+      "cost": {
+        "energy": 3,
+        "cooldown": 18,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "whole_lane",
+          "pickCount": 1,
+          "anchor": "enemy_front"
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "element": "mental",
+          "value": 2,
+          "target": "target",
+          "note": "档案打击基准：2 点精神伤害"
+        },
+        {
+          "op": "if",
+          "condition": {
+            "kind": "has_status",
+            "side": "target",
+            "id": "analyzed",
+            "cmp": ">=",
+            "n": 1
+          },
+          "then": [
+            {
+              "type": "dispel",
+              "target": "target",
+              "dispelTarget": "unit",
+              "filter": {
+                "statusId": "analyzed",
+                "count": 1
+              },
+              "note": "定向兑现：消耗已读标记"
+            },
+            {
+              "type": "damage",
+              "element": "mental",
+              "value": 3,
+              "target": "same_target",
+              "note": "档案命中：追加 3 点精神伤害"
+            }
+          ],
+          "else": []
+        }
+      ],
+      "tentative": false
     }
   ],
   "statusDefs": [

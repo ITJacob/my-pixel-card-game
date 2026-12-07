@@ -12,7 +12,7 @@
       "rarity": "uncommon",
       "axis": "suffer",
       "flagship": false,
-      "describe": "主动（0 吟唱，18tick CD）。承受苦难换坚韧：自身生命 −2（最低钳 1），获得「坚韧」（受到伤害 −1，即受击回血 1 结算，10tick）——苦难记账，坚韧是利息。",
+      "describe": "主动（0 吟唱，18tick CD）。承受苦难换坚韧，代价：自身生命 −2（最低钳 1），获得「坚韧」（受到伤害 −1，即受击回血 1 结算，10tick）——苦难记账，坚韧是利息。",
       "cost": {
         "energy": 1,
         "cooldown": 18,
@@ -86,6 +86,196 @@
         }
       ],
       "tentative": false
+    },
+    {
+      "id": "j09_shared_curse",
+      "name": "同缚咒",
+      "kind": "active",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "lockdown",
+      "flagship": false,
+      "describe": "主动（0 吟唱，12tick CD）。使一名敌人咒链 +1 层（15tick）；代价：自身同挂 1 层咒链（15tick）——锁人先锁己。",
+      "cost": {
+        "energy": 1,
+        "cooldown": 12,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "whole_lane",
+          "pickCount": 1,
+          "anchor": "enemy_front"
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "type": "mount_status",
+          "statusId": "curse_chain",
+          "stacks": 1,
+          "stackMode": "add",
+          "duration": 15,
+          "target": "target",
+          "note": "同缚咒：目标咒链 +1"
+        },
+        {
+          "type": "mount_status",
+          "statusId": "curse_chain",
+          "stacks": 1,
+          "stackMode": "add",
+          "duration": 15,
+          "target": "self",
+          "note": "代价：自身同挂 1 层咒链"
+        }
+      ],
+      "tentative": false
+    },
+    {
+      "id": "j09_curse_interest",
+      "name": "咒利",
+      "kind": "active",
+      "sequence": 6,
+      "rarity": "uncommon",
+      "axis": "lockdown",
+      "flagship": false,
+      "describe": "主动（0 吟唱，18tick CD）。若目标咒链 ≥2 层，消耗其 2 层并造成 3 点暗属性伤害，代价：自身迷失层 +1；否则仅造成 1 点暗属性伤害，不推谱系。",
+      "cost": {
+        "energy": 2,
+        "cooldown": 18,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "whole_lane",
+          "pickCount": 1,
+          "anchor": "enemy_front"
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "has_status",
+            "side": "target",
+            "id": "curse_chain",
+            "cmp": ">=",
+            "n": 2
+          },
+          "then": [
+            {
+              "type": "modify_status",
+              "statusId": "curse_chain",
+              "stacksDelta": -2,
+              "target": "target",
+              "note": "咒利：消耗目标 2 层咒链"
+            },
+            {
+              "type": "damage",
+              "element": "dark",
+              "value": 3,
+              "target": "target",
+              "note": "诅咒兑现：3 点暗伤"
+            },
+            {
+              "type": "mount_status",
+              "statusId": "lost_stack",
+              "stacks": 1,
+              "stackMode": "add",
+              "target": "self",
+              "note": "代价：自身不可逆迷失谱系 +1"
+            }
+          ],
+          "else": [
+            {
+              "type": "damage",
+              "element": "dark",
+              "value": 1,
+              "target": "target",
+              "note": "咒链不足：仅 1 点暗伤，不推谱系"
+            }
+          ]
+        }
+      ],
+      "tentative": false
+    },
+    {
+      "id": "j09_lineage_harden",
+      "name": "谱系坚韧",
+      "kind": "active",
+      "sequence": 6,
+      "rarity": "uncommon",
+      "axis": "suffer",
+      "flagship": false,
+      "describe": "主动（0 吟唱，18tick CD）。若自身迷失层 ≥2，获得 3 点护甲，并攻击 +1（10tick）；否则仅获得 1 点护甲。无论是否兑现，迷失层均不清除。",
+      "cost": {
+        "energy": 2,
+        "cooldown": 18,
+        "castTime": 0
+      },
+      "reach": "none",
+      "target": {
+        "selectionMode": "auto",
+        "request": {
+          "mode": "unit",
+          "faction": "self",
+          "scope": "point"
+        },
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "has_status",
+            "side": "self",
+            "id": "lost_stack",
+            "cmp": ">=",
+            "n": 2
+          },
+          "then": [
+            {
+              "type": "modify_resource",
+              "resource": "armor",
+              "value": 3,
+              "mode": "delta",
+              "target": "self",
+              "note": "谱系坚韧：3 点护甲"
+            },
+            {
+              "type": "modify_stat",
+              "stat": "attack",
+              "value": 1,
+              "mode": "delta",
+              "duration": 10,
+              "target": "self",
+              "note": "异类化红利：攻击 +1（10tick）"
+            }
+          ],
+          "else": [
+            {
+              "type": "modify_resource",
+              "resource": "armor",
+              "value": 1,
+              "mode": "delta",
+              "target": "self",
+              "note": "谱系不足：仅 1 点护甲"
+            }
+          ]
+        }
+      ],
+      "tentative": false
     }
   ],
   "statusDefs": [
@@ -126,7 +316,21 @@
       "durationUnit": "tick",
       "maxStacks": 5,
       "stackPolicy": "stack",
-      "note": "诅咒链的单位级实体（敌我双挂，红线「诅咒必带反照/代价」）：铺咒卡产层；持有者每次造成伤害受反照（1 点暗伤/层，结算挂卡）；层数同时推进迷失谱系。"
+      "triggers": [
+        {
+          "event": "on_attack",
+          "effects": [
+            {
+              "type": "damage",
+              "element": "dark",
+              "valueFrom": "curse_chain",
+              "target": "self",
+              "note": "咒链反照：每次发动攻击时，按自身咒链层数受到暗伤；on_attack 避免反照伤害递归"
+            }
+          ]
+        }
+      ],
+      "note": "诅咒链的单位级实体（敌我双挂，红线「诅咒必带反照/代价」）：铺咒卡产层；持有者每次发动攻击按层数受到暗属性反照；耗层可推进迷失谱系。"
     },
     {
       "id": "lost_stack",

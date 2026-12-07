@@ -1253,6 +1253,7 @@
       "note": "转移到自己不重要部位（伤害降级）；转移到别人是【秽物转移】"
     },
     {
+      "$extends": "misdirect",
       "id": "hallucination",
       "name": "幻觉",
       "category": [
@@ -1262,12 +1263,7 @@
       "duration": 15,
       "charges": 1,
       "modifiers": {},
-      "behaviorModifiers": [
-        {
-          "anchor": "first_empty",
-          "op": "target_override"
-        }
-      ]
+      "note": "通用误导母版的秘偶分叉：1 层充能，15tick 内下一次攻击打向空坐标。"
     },
     {
       "id": "observe",
@@ -1361,6 +1357,7 @@
       "note": "此处为引用副本（编队参数 §2.4）；modify_stat duration 回滚已修"
     },
     {
+      "$extends": "misdirect",
       "id": "fooled",
       "name": "愚弄",
       "category": [
@@ -1369,12 +1366,6 @@
       "dispelable": true,
       "duration": 30,
       "charges": 2,
-      "behaviorModifiers": [
-        {
-          "op": "target_override",
-          "anchor": "first_empty"
-        }
-      ],
       "triggers": [
         {
           "event": "on_attack",

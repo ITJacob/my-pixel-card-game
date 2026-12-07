@@ -248,6 +248,116 @@
         }
       ],
       "tentative": false
+    },
+    {
+      "id": "j03_record_case",
+      "name": "记录判例",
+      "kind": "active",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "precedent",
+      "flagship": false,
+      "describe": "主动（0 吟唱，12tick CD）。对一名敌人造成 1 点精神伤害，并记录 1 层先例（永续，至多 5 层）——先有案子，才有援引。",
+      "cost": {
+        "energy": 1,
+        "cooldown": 12,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "whole_lane",
+          "pickCount": 1,
+          "anchor": "enemy_front"
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "element": "mental",
+          "value": 1,
+          "target": "target",
+          "note": "记录判例：1 点精神伤害"
+        },
+        {
+          "type": "mount_status",
+          "statusId": "precedent",
+          "stacks": 1,
+          "stackMode": "add",
+          "target": "self",
+          "note": "立案：先例 +1 层"
+        }
+      ],
+      "tentative": false
+    },
+    {
+      "id": "j03_cite_case",
+      "name": "援引例外",
+      "kind": "active",
+      "sequence": 6,
+      "rarity": "uncommon",
+      "axis": "precedent",
+      "flagship": false,
+      "describe": "主动（0 吟唱，20tick CD）。对敌方全体造成 1 点精神伤害；若自身先例 ≥1 层，消耗 1 层，并使敌方全体按位置顺序轮转易主 1 个状态；没有先例时不轮转。",
+      "cost": {
+        "energy": 2,
+        "cooldown": 20,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "auto",
+        "request": {
+          "mode": "area",
+          "faction": "enemy",
+          "scope": "whole_lane",
+          "pickCount": "all"
+        },
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "element": "mental",
+          "value": 1,
+          "target": "all_enemies",
+          "note": "援引例外：敌方全体 1 点精神伤害"
+        },
+        {
+          "op": "if",
+          "condition": {
+            "kind": "has_status",
+            "side": "self",
+            "id": "precedent",
+            "cmp": ">=",
+            "n": 1
+          },
+          "then": [
+            {
+              "type": "modify_status",
+              "statusId": "precedent",
+              "stacksDelta": -1,
+              "target": "self",
+              "note": "援引：消耗 1 层先例"
+            },
+            {
+              "type": "status_shuffle",
+              "target": "all_enemies",
+              "mode": "rotate",
+              "sort": "index_asc",
+              "count": 1,
+              "note": "例外援引：敌方全体按位置轮转易主 1 个状态"
+            }
+          ],
+          "else": []
+        }
+      ],
+      "tentative": false
     }
   ],
   "statusDefs": [

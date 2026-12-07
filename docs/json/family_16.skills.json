@@ -1630,9 +1630,10 @@
           ]
         }
       ],
+      "$extends": "conceal",
       "id": "submerge",
       "name": "深潜",
-      "note": "海洋轴身份状态（语义蓝本同源：不可被指向选取+出手破除，category 保留 conceal，分类级识破/驱散照常生效）；common conceal（潜行）保留为全库通用（学徒/观众等挂载不改指）。",
+      "note": "通用潜行母版的海洋分叉：单体不可选中、出手自动破除，分类级识破与驱散照常生效。",
       "maxStacks": 3,
       "stackPolicy": "refresh"
     },

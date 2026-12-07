@@ -86,6 +86,148 @@
         "unitId": "unit_skeleton",
         "position": "tail"
       }
+    },
+    {
+      "id": "j01_death_register",
+      "name": "死亡登记",
+      "kind": "passive",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "ledger",
+      "flagship": false,
+      "describe": "被动。每当任意单位死亡（含敌我），所有存活敌方单位死账 +1 层（20tick，至多 10 层）；死账仍可被净化拆账。",
+      "hook": [
+        "on_death"
+      ],
+      "effects": [
+        {
+          "type": "mount_status",
+          "statusId": "death_ledger",
+          "stacks": 1,
+          "stackMode": "add",
+          "duration": 20,
+          "target": "all_enemies",
+          "note": "死亡登记：任意单位死亡时向存活敌方记账"
+        }
+      ],
+      "tentative": false
+    },
+    {
+      "id": "j01_collect_debt",
+      "name": "催账",
+      "kind": "active",
+      "sequence": 6,
+      "rarity": "uncommon",
+      "axis": "ledger",
+      "flagship": false,
+      "describe": "主动（0 吟唱，20tick CD）。对一名敌人造成 2 点暗属性伤害；随后若其死账 ≥3 层，消耗 3 层并追加 4 点暗属性伤害；若不足 3 层，则使其死账 +1 层（20tick）。",
+      "cost": {
+        "energy": 3,
+        "cooldown": 20,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "whole_lane",
+          "pickCount": 1,
+          "anchor": "enemy_front"
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "element": "dark",
+          "value": 2,
+          "target": "target",
+          "note": "催账基准：2 点暗伤"
+        },
+        {
+          "op": "if",
+          "condition": {
+            "kind": "has_status",
+            "side": "target",
+            "id": "death_ledger",
+            "cmp": ">=",
+            "n": 3
+          },
+          "then": [
+            {
+              "type": "modify_status",
+              "statusId": "death_ledger",
+              "stacksDelta": -3,
+              "target": "target",
+              "note": "催账：消耗 3 层死账"
+            },
+            {
+              "type": "damage",
+              "element": "dark",
+              "value": 4,
+              "target": "same_target",
+              "note": "到账：追加 4 点暗伤"
+            }
+          ],
+          "else": [
+            {
+              "type": "mount_status",
+              "statusId": "death_ledger",
+              "stacks": 1,
+              "stackMode": "add",
+              "duration": 20,
+              "target": "target",
+              "note": "账不足：补记 1 层"
+            }
+          ]
+        }
+      ],
+      "tentative": false
+    },
+    {
+      "id": "j01_raise_zombie",
+      "name": "起尸",
+      "kind": "summon",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "undead",
+      "flagship": false,
+      "describe": "召唤（0 吟唱，25tick CD）。从账上唤起一具活尸（12 生命、1 攻击、近战），落己方队尾；若己方已有骷髅兵，召唤者获得 2 点护甲。占用召唤位并沿用既有维持费。",
+      "cost": {
+        "energy": 3,
+        "cooldown": 25,
+        "castTime": 0
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "caster_has_summon",
+            "unitId": [
+              "unit_skeleton"
+            ]
+          },
+          "then": [
+            {
+              "type": "modify_resource",
+              "resource": "armor",
+              "value": 2,
+              "mode": "delta",
+              "target": "self",
+              "note": "亡者合流：已有骷髅兵时，召唤者获得 2 点护甲"
+            }
+          ],
+          "else": []
+        }
+      ],
+      "tentative": false,
+      "summon": {
+        "unitId": "unit_zombie",
+        "position": "tail"
+      }
     }
   ],
   "statusDefs": [

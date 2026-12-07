@@ -1375,6 +1375,7 @@
       "note": "识破分支（与傀儡系【灵视】同源）；黑暗视觉 = 能看见 mirrored 单位，本途径内部制衡"
     },
     {
+      "$extends": "conceal",
       "id": "shadow_hide",
       "name": "阴影躲藏",
       "category": [
@@ -1410,9 +1411,10 @@
           ]
         }
       ],
-      "note": "与 shadow_veil / stealth 同源，建议并入统一潜行母版"
+      "note": "通用潜行母版的镜中分叉：出手即暴露，下一次伤害 ×1.5"
     },
     {
+      "$extends": "conceal",
       "id": "invisible",
       "name": "隐形",
       "category": [
@@ -1433,7 +1435,7 @@
           "note": "下一次攻击 ×1.5（爆发层）；不会因出手而自动卸载"
         }
       },
-      "note": "与 shadow_veil 同源，建议并入统一潜行母版；乘区审批：0.7=标准减伤母版档/0.75=轻减档",
+      "note": "通用潜行母版的镜中分叉：出手不解除，保留减伤与多层读档；乘区审批：0.7=标准减伤母版档/0.75=轻减档",
       "maxStacks": 3,
       "stackPolicy": "stack",
       "stackThreshold": {

@@ -100,6 +100,165 @@
         }
       ],
       "tentative": false
+    },
+    {
+      "id": "j01_night_reserve",
+      "name": "夜色护存",
+      "kind": "active",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "night",
+      "flagship": false,
+      "describe": "主动（0 吟唱，12tick CD）。若共享夜色 ≥2，消耗 2 点，自身获得 4 点护盾（15tick）并使自身行动条 +10；否则仅获得 1 点护盾（10tick），不消耗夜色。",
+      "cost": {
+        "energy": 1,
+        "cooldown": 12,
+        "castTime": 0
+      },
+      "reach": "none",
+      "target": {
+        "selectionMode": "auto",
+        "request": {
+          "mode": "unit",
+          "faction": "self",
+          "scope": "point"
+        },
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "meter_compare",
+            "key": "secrecy",
+            "cmp": ">=",
+            "n": 2
+          },
+          "then": [
+            {
+              "type": "modify_resource",
+              "resource": "secrecy",
+              "value": -2,
+              "mode": "delta",
+              "target": "board",
+              "note": "护存支取：共享夜色 −2"
+            },
+            {
+              "type": "mount_status",
+              "statusId": "shield",
+              "value": 4,
+              "duration": 15,
+              "target": "self",
+              "note": "夜色护存：4 点护盾"
+            },
+            {
+              "type": "modify_resource",
+              "resource": "gauge.current",
+              "value": 10,
+              "mode": "delta",
+              "target": "self",
+              "note": "存夜换当前值守窗口"
+            }
+          ],
+          "else": [
+            {
+              "type": "mount_status",
+              "statusId": "shield",
+              "value": 1,
+              "duration": 10,
+              "target": "self",
+              "note": "夜色不足：仅 1 点护盾，不支取"
+            }
+          ]
+        }
+      ],
+      "tentative": false
+    },
+    {
+      "id": "j01_nightmare_press",
+      "name": "梦魇压制",
+      "kind": "active",
+      "sequence": 7,
+      "rarity": "uncommon",
+      "axis": "night",
+      "flagship": false,
+      "describe": "主动（0 吟唱，20tick CD）。若相位处于黄昏或夜晚且共享夜色 ≥2，消耗 2 点夜色，对一名敌人造成 4 点精神伤害并沉默 3tick；条件未齐时仅造成 1 点精神伤害，不消耗夜色。",
+      "cost": {
+        "energy": 3,
+        "cooldown": 20,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "whole_lane",
+          "pickCount": 1,
+          "anchor": "enemy_front"
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "all_of",
+            "conditions": [
+              {
+                "kind": "phase_is",
+                "phases": [
+                  "dusk",
+                  "night"
+                ]
+              },
+              {
+                "kind": "meter_compare",
+                "key": "secrecy",
+                "cmp": ">=",
+                "n": 2
+              }
+            ]
+          },
+          "then": [
+            {
+              "type": "modify_resource",
+              "resource": "secrecy",
+              "value": -2,
+              "mode": "delta",
+              "target": "board",
+              "note": "梦魇压制：消耗共享夜色 2 点"
+            },
+            {
+              "type": "damage",
+              "element": "mental",
+              "value": 4,
+              "target": "target",
+              "note": "夜暮梦魇：4 点精神伤害"
+            },
+            {
+              "type": "mount_status",
+              "statusId": "silence",
+              "duration": 3,
+              "durationUnit": "tick",
+              "target": "same_target",
+              "note": "短暂压制：沉默 3tick"
+            }
+          ],
+          "else": [
+            {
+              "type": "damage",
+              "element": "mental",
+              "value": 1,
+              "target": "target",
+              "note": "窗口未齐：仅 1 点精神伤害，不耗夜色"
+            }
+          ]
+        }
+      ],
+      "tentative": false
     }
   ],
   "statusDefs": [
@@ -170,6 +329,7 @@
       ]
     },
     {
+      "$extends": "conceal",
       "id": "covert_veil",
       "name": "潜匿",
       "category": [
@@ -180,12 +340,6 @@
       "durationUnit": "self_turn",
       "maxStacks": 1,
       "stackPolicy": "refresh",
-      "modifiers": {
-        "untargetableByTargeted": {
-          "direction": "inbound",
-          "scope": "single"
-        }
-      },
       "triggers": [
         {
           "event": "on_attack",
@@ -229,7 +383,7 @@
         ],
         "note": "隐秘权柄读层（原开局快照；3tick = 潜匿时长）"
       },
-      "note": "不眠者私有隐匿状态（自 common conceal 分叉，语义同源）；单层，重复施加只刷新时长；时长口径 self_turn（3 个自身回合，敏捷 0 时≈15tick）；破隐走 on_attack + on_active_skill 双挂，效果结算后 fire"
+      "note": "通用潜行母版的不眠者分叉；单层，重复施加只刷新时长；时长口径 self_turn（3 个自身回合，敏捷 0 时≈15tick）；破隐走 on_attack + on_active_skill 双挂，效果结算后 fire"
     },
     {
       "id": "occult_seal",

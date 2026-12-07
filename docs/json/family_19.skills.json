@@ -71,9 +71,154 @@
         }
       ],
       "tentative": false
+    },
+    {
+      "id": "j08_rank_observation",
+      "name": "位格观测",
+      "kind": "active",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "watch",
+      "flagship": false,
+      "describe": "主动（0 吟唱，12tick CD）。对一名敌人造成 1 点精神伤害；若自身位格高于目标，额外施加「位格定格」15tick——先看清，再定义。",
+      "cost": {
+        "energy": 1,
+        "cooldown": 12,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "whole_lane",
+          "pickCount": 1,
+          "anchor": "enemy_front"
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "element": "mental",
+          "value": 1,
+          "target": "target",
+          "note": "位格观测：1 点精神伤害"
+        },
+        {
+          "op": "if",
+          "condition": {
+            "kind": "rank_gap",
+            "aUnit": "self",
+            "bUnit": "target",
+            "cmp": ">",
+            "n": 0
+          },
+          "then": [
+            {
+              "type": "mount_status",
+              "statusId": "rank_mark",
+              "duration": 15,
+              "durationUnit": "tick",
+              "target": "target",
+              "note": "位格高于目标：施加观测标记"
+            }
+          ],
+          "else": []
+        }
+      ],
+      "tentative": false
+    },
+    {
+      "id": "j08_borrow_scene",
+      "name": "借景成兵",
+      "kind": "active",
+      "sequence": 6,
+      "rarity": "uncommon",
+      "axis": "intervene",
+      "flagship": false,
+      "describe": "主动（0 吟唱，25tick CD）。若目标带有「位格定格」，消耗该标记并召唤一台完整空想造物（15tick 寿命）；否则召唤一台 50% 生命 / 攻击、10tick 寿命的残缺造物，均落己方队尾。",
+      "cost": {
+        "energy": 3,
+        "cooldown": 25,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "whole_lane",
+          "pickCount": 1,
+          "anchor": "enemy_front"
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "summon"
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "has_status",
+            "side": "target",
+            "id": "rank_mark",
+            "cmp": ">=",
+            "n": 1
+          },
+          "then": [
+            {
+              "type": "dispel",
+              "target": "target",
+              "dispelTarget": "unit",
+              "filter": {
+                "statusId": "rank_mark",
+                "count": 1
+              },
+              "note": "借景：消耗位格观测标记"
+            },
+            {
+              "type": "spawn",
+              "unitId": "unit_fancy_construct",
+              "position": "tail",
+              "lifetime": 15,
+              "target": "self",
+              "note": "完整借景：完整属性、15tick 非真存寿命"
+            }
+          ],
+          "else": [
+            {
+              "type": "spawn",
+              "unitId": "unit_fancy_construct",
+              "position": "tail",
+              "hpRatio": 0.5,
+              "atkRatio": 0.5,
+              "lifetime": 10,
+              "target": "self",
+              "note": "无观测：50% 属性、10tick 寿命的残缺产物"
+            }
+          ]
+        }
+      ],
+      "tentative": false
     }
   ],
   "statusDefs": [
+    {
+      "id": "rank_mark",
+      "name": "位格定格",
+      "category": [
+        "debuff"
+      ],
+      "dispelable": true,
+      "duration": 15,
+      "durationUnit": "tick",
+      "maxStacks": 1,
+      "stackPolicy": "refresh",
+      "note": "观众公共观测标记：位格高于目标时写入；借景成兵可消耗它来生成完整短寿造物。"
+    },
     {
       "id": "intervened",
       "name": "被干预",
@@ -96,11 +241,13 @@
       "dispelable": true,
       "duration": 20,
       "durationUnit": "tick",
+      "charges": 1,
       "maxStacks": 1,
       "stackPolicy": "refresh",
       "triggers": [
         {
           "event": "on_attack",
+          "consumeCharge": true,
           "effects": [
             {
               "type": "target_override",

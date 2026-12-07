@@ -76,6 +76,203 @@
         }
       ],
       "tentative": false
+    },
+    {
+      "id": "j02_hunt_order",
+      "name": "围猎令",
+      "kind": "active",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "massing",
+      "flagship": false,
+      "describe": "主动（0 吟唱，12tick CD）。标记一名敌人为猎物（20tick），同时自身集众 +1 层——先定靶，再集合。",
+      "cost": {
+        "energy": 1,
+        "cooldown": 12,
+        "castTime": 0
+      },
+      "reach": "spell",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "whole_lane",
+          "pickCount": 1,
+          "anchor": "enemy_front"
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "type": "mount_status",
+          "statusId": "prey_mark",
+          "duration": 20,
+          "durationUnit": "tick",
+          "target": "target",
+          "note": "围猎令：猎物标记 20tick"
+        },
+        {
+          "type": "mount_status",
+          "statusId": "massing",
+          "stacks": 1,
+          "stackMode": "add",
+          "target": "self",
+          "note": "定靶集众：自身集众 +1"
+        }
+      ],
+      "tentative": false
+    },
+    {
+      "id": "j02_screen_shift",
+      "name": "队列调度",
+      "kind": "active",
+      "sequence": 6,
+      "rarity": "uncommon",
+      "axis": "massing",
+      "flagship": false,
+      "describe": "主动（0 吟唱，15tick CD）。若自身集众 ≥1 层，消耗 1 层，使一名友军换至另一路队尾并获得 2 点护盾（15tick）；否则仅使其获得 1 点护盾（10tick），不消耗集众。",
+      "cost": {
+        "energy": 2,
+        "cooldown": 15,
+        "castTime": 0
+      },
+      "reach": "none",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "ally",
+          "scope": "board",
+          "pickCount": 1
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "has_status",
+            "side": "self",
+            "id": "massing",
+            "cmp": ">=",
+            "n": 1
+          },
+          "then": [
+            {
+              "type": "modify_status",
+              "statusId": "massing",
+              "stacksDelta": -1,
+              "target": "self",
+              "note": "调度：消耗 1 层集众"
+            },
+            {
+              "type": "move",
+              "op": "insert_tail_cross_lane",
+              "target": "target",
+              "note": "己方换路至另一路队尾"
+            },
+            {
+              "type": "mount_status",
+              "statusId": "shield",
+              "value": 2,
+              "duration": 15,
+              "target": "target",
+              "note": "调防到位：2 点护盾"
+            }
+          ],
+          "else": [
+            {
+              "type": "mount_status",
+              "statusId": "shield",
+              "value": 1,
+              "duration": 10,
+              "target": "target",
+              "note": "人数不足：仅 1 点护盾"
+            }
+          ]
+        }
+      ],
+      "tentative": false
+    },
+    {
+      "id": "j02_pack_strike",
+      "name": "合击",
+      "kind": "active",
+      "sequence": 6,
+      "rarity": "uncommon",
+      "axis": "massing",
+      "flagship": false,
+      "describe": "主动（0 吟唱，18tick CD）。对一名敌人造成 2 点物理伤害；若其带有猎物标记且自身集众 ≥2 层，消耗 2 层集众并追加 3 点物理伤害。",
+      "cost": {
+        "energy": 3,
+        "cooldown": 18,
+        "castTime": 0
+      },
+      "reach": "thrown",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "enemy",
+          "scope": "whole_lane",
+          "pickCount": 1,
+          "anchor": "enemy_front"
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "element": "physical",
+          "value": 2,
+          "target": "target",
+          "note": "合击基准：2 点物理伤害"
+        },
+        {
+          "op": "if",
+          "condition": {
+            "kind": "all_of",
+            "conditions": [
+              {
+                "kind": "has_status",
+                "side": "target",
+                "id": "prey_mark",
+                "cmp": ">=",
+                "n": 1
+              },
+              {
+                "kind": "has_status",
+                "side": "self",
+                "id": "massing",
+                "cmp": ">=",
+                "n": 2
+              }
+            ]
+          },
+          "then": [
+            {
+              "type": "modify_status",
+              "statusId": "massing",
+              "stacksDelta": -2,
+              "target": "self",
+              "note": "合击：消耗 2 层集众"
+            },
+            {
+              "type": "damage",
+              "element": "physical",
+              "value": 3,
+              "target": "same_target",
+              "note": "围猎合流：追加 3 点物理伤害"
+            }
+          ],
+          "else": []
+        }
+      ],
+      "tentative": false
     }
   ],
   "statusDefs": [

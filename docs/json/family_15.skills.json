@@ -73,6 +73,144 @@
         }
       ],
       "tentative": false
+    },
+    {
+      "id": "j07_partial_harvest",
+      "name": "分段收割",
+      "kind": "active",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "crop",
+      "flagship": false,
+      "describe": "主动（0 吟唱，15tick CD）。若目标友军作物 ≥3 层，消耗其 3 层并回复 4 点生命；否则仅回复 1 点生命，不消耗作物。",
+      "cost": {
+        "energy": 1,
+        "cooldown": 15,
+        "castTime": 0
+      },
+      "reach": "none",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "ally",
+          "scope": "board",
+          "pickCount": 1
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "has_status",
+            "side": "target",
+            "id": "crop",
+            "cmp": ">=",
+            "n": 3
+          },
+          "then": [
+            {
+              "type": "modify_status",
+              "statusId": "crop",
+              "stacksDelta": -3,
+              "target": "target",
+              "note": "分段收割：仅消耗 3 层，不清空整池"
+            },
+            {
+              "type": "heal",
+              "value": 4,
+              "target": "target",
+              "note": "成熟收割：回复 4 点生命"
+            }
+          ],
+          "else": [
+            {
+              "type": "heal",
+              "value": 1,
+              "target": "target",
+              "note": "未熟：仅回复 1 点，不消耗"
+            }
+          ]
+        }
+      ],
+      "tentative": false
+    },
+    {
+      "id": "j07_compost",
+      "name": "还田",
+      "kind": "active",
+      "sequence": 6,
+      "rarity": "uncommon",
+      "axis": "growth",
+      "flagship": false,
+      "describe": "主动（0 吟唱，18tick CD）。若自身成长 ≥2 层，消耗 2 层，使一名友军作物 +2 层并获得 2 点护盾（15tick）；否则仅使其作物 +1 层。",
+      "cost": {
+        "energy": 2,
+        "cooldown": 18,
+        "castTime": 0
+      },
+      "reach": "none",
+      "target": {
+        "selectionMode": "manual",
+        "request": {
+          "mode": "unit",
+          "faction": "ally",
+          "scope": "board",
+          "pickCount": 1
+        },
+        "fallbackSort": "index_asc",
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "has_status",
+            "side": "self",
+            "id": "growth_stack",
+            "cmp": ">=",
+            "n": 2
+          },
+          "then": [
+            {
+              "type": "modify_status",
+              "statusId": "growth_stack",
+              "stacksDelta": -2,
+              "target": "self",
+              "note": "还田：消耗自身 2 层成长"
+            },
+            {
+              "type": "mount_status",
+              "statusId": "crop",
+              "stacks": 2,
+              "stackMode": "add",
+              "target": "target",
+              "note": "养分转化：目标作物 +2"
+            },
+            {
+              "type": "mount_status",
+              "statusId": "shield",
+              "value": 2,
+              "duration": 15,
+              "target": "target",
+              "note": "还田护苗：2 点护盾"
+            }
+          ],
+          "else": [
+            {
+              "type": "mount_status",
+              "statusId": "crop",
+              "stacks": 1,
+              "stackMode": "add",
+              "target": "target",
+              "note": "成长不足：仅作物 +1，不消耗"
+            }
+          ]
+        }
+      ],
+      "tentative": false
     }
   ],
   "statusDefs": [

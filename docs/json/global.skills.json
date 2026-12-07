@@ -334,6 +334,47 @@
       "element": "fire"
     },
     {
+      "id": "conceal",
+      "name": "潜行",
+      "category": [
+        "conceal"
+      ],
+      "dispelable": true,
+      "duration": 10,
+      "modifiers": {
+        "untargetableByTargeted": {
+          "direction": "inbound",
+          "scope": "single"
+        }
+      },
+      "note": "通用潜行母版：来自敌方的单体指向不可选中，范围效果不由此字段排除。持续时间、出手破除、额外减伤和家族读层由子定义或挂载载荷扩展；识破与驱散按 conceal 类别反制。"
+    },
+    {
+      "id": "misdirect",
+      "name": "误导",
+      "category": [
+        "retarget"
+      ],
+      "dispelable": true,
+      "behaviorModifiers": [
+        {
+          "op": "target_override",
+          "anchor": "first_empty"
+        }
+      ],
+      "note": "通用误导母版：将本次攻击的目标改写为空坐标。持续时长、次数、可否驱散与附加载荷由子定义覆写。"
+    },
+    {
+      "id": "lethal_protect",
+      "name": "致死保护",
+      "category": [
+        "buff"
+      ],
+      "dispelable": true,
+      "lethalProtect": true,
+      "note": "通用致死保护母版：在死亡链中拦截致死并保留 1 血，不是死后复活。恢复比例、次数、持续时间与附加载荷由子定义或挂载载荷扩展。"
+    },
+    {
       "id": "immobilize",
       "name": "束缚",
       "category": [

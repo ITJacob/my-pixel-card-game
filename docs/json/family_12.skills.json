@@ -70,6 +70,109 @@
         "position": "tail"
       },
       "tentative": false
+    },
+    {
+      "id": "j05_small_invest",
+      "name": "小额加注",
+      "kind": "active",
+      "sequence": 8,
+      "rarity": "common",
+      "axis": "construct",
+      "flagship": false,
+      "describe": "主动（0 吟唱，12tick CD）。向产线投入少量材料：自身投资 +1 层（永续，至多 5 层）——先攒下一件的本钱。",
+      "cost": {
+        "energy": 1,
+        "cooldown": 12,
+        "castTime": 0
+      },
+      "reach": "none",
+      "target": {
+        "selectionMode": "auto",
+        "request": {
+          "mode": "unit",
+          "faction": "self",
+          "scope": "point"
+        },
+        "consumption": "instant"
+      },
+      "effects": [
+        {
+          "type": "mount_status",
+          "statusId": "investment",
+          "stacks": 1,
+          "stackMode": "add",
+          "target": "self",
+          "note": "小额加注：投资 +1 层"
+        }
+      ],
+      "tentative": false
+    },
+    {
+      "id": "j05_standard_rollout",
+      "name": "标准出厂",
+      "kind": "active",
+      "sequence": 6,
+      "rarity": "uncommon",
+      "axis": "construct",
+      "flagship": false,
+      "describe": "主动（0 吟唱，25tick CD）。若自身投资 ≥2 层，消耗 2 层并召唤一台满属性魔像；否则召唤一台 50% 生命 / 攻击的试作魔像，均落己方队尾。",
+      "cost": {
+        "energy": 3,
+        "cooldown": 25,
+        "castTime": 0
+      },
+      "reach": "none",
+      "target": {
+        "selectionMode": "auto",
+        "request": {
+          "mode": "unit",
+          "faction": "self",
+          "scope": "point"
+        },
+        "consumption": "summon"
+      },
+      "effects": [
+        {
+          "op": "if",
+          "condition": {
+            "kind": "has_status",
+            "side": "self",
+            "id": "investment",
+            "cmp": ">=",
+            "n": 2
+          },
+          "then": [
+            {
+              "type": "modify_status",
+              "statusId": "investment",
+              "stacksDelta": -2,
+              "target": "self",
+              "note": "标准出厂：消耗 2 层投资"
+            },
+            {
+              "type": "spawn",
+              "unitId": "unit_golem",
+              "position": "tail",
+              "hpRatio": 1.0,
+              "atkRatio": 1.0,
+              "target": "self",
+              "note": "足额投资：满属性魔像"
+            }
+          ],
+          "else": [
+            {
+              "type": "spawn",
+              "unitId": "unit_golem",
+              "position": "tail",
+              "hpRatio": 0.5,
+              "atkRatio": 0.5,
+              "target": "self",
+              "note": "投资不足：50% 试作魔像"
+            }
+          ]
+        }
+      ],
+      "tentative": false
     }
   ],
   "statusDefs": [

@@ -2070,6 +2070,7 @@
       ]
     },
     {
+      "$extends": "misdirect",
       "id": "mind_storm",
       "name": "精神风暴",
       "category": [
@@ -2077,13 +2078,7 @@
       ],
       "dispelable": true,
       "duration": 15,
-      "behaviorModifiers": [
-        {
-          "op": "target_override",
-          "anchor": "first_empty",
-          "note": "持有者打出的攻击被改写为最近空坐标（✅，每次生效消耗 1 charges）"
-        }
-      ]
+      "note": "通用误导母版的怪物分叉：15tick 内下一次攻击打向空坐标，挂载载荷给予 1 层充能。"
     },
     {
       "id": "near_death_save",

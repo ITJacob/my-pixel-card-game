@@ -31,10 +31,10 @@ SIGNATURE = {
     "21": ['"element": "dark"', "companionBuff"],
 }
 
-WRITE_TYPES = {"mount_status", "modify_resource", "heal", "modify_stat",
+WRITE_TYPES = {"mount_status", "modify_resource", "heal", "modify_stat", "spawn",
                "grant_immunity", "modify_weapon", "apply"}
-READ_COND = {"has_status", "has_equipped", "resource_compare", "stat_compare",
-             "tag_chain", "has_status_tag", "caster_has_summon", "target_has_tag"}
+READ_COND = {"has_status", "caster_status_exists", "has_equipped", "resource_compare", "meter_compare", "stat_compare",
+             "phase_is", "hp_percent", "rank_gap", "tag_chain", "has_status_tag", "caster_has_summon", "target_has_tag"}
 READ_TYPES = {"modify_status", "dispel", "modify_skill"}
 DAMAGE_TYPES = {"damage"}
 
@@ -382,7 +382,10 @@ def main():
         return 0
     total = 0
     for num, hf in groups:
-        files = group_files(num)
+        if "--family" in args:
+            files = [f for f in sl.chain_files(hf) if f in docs]
+        else:
+            files = group_files(num)
         warns = scan_group(num, files)
         total += len(warns)
         print("== %s ==" % hf.replace(".skills.json", ""))
