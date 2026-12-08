@@ -4,7 +4,7 @@
   "heroName": "英雄·壹丁",
   "family": "family_01",
   "faction": "faction_01",
-  "playstyle": "送葬人——我不杀你，我送你老：交手即迟暮，崩解一到万物落幕（衰败引擎的英雄轴）。",
+  "playstyle": "送葬人——交手与受击产老化，选择扩散、耗层换行动或积到高档后崩解（衰败经营的英雄轴）。",
   "cards": [
     {
       "id": "h01d_decay_touch",
@@ -14,19 +14,8 @@
       "rarity": "common",
       "axis": "twilight",
       "flagship": false,
-      "describe": "被动。每次对敌方单位造成伤害时，目标叠加 1 层「老化」——交手即开始落幕。",
-      "effects": [
-        {
-          "type": "mount_status",
-          "statusId": "aging",
-          "duration": null,
-          "durationUnit": "tick",
-          "target": "target",
-          "stacks": 1,
-          "stackMode": "add",
-          "note": "迟暮之触：老化 +1 层"
-        }
-      ],
+      "describe": "被动。每次对敌方单位造成伤害时，目标叠加 1 层「老化」（25tick）——交手即开始落幕。",
+      "effects": [],
       "tentative": false,
       "triggers": [
         {
@@ -35,15 +24,15 @@
             {
               "type": "mount_status",
               "statusId": "aging",
-              "duration": null,
+              "duration": 25,
               "durationUnit": "tick",
               "target": "target",
               "stacks": 1,
               "stackMode": "add",
-              "note": "迟暮之触：老化 +1 层"
+              "note": "迟暮之触：被自身伤害命中的目标老化 +1"
             }
           ],
-          "note": "伤害路由到目标的衰败账上"
+          "note": "英雄强化：不限相位，每次真实伤害都可产层"
         }
       ],
       "hook": [
@@ -58,7 +47,7 @@
       "rarity": "uncommon",
       "axis": "twilight",
       "flagship": false,
-      "describe": "主动（0 吟唱，15tick CD）。近战对敌方队首造成 3 点伤害；目标「老化」≥3 层时崩解窗口已开，伤害 +2。",
+      "describe": "主动（0 吟唱，15tick CD）。选择一名敌人造成 3 点无元素伤害；若目标「老化」≥3 层，消耗其 2 层老化，自身行动条 +10——提前拆掉部分衰败账，换下一次行动窗口。",
       "cost": {
         "energy": 2,
         "cooldown": 15,
@@ -66,11 +55,11 @@
       },
       "reach": "melee",
       "target": {
-        "selectionMode": "auto",
+        "selectionMode": "manual",
         "request": {
           "mode": "unit",
           "faction": "enemy",
-          "scope": "point",
+          "scope": "whole_lane",
           "pickCount": 1,
           "anchor": "enemy_front"
         },
@@ -96,11 +85,19 @@
           },
           "then": [
             {
-              "type": "damage",
-              "element": "none",
-              "value": 2,
+              "type": "modify_status",
+              "statusId": "aging",
+              "stacksDelta": -2,
               "target": "same_target",
-              "note": "崩解窗口：老化 ≥3，+2"
+              "note": "提前收账：消耗目标 2 层老化"
+            },
+            {
+              "type": "modify_resource",
+              "resource": "gauge.current",
+              "value": 10,
+              "mode": "delta",
+              "target": "self",
+              "note": "以衰败账换自身行动窗口"
             }
           ],
           "else": []
@@ -116,7 +113,7 @@
       "rarity": "uncommon",
       "axis": "twilight",
       "flagship": false,
-      "describe": "主动（0 吟唱，20tick CD）。摆出暮势：自身获得「反击姿态」10tick——贴身的每一刀都要还。",
+      "describe": "主动（0 吟唱，20tick CD）。自身获得「反击姿态」与「暮势」10tick；暮势期间受到敌方攻击时，使攻击者老化 +1 层（25tick）——你来交手，也一样开始落幕。",
       "cost": {
         "energy": 2,
         "cooldown": 20,
@@ -140,6 +137,14 @@
           "durationUnit": "tick",
           "target": "self",
           "note": "暮势：反击姿态"
+        },
+        {
+          "type": "mount_status",
+          "statusId": "twilight_stance",
+          "duration": 10,
+          "durationUnit": "tick",
+          "target": "self",
+          "note": "暮势：受击时给攻击者写入老化"
         }
       ],
       "tentative": false
@@ -152,7 +157,7 @@
       "rarity": "rare",
       "axis": "twilight",
       "flagship": false,
-      "describe": "主动（0 吟唱，25tick CD）。近战对敌方队首造成 4 点伤害；相位处于黄昏或夜晚时加重 2 点并「荒芜」剥护（受伤 +1，10tick）——落幕时分最重。",
+      "describe": "主动（0 吟唱，25tick CD）。选择一名近战敌人造成 4 点无元素伤害；若目标老化 ≥2 层，其相邻敌人老化 +1 层（25tick），否则目标自身老化 +1 层——衰败可以先积累，也可以向邻座蔓延。",
       "cost": {
         "energy": 3,
         "cooldown": 25,
@@ -160,11 +165,11 @@
       },
       "reach": "melee",
       "target": {
-        "selectionMode": "auto",
+        "selectionMode": "manual",
         "request": {
           "mode": "unit",
           "faction": "enemy",
-          "scope": "point",
+          "scope": "whole_lane",
           "pickCount": 1,
           "anchor": "enemy_front"
         },
@@ -182,30 +187,34 @@
         {
           "op": "if",
           "condition": {
-            "kind": "phase_is",
-            "phases": [
-              "dusk",
-              "night"
-            ]
+            "kind": "has_status",
+            "side": "target",
+            "id": "aging",
+            "cmp": ">=",
+            "n": 2
           },
           "then": [
             {
-              "type": "damage",
-              "element": "none",
-              "value": 2,
-              "target": "same_target",
-              "note": "迟暮重击·暮档：+2"
-            },
-            {
               "type": "mount_status",
-              "statusId": "vulnerable",
-              "duration": 10,
-              "durationUnit": "tick",
-              "target": "same_target",
-              "note": "迟暮重击：荒芜剥护"
+              "statusId": "aging",
+              "stacks": 1,
+              "stackMode": "add",
+              "duration": 25,
+              "target": "splash_adjacent",
+              "note": "衰败蔓延：主目标相邻敌人老化 +1"
             }
           ],
-          "else": []
+          "else": [
+            {
+              "type": "mount_status",
+              "statusId": "aging",
+              "stacks": 1,
+              "stackMode": "add",
+              "duration": 25,
+              "target": "same_target",
+              "note": "衰败积累：主目标老化 +1"
+            }
+          ]
         }
       ],
       "tentative": false
@@ -218,27 +227,8 @@
       "rarity": "rare",
       "axis": "twilight",
       "flagship": false,
-      "describe": "被动。相位处于夜晚时，每个自身回合开始自身回复 2 点生命；白昼无效果——落幕前的片刻安宁。",
-      "effects": [
-        {
-          "op": "if",
-          "condition": {
-            "kind": "phase_is",
-            "phases": [
-              "night"
-            ]
-          },
-          "then": [
-            {
-              "type": "heal",
-              "value": 2,
-              "target": "self",
-              "note": "暮祷：夜幕回复 2"
-            }
-          ],
-          "else": []
-        }
-      ],
+      "describe": "被动。每个自身回合开始时，若相位处于夜晚且场上有携带老化的敌人，自身回复 2 点生命；其他情况无效果——尚未落幕的衰败账支撑送葬人继续值守。",
+      "effects": [],
       "tentative": false,
       "triggers": [
         {
@@ -247,9 +237,21 @@
             {
               "op": "if",
               "condition": {
-                "kind": "phase_is",
-                "phases": [
-                  "night"
+                "kind": "all_of",
+                "conditions": [
+                  {
+                    "kind": "phase_is",
+                    "phases": [
+                      "night"
+                    ]
+                  },
+                  {
+                    "kind": "has_status",
+                    "side": "enemy",
+                    "id": "aging",
+                    "cmp": ">=",
+                    "n": 1
+                  }
                 ]
               },
               "then": [
@@ -257,13 +259,13 @@
                   "type": "heal",
                   "value": 2,
                   "target": "self",
-                  "note": "暮祷：夜幕回复 2"
+                  "note": "暮祷：夜晚且场上有老化敌人时回复 2"
                 }
               ],
               "else": []
             }
           ],
-          "note": "相位读层（只读）"
+          "note": "同时读取共享相位与本人核心资产，不再是纯夜间无条件回复"
         }
       ],
       "hook": [
@@ -277,8 +279,8 @@
       "sequence": 3,
       "rarity": "epic",
       "axis": "twilight",
-      "flagship": false,
-      "describe": "主动（0 吟唱，40tick CD）。近战对敌方队首造成 5 点伤害；目标「老化」≥5 层时崩解兑现，再受 5 点——万物皆有终点。",
+      "flagship": true,
+      "describe": "主动（0 吟唱，40tick CD）。选择一名近战敌人造成 5 点无元素伤害；若目标「老化」≥5 层，消耗其 5 层老化，追加 5 点伤害并施加「崩解」25tick（每 tick 受 0.6 点无元素伤害、每 5tick 老化 +1、受伤 ×1.2，不可驱散）；不足 5 层时不消耗也不崩解。",
       "cost": {
         "energy": 4,
         "cooldown": 40,
@@ -286,11 +288,11 @@
       },
       "reach": "melee",
       "target": {
-        "selectionMode": "auto",
+        "selectionMode": "manual",
         "request": {
           "mode": "unit",
           "faction": "enemy",
-          "scope": "point",
+          "scope": "whole_lane",
           "pickCount": 1,
           "anchor": "enemy_front"
         },
@@ -316,11 +318,25 @@
           },
           "then": [
             {
+              "type": "modify_status",
+              "statusId": "aging",
+              "stacksDelta": -5,
+              "target": "same_target",
+              "note": "崩解兑现：消耗目标 5 层老化"
+            },
+            {
               "type": "damage",
               "element": "none",
               "value": 5,
               "target": "same_target",
-              "note": "万物崩解：老化 ≥5，兑现 5 点"
+              "note": "万物崩解：高额衰败兑现 5 点"
+            },
+            {
+              "type": "mount_status",
+              "statusId": "collapse",
+              "duration": 25,
+              "target": "same_target",
+              "note": "壹丁接管崩解写入：清算后继续承受衰败"
             }
           ],
           "else": []
@@ -329,7 +345,39 @@
       "tentative": false
     }
   ],
-  "statusDefs": [],
+  "statusDefs": [
+    {
+      "id": "twilight_stance",
+      "name": "暮势",
+      "category": [
+        "buff"
+      ],
+      "dispelable": true,
+      "duration": 10,
+      "durationUnit": "tick",
+      "maxStacks": 1,
+      "stackPolicy": "refresh",
+      "triggers": [
+        {
+          "event": "on_take_damage",
+          "effects": [
+            {
+              "type": "mount_status",
+              "statusId": "aging",
+              "stacks": 1,
+              "stackMode": "add",
+              "duration": 25,
+              "durationUnit": "tick",
+              "target": "attacker",
+              "note": "暮势：攻击者老化 +1"
+            }
+          ],
+          "note": "每次实际受击写一次；与反击分别结算"
+        }
+      ],
+      "note": "送葬人的受击产层：敌方主动交手同样进入衰败账。"
+    }
+  ],
   "unitDefs": [],
   "zoneDefs": [],
   "domainDefs": []

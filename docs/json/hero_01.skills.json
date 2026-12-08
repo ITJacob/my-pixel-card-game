@@ -4,7 +4,7 @@
   "heroName": "英雄·壹",
   "family": "family_01",
   "faction": "faction_01",
-  "playstyle": "装备近战 + 契约点名（武器耐久/护具护甲池 + 将死契约点杀）",
+  "playstyle": "装备守护 + 将死契约（武器耐久 / 替承伤害路由 + 处决登记与违约清算）",
   "cards": [
     {
       "id": "h01_guardian_stance",
@@ -14,7 +14,7 @@
       "rarity": "rare",
       "axis": "guard",
       "flagship": false,
-      "describe": "选择一名友军：自身进入守护姿态 20tick，替其承担伤害；自身防御 +2，该友军获得 5 点护盾；弃攻 4 个自身回合，期间自身伤害 ×0.5、获得 6 点护甲；同挂「反击姿态」15tick（2 次）：守护期间受远程攻击时顺序反击攻击者；并竖起无形墙壁（可挡 3 次）；并硬抗：受击时按分档减伤，站得住。",
+      "describe": "选择一名友军：自身进入守护姿态 20tick，替其承担伤害；自身防御 +2，该友军获得 5 点护盾；代价：弃攻 4 个自身回合，期间自身伤害 ×0.5、获得 6 点护甲；同挂「反击姿态」15tick（2 次）：守护期间受远程攻击时顺序反击攻击者；并竖起无形墙壁（可挡 3 次）；并硬抗：受击时按分档减伤，站得住。",
       "cost": {
         "energy": 3,
         "cooldown": 20,
@@ -102,7 +102,7 @@
       "rarity": "rare",
       "axis": "twilight",
       "flagship": false,
-      "describe": "向一名敌人宣告「将死」（全场至多 1 个，持续到兑现或被拆），并预支自己的下一次行动：自身防御 -2（10tick），获得「预支账」。若你在下一次行动前未能让它死亡，将死不会消失——你会进入「违约清算」：每个自身回合结束自身防御 -3（至下个自身回合）、它回复生命，且该目标本场不可再被宣判，直到它死亡或被拆。对已不可宣判的目标无效。",
+      "describe": "向一名敌人宣告「将死」（全场至多 1 个，持续到兑现或被拆），并预支自己的下一次行动。代价：自身防御 -2（10tick），获得「预支账」。若你在下一次行动前未能让它死亡，将死不会消失——你会进入「违约清算」：每个自身回合结束自身防御 -3（至下个自身回合）、它回复生命，且该目标本场不可再被宣判，直到它死亡或被拆。对已不可宣判的目标无效。",
       "cost": {
         "energy": 1,
         "cooldown": 10,
@@ -305,7 +305,7 @@
       "rarity": "legendary",
       "axis": "twilight",
       "flagship": true,
-      "describe": "对一名敌人造成 4 点无元素伤害并施加「崩解」25tick：每 tick 受 0.6 点无元素伤害并叠 1 层老化（最多 6 层），受伤 ×1.2，不可驱散；「崩解」同时蔓延至其相邻的敌人；临阵威压：这一击的伤害 ×1.3；目标老化 ≥2 层时追加 1 点圣光；对已登记将死的目标，剥夺其 2 点护盾与 2 点护甲。",
+      "describe": "主动（0 吟唱，40tick CD）。对一名敌人造成 4 点无元素伤害；若自身装备武器，当前武器耐久 -1，并追加 2 点无元素伤害；若目标已登记将死，再剥夺其 2 点护盾与 2 点护甲——用装备本金兑现这张终末契约。",
       "cost": {
         "energy": 6,
         "cooldown": 40,
@@ -324,49 +324,36 @@
       },
       "effects": [
         {
-          "op": "sequence",
-          "steps": [
-            {
-              "type": "damage",
-              "element": "none",
-              "value": 4,
-              "mul": 1.3,
-              "note": "临阵威压：死亡簿在手上，这一击更沉（一次性）"
-            },
-            {
-              "type": "mount_status",
-              "statusId": "collapse",
-              "duration": 25
-            }
-          ]
-        },
-        {
-          "type": "mount_status",
-          "statusId": "collapse",
-          "duration": 25,
-          "target": "splash_adjacent",
-          "note": "崩解蔓延：万物崩解的衰败波及主目标相邻的敌人"
+          "type": "damage",
+          "element": "none",
+          "value": 4,
+          "target": "target",
+          "note": "万物崩解：基础 4 点"
         },
         {
           "op": "if",
           "condition": {
-            "kind": "has_status",
-            "side": "target",
-            "id": "aging",
-            "cmp": ">=",
-            "n": 2
+            "kind": "has_equipped",
+            "side": "self",
+            "slot": "weapon"
           },
           "then": [
             {
+              "type": "modify_weapon",
+              "target": "self",
+              "durabilityDelta": -1,
+              "note": "以当前武器本金支付追加清算"
+            },
+            {
               "type": "damage",
-              "element": "holy",
-              "value": 1,
-              "target": "target",
-              "note": "崩解前的低语"
+              "element": "none",
+              "value": 2,
+              "target": "same_target",
+              "note": "持械兑现：追加 2 点"
             }
           ],
           "else": [],
-          "note": "衰败读层：崩解目标的老化"
+          "note": "无武器时不付耐久，也没有追加伤害"
         },
         {
           "op": "if",
@@ -383,20 +370,19 @@
               "resource": "shield",
               "value": -2,
               "mode": "delta",
-              "target": "target",
-              "note": "崩解从内部剥落：护盾 -2"
+              "target": "same_target",
+              "note": "将死契约兑现：护盾 -2"
             },
             {
               "type": "modify_resource",
               "resource": "armor",
               "value": -2,
               "mode": "delta",
-              "target": "target",
-              "note": "崩解从内部剥落：护甲 -2"
+              "target": "same_target",
+              "note": "将死契约兑现：护甲 -2"
             }
           ],
-          "else": [],
-          "note": "将死目标：崩解剥夺护盾与护甲"
+          "else": []
         }
       ],
       "tentative": false,
@@ -418,7 +404,7 @@
       "rarity": "legendary",
       "axis": "martial",
       "flagship": true,
-      "describe": "战斗开始时获得「战斗权柄」：攻击 +5、护甲 +8、行动条速率 +4、全元素抗性 +10%，持续整场，不可驱散；装备武器时立即拔刀：本次行动机会不消耗，且只能紧接着再执行一次普攻；击杀时自身行动条 +15；临阵威压：造成的伤害 ×1.3；战意：自身回合开始时若战意≥4，攻击 +2；相位形态：自身回合开始时重判战场相位，黎明时攻击 +2、黄昏时防御 +2。",
+      "describe": "战斗开始时获得「战斗权柄」，持续整场，不可驱散：持武器时攻击 +2，并获得 4 点护甲；装备武器时立即拔刀，本次行动机会不消耗且只能紧接着再执行一次普攻；击杀将死目标时补满当前武器耐久、自身行动条 +15；黄昏时自身防御 +2（每个自身回合重判）。",
       "hook": [
         "on_battle_start"
       ],
@@ -438,49 +424,6 @@
             {
               "op": "if",
               "condition": {
-                "kind": "has_status",
-                "side": "self",
-                "id": "war_spirit",
-                "cmp": ">=",
-                "n": 4
-              },
-              "then": [
-                {
-                  "type": "mount_status",
-                  "statusId": "war_spirit_authority",
-                  "duration": 1,
-                  "durationUnit": "self_turn",
-                  "refresh": true,
-                  "target": "self",
-                  "note": "读档：战意≥4，刷新攻击 +2 光环"
-                }
-              ],
-              "else": []
-            },
-            {
-              "op": "if",
-              "condition": {
-                "kind": "phase_is",
-                "phases": [
-                  "dawn"
-                ]
-              },
-              "then": [
-                {
-                  "type": "mount_status",
-                  "statusId": "battle_authority_dawn",
-                  "duration": 1,
-                  "durationUnit": "self_turn",
-                  "refresh": true,
-                  "target": "self",
-                  "note": "相位形态·黎明：攻击 +2（每个自身回合按当前相位重判）"
-                }
-              ],
-              "else": []
-            },
-            {
-              "op": "if",
-              "condition": {
                 "kind": "phase_is",
                 "phases": [
                   "dusk"
@@ -494,13 +437,13 @@
                   "durationUnit": "self_turn",
                   "refresh": true,
                   "target": "self",
-                  "note": "相位形态·黄昏：防御 +2（每个自身回合按当前相位重判）"
+                  "note": "黄昏守势：防御 +2，每个自身回合重判"
                 }
               ],
               "else": []
             }
           ],
-          "note": "自身回合开始统一重判：战意读档 + 相位形态（黎明攻击 / 黄昏防御），不再是战斗开始一次性判定。"
+          "note": "只保留与装备守护契约一致的黄昏防御读层"
         }
       ]
     }

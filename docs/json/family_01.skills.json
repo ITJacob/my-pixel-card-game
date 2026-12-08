@@ -186,7 +186,7 @@
       "rarity": "common",
       "axis": "martial",
       "flagship": false,
-      "describe": "徒手擒拿：对敌方最前排的一名敌人造成 2 点物理伤害，并使其行动条进度 -20；并把目标撞退一格（摔投）。贴身时露出破绽，自身防御 -1（5tick）。目标生命低于 50% 时，摔投追加 1 点物理伤害；否则若自身战意 ≥2，摔投额外推条 10。",
+      "describe": "徒手擒拿：对敌方最前排的一名敌人造成 2 点物理伤害，并使其行动条进度 -20；并把目标撞退一格（摔投）。代价：贴身时露出破绽，自身防御 -1（5tick）。目标生命低于 50% 时，摔投追加 1 点物理伤害；否则若自身战意 ≥2，摔投额外推条 10。",
       "cost": {
         "energy": 2,
         "cooldown": 10,
@@ -287,7 +287,7 @@
       "rarity": "common",
       "axis": "guard",
       "flagship": false,
-      "describe": "驱散自身 1 个减益或持续伤害状态，并获得 4 点护盾，持续 10tick；并弃攻 1 个自身回合，竖起无形墙壁（可挡 2 次）。",
+      "describe": "主动（0 吟唱，15tick CD）。选择一名其他友军：自身进入守护姿态 10tick，替其承担单体伤害（至多 3 次），自身防御 +2；代价是弃攻 1 个自身回合，并竖起无形墙壁（可挡 1 次）。",
       "cost": {
         "energy": 1,
         "cooldown": 15,
@@ -295,35 +295,28 @@
       },
       "reach": "none",
       "target": {
-        "selectionMode": "auto",
+        "selectionMode": "manual",
         "request": {
           "mode": "unit",
-          "faction": "self"
-        }
+          "faction": "ally",
+          "scope": "board",
+          "pickCount": 1,
+          "excludeSelf": true
+        },
+        "fallbackSort": "hp_asc",
+        "consumption": "instant"
       },
       "effects": [
         {
-          "op": "sequence",
-          "steps": [
-            {
-              "type": "dispel",
-              "target": "self",
-              "dispelTarget": "unit",
-              "filter": {
-                "category": [
-                  "debuff"
-                ],
-                "count": 1
-              }
-            },
-            {
-              "type": "mount_status",
-              "statusId": "shield",
-              "value": 4,
-              "duration": 10,
-              "target": "self"
-            }
-          ]
+          "type": "mount_status",
+          "statusId": "guardianship",
+          "duration": 10,
+          "charges": 3,
+          "target": "self",
+          "binding": {
+            "guardTarget": "target"
+          },
+          "note": "公共基础守护：指定友军的单体伤害改由自身承担"
         },
         {
           "type": "mount_status",
@@ -331,14 +324,14 @@
           "target": "self",
           "duration": 1,
           "durationUnit": "self_turn",
-          "note": "卸力：这一刻不出手，把力道全留给招架"
+          "note": "卸力的代价：弃攻 1 个自身回合"
         },
         {
           "type": "mount_status",
           "statusId": "war_bulwark",
           "target": "self",
-          "charges": 2,
-          "note": "无形墙壁（可挡 2 次）（卸力的正解：弃攻竖起无形墙壁，格数即可挡次数）"
+          "charges": 1,
+          "note": "基础卸力墙：替承期间可挡 1 次"
         }
       ],
       "tentative": false
@@ -351,7 +344,7 @@
       "rarity": "uncommon",
       "axis": "martial",
       "flagship": false,
-      "describe": "若装备剑类武器（tag: sword）：武器攻击 +2；否则徒手磨砺，自身攻击 +1（10tick）。代价：自身行动条 -5。",
+      "describe": "若装备剑类武器（tag: sword）：武器攻击 +2、耐久 -1，把后续招架的本钱换成当前攻势；否则徒手磨砺，自身攻击 +1（10tick）。代价：自身行动条 -5。",
       "cost": {
         "energy": 2,
         "cooldown": 15,
@@ -380,7 +373,8 @@
               "type": "modify_weapon",
               "target": "self",
               "attackDelta": 2,
-              "note": "磨刃：剑类武器攻击 +2"
+              "durabilityDelta": -1,
+              "note": "磨刃：剑类武器攻击 +2、耐久 -1，以后续装备窗口换当前攻势"
             }
           ],
           "else": [
@@ -415,31 +409,40 @@
       "rarity": "uncommon",
       "axis": "twilight",
       "flagship": false,
-      "describe": "被动。自身回合开始时，若相位处于黄昏或夜晚，自身老化 +1 层（既有兑现链不变：崩解/神罚/黄昏重生照常读层）。",
+      "describe": "被动。自身对敌方造成伤害时，若相位处于黄昏或夜晚，目标老化 +1 层（25tick，每 5tick 至多触发一次）；白昼不产层——真实交手才会写下衰败账。",
       "hook": [
-        "on_turn_start"
+        "on_deal_damage"
       ],
-      "effects": [
+      "effects": [],
+      "triggers": [
         {
-          "op": "if",
-          "condition": {
-            "kind": "phase_is",
-            "phases": [
-              "dusk",
-              "night"
-            ]
-          },
-          "then": [
+          "event": "on_deal_damage",
+          "minIntervalTicks": 5,
+          "effects": [
             {
-              "type": "mount_status",
-              "statusId": "aging",
-              "stacks": 1,
-              "duration": 25,
-              "target": "self",
-              "note": "迟暮：夜暮档每回合催老 +1 层"
+              "op": "if",
+              "condition": {
+                "kind": "phase_is",
+                "phases": [
+                  "dusk",
+                  "night"
+                ]
+              },
+              "then": [
+                {
+                  "type": "mount_status",
+                  "statusId": "aging",
+                  "stacks": 1,
+                  "stackMode": "add",
+                  "duration": 25,
+                  "target": "target",
+                  "note": "暮夜交手：被自身伤害命中的敌人老化 +1"
+                }
+              ],
+              "else": []
             }
           ],
-          "else": []
+          "note": "每 5tick 至多产 1 层，避免连击与群攻瞬间叠满"
         }
       ],
       "tentative": false
@@ -452,7 +455,7 @@
       "rarity": "common",
       "axis": "martial",
       "flagship": false,
-      "describe": "对一名近战敌人连续攻击 2 次，每次造成 2 点物理伤害；每一次连击都牵动旧伤，自身防御 -1（10tick）。",
+      "describe": "对一名近战敌人连续攻击 2 次，每次造成 2 点物理伤害；代价：连击牵动旧伤，自身防御 -1（10tick）。",
       "cost": {
         "energy": 2,
         "cooldown": 10,
@@ -640,7 +643,7 @@
       "rarity": "uncommon",
       "axis": "martial",
       "flagship": false,
-      "describe": "从整条战线中挑选护甲最高的一名敌人，在造成伤害前先击碎其 3 点护盾与 3 点护甲（真破甲，不穿透；若自身战意 ≥3，额外削 1 点护盾与护甲），再造成 4 点物理伤害；全力一击后自身防御 -2（10tick）。对已登记将死的目标追加 2 点圣光伤害；否则使其防御 -2（15tick）。",
+      "describe": "从整条战线中挑选护甲最高的一名敌人，在造成伤害前先击碎其 3 点护盾与 3 点护甲（真破甲，不穿透；若自身战意 ≥3，额外削 1 点护盾与护甲），再造成 4 点物理伤害；代价：全力一击后自身防御 -2（10tick）。对已登记将死的目标追加 2 点圣光伤害；否则使其防御 -2（15tick）。",
       "cost": {
         "energy": 3,
         "cooldown": 15,
@@ -761,7 +764,7 @@
       "rarity": "uncommon",
       "axis": "guard",
       "flagship": false,
-      "describe": "自身护甲 +8（20tick），并驱散自身 1 个减益状态；黎明之甲自成守护（守护 10tick：自身受伤 ×0.7）。并在脚下铸就「晨曦阵地」20tick；并硬抗：受击时按分档减伤，站得住。；并同挂反击姿态 15tick（2 次）：守护自身期间受攻击时顺序反击。",
+      "describe": "自身护甲 +8（20tick），并驱散自身 1 个减益状态；黎明之甲自成守护（守护 10tick：自身受伤 ×0.7）。并在脚下铸就「晨曦阵地」20tick；并硬抗：受击时按分档减伤，站得住；并同挂反击姿态 15tick（2 次）：守护自身期间受攻击时顺序反击。",
       "cost": {
         "energy": 2,
         "cooldown": 15,
@@ -851,7 +854,7 @@
       "rarity": "rare",
       "axis": "martial",
       "flagship": false,
-      "describe": "对一名近战敌人造成 5 点无元素伤害，无视其护甲、元素抗性与护盾；战意·不摧：消耗 3 层，自身攻击 +4（10tick）。全力一击后自身防御 -1（10tick）。",
+      "describe": "对一名近战敌人造成 5 点无元素伤害，无视其护甲、元素抗性与护盾；战意·不摧：消耗 3 层，自身攻击 +4（10tick）。代价：全力一击后自身防御 -1（10tick）。",
       "cost": {
         "energy": 2,
         "cooldown": 20,
@@ -930,7 +933,7 @@
       "rarity": "rare",
       "axis": "martial",
       "flagship": false,
-      "describe": "冲入另一路，对一名敌人造成 4 点物理伤害；自身行动条速率 +6（20tick），当前行动最慢的一名友军行动条 +15；自己突进至敌方最前排（冲阵）。战意·奔袭：消耗 2 层，行动条 +15。冲锋后需要回气，自身行动条速率 -3（10tick）。",
+      "describe": "冲入另一路，对一名敌人造成 4 点物理伤害；自身行动条速率 +6（20tick），当前行动最慢的一名友军行动条 +15；自己突进至敌方最前排（冲阵）。战意·奔袭：消耗 2 层，行动条 +15。代价：冲锋后需要回气，自身行动条速率 -3（10tick）。",
       "cost": {
         "energy": 3,
         "cooldown": 20,
@@ -1575,7 +1578,7 @@
       "rarity": "epic",
       "axis": "twilight",
       "flagship": false,
-      "describe": "使一名敌人开始老化：每 tick 受 0.4 点无元素伤害，每 5tick 叠 1 层老化；每层使其攻击 -1、行动条速率 -2、受伤 ×1.15，最多 5 层，持续 25tick；并使其行动条速率 -3（25tick）。目标老化 ≥2 层时，攻击再 -1（10tick）；对已登记将死的目标再叠 1 层老化。对老化 ≥2、未不可宣判的敌人，可将其登记为将死（预支账记在自己身上；违约清算期间不可再登记）。",
+      "describe": "使一名敌人开始老化：每 tick 受 0.4 点无元素伤害，每 5tick 叠 1 层老化；每层使其攻击 -1、行动条速率 -2、受伤 ×1.15，最多 5 层，持续 25tick；并使其行动条速率 -3（25tick）。目标老化 ≥2 层时，攻击再 -1（10tick）；对已登记将死的目标再叠 1 层老化。",
       "cost": {
         "energy": 4,
         "cooldown": 25,
@@ -1652,57 +1655,6 @@
           ],
           "else": [],
           "note": "宣判之人加速衰败"
-        },
-        {
-          "op": "if",
-          "condition": {
-            "kind": "all_of",
-            "conditions": [
-              {
-                "kind": "has_status",
-                "side": "target",
-                "id": "aging",
-                "cmp": ">=",
-                "n": 2
-              },
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "has_status",
-                  "side": "target",
-                  "id": "doom_sealed",
-                  "cmp": ">=",
-                  "n": 1
-                }
-              },
-              {
-                "kind": "not",
-                "condition": {
-                  "kind": "has_status",
-                  "side": "self",
-                  "id": "doom_debt",
-                  "cmp": ">=",
-                  "n": 1
-                }
-              }
-            ]
-          },
-          "then": [
-            {
-              "type": "mount_status",
-              "statusId": "doom_mark",
-              "duration": null,
-              "target": "target",
-              "note": "第二写入点：老化≥2 的敌人可被登记"
-            },
-            {
-              "type": "mount_status",
-              "statusId": "doom_debt",
-              "target": "self"
-            }
-          ],
-          "else": [],
-          "note": "第 2 写入点：预支条件不同于处决登记（目标须已老化≥2）"
         }
       ],
       "tentative": false,
@@ -2315,17 +2267,47 @@
       ],
       "dispelable": false,
       "duration": null,
+      "modifiers": {
+        "attackMod": {
+          "value": 2,
+          "condition": {
+            "kind": "has_equipped",
+            "side": "self",
+            "slot": "weapon"
+          },
+          "note": "持武器时攻击 +2；武器下线则加成失效"
+        }
+      },
       "triggers": [
         {
           "event": "on_kill",
           "effects": [
             {
-              "type": "modify_resource",
-              "resource": "gauge.current",
-              "value": 15,
-              "mode": "delta",
-              "target": "self",
-              "note": "收割结算：击杀时行动条 +15——on_kill 状态面正主落地"
+              "op": "if",
+              "condition": {
+                "kind": "has_status",
+                "side": "target",
+                "id": "doom_mark",
+                "cmp": ">=",
+                "n": 1
+              },
+              "then": [
+                {
+                  "type": "modify_weapon",
+                  "target": "self",
+                  "restoreDurability": true,
+                  "note": "将死契约兑现：补满当前武器耐久"
+                },
+                {
+                  "type": "modify_resource",
+                  "resource": "gauge.current",
+                  "value": 15,
+                  "mode": "delta",
+                  "target": "self",
+                  "note": "将死契约兑现：自身行动条 +15"
+                }
+              ],
+              "else": []
             }
           ]
         },
@@ -2333,35 +2315,12 @@
           "event": "on_apply",
           "effects": [
             {
-              "type": "modify_stat",
-              "stat": "attack",
-              "value": 5,
-              "mode": "delta",
-              "duration": null,
-              "target": "self"
-            },
-            {
               "type": "modify_resource",
               "resource": "armor",
-              "value": 8,
-              "mode": "delta",
-              "target": "self"
-            },
-            {
-              "type": "modify_stat",
-              "stat": "gauge.rate",
               "value": 4,
               "mode": "delta",
-              "duration": null,
-              "target": "self"
-            },
-            {
-              "type": "modify_stat",
-              "stat": "resist:*",
-              "value": 10,
-              "mode": "delta",
-              "duration": null,
-              "target": "self"
+              "target": "self",
+              "note": "战斗权柄：获得 4 点护甲"
             },
             {
               "type": "modify_skill",
@@ -2393,7 +2352,7 @@
           ]
         }
       ],
-      "note": "on_kill 收割结算状态面（战斗权柄持有者即收割者） ｜ 相位形态改为逐自身回合重判（黎明/黄昏独立状态）；拔刀特权补覆盖黄昏巨剑，并以 battle_authority_draw 的 force 白名单限死为普攻。"
+      "note": "装备守护契约的英雄专属状态：条件攻击与护甲、拔刀特权、将死击杀后的耐久与行动条兑现；黄昏防御由私卡逐回合重判。拔刀仍以 battle_authority_draw 的 force 白名单限死为普攻。"
     },
     {
       "id": "guardianship",
@@ -2483,34 +2442,6 @@
       "note": "战士轴怒气资源。受击获得（每自身回合至多 +3，总量上限 10）；击杀产层由被动卡附加，不受回合上限限制；主动技能消耗。即使未装备任何产战意卡，warrior 也默认携带。"
     },
     {
-      "id": "war_spirit_authority",
-      "name": "战意·权柄",
-      "category": [
-        "buff"
-      ],
-      "dispelable": false,
-      "duration": 1,
-      "durationUnit": "self_turn",
-      "maxStacks": 1,
-      "stackPolicy": "refresh",
-      "triggers": [
-        {
-          "event": "on_apply",
-          "effects": [
-            {
-              "type": "modify_stat",
-              "stat": "attack",
-              "value": 2,
-              "mode": "delta",
-              "duration": null,
-              "target": "self"
-            }
-          ]
-        }
-      ],
-      "note": "战斗权柄读档：战意≥4 时刷新，攻击 +2。"
-    },
-    {
       "id": "doom_mark",
       "name": "将死",
       "category": [
@@ -2521,7 +2452,7 @@
       "fields": {
         "unique": "global"
       },
-      "note": "战士的宣判标记：同时全场至多 1 个（新挂载顶掉旧持有者）。处决登记/迟暮写入；黄昏六卡对它做额外反应；目标死亡即视为兑现，不产生惩罚。"
+      "note": "战士的宣判标记：同时全场至多 1 个（新挂载顶掉旧持有者）。仅由英雄私卡「处决登记」写入；家族公共卡只能把它作为可选协同读层，不能要求特定英雄才能启动自身主链。目标死亡即视为兑现，不产生惩罚。"
     },
     {
       "id": "doom_debt",
@@ -2669,35 +2600,6 @@
         }
       ],
       "note": "违约清算：预支失败后每自身回合结束自身防御 -3（至下个自身回合）、将死目标回血 3、失 2 层战意，直到目标死亡或被拆。解除路径至少两条（目标死亡 / 被拆）。数值按当前档。"
-    },
-    {
-      "id": "battle_authority_dawn",
-      "name": "战斗权柄·黎明",
-      "category": [
-        "buff"
-      ],
-      "dispelable": false,
-      "duration": 1,
-      "durationUnit": "self_turn",
-      "maxStacks": 1,
-      "stackPolicy": "refresh",
-      "triggers": [
-        {
-          "event": "on_apply",
-          "effects": [
-            {
-              "type": "modify_stat",
-              "stat": "attack",
-              "value": 2,
-              "mode": "delta",
-              "duration": null,
-              "target": "self",
-              "note": "黎明形态：攻击 +2"
-            }
-          ]
-        }
-      ],
-      "note": "战斗权柄的相位形态：自身回合开始时按当前相位挂载；黎明攻击 +2，离相后最迟 1 个自身回合自然到期。"
     },
     {
       "id": "battle_authority_dusk",

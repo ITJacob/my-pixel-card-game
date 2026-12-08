@@ -208,7 +208,7 @@
       "rarity": "uncommon",
       "axis": "dusk",
       "flagship": false,
-      "describe": "主动（0 吟唱，20tick CD）。近战对敌方队首造成 2 点伤害；目标生命不高于 50% 时兑现账目，伤害 +2——终末记账：有账必清算。",
+      "describe": "主动（0 吟唱，20tick CD）。选择一名近战敌人，将其在己方队列内前拉 1 格，再造成 2 点无元素伤害；目标生命不高于 50% 时兑现账目，伤害 +2——把该结账的人带到台前。",
       "cost": {
         "energy": 2,
         "cooldown": 20,
@@ -216,11 +216,11 @@
       },
       "reach": "melee",
       "target": {
-        "selectionMode": "auto",
+        "selectionMode": "manual",
         "request": {
           "mode": "unit",
           "faction": "enemy",
-          "scope": "point",
+          "scope": "behind_2",
           "pickCount": 1,
           "anchor": "enemy_front"
         },
@@ -229,10 +229,17 @@
       },
       "effects": [
         {
+          "type": "move",
+          "op": "pull_forward",
+          "distance": 1,
+          "target": "target",
+          "note": "清账点名：目标在己方队列内前拉 1 格，锁定 from.faction，不越半场"
+        },
+        {
           "type": "damage",
           "element": "none",
           "value": 2,
-          "target": "target",
+          "target": "same_target",
           "note": "清算·基础 2 点"
         },
         {
@@ -265,7 +272,7 @@
       "rarity": "rare",
       "axis": "dusk",
       "flagship": false,
-      "describe": "主动（0 吟唱，30tick CD）。向永暗典当：自身攻击 +2（2 个自身回合）；当前为白昼档时典当金额外收取 1 点血（光要还，钳 1 不致死）。",
+      "describe": "主动（0 吟唱，30tick CD）。选择一名其他友军，自身与其交换位置；相位处于黄昏或夜晚时，该友军获得 2 点护盾（10tick），白昼档则自身生命 -1（钳 1 不致死）——典当自己的站位，换别人落幕或留场。",
       "cost": {
         "energy": 3,
         "cooldown": 30,
@@ -273,24 +280,23 @@
       },
       "reach": "none",
       "target": {
-        "selectionMode": "auto",
+        "selectionMode": "manual",
         "request": {
           "mode": "unit",
-          "faction": "self",
-          "scope": "point"
+          "faction": "ally",
+          "scope": "board",
+          "pickCount": 1,
+          "excludeSelf": true
         },
+        "fallbackSort": "hp_asc",
         "consumption": "instant"
       },
       "effects": [
         {
-          "type": "modify_stat",
-          "stat": "attack",
-          "value": 2,
-          "mode": "delta",
-          "duration": 2,
-          "durationUnit": "self_turn",
-          "target": "self",
-          "note": "永暗典当：攻击 +2"
+          "type": "move",
+          "op": "swap_ally",
+          "target": "target",
+          "note": "典当站位：自身与目标友军交换位置，双方不得跨阵营"
         },
         {
           "op": "if",
@@ -302,14 +308,37 @@
           },
           "then": [
             {
-              "type": "damage",
-              "element": "none",
-              "value": 1,
+              "type": "modify_resource",
+              "resource": "hp",
+              "value": -1,
+              "mode": "delta",
               "target": "self",
-              "note": "典当金：白昼典当加收 1 血"
+              "note": "白昼典当金：自身生命 -1，钳至 1，不致死"
             }
           ],
-          "else": []
+          "else": [
+            {
+              "op": "if",
+              "condition": {
+                "kind": "phase_is",
+                "phases": [
+                  "dusk",
+                  "night"
+                ]
+              },
+              "then": [
+                {
+                  "type": "mount_status",
+                  "statusId": "shield",
+                  "value": 2,
+                  "duration": 10,
+                  "target": "same_target",
+                  "note": "暮夜典当：换位的友军获得 2 点护盾"
+                }
+              ],
+              "else": []
+            }
+          ]
         }
       ],
       "tentative": false
