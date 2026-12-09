@@ -1,0 +1,130 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16181d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>战场上下文 · MyPixelCardGame · 设计 Wiki</title><link rel="stylesheet" href="../style.css"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" href="../icon-192.png"></head><body><aside id="nav"><a class="brand" href="../index.html">MyPixelCardGame · 设计 Wiki</a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-inner">目录</button><div class="nav-inner" id="nav-inner"><h4>玩法</h4><a href="../rules/战场玩法.html">战场玩法</a><h4>卡池</h4><a href="../factions/faction_01.html">派系·暮河</a><a href="../factions/faction_02.html">派系·战祸</a><a href="../factions/faction_03.html">派系·律庭</a><a href="../factions/faction_04.html">派系·时隙</a><a href="../factions/faction_05.html">派系·禁知</a><a href="../factions/faction_06.html">派系·星钥</a><a href="../factions/faction_07.html">派系·血巢</a><a href="../factions/faction_08.html">派系·奇点</a><a href="../factions/faction_09.html">派系·欲狱</a><a href="../families/family_01.html">家族·家族·壹</a><a href="../families/family_02.html">家族·家族·贰</a><a href="../families/family_03.html">家族·家族·叁</a><a href="../families/family_04.html">家族·家族·肆</a><a href="../families/family_05.html">家族·家族·伍</a><a href="../families/family_06.html">家族·家族·陆</a><a href="../families/family_07.html">家族·家族·柒</a><a href="../families/family_08.html">家族·家族·捌</a><a href="../families/family_09.html">家族·家族·玖</a><a href="../families/family_10.html">家族·家族·拾</a><a href="../families/family_11.html">家族·家族·拾壹</a><a href="../families/family_12.html">家族·家族·拾贰</a><a href="../families/family_13.html">家族·家族·拾叁</a><a href="../families/family_14.html">家族·家族·拾肆</a><a href="../families/family_15.html">家族·家族·拾伍</a><a href="../families/family_16.html">家族·家族·拾陆</a><a href="../families/family_17.html">家族·家族·拾柒</a><a href="../families/family_18.html">家族·家族·拾捌</a><a href="../families/family_19.html">家族·家族·拾玖</a><a href="../families/family_20.html">家族·家族·贰拾</a><a href="../families/family_21.html">家族·家族·贰拾壹</a><a href="../families/family_22.html">家族·家族·贰拾贰</a><a href="../heroes/hero_01.html">英雄·壹</a><a href="../heroes/hero_01_b.html">英雄·壹乙</a><a href="../heroes/hero_01_c.html">英雄·壹丙</a><a href="../heroes/hero_01_d.html">英雄·壹丁</a><a href="../heroes/hero_01_e.html">英雄·壹戊</a><a href="../heroes/hero_01_f.html">英雄·壹己</a><a href="../heroes/hero_02.html">英雄·贰</a><a href="../heroes/hero_02_b.html">英雄·贰乙</a><a href="../heroes/hero_02_c.html">英雄·贰丙</a><a href="../heroes/hero_02_d.html">英雄·贰丁</a><a href="../heroes/hero_03.html">英雄·叁</a><a href="../heroes/hero_03_b.html">英雄·叁乙</a><a href="../heroes/hero_03_c.html">英雄·叁丙</a><a href="../heroes/hero_03_d.html">英雄·叁丁</a><a href="../heroes/hero_04.html">英雄·肆</a><a href="../heroes/hero_04_b.html">英雄·肆乙</a><a href="../heroes/hero_04_c.html">英雄·肆丙</a><a href="../heroes/hero_04_d.html">英雄·肆丁</a><a href="../heroes/hero_04_e.html">英雄·肆戊</a><a href="../heroes/hero_04_f.html">英雄·肆己</a><a href="../heroes/hero_05.html">英雄·伍</a><a href="../heroes/hero_05_b.html">英雄·伍乙</a><a href="../heroes/hero_05_c.html">英雄·伍丙</a><a href="../heroes/hero_05_d.html">英雄·伍丁</a><a href="../heroes/hero_06.html">英雄·陆</a><a href="../heroes/hero_06_b.html">英雄·陆乙</a><a href="../heroes/hero_07.html">英雄·柒</a><a href="../heroes/hero_07_b.html">英雄·柒乙</a><a href="../heroes/hero_07_c.html">英雄·柒丙</a><a href="../heroes/hero_07_d.html">英雄·柒丁</a><a href="../heroes/hero_08.html">英雄·捌</a><a href="../heroes/hero_08_b.html">英雄·捌乙</a><a href="../heroes/hero_08_c.html">英雄·捌丙</a><a href="../heroes/hero_08_d.html">英雄·捌丁</a><a href="../heroes/hero_08_e.html">英雄·捌戊</a><a href="../heroes/hero_08_f.html">英雄·捌己</a><a href="../heroes/hero_08_g.html">英雄·捌庚</a><a href="../heroes/hero_08_h.html">英雄·捌辛</a><a href="../heroes/hero_08_i.html">英雄·捌壬</a><a href="../heroes/hero_08_j.html">英雄·捌癸</a><a href="../heroes/hero_09.html">英雄·玖</a><a href="../heroes/hero_09_b.html">英雄·玖乙</a><a href="../heroes/hero_09_c.html">英雄·玖丙</a><a href="../heroes/hero_09_d.html">英雄·玖丁</a><h4>机制文档</h4><a href="../workflow/WORKFLOW.html">WORKFLOW 工作流</a><a href="../workflow/生成工作流.html">生成工作流（层〇–层四）</a><a href="../design/派系基调.html">派系基准总表</a><a href="../design/家族身份卡.html">家族身份卡（22）</a><a href="../design/骨架重议.html">骨架重议</a><a href="../design/SCHEMA.html">SCHEMA 结构规范</a><a href="../design/待办.html">待办清单</a><a href="../design/迁移映射表.html">迁移映射表</a><a href="../design/ddd-README.html">DDD 不变量总表</a><a href="../design/ctx-编目.html">编目上下文</a><a href="../design/ctx-编队.html">编队上下文</a><a href="../design/ctx-战场.html" style="color:var(--ac);background:var(--line)">战场上下文</a><a href="../design/ctx-战斗.html">战斗上下文</a><a href="../design/ctx-效果.html">效果上下文</a><a href="../design/ctx-随机性治理.html">随机性治理</a><a href="../design/params-共享内核.html">共享内核参数</a><a href="../design/params-效果.html">效果参数</a><a href="../design/params-编队.html">编队参数</a><a href="../design/params-编目.html">编目参数</a><a href="../design/params-召唤物.html">召唤物参数</a><a href="../design/params-执行.html">执行参数</a><a href="../design/params-战场.html">战场参数</a></div></aside><main><h1 id="_1">战场上下文</h1>
+<blockquote>
+<p>战场级实体：界域（Domain）、区域（Zone）、规则槽（Rules[3]）、时钟/相位、光照度、量表。</p>
+</blockquote>
+<h2 id="_2">空间结构</h2>
+<p>Coordinate = (faction, lane, index) 三元组，全局唯一、结构稳定的值对象，是战场上一切寻址的依据；Slot 持有 occupant（空 = null）；战场分上下两路（lane = upper / lower），每路是定长 4 格线性队列、index 0..3，index 0 永远是对峙前线，全场共 16 格；Faction 持有这两路；Battle 是空间容器，持有全部 faction 与挂载的 zones。占格 / 有血量 / 可被攻击 → 召唤单位；纯坐标效果、不占格 → Zone。</p>
+<h2 id="placementinv-21">Placement：唯一占位出口（INV-21）</h2>
+<p>所有占位变更只经 Placement——它是唯一有权写 <code>Slot.occupant</code> 与单位 position 投影的组件，任何模块不得直接写坐标。每个操作走统一模板：快照 → 执行变更 → 坍缩 → 刷新投影 → 不变量校验（失败回滚快照）→ 发 OccupancyChanged（占用 diff）。</p>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>前置</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>insert / remove / swap</td>
+<td>容量与在场校验</td>
+<td>写槽 → 坍缩 → 刷新投影 → 发事件</td>
+</tr>
+<tr>
+<td>relocate</td>
+<td>目标路未满；<strong>不得跨阵营</strong></td>
+<td>原位置空、新位置写，双端坍缩</td>
+</tr>
+<tr>
+<td>applyExternal</td>
+<td>—</td>
+<td>快照 → mutator → 校验门禁，失败回滚</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>OccupancyChanged 是 Zone 感知占用关系的唯一入口——Zone 监听「占用关系变化」这一事实而非「移动」动作：击退、召唤、死亡补位、换路全部自动刷新占用视图；<code>on_occupy_tick</code> 的占用者集合与 <code>valueBoost</code> 的进出撤销都由它驱动，是否结算载荷由 <code>ZoneDef.trigger</code> 决定（见「区域」节）。</li>
+</ul>
+<h2 id="_3">默认主动移动（基础行为，与普攻并列）</h2>
+<p>单位自带的移动行为壳（schema 行为封锁 <code>move</code> 类），统一<strong>插入语义</strong>——移动 = 将自身插入目标位置的队列，原位置起后缀顺移补位；<strong>目标路已满（到容量上限）则插入被拒</strong>，无交换、无挤占（2026-11-01 口径：基础移动与时隙移动同理）：</p>
+<ul>
+<li><strong>同路插入</strong>：插入同路相邻位（前/后一格）。</li>
+<li><strong>换路插入</strong>：<code>relocate</code> 插入另一路（<strong>不得跨阵营</strong>，不得越中线）；目标路已满则换路被拒。</li>
+<li><strong>不是全场随意插入</strong>：不得借 <code>absolute</code> / <code>fixedIndex</code> 指定任意坐标——基础移动落点集由插入前置自然限定（时隙派系基准不受此限，可插入任意路任意位，但<strong>满则拒同样适用</strong>）。</li>
+<li>技能位移不受此限：<code>move</code> 原语（推退系、translocate 等）满足前置（同阵营、容量、G8）即可落任意合法坐标。</li>
+</ul>
+<h2 id="collapse-inv-22">Collapse 坍缩（INV-22）</h2>
+<p>占位变更后队列必须<strong>在同一原子步内</strong>坍缩为前缀紧凑：非空 occupant 保持相对顺序、从 index 0 依次填回，其余置 null。幂等（对已紧凑队列无效果）、保序。占用恒为 {0,…,k−1} 前缀、无内部空洞——这是转向、先手等跨单位规则正确性的前提。</p>
+<h2 id="domaininv-14">界域（Domain）与压制栈（INV-14）</h2>
+<ul>
+<li>界域 = DomainDef → Grant → Instance 三件套；<strong>战场级、无宿主</strong>。tier 三层：base（CombatSetup 注入，不可驱散，仅 swap 可置换）/ hero（英雄级，常驻，规则冲突优先级最高）/ overlay（卡牌打出，压制栈）。</li>
+<li>三个操作：<code>overlay</code>（压栈，原栈顶转压制）/ <code>swap</code>（置换底层，唯一改写底层的出口；仅改层籍不删实例）/ <code>hero</code>（开局挂载）。</li>
+<li>覆盖规则：同一时刻仅栈顶 active；被压制者不删除、不结算任何规则、duration 暂停递减；栈顶解除后下层剩余时长恢复生效。消亡：duration 耗尽，或被 dispel（仅 dispelable 且非 base）。</li>
+<li>界域可携带：维度乘区（empower/disable）、租金（持续资源消耗）、规则补丁（rulePatches，压栈时注入战场规则）、战场级触发器（triggers，走全局监听通道，挂 on_tick / on_turn_start 等触发点结算载荷）。</li>
+<li>RulePatch 是声明式规则改写：由流水线既定节点（I 候选池 / commit 成本校验 / O 节点）<strong>被动读取</strong>，不引入新节点、不直接改状态。</li>
+</ul>
+<h2 id="rules3inv-15">规则槽 Rules[3]（INV-15）</h2>
+<ul>
+<li>战场级定长 3 槽；每槽 = trigger（触发条件）+ punishment（违约惩罚）+ exemptions（豁免名单）+ scope。</li>
+<li>写入走 write_rule_slot（空槽才写/覆写）；改写走 modify_rule_slot（replace/append/remove）。</li>
+<li>违约判定由战斗事件流驱动：命中 trigger 且不在豁免名单 → 执行 punishment。</li>
+<li>规则对双方生效；豁免是资源/状态购买的特权。</li>
+</ul>
+<h2 id="zone">区域（Zone）</h2>
+<ul>
+<li>坐标绑定的战场效果实体（地形），以坐标为唯一键、不占格；由 trigger 定结算时机、duration 定存续、interval 定节流，载荷写在 <code>ZoneDef.effects</code>；可被 dispel（coordinate 目标 = 拆区域）。区域内数值倍率按进出撤销（<code>../params/战场参数.md</code> §1.1）。</li>
+<li><strong>放置</strong>：zone 类 consumption 在 M 节点注册，落点不依赖任何 UnitId；注册后占用视图随 Placement 的占用变更维护，已在场单位按 trigger 自然进入结算，不设额外开关。纯伤害/减益类可跨中线落敌方半场；含位移/生成载荷的恒落己方半场。</li>
+<li><strong>触发</strong>：结算时机由 <code>ZoneDef.trigger</code> 封闭三值决定——<code>on_occupy_tick</code>（占用期间按 interval 节流）/ <code>on_attack</code> / <code>summon_skill</code>，取值域见 <code>../params/战场参数.md</code> §1.1；占用关系一律由 before/after 两张战场快照 diff 判定，坍缩落入、同坐标换人（A 死 B 补位）都算占用关系变化并刷新占用视图。逐条执行 <code>ZoneDef.effects</code>（各带 condition），整次触发对当前占用者集合结算一次。</li>
+<li><strong>到期</strong>：duration 耗尽 / 被显式移除 → 消散。</li>
+</ul>
+<h2 id="_4">时钟 / 相位 / 光照度</h2>
+<ul>
+<li>战场时钟按 tick 推进（mod 周期，只进不退），自然跨相位边界派发 on_phase_change。</li>
+<li>相位（昼/夜…）与光照度（luminance）都是 <code>board.clock</code> 查表的<strong>只读派生值</strong>，不提供直接写入口；相位是维度乘区与触发的读取面。光照度另有一层独立覆写栈 <code>board.lumOverride</code>，压栈顶优先、到期回落派生值。</li>
+<li><code>set_luminance</code> 只写覆写层（绝对档位 value / 相对增量 delta 互斥），与自然跨相位边界同等派发 on_phase_change；取值域与查表见 <code>../params/战场参数.md</code> §1.3。</li>
+</ul>
+<h2 id="_5">战场量表</h2>
+<table>
+<thead>
+<tr>
+<th>量表</th>
+<th>值域</th>
+<th>写入面</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>secrecy 隐秘</td>
+<td>[0,10]</td>
+<td>登记途径（星象/潜行类）</td>
+</tr>
+<tr>
+<td>order 秩序</td>
+<td>[0,10]（<strong>初始 5 = 中性法理</strong>）</td>
+<td>规则/混乱类——arbiter 系推高（立法/违例 +1，高读 = 罚则乘区放大）；lawyer 系压低（扭曲/篡位 −1，≤2 低读 = 自身行动条速率 +2 的混乱自由）；写入权两族分立，双族同场即拉扯</td>
+</tr>
+<tr>
+<td>fate_value 命运</td>
+<td>[-10,10]</td>
+<td>登记途径（命运类）</td>
+</tr>
+<tr>
+<td>luminance 光照度</td>
+<td>[0,10]</td>
+<td>只读派生（clock 查表）；界域与光照类效果经 <code>set_luminance</code> 只写覆写层 <code>board.lumOverride</code></td>
+</tr>
+<tr>
+<td>conflict 冲突计数</td>
+<td>[0,10]</td>
+<td><strong>引擎自动</strong>（双方伤害事件/击杀/施法 +1，每 tick −0.1 消退）+ 战祸派系卡放大；读层方战祸两族（裁定 #8：计双方冲突，与欲狱 lust 只计敌方放纵分叉）</td>
+</tr>
+</tbody>
+</table>
+<p>量表是<strong>共享通道</strong>：推高/压低构成派系间的环境争夺（负向联动的正当载体）。</p><footer>生成自 docs/ddd 正源 + site/ 玩法源 · push main 自动部署</footer></main><script>
+(function(){
+  var b=document.querySelector('.nav-toggle'), a=document.querySelector('aside');
+  if(!b||!a) return;
+  function close(){a.classList.remove('nav-open');b.setAttribute('aria-expanded','false');}
+  b.addEventListener('click',function(){
+    var o=a.classList.toggle('nav-open');
+    b.setAttribute('aria-expanded',o?'true':'false');
+  });
+  a.addEventListener('click',function(e){
+    if(e.target && e.target.closest && e.target.closest('.nav-inner a')) close();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape') close();});
+})();
+</script><script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+  navigator.serviceWorker.register('../sw.js');
+</script></body></html>

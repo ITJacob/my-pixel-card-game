@@ -1,0 +1,218 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16181d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>召唤物参数 · MyPixelCardGame · 设计 Wiki</title><link rel="stylesheet" href="../style.css"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" href="../icon-192.png"></head><body><aside id="nav"><a class="brand" href="../index.html">MyPixelCardGame · 设计 Wiki</a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-inner">目录</button><div class="nav-inner" id="nav-inner"><h4>玩法</h4><a href="../rules/战场玩法.html">战场玩法</a><h4>卡池</h4><a href="../factions/faction_01.html">派系·暮河</a><a href="../factions/faction_02.html">派系·战祸</a><a href="../factions/faction_03.html">派系·律庭</a><a href="../factions/faction_04.html">派系·时隙</a><a href="../factions/faction_05.html">派系·禁知</a><a href="../factions/faction_06.html">派系·星钥</a><a href="../factions/faction_07.html">派系·血巢</a><a href="../factions/faction_08.html">派系·奇点</a><a href="../factions/faction_09.html">派系·欲狱</a><a href="../families/family_01.html">家族·家族·壹</a><a href="../families/family_02.html">家族·家族·贰</a><a href="../families/family_03.html">家族·家族·叁</a><a href="../families/family_04.html">家族·家族·肆</a><a href="../families/family_05.html">家族·家族·伍</a><a href="../families/family_06.html">家族·家族·陆</a><a href="../families/family_07.html">家族·家族·柒</a><a href="../families/family_08.html">家族·家族·捌</a><a href="../families/family_09.html">家族·家族·玖</a><a href="../families/family_10.html">家族·家族·拾</a><a href="../families/family_11.html">家族·家族·拾壹</a><a href="../families/family_12.html">家族·家族·拾贰</a><a href="../families/family_13.html">家族·家族·拾叁</a><a href="../families/family_14.html">家族·家族·拾肆</a><a href="../families/family_15.html">家族·家族·拾伍</a><a href="../families/family_16.html">家族·家族·拾陆</a><a href="../families/family_17.html">家族·家族·拾柒</a><a href="../families/family_18.html">家族·家族·拾捌</a><a href="../families/family_19.html">家族·家族·拾玖</a><a href="../families/family_20.html">家族·家族·贰拾</a><a href="../families/family_21.html">家族·家族·贰拾壹</a><a href="../families/family_22.html">家族·家族·贰拾贰</a><a href="../heroes/hero_01.html">英雄·壹</a><a href="../heroes/hero_01_b.html">英雄·壹乙</a><a href="../heroes/hero_01_c.html">英雄·壹丙</a><a href="../heroes/hero_01_d.html">英雄·壹丁</a><a href="../heroes/hero_01_e.html">英雄·壹戊</a><a href="../heroes/hero_01_f.html">英雄·壹己</a><a href="../heroes/hero_02.html">英雄·贰</a><a href="../heroes/hero_02_b.html">英雄·贰乙</a><a href="../heroes/hero_02_c.html">英雄·贰丙</a><a href="../heroes/hero_02_d.html">英雄·贰丁</a><a href="../heroes/hero_03.html">英雄·叁</a><a href="../heroes/hero_03_b.html">英雄·叁乙</a><a href="../heroes/hero_03_c.html">英雄·叁丙</a><a href="../heroes/hero_03_d.html">英雄·叁丁</a><a href="../heroes/hero_04.html">英雄·肆</a><a href="../heroes/hero_04_b.html">英雄·肆乙</a><a href="../heroes/hero_04_c.html">英雄·肆丙</a><a href="../heroes/hero_04_d.html">英雄·肆丁</a><a href="../heroes/hero_04_e.html">英雄·肆戊</a><a href="../heroes/hero_04_f.html">英雄·肆己</a><a href="../heroes/hero_05.html">英雄·伍</a><a href="../heroes/hero_05_b.html">英雄·伍乙</a><a href="../heroes/hero_05_c.html">英雄·伍丙</a><a href="../heroes/hero_05_d.html">英雄·伍丁</a><a href="../heroes/hero_06.html">英雄·陆</a><a href="../heroes/hero_06_b.html">英雄·陆乙</a><a href="../heroes/hero_07.html">英雄·柒</a><a href="../heroes/hero_07_b.html">英雄·柒乙</a><a href="../heroes/hero_07_c.html">英雄·柒丙</a><a href="../heroes/hero_07_d.html">英雄·柒丁</a><a href="../heroes/hero_08.html">英雄·捌</a><a href="../heroes/hero_08_b.html">英雄·捌乙</a><a href="../heroes/hero_08_c.html">英雄·捌丙</a><a href="../heroes/hero_08_d.html">英雄·捌丁</a><a href="../heroes/hero_08_e.html">英雄·捌戊</a><a href="../heroes/hero_08_f.html">英雄·捌己</a><a href="../heroes/hero_08_g.html">英雄·捌庚</a><a href="../heroes/hero_08_h.html">英雄·捌辛</a><a href="../heroes/hero_08_i.html">英雄·捌壬</a><a href="../heroes/hero_08_j.html">英雄·捌癸</a><a href="../heroes/hero_09.html">英雄·玖</a><a href="../heroes/hero_09_b.html">英雄·玖乙</a><a href="../heroes/hero_09_c.html">英雄·玖丙</a><a href="../heroes/hero_09_d.html">英雄·玖丁</a><h4>机制文档</h4><a href="../workflow/WORKFLOW.html">WORKFLOW 工作流</a><a href="../workflow/生成工作流.html">生成工作流（层〇–层四）</a><a href="../design/派系基调.html">派系基准总表</a><a href="../design/家族身份卡.html">家族身份卡（22）</a><a href="../design/骨架重议.html">骨架重议</a><a href="../design/SCHEMA.html">SCHEMA 结构规范</a><a href="../design/待办.html">待办清单</a><a href="../design/迁移映射表.html">迁移映射表</a><a href="../design/ddd-README.html">DDD 不变量总表</a><a href="../design/ctx-编目.html">编目上下文</a><a href="../design/ctx-编队.html">编队上下文</a><a href="../design/ctx-战场.html">战场上下文</a><a href="../design/ctx-战斗.html">战斗上下文</a><a href="../design/ctx-效果.html">效果上下文</a><a href="../design/ctx-随机性治理.html">随机性治理</a><a href="../design/params-共享内核.html">共享内核参数</a><a href="../design/params-效果.html">效果参数</a><a href="../design/params-编队.html">编队参数</a><a href="../design/params-编目.html">编目参数</a><a href="../design/params-召唤物.html" style="color:var(--ac);background:var(--line)">召唤物参数</a><a href="../design/params-执行.html">执行参数</a><a href="../design/params-战场.html">战场参数</a></div></aside><main><h1 id="_1">召唤物参数</h1>
+<blockquote>
+<p>召唤单位（unitDef 蓝本）的定义权威：种类归属（unitType 枚举）、属性基线（H1 四参）、技能模型、克制承载。召唤行为本身（spawn 原语参数族、落位）权威在 <code>效果参数.md</code> 原语表；召唤位上限与维持费权威在 <code>编队参数.md</code> 召唤位节。本文只回答「召唤出来的是什么」。</p>
+</blockquote>
+<h2 id="unittype-12">一、unitType 枚举（12 值封闭集）</h2>
+<p>unitType 是<strong>编目层 unitDef 属性</strong>，不是 Unit 运行时字段；运行时判定一律走 filter/谓词（<code>共享内核参数.md</code> 谓词表与 filter 维度表）。filter.unitType 的 schema 侧是开放 string，本文为其值域权威。</p>
+<table>
+<thead>
+<tr>
+<th>unitType</th>
+<th>判别要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UNDEAD</td>
+<td>尸骸唤起，死灵系产物</td>
+</tr>
+<tr>
+<td>SPIRIT</td>
+<td>无实体之灵、被外放/放牧的灵魂</td>
+</tr>
+<tr>
+<td>BEAST</td>
+<td>活体驯化或召来的动物</td>
+</tr>
+<tr>
+<td>VERMIN</td>
+<td>低血快攻小体群</td>
+</tr>
+<tr>
+<td>PLANT</td>
+<td>催化/催生的植物</td>
+</tr>
+<tr>
+<td>CONSTRUCT</td>
+<td>人手工坊造物（材质/阶梯体系）</td>
+</tr>
+<tr>
+<td>MACHINE</td>
+<td>精密机械结构（与造物的手作相别）</td>
+</tr>
+<tr>
+<td>FLESH</td>
+<td>血肉拼/育成的仆役</td>
+</tr>
+<tr>
+<td>DEMON</td>
+<td>深渊/仪式投影</td>
+</tr>
+<tr>
+<td>ABERRATION</td>
+<td>灵界生物、不可名状之异变</td>
+</tr>
+<tr>
+<td>ILLUSION</td>
+<td>影、镜像、空想/历史之影，非真存</td>
+</tr>
+<tr>
+<td>ITEM</td>
+<td>物而非战力（攻击恒 0 或近 0）</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>具名单位蓝本集中于各文件顶层 <code>unitDefs</code> 池（同文件多卡共享），Catalog 快照时随文件整体入编目。</li>
+<li>跨卡/跨文件复用同一 unitId 时<strong>种类恒定</strong>，差异只许出现在 spawn 实例参数上。</li>
+<li>召唤物身份判定走 filter <code>isSummon</code>（<code>共享内核参数.md</code>），不设身份状态、不另立嘲讽式身份标签。</li>
+</ul>
+<h2 id="h1">二、属性：H1 基线四参</h2>
+<p><strong>合成公式</strong>：<code>最终属性 = unitDef base（按 unitType 基线档） × spawn 段比率</code>。比率缺省 = 1.0（按 base 原值出场）。</p>
+<p><strong>取值规则</strong>：<code>hpRatio</code>/<code>atkRatio</code> 可写在两处——<strong>unitDef 持有单位缺省比率</strong>（schema 同名字段，如 unit_marionette hpRatio 0.25 / atkRatio 0.4），<strong>spawn 段可覆写</strong>为 per-spawn 实例参数；同一 unitId 跨卡比率不一致属正常定价差异；冲突时以 spawn 段显式值为准，unitDef 值只兜底缺省段。</p>
+<table>
+<thead>
+<tr>
+<th>unitType</th>
+<th>hp 基线</th>
+<th>atk 基线</th>
+<th>reach</th>
+<th>亡语/离场载荷默认</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UNDEAD</td>
+<td>12（坦克变体 24）</td>
+<td>3（坦克 2）</td>
+<td>近战</td>
+<td>无</td>
+</tr>
+<tr>
+<td>SPIRIT</td>
+<td>14</td>
+<td>3</td>
+<td>近战</td>
+<td>无</td>
+</tr>
+<tr>
+<td>BEAST</td>
+<td>10</td>
+<td>4</td>
+<td>近战</td>
+<td>无</td>
+</tr>
+<tr>
+<td>VERMIN</td>
+<td>6</td>
+<td>2</td>
+<td>近战</td>
+<td>毒（卡面带）</td>
+</tr>
+<tr>
+<td>PLANT</td>
+<td>16</td>
+<td>2</td>
+<td>近战</td>
+<td>坚守/纠缠</td>
+</tr>
+<tr>
+<td>CONSTRUCT</td>
+<td>14</td>
+<td>3</td>
+<td>近战</td>
+<td>材质档差异</td>
+</tr>
+<tr>
+<td>MACHINE</td>
+<td>14</td>
+<td>4</td>
+<td>近战</td>
+<td>无</td>
+</tr>
+<tr>
+<td>FLESH</td>
+<td>12</td>
+<td>3</td>
+<td>近战</td>
+<td>回血（卡面带）</td>
+</tr>
+<tr>
+<td>DEMON</td>
+<td>16</td>
+<td>5</td>
+<td>近战</td>
+<td>无</td>
+</tr>
+<tr>
+<td>ABERRATION</td>
+<td>18</td>
+<td>4</td>
+<td>近战</td>
+<td>全场伤（卡面带）</td>
+</tr>
+<tr>
+<td>ILLUSION</td>
+<td>8</td>
+<td>3</td>
+<td>近战</td>
+<td>短寿/消散</td>
+</tr>
+<tr>
+<td>ITEM</td>
+<td>10</td>
+<td>0</td>
+<td>—</td>
+<td>功能型（推条等）</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>属性以 hp/atk 绝对值写在 unitDef base，缺省比率随 unitDef 同行登记；召唤物 reach 默认近战，远程召唤物档待平衡期再开。</li>
+<li>数值锚点随英雄迁移逐批登记于 <code>编队参数.md</code>，本表只定基线口径。</li>
+</ul>
+<h2 id="_2">三、技能模型三模式</h2>
+<p>召唤物的「会什么」只有三种来源，不得混出第四种：</p>
+<ol>
+<li><strong>蓝本自带</strong>：unitDef 显式声明行为/技能载荷（triggers 与技能组声明）。声明了什么就有什么，没声明就没有。</li>
+<li><strong>模板继承</strong>：<code>spawn.template</code> = 源单位时，属性按比例 + 完整技能组快照复制，除非显式覆写；<code>inheritSkills:true</code> 是此模式的显式开关。动态模板（killed_unit / primary_target / holder）均属此模式，取值源 = 被击杀者 / spawn 主目标 / 触发宿主。同一 spawn 同时带 <code>unitId</code> 时，unitId 只定身份（unitType/element/tags/triggers），属性与技能仍取模板源；<strong>未给 <code>hpRatio</code>/<code>atkRatio</code> 时不做属性继承</strong>（只取身份，不复制英雄属性）。unitDef <code>baseOn</code> 是蓝本侧同义声明。</li>
+<li><strong>白板纯战力</strong>：unitDef 无技能声明且无模板——只有常规攻击行为。高属性白板单位即此模式的锚。</li>
+</ol>
+<p><strong>口径</strong>：</p>
+<ul>
+<li>「常规攻击行为」是所有单位的默认行为槽，不计入技能组、不占技能声明。</li>
+<li>登场/消散/亡语载荷走 <code>triggers</code>（16 封闭触发点，<code>执行参数.md</code> 触发点表），不是技能。</li>
+</ul>
+<h2 id="_3">四、克制承载（不新增原语）</h2>
+<p>克制特定召唤物走既有承载，谓词与 filter 的权威在 <code>共享内核参数.md</code>：</p>
+<ul>
+<li><code>target_unit_type</code> 谓词：if 分支按 unitType 分流。</li>
+<li><code>target_is_summoned</code> 谓词：按「是否召唤物」分流，不细分种类。</li>
+<li>类型乘区分流：damage 原语（effDamage）无 filter 字段（schema 源同），按 unitType 增减伤走 <code>target_unit_type</code> 谓词 if 分支；持续型类型克制经状态修饰 damageBonus/damage_taken_mul 的 filter.unitType 承载。</li>
+</ul>
+<p>退化方案：暗/不死类单位预置负抗性，不另立克制字段。filter 不区分敌我——克制还是加益只由效果方向决定。</p>
+<h2 id="_4">五、召唤参数族与边界红线</h2>
+<ul>
+<li><strong>键名</strong>：<code>unitId</code> = 静态具名单位引用（唯一正键，原 <code>unit</code> 键已并入）；<code>template</code> = 动态模板或固定蓝本 template 名；<code>reviveOf</code> 不产生新单位（复活语义）。键名全集以 schema spawn 分支为准。</li>
+<li><strong>summon_cap</strong>：每施法者召唤位上限；超限 = 最早在场者消散（解散路径，不走死亡链、不计死亡簿），基数与特权权威在 <code>编队参数.md</code> 召唤位节（INV-13）。</li>
+<li><strong>companionBuff</strong>：召唤物自带增益 EffectRef[]，已登记的承载，等待首张用它的卡。</li>
+<li><strong>summonMapping</strong>：状态层数 → 召唤强度/数量映射，对象只许是具名单位；映射值覆盖 spawn 段比率时以显式者胜（同 §二）。</li>
+<li><strong>红线</strong>：召唤物（有血量、占格、可被攻击）与 Zone（纯坐标效果、不占格）的判别权威在 <code>战场上下文.md</code>；Zone 注册段不得借用 unitId 键。</li>
+</ul><footer>生成自 docs/ddd 正源 + site/ 玩法源 · push main 自动部署</footer></main><script>
+(function(){
+  var b=document.querySelector('.nav-toggle'), a=document.querySelector('aside');
+  if(!b||!a) return;
+  function close(){a.classList.remove('nav-open');b.setAttribute('aria-expanded','false');}
+  b.addEventListener('click',function(){
+    var o=a.classList.toggle('nav-open');
+    b.setAttribute('aria-expanded',o?'true':'false');
+  });
+  a.addEventListener('click',function(e){
+    if(e.target && e.target.closest && e.target.closest('.nav-inner a')) close();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape') close();});
+})();
+</script><script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+  navigator.serviceWorker.register('../sw.js');
+</script></body></html>

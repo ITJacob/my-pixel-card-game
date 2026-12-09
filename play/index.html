@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>对局原型 · 第一版</title>
+  </head>
+  <body>
+    <div id="shell">
+      <header id="topbar">
+        <div class="brand">对局原型 <span class="tag">v1</span></div>
+        <div class="sub">简笔画 · 战前编队与出手策略 · 对局纯观战</div>
+        <a class="nav-link" href="./wiki/">设计资料库 <small>旧版 · 冻结快照</small></a>
+      </header>
+
+      <div id="frame">
+        <div id="stage"></div>
+
+        <section id="hud" class="hidden">
+          <div class="hud-row">
+            <span id="hud-tick">tick 0</span>
+            <span id="hud-phase">昼</span>
+            <span id="hud-shadow">影辉 0 : 0</span>
+            <span id="hud-alive">存活 4 : 4</span>
+          </div>
+          <div id="hud-intent"></div>
+          <div class="hud-controls">
+            <button id="ctl-speed" class="ctl" type="button">速度 1×</button>
+            <button id="ctl-pause" class="ctl" type="button">暂停</button>
+            <button id="ctl-skip" class="ctl" type="button">跳过</button>
+            <button id="ctl-surrender" class="ctl danger" type="button">投降</button>
+          </div>
+        </section>
+
+        <section id="setup" class="panel">
+          <div class="panel-head">
+            <h1>准备阶段</h1>
+            <p>编队、定站位、给每个英雄挑一条出手策略。出战后本局不再接受任何策略操作。</p>
+          </div>
+          <div id="slots" class="slots"></div>
+          <div class="panel-foot">
+            <label class="seed">种子 <input id="seed" type="number" value="20261208" /></label>
+            <button id="start" class="btn primary">出战</button>
+          </div>
+        </section>
+
+        <section id="report" class="panel hidden">
+          <div class="panel-head">
+            <h1 id="report-title">对局结束</h1>
+            <p id="report-sub"></p>
+          </div>
+          <div id="report-body" class="report-body"></div>
+          <div class="panel-foot">
+            <button id="again" class="btn primary">再来一局</button>
+          </div>
+        </section>
+      </div>
+
+      <footer id="footnote">第一版垂直切片 · 2 队 × 4 精灵 · 固定 tick 确定性模拟 · 表现层与逻辑层分离</footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

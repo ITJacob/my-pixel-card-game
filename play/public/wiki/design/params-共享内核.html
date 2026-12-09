@@ -1,0 +1,442 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16181d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>共享内核参数 · MyPixelCardGame · 设计 Wiki</title><link rel="stylesheet" href="../style.css"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" href="../icon-192.png"></head><body><aside id="nav"><a class="brand" href="../index.html">MyPixelCardGame · 设计 Wiki</a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-inner">目录</button><div class="nav-inner" id="nav-inner"><h4>玩法</h4><a href="../rules/战场玩法.html">战场玩法</a><h4>卡池</h4><a href="../factions/faction_01.html">派系·暮河</a><a href="../factions/faction_02.html">派系·战祸</a><a href="../factions/faction_03.html">派系·律庭</a><a href="../factions/faction_04.html">派系·时隙</a><a href="../factions/faction_05.html">派系·禁知</a><a href="../factions/faction_06.html">派系·星钥</a><a href="../factions/faction_07.html">派系·血巢</a><a href="../factions/faction_08.html">派系·奇点</a><a href="../factions/faction_09.html">派系·欲狱</a><a href="../families/family_01.html">家族·家族·壹</a><a href="../families/family_02.html">家族·家族·贰</a><a href="../families/family_03.html">家族·家族·叁</a><a href="../families/family_04.html">家族·家族·肆</a><a href="../families/family_05.html">家族·家族·伍</a><a href="../families/family_06.html">家族·家族·陆</a><a href="../families/family_07.html">家族·家族·柒</a><a href="../families/family_08.html">家族·家族·捌</a><a href="../families/family_09.html">家族·家族·玖</a><a href="../families/family_10.html">家族·家族·拾</a><a href="../families/family_11.html">家族·家族·拾壹</a><a href="../families/family_12.html">家族·家族·拾贰</a><a href="../families/family_13.html">家族·家族·拾叁</a><a href="../families/family_14.html">家族·家族·拾肆</a><a href="../families/family_15.html">家族·家族·拾伍</a><a href="../families/family_16.html">家族·家族·拾陆</a><a href="../families/family_17.html">家族·家族·拾柒</a><a href="../families/family_18.html">家族·家族·拾捌</a><a href="../families/family_19.html">家族·家族·拾玖</a><a href="../families/family_20.html">家族·家族·贰拾</a><a href="../families/family_21.html">家族·家族·贰拾壹</a><a href="../families/family_22.html">家族·家族·贰拾贰</a><a href="../heroes/hero_01.html">英雄·壹</a><a href="../heroes/hero_01_b.html">英雄·壹乙</a><a href="../heroes/hero_01_c.html">英雄·壹丙</a><a href="../heroes/hero_01_d.html">英雄·壹丁</a><a href="../heroes/hero_01_e.html">英雄·壹戊</a><a href="../heroes/hero_01_f.html">英雄·壹己</a><a href="../heroes/hero_02.html">英雄·贰</a><a href="../heroes/hero_02_b.html">英雄·贰乙</a><a href="../heroes/hero_02_c.html">英雄·贰丙</a><a href="../heroes/hero_02_d.html">英雄·贰丁</a><a href="../heroes/hero_03.html">英雄·叁</a><a href="../heroes/hero_03_b.html">英雄·叁乙</a><a href="../heroes/hero_03_c.html">英雄·叁丙</a><a href="../heroes/hero_03_d.html">英雄·叁丁</a><a href="../heroes/hero_04.html">英雄·肆</a><a href="../heroes/hero_04_b.html">英雄·肆乙</a><a href="../heroes/hero_04_c.html">英雄·肆丙</a><a href="../heroes/hero_04_d.html">英雄·肆丁</a><a href="../heroes/hero_04_e.html">英雄·肆戊</a><a href="../heroes/hero_04_f.html">英雄·肆己</a><a href="../heroes/hero_05.html">英雄·伍</a><a href="../heroes/hero_05_b.html">英雄·伍乙</a><a href="../heroes/hero_05_c.html">英雄·伍丙</a><a href="../heroes/hero_05_d.html">英雄·伍丁</a><a href="../heroes/hero_06.html">英雄·陆</a><a href="../heroes/hero_06_b.html">英雄·陆乙</a><a href="../heroes/hero_07.html">英雄·柒</a><a href="../heroes/hero_07_b.html">英雄·柒乙</a><a href="../heroes/hero_07_c.html">英雄·柒丙</a><a href="../heroes/hero_07_d.html">英雄·柒丁</a><a href="../heroes/hero_08.html">英雄·捌</a><a href="../heroes/hero_08_b.html">英雄·捌乙</a><a href="../heroes/hero_08_c.html">英雄·捌丙</a><a href="../heroes/hero_08_d.html">英雄·捌丁</a><a href="../heroes/hero_08_e.html">英雄·捌戊</a><a href="../heroes/hero_08_f.html">英雄·捌己</a><a href="../heroes/hero_08_g.html">英雄·捌庚</a><a href="../heroes/hero_08_h.html">英雄·捌辛</a><a href="../heroes/hero_08_i.html">英雄·捌壬</a><a href="../heroes/hero_08_j.html">英雄·捌癸</a><a href="../heroes/hero_09.html">英雄·玖</a><a href="../heroes/hero_09_b.html">英雄·玖乙</a><a href="../heroes/hero_09_c.html">英雄·玖丙</a><a href="../heroes/hero_09_d.html">英雄·玖丁</a><h4>机制文档</h4><a href="../workflow/WORKFLOW.html">WORKFLOW 工作流</a><a href="../workflow/生成工作流.html">生成工作流（层〇–层四）</a><a href="../design/派系基调.html">派系基准总表</a><a href="../design/家族身份卡.html">家族身份卡（22）</a><a href="../design/骨架重议.html">骨架重议</a><a href="../design/SCHEMA.html">SCHEMA 结构规范</a><a href="../design/待办.html">待办清单</a><a href="../design/迁移映射表.html">迁移映射表</a><a href="../design/ddd-README.html">DDD 不变量总表</a><a href="../design/ctx-编目.html">编目上下文</a><a href="../design/ctx-编队.html">编队上下文</a><a href="../design/ctx-战场.html">战场上下文</a><a href="../design/ctx-战斗.html">战斗上下文</a><a href="../design/ctx-效果.html">效果上下文</a><a href="../design/ctx-随机性治理.html">随机性治理</a><a href="../design/params-共享内核.html" style="color:var(--ac);background:var(--line)">共享内核参数</a><a href="../design/params-效果.html">效果参数</a><a href="../design/params-编队.html">编队参数</a><a href="../design/params-编目.html">编目参数</a><a href="../design/params-召唤物.html">召唤物参数</a><a href="../design/params-执行.html">执行参数</a><a href="../design/params-战场.html">战场参数</a></div></aside><main><h1 id="_1">共享内核参数</h1>
+<blockquote>
+<p>条件谓词/目标系统取值域（封闭集，schema $defs 为机器权威）。</p>
+</blockquote>
+<p>Def/Grant 归属见 <code>../README.md</code>。条件谓词只读，不产生副作用。</p>
+<h2 id="unitrequest-cardtarget">一、目标系统（unitRequest / cardTarget）</h2>
+<blockquote>
+<p>选靶请求的字段取值域。cardTarget = selectionMode + request + fallbackSort + consumption。</p>
+</blockquote>
+<p><strong>选靶流程</strong>：单位获得行动机会 → 玩家从可行行为中选一个 → 该行为的选靶请求解出候选集（scope/anchor/filter 圈池）→ selectionMode 分流：<strong>auto</strong> 按 sort/fallbackSort 截前 pickCount；<strong>manual</strong> 把候选集交给玩家手选（候选数 &gt; pickCount 时等待；auto 语义 = manual 的超时/AI 回退）。派系普攻基准（如奇点 = 候选集仅同路队首/次位两名、玩家二选一）即在这一层表达为选靶请求的约束，不新设机制。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>取值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mode</td>
+<td>unit / area</td>
+<td>第一级分流。unit（缺省）= 池为单位实体：scope 只作池边界、pickCount 定命中数，「不可被选中」类排除在此生效；area = 池为 anchor+scope 圈定的坐标区块，命中区域内全部在位单位（AoE），pickCount 不参与——<strong>AoE 判据是 mode:area，不是 pickCount</strong></td>
+</tr>
+<tr>
+<td>faction</td>
+<td>self / ally / enemy / any / none / self_or_ally</td>
+<td>any = 不限阵营纳入候选（有目标，阵营不限）；none = 无目标对象，候选池为空、I 节点直接跳过。二者语义不同不可互换</td>
+</tr>
+<tr>
+<td>anchor</td>
+<td>self / caster / enemy_front / ally_front / enemy_back / specific_unit / spawned_unit / last_dead_ally / fixed_cell</td>
+<td>只回答「从哪量几何」，不承载阵营/排序/位置。缺省按 faction 推导：enemy→enemy_front（敌同路排首），ally/self→self。caster = 释放者（作用者≠触发者场景）；enemy_front = 敌同路排首 i=0；ally_front = 我方同路排首；enemy_back = 敌同路最后排；specific_unit = 指定单位；spawned_unit = 本次登场新单位；last_dead_ally = 最近阵亡友军（复活寻址）；fixed_cell = 绝对站位坐标。动态寻址（带参形式）为字符串</td>
+</tr>
+<tr>
+<td>scope</td>
+<td>point / front_n / behind_n / cross_lane / cross_lane_row / diamond_n / chain_n / whole_lane / board / none（n 见 schema pattern）</td>
+<td>几何范围，自 anchor 原点量起，与 pickCount 正交。whole_lane = 被施法侧半场 4 格（缺省）；board = 全场；point = 仅锚点格；front_n/behind_n = 锚点含前/后 n 格（front=朝中线，behind=朝己方后排；敌锚点 behind_n = 前 n 敌）；cross_lane = 同 index 另一路 1 格；cross_lane_row = 另一路整条半场 4 格；diamond_n = 曼哈顿距离≤n；chain_n = 沿相邻/链接跳跃 n 次；none = 无目标</td>
+</tr>
+<tr>
+<td>sort</td>
+<td>none / hp_asc / hp_desc / atk_asc / atk_desc / index_asc / index_desc / energy_desc / armor_desc / buff_count_desc / debuff_count_desc / gauge_asc / gauge_desc / stat_max_desc</td>
+<td>扩展排序键统一带 <code>index_asc</code> 确定性破平</td>
+</tr>
+<tr>
+<td>sortKey</td>
+<td><code>status:&lt;id&gt;:asc</code> / <code>status:&lt;id&gt;:desc</code></td>
+<td>参数化状态键：按「是否持有指定状态」排序；asc = 持有者排后（降权），desc = 排前（优先命中）。不新增 weight 字段</td>
+</tr>
+<tr>
+<td>spread</td>
+<td>none / lane_line / splash_adjacent / splash_behind / cross_same_index</td>
+<td><strong>应用时点：主目标已定（auto 截断 / manual 选定）之后</strong>，自 committedTargets 向外扩散；溅射目标不进候选池、不触发二次排序或玩家选择</td>
+</tr>
+<tr>
+<td>pickCount</td>
+<td>int / all</td>
+<td>mode=unit 命中数：整数 = 取 N，all = 池内全部；缺省 1。mode=area 不参与</td>
+</tr>
+<tr>
+<td>selectionMode</td>
+<td>auto / manual</td>
+<td>manual = 玩家手选（候选数 &gt; pickCount 时等待）；auto = 引擎按 sort/fallbackSort 取前 pickCount</td>
+</tr>
+<tr>
+<td>fallbackSort</td>
+<td>同 sort 取值域</td>
+<td>manual 时必填，用于 AI / 状态触发 / 超时</td>
+</tr>
+<tr>
+<td>consumption</td>
+<td>instant / zone / summon / domain / translocate</td>
+<td>mode=unit 强制 instant 或 translocate；mode=area 必填、无默认值</td>
+</tr>
+<tr>
+<td>excludeSelf / excludeAnchor</td>
+<td>boolean</td>
+<td>排除施法者自身 / 锚点所在格（unit 与 area 均生效）；二者独立，<code>behind_2 + excludeAnchor</code> = 锚点后 1 格、不含锚点</td>
+</tr>
+<tr>
+<td>filter</td>
+<td>unitFilter（见 §四）</td>
+<td>参数化过滤，与候选池排除机制共用</td>
+</tr>
+</tbody>
+</table>
+<p><strong>默认目标基准</strong>：mode:unit + faction:enemy + anchor:enemy_front + scope:whole_lane + sort:index_asc + pickCount:1——普攻及未显式声明目标规格的近战类伤害行为，缺省打「敌方同路最前排」。显式 targetSpec 声明优先；嘲讽 force 普攻 + target_override 在选靶节点覆盖本缺省。</p>
+<p><strong>EffectRef.target 书写简写</strong>（非新原语，由 faction + scope + sort + filter 组合展开）：self / caster（≠ self：被动/链接/转移场景「作用者」≠「触发者」）/ target（当前效果指向，多目标时不等于 primary_target）/ primary_target / same_target（与上一段同一目标）/ secondary_target（卡级第二组选靶，逐组解析取并集；未填回退主选靶）/ attacker（on_take_damage 语境发起者）/ holder / status_holder（状态或触发器持有者自身）/ killed_unit（on_kill 语境被击杀单位）/ all_allies / allies_except_self / all_enemies / all_other_enemies / all_units / all / enemy / adjacent_enemy / occupant_ally / occupant_enemy（Zone 占位单位）/ splash_adjacent / splash_behind / one_own_snare_trap / rule_breaker（规则槽 punish 载荷语境违约单位）/ board（战场级锚点，承载战场量表写入 secrecy/order/fate_value）。</p>
+<h2 id="_2">二、元素属性</h2>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>取值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EffectDef.element</td>
+<td>fire / ice / poison / lightning / mental / physical / holy / dark / none</td>
+<td>八元素 + none，纯标签（<code>$</code> 前缀 = 运行期变量引用）；可被 EffectRef.params 覆写。<code>derivedElements = union(全部 effect 的 element)</code>，只读、缓存、不双写</td>
+</tr>
+<tr>
+<td>element → damageCategory</td>
+<td>physical → physical；fire/ice/poison/lightning/mental/holy/dark → magic；none → none</td>
+<td>只读派生（编目映射表单点定义），服务 UI 分组与流派规约，不参与结算</td>
+</tr>
+<tr>
+<td>ResistanceSet 槽位</td>
+<td>同元素八槽</td>
+<td>逐元素一槽，走 sourceId 撤销；数值域见编队参数</td>
+</tr>
+<tr>
+<td>元素谓词</td>
+<td>element_is</td>
+<td>判定效果元素，供状态触发与流派判定</td>
+</tr>
+</tbody>
+</table>
+<p>元素闭集为八元素 + none。新风味一律走 tags（开放枚举，供规则增强与流派过滤）、显式状态或 unitType；需要抗性关系时复用现有槽，不新开元素。新增第 9 元素须同时满足：① 独立抗性槽 ② 独立状态触发 ③ 机制中心化且高频，否则折叠进现有枚举或改走 tag。element = poison 与中毒状态互不隐含，桥接一律走状态本体的触发表声明——是数据，不是代码。</p>
+<h2 id="effectcondition">三、效果条件谓词（EffectCondition）</h2>
+<blockquote>
+<p>36 个 kind 封闭集（33 谓词 + 3 组合子），schema <code>$defs/condition</code> 为机器权威。统一带参谓词族，不为每种比较新开 ID。比较运算符 cmp ∈ <code>&gt;</code> / <code>&gt;=</code> / <code>&lt;</code> / <code>&lt;=</code> / <code>==</code>。side 取值域：self / target / ally / enemy / both / all / attacker。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>谓词</th>
+<th>参数</th>
+<th>语义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>has_status</td>
+<td>side, id, cmp, n</td>
+<td>指定方是否持有某状态且层数满足比较</td>
+</tr>
+<tr>
+<td>has_category</td>
+<td>side, categories</td>
+<td>指定方是否持有指定类别的状态</td>
+</tr>
+<tr>
+<td>has_status_tag</td>
+<td>side, tag, cmp?, n?</td>
+<td>指定方持有的状态中带该 tag 的数量比较（tag 来自 StatusDef.tags，开放词汇）</td>
+</tr>
+<tr>
+<td>has_equipped</td>
+<td>side, slot?, id?, tag?</td>
+<td>指定方是否持有装备（按 EquipmentInstance 判定）；slot 缺省 = 任意槽（weapon/armor）；id 精确匹配装备 defId，tag 匹配 EquipmentDef.tags。缺省不点名具体装备</td>
+</tr>
+<tr>
+<td>hp_percent</td>
+<td>side, cmp, n</td>
+<td>指定方生命百分比比较</td>
+</tr>
+<tr>
+<td>stat_compare</td>
+<td>aUnit, bUnit, key, cmp</td>
+<td>两名单位指定属性相互比较；位格绝对值比较走 key:'rank'</td>
+</tr>
+<tr>
+<td>rank_gap</td>
+<td>aUnit, bUnit, cmp, n</td>
+<td>两名单位<strong>位格之差</strong>（a−b）与 n 比较——「差 ≥N」缺口语义，stat_compare 表达不了</td>
+</tr>
+<tr>
+<td>caster_has_summon</td>
+<td>tag?, unitId?</td>
+<td>施法者是否持有在场召唤物；tag 匹配召唤单位 tags，unitId 匹配 unitDef 蓝本 id，二者可叠加</td>
+</tr>
+<tr>
+<td>caster_status_exists</td>
+<td>id</td>
+<td>施法者是否持有指定状态</td>
+</tr>
+<tr>
+<td>zone_active</td>
+<td>zoneId</td>
+<td>场上是否存在指定区域</td>
+</tr>
+<tr>
+<td>gauge_above</td>
+<td>n</td>
+<td>行动条进度高于阈值</td>
+</tr>
+<tr>
+<td>gauge_rank</td>
+<td>n</td>
+<td>目标行动条位次判定（n=1 即全场第 1、即将出手）；用于分支条件，不等价于选靶排序 sort:gauge_desc</td>
+</tr>
+<tr>
+<td>dispelled_count</td>
+<td>cmp, n, scope?</td>
+<td>驱散数量比较；scope 缺省 chain = 本次效果链刚驱散数，battle = 本场累计驱散数</td>
+</tr>
+<tr>
+<td>consumed_count</td>
+<td>statusId, cmp, n</td>
+<td>本次效果链刚消耗的指定状态层数比较（consume 入账）；不等价于剩余层数 has_status</td>
+</tr>
+<tr>
+<td>dead_count</td>
+<td>side, cmp, n</td>
+<td>指定方已死亡单位数比较</td>
+</tr>
+<tr>
+<td>target_dead</td>
+<td>—</td>
+<td><strong>具体目标</strong>已死；不等价于 dead_count（后者数某一方死者总数）</td>
+</tr>
+<tr>
+<td>field_status_count</td>
+<td>id, cmp, n</td>
+<td>全场（不分敌我）指定状态实例数比较</td>
+</tr>
+<tr>
+<td>hp_percent_compare</td>
+<td>aSide, bSide, cmp</td>
+<td>两名单位生命<strong>百分比</strong>相互比较（与 stat_compare 绝对值比较互补）</td>
+</tr>
+<tr>
+<td>gender_is</td>
+<td>side, value</td>
+<td>指定方性别判定（male/female）</td>
+</tr>
+<tr>
+<td>faction_is</td>
+<td>side, value</td>
+<td>指定方阵营判定（相对施法者，ally/enemy）</td>
+</tr>
+<tr>
+<td>phase_is</td>
+<td>phases[]</td>
+<td>board.phase 属于集合之一即成立；取值 midnight / dawn / day / dusk / night</td>
+</tr>
+<tr>
+<td>luminance_compare</td>
+<td>cmp, n</td>
+<td>board.luminance 与阈值比较。⚠️ 相位与光照度档位不严格同构——「必须是某相位」一律走 phase_is，不用 luminance_compare 近似</td>
+</tr>
+<tr>
+<td>resource_compare</td>
+<td>side, key, cmp, n, aggregate?</td>
+<td>单位 Pool 现值比较（Pool 键见效果参数 modify_resource.resource）；aggregate:'sum' = side 范围内全部单位该 Pool 求和后与 n 比较（side:'all' 即全场求和），缺省 = 单单位现值</td>
+</tr>
+<tr>
+<td>meter_compare</td>
+<td>key, cmp, n</td>
+<td>战场量表比较（board 级共享量，无 side）：secrecy / order / fate_value / luminance / <strong>conflict</strong></td>
+</tr>
+<tr>
+<td>damage_source_is</td>
+<td>sources[]</td>
+<td>本次伤害来源类别：behavior（行为伤害：攻击/技能/对撞/反击，进通用乘区）/ status（状态持续伤害，不进乘区）</td>
+</tr>
+<tr>
+<td>tag_chain</td>
+<td>tag, cmp, n</td>
+<td>施法者同标签连击计数比较：连续施放与上一张同 tag 计数 +1、断链归零</td>
+</tr>
+<tr>
+<td>recorded_has</td>
+<td>side, statusId, id</td>
+<td>指定方持有的 statusId 状态实例 slots/params 中含键 id 即成立——数据槽键的存在性读法</td>
+</tr>
+<tr>
+<td>element_is</td>
+<td>element</td>
+<td>本次效果元素判定</td>
+</tr>
+<tr>
+<td>target_has_tag</td>
+<td>tag</td>
+<td>目标携带指定 tag</td>
+</tr>
+<tr>
+<td>target_unit_type</td>
+<td>type</td>
+<td>目标 unitType 匹配</td>
+</tr>
+<tr>
+<td>target_is_summoned</td>
+<td>—</td>
+<td>目标是否为召唤物（有召唤者），不细分种类</td>
+</tr>
+<tr>
+<td>variant_is</td>
+<td>variant</td>
+<td>当前生效的卡变体（card.variants 释放变体）匹配</td>
+</tr>
+<tr>
+<td>chance</td>
+<td>p</td>
+<td>概率条件：p ∈ [0,1]，单次抽样，只用于非伤害维度，须登记（随机性治理 R1–R6）；落空/阻挡语义一律用 charges 次数型状态的确定性写法</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_3">组合子</h3>
+<table>
+<thead>
+<tr>
+<th>组合子</th>
+<th>参数</th>
+<th>语义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>any_of</td>
+<td>conditions[]</td>
+<td>任一子条件成立即成立（OR）</td>
+</tr>
+<tr>
+<td>all_of</td>
+<td>conditions[]</td>
+<td>全部子条件成立才成立（AND）</td>
+</tr>
+<tr>
+<td>not</td>
+<td>condition</td>
+<td>取反（单子条件）</td>
+</tr>
+</tbody>
+</table>
+<p>可任意嵌套（如 any_of 内嵌 all_of）。<strong>组合子本身不抽样</strong>：chance 作为子条件时仍受 R3 登记制与 R4 单次抽样约束，抽样只发生在被组合的叶子条件上。</p>
+<h2 id="unitfilter">四、候选池过滤器（unitFilter）</h2>
+<blockquote>
+<p>目标系统级过滤器，供「不可被选中」类排除与召唤落位共用。开放结构：布尔属性缺省即不约束；新增维度须先在本文件登记。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>取值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>unitType / tags / unitId / element</td>
+<td>string 或 string[]</td>
+<td>维度匹配过滤</td>
+</tr>
+<tr>
+<td>hasStatus / hasCategory</td>
+<td>id 或 id[] / statusCategory 或数组</td>
+<td>要求持有指定状态 / 指定类别状态</td>
+</tr>
+<tr>
+<td>hpPercent</td>
+<td>{cmp, value}</td>
+<td>按生命百分比过滤</td>
+</tr>
+<tr>
+<td>casterHasSummon / isSummon / isOwnSummon / casterOwned / isAllyOrMirror / isPuppet</td>
+<td>boolean</td>
+<td>召唤与归属维度</td>
+</tr>
+<tr>
+<td>dispelable</td>
+<td>boolean</td>
+<td>只取可驱散状态</td>
+</tr>
+<tr>
+<td>adjacency</td>
+<td>object</td>
+<td>相邻性过滤，配合 spread 表达相邻/溅射目标域</td>
+</tr>
+<tr>
+<td>rankBelowCaster / rankAboveCaster</td>
+<td>boolean</td>
+<td>仅位格低于/高于施法者入选（位格压制）；判定基准见编队参数</td>
+</tr>
+<tr>
+<td>rankMax / rankMin</td>
+<td>int</td>
+<td>位格绝对档区间（含界）</td>
+</tr>
+<tr>
+<td>gender</td>
+<td>any / male / female</td>
+<td>性别过滤（与 card.gender 同源）</td>
+</tr>
+<tr>
+<td>corpse</td>
+<td>boolean</td>
+<td>true = 候选池改为未过期亡骸，绕过 anchor/scope 几何；正常选靶仍排除死者</td>
+</tr>
+<tr>
+<td>tier / count</td>
+<td>string/int/object</td>
+<td>分层 / 计数过滤</td>
+</tr>
+<tr>
+<td>anyOf</td>
+<td>unitFilter[]</td>
+<td>子过滤器析取</td>
+</tr>
+<tr>
+<td>direction</td>
+<td>inbound / outbound / both</td>
+<td>不可选中排除方向：仅 inbound = 敌方不可选中；both = 双向；outbound = 不可选中全向排除</td>
+</tr>
+<tr>
+<td>effectCategories</td>
+<td>buff / heal / guard / damage</td>
+<td>按效果类别分流，实现「不可被增益但可被伤害」类非对称排除</td>
+</tr>
+<tr>
+<td>scope</td>
+<td>single / all</td>
+<td>排除强度两档：single（缺省）只挡指定型（mode:unit），AoE 不吃；all = 连 AoE 一并挡住的绝对封印。⚠️ 与目标系统的几何 scope 同名不同物</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>int（缺省 100）</td>
+<td>候选池加权：目标选择/召唤落位的倾向权重，与 modify_targetability 同出口</td>
+</tr>
+</tbody>
+</table>
+<p>识破类机制为反向开关（忽略隐匿/不可选中 × 伤害乘区），与候选池过滤器同出口，不另立机制。</p><footer>生成自 docs/ddd 正源 + site/ 玩法源 · push main 自动部署</footer></main><script>
+(function(){
+  var b=document.querySelector('.nav-toggle'), a=document.querySelector('aside');
+  if(!b||!a) return;
+  function close(){a.classList.remove('nav-open');b.setAttribute('aria-expanded','false');}
+  b.addEventListener('click',function(){
+    var o=a.classList.toggle('nav-open');
+    b.setAttribute('aria-expanded',o?'true':'false');
+  });
+  a.addEventListener('click',function(e){
+    if(e.target && e.target.closest && e.target.closest('.nav-inner a')) close();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape') close();});
+})();
+</script><script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+  navigator.serviceWorker.register('../sw.js');
+</script></body></html>

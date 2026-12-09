@@ -1,0 +1,163 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16181d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>生成工作流（层〇–层四） · MyPixelCardGame · 设计 Wiki</title><link rel="stylesheet" href="../style.css"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" href="../icon-192.png"></head><body><aside id="nav"><a class="brand" href="../index.html">MyPixelCardGame · 设计 Wiki</a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-inner">目录</button><div class="nav-inner" id="nav-inner"><h4>玩法</h4><a href="../rules/战场玩法.html">战场玩法</a><h4>卡池</h4><a href="../factions/faction_01.html">派系·暮河</a><a href="../factions/faction_02.html">派系·战祸</a><a href="../factions/faction_03.html">派系·律庭</a><a href="../factions/faction_04.html">派系·时隙</a><a href="../factions/faction_05.html">派系·禁知</a><a href="../factions/faction_06.html">派系·星钥</a><a href="../factions/faction_07.html">派系·血巢</a><a href="../factions/faction_08.html">派系·奇点</a><a href="../factions/faction_09.html">派系·欲狱</a><a href="../families/family_01.html">家族·家族·壹</a><a href="../families/family_02.html">家族·家族·贰</a><a href="../families/family_03.html">家族·家族·叁</a><a href="../families/family_04.html">家族·家族·肆</a><a href="../families/family_05.html">家族·家族·伍</a><a href="../families/family_06.html">家族·家族·陆</a><a href="../families/family_07.html">家族·家族·柒</a><a href="../families/family_08.html">家族·家族·捌</a><a href="../families/family_09.html">家族·家族·玖</a><a href="../families/family_10.html">家族·家族·拾</a><a href="../families/family_11.html">家族·家族·拾壹</a><a href="../families/family_12.html">家族·家族·拾贰</a><a href="../families/family_13.html">家族·家族·拾叁</a><a href="../families/family_14.html">家族·家族·拾肆</a><a href="../families/family_15.html">家族·家族·拾伍</a><a href="../families/family_16.html">家族·家族·拾陆</a><a href="../families/family_17.html">家族·家族·拾柒</a><a href="../families/family_18.html">家族·家族·拾捌</a><a href="../families/family_19.html">家族·家族·拾玖</a><a href="../families/family_20.html">家族·家族·贰拾</a><a href="../families/family_21.html">家族·家族·贰拾壹</a><a href="../families/family_22.html">家族·家族·贰拾贰</a><a href="../heroes/hero_01.html">英雄·壹</a><a href="../heroes/hero_01_b.html">英雄·壹乙</a><a href="../heroes/hero_01_c.html">英雄·壹丙</a><a href="../heroes/hero_01_d.html">英雄·壹丁</a><a href="../heroes/hero_01_e.html">英雄·壹戊</a><a href="../heroes/hero_01_f.html">英雄·壹己</a><a href="../heroes/hero_02.html">英雄·贰</a><a href="../heroes/hero_02_b.html">英雄·贰乙</a><a href="../heroes/hero_02_c.html">英雄·贰丙</a><a href="../heroes/hero_02_d.html">英雄·贰丁</a><a href="../heroes/hero_03.html">英雄·叁</a><a href="../heroes/hero_03_b.html">英雄·叁乙</a><a href="../heroes/hero_03_c.html">英雄·叁丙</a><a href="../heroes/hero_03_d.html">英雄·叁丁</a><a href="../heroes/hero_04.html">英雄·肆</a><a href="../heroes/hero_04_b.html">英雄·肆乙</a><a href="../heroes/hero_04_c.html">英雄·肆丙</a><a href="../heroes/hero_04_d.html">英雄·肆丁</a><a href="../heroes/hero_04_e.html">英雄·肆戊</a><a href="../heroes/hero_04_f.html">英雄·肆己</a><a href="../heroes/hero_05.html">英雄·伍</a><a href="../heroes/hero_05_b.html">英雄·伍乙</a><a href="../heroes/hero_05_c.html">英雄·伍丙</a><a href="../heroes/hero_05_d.html">英雄·伍丁</a><a href="../heroes/hero_06.html">英雄·陆</a><a href="../heroes/hero_06_b.html">英雄·陆乙</a><a href="../heroes/hero_07.html">英雄·柒</a><a href="../heroes/hero_07_b.html">英雄·柒乙</a><a href="../heroes/hero_07_c.html">英雄·柒丙</a><a href="../heroes/hero_07_d.html">英雄·柒丁</a><a href="../heroes/hero_08.html">英雄·捌</a><a href="../heroes/hero_08_b.html">英雄·捌乙</a><a href="../heroes/hero_08_c.html">英雄·捌丙</a><a href="../heroes/hero_08_d.html">英雄·捌丁</a><a href="../heroes/hero_08_e.html">英雄·捌戊</a><a href="../heroes/hero_08_f.html">英雄·捌己</a><a href="../heroes/hero_08_g.html">英雄·捌庚</a><a href="../heroes/hero_08_h.html">英雄·捌辛</a><a href="../heroes/hero_08_i.html">英雄·捌壬</a><a href="../heroes/hero_08_j.html">英雄·捌癸</a><a href="../heroes/hero_09.html">英雄·玖</a><a href="../heroes/hero_09_b.html">英雄·玖乙</a><a href="../heroes/hero_09_c.html">英雄·玖丙</a><a href="../heroes/hero_09_d.html">英雄·玖丁</a><h4>机制文档</h4><a href="../workflow/WORKFLOW.html">WORKFLOW 工作流</a><a href="../workflow/生成工作流.html" style="color:var(--ac);background:var(--line)">生成工作流（层〇–层四）</a><a href="../design/派系基调.html">派系基准总表</a><a href="../design/家族身份卡.html">家族身份卡（22）</a><a href="../design/骨架重议.html">骨架重议</a><a href="../design/SCHEMA.html">SCHEMA 结构规范</a><a href="../design/待办.html">待办清单</a><a href="../design/迁移映射表.html">迁移映射表</a><a href="../design/ddd-README.html">DDD 不变量总表</a><a href="../design/ctx-编目.html">编目上下文</a><a href="../design/ctx-编队.html">编队上下文</a><a href="../design/ctx-战场.html">战场上下文</a><a href="../design/ctx-战斗.html">战斗上下文</a><a href="../design/ctx-效果.html">效果上下文</a><a href="../design/ctx-随机性治理.html">随机性治理</a><a href="../design/params-共享内核.html">共享内核参数</a><a href="../design/params-效果.html">效果参数</a><a href="../design/params-编队.html">编队参数</a><a href="../design/params-编目.html">编目参数</a><a href="../design/params-召唤物.html">召唤物参数</a><a href="../design/params-执行.html">执行参数</a><a href="../design/params-战场.html">战场参数</a></div></aside><main><h1 id="_1">生成工作流（分层产卡流水线）</h1>
+<blockquote>
+<p>用途：第二英雄及后续新内容的统一生成/回归约束；借鉴 CardGame 参考源的 GENERATION_BRIEF / DESIGN_CHECKLIST / rounds 蓝图章，
+只吸收机制层纪律（自含精简版，上游全量文件不迁入）。SCORING 2.16 的指纹/蓝图双轨对账/角色六值是旧库防同质化设施，v2 不搬。
+机读约束正源：<code>docs/json/schema/skills.schema.json</code>（原语 oneOf、触发点、卡型、五池）；机制纪律引 <code>ddd/params/编目参数.md</code>，本文不复制枚举。</p>
+</blockquote>
+<h2 id="_2">总则</h2>
+<ul>
+<li>五层单向推进，每层过人审 Gate 才进下一层；禁止从层一直接写卡。</li>
+<li>新枚举/新原语先走「环节⑥ 机制准入纪律」（WORKFLOW.md）：schema → 全链同步 → 数据才可用。</li>
+<li>机筛：层三/层四统一跑 <code>docs/tools/review_scan.py</code>（warn 级）+ 四门禁（硬）。</li>
+</ul>
+<h2 id="_3">层〇 命题与蓝图</h2>
+<ul>
+<li><strong>输入</strong>：<code>meta/派系基调.md</code>（基准总表 + 全库通则索引）+ <code>meta/派系/faction_NN_&lt;名&gt;.md</code>（目标派系定位/基准/共享机制）、<code>meta/家族身份卡.md</code>（主签名 + 红线 + 家族命题）、<code>meta/家族风味玩法蓝图.md</code>（派系联动、家族主链、公共基线与英雄递进类型）、<code>meta/骨架重议.md</code> §二·五（选材池）、目标家族蓝本池与 global 状态。</li>
+<li><strong>AI 产出（四表）</strong>：</li>
+<li>命题表：一句话命题 + 可操作变量 + 变量的代价/输面（三格缺一不可）。</li>
+<li>轴玩法表：每轴一行：锚点（kind:id）+ 产层 → 读层 → 清除 + 决策点 + 计划卡数。卡数按<strong>三档结构</strong>（2026-11-06 主人裁定）：英雄私有 hNN_ <strong>≤6</strong> + 家族公共 jNN_ + 派系公共 fNN_（入门卡 + 通用稀有卡）；轴合计按三档分记。</li>
+<li>跨轴钩子表：卡位 / 读哪条轴 / 钩子语义（facet），并说明该轴怎样进入家族主链，而非另开独立叠层器。</li>
+<li>英雄递进表：公共基线 / 递进类型（强化、补齐、解禁、翻转、专精）/ 改造落点 / 获得前后的行动差异 / 机会成本。英雄只选 1 条主路线，可带 1 条副路线；私卡不得成为家族唯一基础生产或兑现。</li>
+<li><strong>Gate</strong>：≥1 个变量可主动写、≥1 个读、有代价；签名维度不与既有家族撞车（家族身份卡 §三仲裁）；各风味轴能说明输入、输出与竞争关系；英雄递进不破家族红线；主人拍板。</li>
+<li><strong>落点</strong>：本文「迭代记录」节追加一节（英雄代号 + 日期 + 四表快照），不进 ddd。</li>
+</ul>
+<h2 id="_4">层一 机制骨架稿</h2>
+<ul>
+<li><strong>输入</strong>：层〇拍板四表。</li>
+<li><strong>产出</strong>：每轴产层→读层链清单（哪个卡位产、哪个卡位读、谁清）；def 需求清单（状态/单位/界域/区域，含归属判定）。</li>
+<li><strong>归属判定（五判据精简）</strong>：身份状态必私有（机制词汇即该途径专属）；通用减益/控制按机制词汇归 global；同名换皮合并；跨派系复用才上 global；蓝本池内先查缺才新建。</li>
+<li><strong>Gate</strong>：每条链 ≥2 写 ≥1 读（防悬空读层——待办 §四有 13 条先例）；def 需求先对蓝本池/global 查重。</li>
+</ul>
+<h2 id="_5">层二 数值定档</h2>
+<p>自含精简锚点表（粗检线，全量平衡另立平衡期）：</p>
+<table>
+<thead>
+<tr>
+<th>锚</th>
+<th>档</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一卡预算</td>
+<td>3 能量 ≈ 6 伤害 ≈ 10% 最大生命</td>
+</tr>
+<tr>
+<td>伤害换算</td>
+<td>直伤 = 1.2 × 能量（标准技 3 能 → 5 伤带附加）</td>
+</tr>
+<tr>
+<td>属性档</td>
+<td>攻防 ±1~±2；护甲 5 一档；行动条速率 ±5~±8</td>
+</tr>
+<tr>
+<td>乘区</td>
+<td>只作兜底（同类取最优）；常驻乘区须审批档</td>
+</tr>
+<tr>
+<td>吟唱</td>
+<td>N tick ≈ 0.5×N 能量折扣，须写进 cost</td>
+</tr>
+<tr>
+<td>越档粗检</td>
+<td>review_scan R10 只报越档不评平衡</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Gate</strong>：每卡定价写出换算式；乘区逐条对照乘区纪律。</li>
+<li><strong>落点</strong>：卡面 cost/describe；层二不做全量平衡。</li>
+</ul>
+<h2 id="_6">层三 卡面落地</h2>
+<p>卡 8 步（机读精简，逐步一句；全量判据见 DESIGN_CHECKLIST 参考源）：</p>
+<ol>
+<li>定位：轴 + 产/读角色（产层卡还是读层卡）。</li>
+<li>骨架：kind/hook/rarity（rarity 由 sequence 定死，manifest.rarityMap 机器换算）。</li>
+<li>AST：先定 target.mode；偏离缺省（敌方同路最前排）才写 request。</li>
+<li>硬约束：R1–R6（随机治理）、位移纪律、数值带——引用 ddd，不抄。</li>
+<li>describe：逐卡手写，不写模板句；元素声称必须与效果一致（validator 机抓）。</li>
+<li>附属 def 成对：domain 原语 ↔ domainDef、zone ↔ zoneDef、unitId ↔ unitDef 不缺漏。</li>
+<li>元数据：tentative 按需；tags 用开放词汇。</li>
+<li>门禁：四脚本全绿 + review_scan 该英雄组 0 warn（豁免登记）。</li>
+</ol>
+<p>状态 7 步精简：身份（四要素：乘区/duration/触发点/作用对象）→ 时长模型（duration/stacks/charges 三选一语义）→ 读档能力（threshold/statPerStack/ramp/phases 至少其一，叠层必有读档）→ 行为载荷（triggers/modifiers 走封闭集）→ 归属五判据 → 蓝本池登记 → 数值定档。</p>
+<h2 id="_7">层四 回归验收</h2>
+<ul>
+<li>review_scan 该英雄组 0 warn（豁免须注明理由，入回归报告）。</li>
+<li>四门禁全绿；<code>meta/迁移映射表.md</code>（或迭代记录）同步登记。</li>
+<li>回归报告归档 <code>meta/回归/</code>，一节一英雄。</li>
+</ul>
+<h2 id="_8">质量红线（违反即打回）</h2>
+<ol>
+<li>效果必落封闭原语；描述性词语不进效果字段。</li>
+<li>数值先换算再写卡。</li>
+<li>新状态四要素齐（乘区/duration/触发点/作用对象）。</li>
+<li>on_spawn 不当开局触发用；on_kill ≠ on_death，语义不得混。</li>
+<li>概率走 <code>condition.chance</code>：R3 登记、R4 单次抽样、R5 非伤害维度；目标选择零随机。</li>
+<li>家族红线违反即打回（引家族身份卡 §二）。</li>
+<li>叠层状态必有读档出口；悬空读层（只读不产）禁入。</li>
+<li>互斥概率分支写嵌套 if 链，禁并列独立 chance if。</li>
+</ol>
+<h2 id="_9">迭代记录</h2>
+<ul>
+<li>
+<p>2026-12-04：<code>meta/家族风味玩法蓝图.md</code> 扩为 v2 人审稿——9 派系补内部供源与路线冲突，22 家族统一为“风味件接口表 + 主链 + 双分支 + 英雄递进”，新增强化 / 补齐 / 解禁 / 翻转 / 专精五类英雄合同及 family_05 垂直示例。层〇输入由三表扩为四表；后续先按蓝图盘点既有 44 名英雄，再做公共基线与一名既有英雄的垂直样例。本项只改设计文档，不代表机制已实装。</p>
+</li>
+<li>
+<p>2026-12-04：13 个薄池家族完成无英雄私卡的公共 8 槽装配回归，26 套方案的来源 / 卡型 / 容量 / 重复引用机检均为 0 错误。补暮河、战祸、血巢、奇点各 1 张派系公共反制卡；family_10 借据改为逐笔叠层与逐笔清偿，消除连续借款刷新合账；family_18 注释收回公共死亡转移误声称。全库达 604 卡，记录见 <code>meta/回归/公共8槽装配.md</code>。本项为静态纸面推演，未进行 Godot 对局。</p>
+</li>
+<li>
+<p>2026-12-04：<code>meta/战外极简循环.md</code> 人审稿建立——选 1 名初始英雄，循环准备 → 战斗 → 奖励；成长分为队伍、构筑、技能升级三轴，不按关卡自动统一加数值。后续技能稿须回答获得时可用、中期协同、后期保留价值与槽位代价。队伍上限、节点数、重置方式、升级结构和奖励数值均标 <code>[待定]</code>。</p>
+</li>
+<li>
+<p>2026-12-04：family_22 公共层最小闭环落地——新增敌我同缚、耗咒推不可逆谱系与谱系坚韧，公共卡 2→5，全库达 600 卡；咒链反照落 on_attack 防递归。英雄的清咒兑换、主动爆档与绝对禁锢保持私有。四门禁全绿、<code>review_scan --family 22</code> 为 0 warn，记录见 <code>meta/回归/family_22.md</code>。</p>
+</li>
+<li>2026-12-04：family_20 公共层最小闭环落地——新增单层追偿入槽与双资产血肉收租，公共卡 2→4；放牧灵魂每层速率 +1 补真实 statPerStack。英雄的清仓回血、魂税减免、血契纳租与牧场呼召保持私有。四门禁全绿、<code>review_scan --family 20</code> 为 0 warn，记录见 <code>meta/回归/family_20.md</code>。</li>
+<li>2026-12-04：family_19 公共层最小闭环落地——新增位格观测与耗标记短寿造物，公共卡 2→4；plot_armor 补 1 次真实消耗。英雄的剧情反转、直接具现、加演、终幕与定义现实保持私有。四门禁全绿、<code>review_scan --family 19</code> 为 0 warn，记录见 <code>meta/回归/family_19.md</code>。</li>
+<li>2026-12-04：family_18 公共层最小闭环落地——新增耗已读换能量与耗档单体打击，公共卡 2→4；英雄的不耗档放大、死亡转移、记忆改写、模仿与全图透视保持私有。四门禁全绿、<code>review_scan --family 18</code> 为 0 warn，记录见 <code>meta/回归/family_18.md</code>。</li>
+<li>2026-12-04：family_17 公共层最小闭环落地——新增移动誓约与光照强化罚则，公共卡 2→4；英雄的武器止戈、开庭免疫、满光增伤与终审保持私有。四门禁全绿、<code>review_scan --family 17</code> 为 0 warn，记录见 <code>meta/回归/family_17.md</code>。</li>
+<li>2026-12-04：family_15 公共层最小闭环落地——新增 3 层分段收割与成长转作物的还田，公共卡 2→4；英雄的整池清零、抢收增益、催熟偷收与大丰收保持私有。四门禁全绿、<code>review_scan --family 15</code> 为 0 warn，记录见 <code>meta/回归/family_15.md</code>。</li>
+<li>2026-12-04：family_12 公共层最小闭环落地——新增单层投资与 2 层分档出厂，公共卡 2→4；英雄的高档红利、清空投资、规律改写与量产保持私有。机筛补认 spawn / hp_percent 产读面。四门禁全绿、<code>review_scan --family 12</code> 为 0 warn，记录见 <code>meta/回归/family_12.md</code>。</li>
+<li>2026-12-04：family_10 公共层最小闭环落地——新增估价式窃取与主动清偿，公共卡 2→4；借据到期扣款改为仅响应 expired，主动清偿不重复扣款。英雄的大额窃取、偷增益、偷命运动向与置换保持私有。四门禁全绿，记录见 <code>meta/回归/family_10.md</code>。</li>
+<li>2026-12-04：family_09 公共层最小闭环落地——新增预支交割与可驱散的延迟突击，公共卡 2→4；技能复读、快照满条与放逐回归保持英雄私有。另将套期保值描述对齐实际受击触发。四门禁全绿、<code>review_scan --family 09</code> 为 0 warn，记录见 <code>meta/回归/family_09.md</code>。</li>
+<li>2026-12-04：family_07 公共层最小闭环落地——新增判例生产与耗层状态轮转，公共卡 5→7；英雄的按层增伤、生死法条改写、重贿与王权内容保持私有。四门禁全绿、<code>review_scan --family 07</code> 为 0 warn，记录见 <code>meta/回归/family_07.md</code>。</li>
+<li>2026-12-04：family_05 公共层最小闭环落地——新增标猎产层、耗层换路调防与单体合击，公共卡 2→5；英雄的溅射集火、敌方改向、群体收网与战果清点保持私有。四门禁全绿、<code>review_scan --family 05</code> 为 0 warn，记录见 <code>meta/回归/family_05.md</code>。</li>
+<li>2026-12-04：family_03 公共层最小闭环落地——在拨时产色之外补防御性支取与夜暮单体梦魇压制，公共卡 2→4；群体耗色、绝对封印与长夜群体隐匿保持英雄私有。四门禁全绿、<code>review_scan --family 03</code> 为 0 warn，记录见 <code>meta/回归/family_03.md</code>。</li>
+<li>2026-12-04：family_02 公共层最小闭环落地——新增死亡事件产账、单体耗层催账与单具活尸召唤，公共卡 3→6；英雄的清账、群体合账与批量召唤保持私有。四门禁全绿，回归记录见 <code>meta/回归/family_02.md</code>。</li>
+<li>2026-11-30：技能卡迭代路线按主人裁定调整为 <strong>风格 → 全局 → 派系 → 家族循环，英雄下一阶段</strong>（<code>meta/技能卡迭代-全局-派系-家族.md</code>）。先校准 9 派系 / 22 家族整体风格，再自底向上验证公共层闭环；此前 <code>j05_spell_analysis</code> 单卡 Gate、<code>h05_star_chart</code> 与 family_11 × hero_05 垂直样例全部暂缓。英雄互斥技能组留待后续专项，未登记结构前不进入卡面实现。旧版 <code>途径设计身份.md</code> / <code>途径风格诊断.md</code> 仅作参考，已形成 <code>meta/风格校准-全局-派系-家族.md</code> 人审稿，建议风格通过后以 faction_05 做首个公共层小循环。</li>
+<li>2026-11-09：每家族 2 英雄补齐批（主人裁定：直接批量，过 Gate 豁免自担）——+20 英雄
+  （hero_01_d/e/f、02_c/d、03_c/d、04_d/e/f、05_c/d、07_c/d、08_f/g/h/i、09_c/d；family_13 已有 2 个除外），
+  每英雄私有卡 6 张（三档口径，hNNl_ 前缀）；英雄轴全部取自家族身份卡预留面（送葬人/渡船人/梦魇邮差/
+  瘟疫信使/围猎队长/辖区巡警/漏洞掮客/纸扎匠/门房/顺手牵羊/守卷人/质检科长/驯兽药师/种田人/
+  深海牧者/公证员/分析师/剧作家/排污管/典狱长），家族红线逐条回避（零吟唱/药剂预服/时空税/
+  有借有还/知识代价/非真存缺陷/苦难反照等）；机制一律落在封闭原语 + 既有蓝本（global 状态 +
+  家族 sd/ud 引用），数值走层二锚点。四门禁全绿；review_scan 新组 50 warn 全部家族既有定义基线继承，
+  新卡 0 warn（与存量同族组逐条同型核对）。</li>
+<li>2026-11-09：派系公共卡扩充批（主人裁定：每派 2→6，过 Gate 豁免自担）——9 派系共 +34 卡，
+  稀有度档补齐为 common/uncommon/rare 阶梯（f02 保留既有 epic「焦土」）；f08 两张存量卡 seq 去重
+  （初生 9→8、原初洪流 5→4，稀有度档不变）。新卡一律派系通用件：读自家战场量表（meter_compare/hp_percent 只读）、
+  挂 global/本派系既有蓝本（silence/vulnerable/slow/regen/immobilize/free_cast/lucky_coin/deep_dive），
+  不写他族独占账户（fate_value 写入权未动）；数值走层二锚点（直伤 ≤1.2×能量+3 口径内）。
+  四门禁全绿 + review_scan 无新增 warn。cardCount 口径同步（manifest +4/+2）。</li>
+<li>2026-10-30：首轮机制层回归（现有 9 英雄 266 卡，非新内容生成）——review_scan 基线 28 warn，
+  修复 4（tide_call/clairvoyance 空叠层 ×2、lure_step/spirit_shelter/power_refine 轴归位 ×3 计 4 卡）、
+  豁免 24（维度供源、身份常驻乘区、叠层动态乘区、跨系枢纽等，理由逐组登记于 <code>meta/回归/hero_NN_*.md</code>）。
+  已知盲区：R1 不扫 summon 载荷（demon 轴读层在召唤映射，hero_09 报告登记）。</li>
+</ul><footer>生成自 docs/ddd 正源 + site/ 玩法源 · push main 自动部署</footer></main><script>
+(function(){
+  var b=document.querySelector('.nav-toggle'), a=document.querySelector('aside');
+  if(!b||!a) return;
+  function close(){a.classList.remove('nav-open');b.setAttribute('aria-expanded','false');}
+  b.addEventListener('click',function(){
+    var o=a.classList.toggle('nav-open');
+    b.setAttribute('aria-expanded',o?'true':'false');
+  });
+  a.addEventListener('click',function(e){
+    if(e.target && e.target.closest && e.target.closest('.nav-inner a')) close();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape') close();});
+})();
+</script><script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+  navigator.serviceWorker.register('../sw.js');
+</script></body></html>

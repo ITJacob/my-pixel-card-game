@@ -1,0 +1,590 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16181d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>战斗上下文 · MyPixelCardGame · 设计 Wiki</title><link rel="stylesheet" href="../style.css"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" href="../icon-192.png"></head><body><aside id="nav"><a class="brand" href="../index.html">MyPixelCardGame · 设计 Wiki</a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-inner">目录</button><div class="nav-inner" id="nav-inner"><h4>玩法</h4><a href="../rules/战场玩法.html">战场玩法</a><h4>卡池</h4><a href="../factions/faction_01.html">派系·暮河</a><a href="../factions/faction_02.html">派系·战祸</a><a href="../factions/faction_03.html">派系·律庭</a><a href="../factions/faction_04.html">派系·时隙</a><a href="../factions/faction_05.html">派系·禁知</a><a href="../factions/faction_06.html">派系·星钥</a><a href="../factions/faction_07.html">派系·血巢</a><a href="../factions/faction_08.html">派系·奇点</a><a href="../factions/faction_09.html">派系·欲狱</a><a href="../families/family_01.html">家族·家族·壹</a><a href="../families/family_02.html">家族·家族·贰</a><a href="../families/family_03.html">家族·家族·叁</a><a href="../families/family_04.html">家族·家族·肆</a><a href="../families/family_05.html">家族·家族·伍</a><a href="../families/family_06.html">家族·家族·陆</a><a href="../families/family_07.html">家族·家族·柒</a><a href="../families/family_08.html">家族·家族·捌</a><a href="../families/family_09.html">家族·家族·玖</a><a href="../families/family_10.html">家族·家族·拾</a><a href="../families/family_11.html">家族·家族·拾壹</a><a href="../families/family_12.html">家族·家族·拾贰</a><a href="../families/family_13.html">家族·家族·拾叁</a><a href="../families/family_14.html">家族·家族·拾肆</a><a href="../families/family_15.html">家族·家族·拾伍</a><a href="../families/family_16.html">家族·家族·拾陆</a><a href="../families/family_17.html">家族·家族·拾柒</a><a href="../families/family_18.html">家族·家族·拾捌</a><a href="../families/family_19.html">家族·家族·拾玖</a><a href="../families/family_20.html">家族·家族·贰拾</a><a href="../families/family_21.html">家族·家族·贰拾壹</a><a href="../families/family_22.html">家族·家族·贰拾贰</a><a href="../heroes/hero_01.html">英雄·壹</a><a href="../heroes/hero_01_b.html">英雄·壹乙</a><a href="../heroes/hero_01_c.html">英雄·壹丙</a><a href="../heroes/hero_01_d.html">英雄·壹丁</a><a href="../heroes/hero_01_e.html">英雄·壹戊</a><a href="../heroes/hero_01_f.html">英雄·壹己</a><a href="../heroes/hero_02.html">英雄·贰</a><a href="../heroes/hero_02_b.html">英雄·贰乙</a><a href="../heroes/hero_02_c.html">英雄·贰丙</a><a href="../heroes/hero_02_d.html">英雄·贰丁</a><a href="../heroes/hero_03.html">英雄·叁</a><a href="../heroes/hero_03_b.html">英雄·叁乙</a><a href="../heroes/hero_03_c.html">英雄·叁丙</a><a href="../heroes/hero_03_d.html">英雄·叁丁</a><a href="../heroes/hero_04.html">英雄·肆</a><a href="../heroes/hero_04_b.html">英雄·肆乙</a><a href="../heroes/hero_04_c.html">英雄·肆丙</a><a href="../heroes/hero_04_d.html">英雄·肆丁</a><a href="../heroes/hero_04_e.html">英雄·肆戊</a><a href="../heroes/hero_04_f.html">英雄·肆己</a><a href="../heroes/hero_05.html">英雄·伍</a><a href="../heroes/hero_05_b.html">英雄·伍乙</a><a href="../heroes/hero_05_c.html">英雄·伍丙</a><a href="../heroes/hero_05_d.html">英雄·伍丁</a><a href="../heroes/hero_06.html">英雄·陆</a><a href="../heroes/hero_06_b.html">英雄·陆乙</a><a href="../heroes/hero_07.html">英雄·柒</a><a href="../heroes/hero_07_b.html">英雄·柒乙</a><a href="../heroes/hero_07_c.html">英雄·柒丙</a><a href="../heroes/hero_07_d.html">英雄·柒丁</a><a href="../heroes/hero_08.html">英雄·捌</a><a href="../heroes/hero_08_b.html">英雄·捌乙</a><a href="../heroes/hero_08_c.html">英雄·捌丙</a><a href="../heroes/hero_08_d.html">英雄·捌丁</a><a href="../heroes/hero_08_e.html">英雄·捌戊</a><a href="../heroes/hero_08_f.html">英雄·捌己</a><a href="../heroes/hero_08_g.html">英雄·捌庚</a><a href="../heroes/hero_08_h.html">英雄·捌辛</a><a href="../heroes/hero_08_i.html">英雄·捌壬</a><a href="../heroes/hero_08_j.html">英雄·捌癸</a><a href="../heroes/hero_09.html">英雄·玖</a><a href="../heroes/hero_09_b.html">英雄·玖乙</a><a href="../heroes/hero_09_c.html">英雄·玖丙</a><a href="../heroes/hero_09_d.html">英雄·玖丁</a><h4>机制文档</h4><a href="../workflow/WORKFLOW.html">WORKFLOW 工作流</a><a href="../workflow/生成工作流.html">生成工作流（层〇–层四）</a><a href="../design/派系基调.html">派系基准总表</a><a href="../design/家族身份卡.html">家族身份卡（22）</a><a href="../design/骨架重议.html">骨架重议</a><a href="../design/SCHEMA.html">SCHEMA 结构规范</a><a href="../design/待办.html">待办清单</a><a href="../design/迁移映射表.html">迁移映射表</a><a href="../design/ddd-README.html">DDD 不变量总表</a><a href="../design/ctx-编目.html">编目上下文</a><a href="../design/ctx-编队.html">编队上下文</a><a href="../design/ctx-战场.html">战场上下文</a><a href="../design/ctx-战斗.html" style="color:var(--ac);background:var(--line)">战斗上下文</a><a href="../design/ctx-效果.html">效果上下文</a><a href="../design/ctx-随机性治理.html">随机性治理</a><a href="../design/params-共享内核.html">共享内核参数</a><a href="../design/params-效果.html">效果参数</a><a href="../design/params-编队.html">编队参数</a><a href="../design/params-编目.html">编目参数</a><a href="../design/params-召唤物.html">召唤物参数</a><a href="../design/params-执行.html">执行参数</a><a href="../design/params-战场.html">战场参数</a></div></aside><main><h1 id="_1">战斗上下文</h1>
+<blockquote>
+<p>整场战斗一聚合（INV-1）；进度条回合制、无手牌（INV-6）。</p>
+</blockquote>
+<h2 id="gauge">回合模型：行动条（gauge）进度制</h2>
+<ul>
+<li>时间以 <strong>tick</strong> 推进；每个单位有行动条，每 tick 按速率增长，<strong>越阈即获得一次行动机会</strong>（opportunity）。</li>
+<li>速率与阈值是源属性；「行动周期」是派生值（= 阈值 / 速率）。改速率或阈值就是改周期的正当方式。</li>
+<li><strong>机会括号</strong>（INV-7）：机会获得（on_turn_start）与机会结束（on_turn_end）都 fire 触发器；即使机会被跳过/作废（wasted）也闭合。按「谁获得行动机会」fire，不是按阵营轮替。</li>
+<li><strong>同 tick 每单位至多一次机会</strong>（INV-26）；机会未被消耗（无可用行为 / 跳过）记为 wasted，不累积到下一 tick。</li>
+<li><strong>先手次序</strong>（INV-25）：双方各自按战场位置排序后<strong>交替合并</strong>（既定交替模式），不按战场位置分层合并。</li>
+<li>tick 原子步：先把世界推进到稳定态（量表恢复 / 冷却 / 状态与区域计时 / 界域计时），再授予机会——推进与授予严格分离；离场（detached）单位计时冻结。</li>
+<li>机会下的可选行为 = 下方「行为可用性过滤」清单；资格校验（有无机会）与成本校验（资源是否够）相互独立。</li>
+<li>单位采取行动的<strong>同一机会内可连续行为</strong>，直到无可用行为或主动结束（cost.opportunity 标记行为是否消耗机会）。</li>
+</ul>
+<h2 id="_2">行为可用性过滤（固定顺序，结果确定）</h2>
+<p>可选行为底集 = 已装卡槽的技能 ∪ 基础行为（<strong>普攻 / 移动 / 跳过</strong>）；行为封锁（disallowActions）逐项禁用，禁光则该机会只剩跳过。</p>
+<ol>
+<li>卡槽冷却中 → 不可用</li>
+<li>装备牌：其装备实例仍在线 → 不可重打（防自我顶替刷新）</li>
+<li>强制行为白名单（force 类状态）→ 只放行名单内行为</li>
+<li>吟唱/引导中 → 不可用（可打断）</li>
+<li>能量不足以支付费用 → 不可用</li>
+<li>行动条不足以支付费用 → 不可用</li>
+</ol>
+<h2 id="_3">伤害链（有序减伤管道，阶段固定）</h2>
+<p>一次伤害按固定阶段顺序结算，配置决定组成、顺序不可重排：</p>
+<ol>
+<li><strong>护盾段</strong>（LIFO）：护盾池吸收任意元素的非 DoT 伤害</li>
+<li><strong>护甲段</strong>：只抵消有形伤害——无形元素（精神/圣神/黑暗）与 DoT 绕过（INV-11）；支持比例破甲</li>
+<li><strong>抗性段</strong>：元素抗性乘性，钳制 [-50%, +75%]</li>
+<li><strong>防御段</strong>：防御线性减法</li>
+<li><strong>乘区段</strong>：状态持续乘区（增伤/减伤/易伤）、维度乘区（dimHooks）、界域 empower 乘区（DoT 不进本段）</li>
+</ol>
+<p>旁路规则：DoT 只过抗性段与乘区段（跳过护盾/护甲/防御）；lethal（直连死亡）跳过全部减伤。</p>
+<ul>
+<li><strong>算改分离</strong>：伤害链只产出伤害结果——各阶段只读输入完成算术，链内不写入状态；结果交由既定节点落地。</li>
+</ul>
+<h2 id="_4">资源池（单位级）</h2>
+<table>
+<thead>
+<tr>
+<th>池</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hp</td>
+<td>生命；上限独立属性</td>
+</tr>
+<tr>
+<td>energy</td>
+<td>能量；行为费用货币，每 tick 回复</td>
+</tr>
+<tr>
+<td>shield</td>
+<td>护盾；伤害链第一段吸收；无装备依赖</td>
+</tr>
+<tr>
+<td>armor</td>
+<td>护甲；只源于当前护具（INV-11）；强化规则见编队上下文</td>
+</tr>
+<tr>
+<td>lost</td>
+<td>迷失值；只增不减，阈值档惩罚（档位载荷随英雄迁移登记）</td>
+</tr>
+<tr>
+<td>lust</td>
+<td>恶欲值；可增可减（通道玩法）</td>
+</tr>
+</tbody>
+</table>
+<p>战场级量表（secrecy / order / fate_value / luminance / conflict）归战场上下文。</p>
+<h2 id="_5">元素与抗性</h2>
+<ul>
+<li>元素是<strong>纯标签</strong>（无内建数值语义）；伤害类必填，其余填 none。</li>
+<li>抗性槽按元素开设（火/冰/毒/雷/精神/物理/圣神/黑暗 + 全元素通配）；抗性只影响伤害链③段。</li>
+</ul>
+<h2 id="_6">目标选择</h2>
+<ul>
+<li>选靶分两步：射程（reach，近战/远程…）+ 选靶请求（faction/anchor/sort/pickCount）。二者正交（INV-20）。</li>
+<li>候选池过滤（单位类型/标签/状态持有/血量百分比等）是选靶请求的过滤面，不改变 anchor 语义。</li>
+<li>必然命中（neverMiss）与隐匿/不可锁定（conceal 类别 + see_through 识破）是候选池与命中层的反制成对概念。</li>
+</ul>
+<h2 id="irmo">行为流水线（I→R→M→O）</h2>
+<blockquote>
+<p>决策期（选目标、算成本）与动作期（转向、结算）物理隔离：I 节点产出的 committedTargets 是干净快照，动作期只在其上做增量改写，绝不回写。主动行为、被动触发、状态触发统一走同一薄接口（ActionSource：ignition + targetSpec + effects）与同一流水线。</p>
+</blockquote>
+<h3 id="actionsource-action">行为来源（ActionSource）与 Action 字段契约</h3>
+<p>任何会产出一个 Action 的东西——主动行为、被动触发、状态触发，以及装备 / 召唤物 / 界域的触发器——都经同一薄接口进入流水线，共享契约与产物，不共享生命周期管理；新载体接入不新增来源类型、不改动流水线。薄接口只提供三项：<code>ignition</code>（点火方式）、<code>targetSpec</code>（选靶请求，可为空）、<code>effects</code>（效果载荷引用）。</p>
+<table>
+<thead>
+<tr>
+<th>来源</th>
+<th>ignition</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主动行为槽</td>
+<td>Commit</td>
+<td>由机会持有方选定，消耗一次机会并扣资源</td>
+</tr>
+<tr>
+<td>被动行为槽</td>
+<td>EventTrigger</td>
+<td>绑定 passive_hook，不消耗机会</td>
+</tr>
+<tr>
+<td>状态实例</td>
+<td>EventTrigger</td>
+<td>StatusDef.triggers 命中，不消耗机会</td>
+</tr>
+</tbody>
+</table>
+<p>Action 一经点火即冻结决策期快照，动作期只在其上增量改写，绝不回写。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>可变性</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id / sourceRef / caster</td>
+<td>不可变</td>
+<td>唯一标识 / 来源引用 / 施法方快照</td>
+</tr>
+<tr>
+<td>opportunityId</td>
+<td>不可变</td>
+<td>所消耗的机会；EventTrigger 点火时为 null，与机会括号契约同源（<code>../params/执行参数.md</code>）</td>
+</tr>
+<tr>
+<td>committedTargets</td>
+<td>不可变快照</td>
+<td>I 节点产出，此后不再修改</td>
+</tr>
+<tr>
+<td>behaviorContext</td>
+<td>不可变</td>
+<td>决策期约束聚合结果</td>
+</tr>
+<tr>
+<td>consumption</td>
+<td>不可变</td>
+<td>instant / zone / summon / domain / translocate</td>
+</tr>
+<tr>
+<td>finalTargets / settlementPlan</td>
+<td>增量写入</td>
+<td>R 节点产出</td>
+</tr>
+<tr>
+<td>redirectLog / outcomes</td>
+<td>追加</td>
+<td>转向审计 / 逐效果落地结果</td>
+</tr>
+</tbody>
+</table>
+<h3 id="i">I 目标解释（候选池 → 收缩）</h3>
+<ol>
+<li><strong>候选池</strong>：按 mode 定池——<code>unit</code> = faction 圈定的单位实体集合；<code>area</code> = anchor + scope 圈定的坐标区块。池内过滤（filter 谓词 + 不可被选中排除）<strong>先于锚点解析</strong>生效，被排除者不占排首；排除强度分档（single 只挡指定型、all 连 AoE 一并挡）。每个坐标附 occupant 快照——空坐标是合法目标（召唤落位依赖此）；离场（detached）单位不进任何候选池；候选为空返回空集，上层跳过而非抛异常。</li>
+<li><strong>收缩</strong>：auto 按 sort 取前 pickCount（area 取区内全部在位单位）；manual 候选数 ≤ pickCount 全取、不打断玩家，&gt; pickCount 等待玩家输入，无玩家在场走 fallbackSort。<strong>fallbackSort 必填</strong>——状态/被动触发没有玩家在场，缺兜底将依赖未定义行为，直接违反零随机（INV-4）。</li>
+<li>产出 committedTargets（不可变）+ stateVersion；提交时校验战场是否变动，不一致重算候选池。</li>
+</ol>
+<h3 id="r">R 动作期干预（转向 + 结算计划）</h3>
+<ul>
+<li>逐 committedTarget 收集转向规则（自身 + 存活友军 guardTarget 指向它者），取 priority 最高者改写最终目标；<strong>转向单跳，visited 集防环</strong>（INV-23）；同优先级按既定默认序。</li>
+<li>伤害随转向走（按最终目标的防御计算）；状态类效果留原目标。</li>
+<li>绕行开关：任一 EffectRef 声明 ignore_redirect，或 Action 被嘲讽强制（I 节点打标记）→ 本 Action 整体跳过转向收集。</li>
+<li>产出 finalTargets + 逐目标结算计划 + redirectLog；本节点不执行结算。</li>
+</ul>
+<h3 id="m">M 消费分流</h3>
+<table>
+<thead>
+<tr>
+<th>模式</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>instant</td>
+<td>每个 occupant 非空的 finalTarget 进 O</td>
+</tr>
+<tr>
+<td>zone</td>
+<td>逐坐标注册 Zone（落点不依赖 UnitId；含位移/生成载荷的恒落己方半场）</td>
+</tr>
+<tr>
+<td>summon</td>
+<td>取 occupant 为空的坐标落位新单位</td>
+</tr>
+<tr>
+<td>domain</td>
+<td>注册 DomainInstance（不经 Placement，规则作用于全场）</td>
+</tr>
+<tr>
+<td>translocate</td>
+<td>目标经 Placement.remove 离场置 detached，到期经 Placement.insert 回归己方队尾</td>
+</tr>
+</tbody>
+</table>
+<h3 id="o">O 结果应用</h3>
+<p>逐效果、逐目标：condition 逐目标判定（可「群攻只烧残血」），命中则执行、入 outcomes、发事件。<strong>群攻 = N 条独立结算链</strong>，不是一次算总再分摊（INV-24）。</p>
+<p><strong>Action 状态机</strong>：ignite（Commit = 消耗机会+扣资源 / EventTrigger = 不消耗）→ castTime == 0 直接结算，&gt; 0 先入 Channeling 引导（见编队上下文）→ 走完 I→R→M→O 后 Resolved。</p>
+<p><strong>目标改写（target_override）生效点</strong>：在 I 节点覆盖选靶请求；层级 = target_override（含嘲讽强制）&gt; 行为显式 targetSpec &gt; 缺省目标基准；聚合规则覆盖（后者胜）、单跳不递归；反制开关 = target_override_immune。</p>
+<p><strong>连击计数（cast_chain）</strong>：施法者级 {tag, count}——技能进入结算时若与上一张已结算技能存在 tag 交集则对应 tag 计数 +1，无交集或跨回合全部归零；谓词 tag_chain 读取。纯计数器、不改写行为本身，配合费用修正生效。</p>
+<h3 id="_7">目标中途失效</h3>
+<blockquote>
+<p>committedTargets 在 I 节点冻结的是「谁被选中」，不是「结算时它还活着」。本节只裁定<strong>提交完成后</strong>的失效处置；提交前发现战场变动，仍按 I 节点第 3 步重算候选池，二者时段不重叠。</p>
+</blockquote>
+<ul>
+<li><strong>有效性判据</strong>：单个效果对单个目标落地前，检查该目标仍在场（非 Removed / detached），且坐标占用者仍是 I 节点 occupant 快照中的同一 unitId。任一不满足即判失效。</li>
+<li><strong>失效处置</strong>：该 (效果, 目标) 对跳过、在 outcomes 记 skip 留痕；不改选、不重跑 I/R、不转移给同格新占用者、不回退常量、不抛异常。群攻其余目标照常结算（INV-24）。</li>
+<li><strong>不重选</strong>：I 节点之后不得重新选靶或重算候选池，也不以「最近合法单位」顶替。选靶只有一次，失效是确定性后果而非待补请求；把失效当成重选契机等于让同种子依赖候选池时点（INV-2 破）。</li>
+<li><strong>已落地不回滚</strong>：同一 Action 内先前效果已写入的结果不撤销；原子粒度是「单效果 × 单目标」，不是整条 Action。以整 Action 回滚会让先手效果造成的死亡吞掉后手效果，与近战同步对撞两结果同时应用（INV-29）冲突。</li>
+<li><strong>死亡链先行</strong>：失效判据不得在伤害链算术阶段提前置位，须等死亡结算链（INV-28）走完——lethal_protect / defined_substitute / 亡语复活任一成立即目标未失效，后续效果继续对其落地。提前置位会吞掉同刻复活。</li>
+<li><strong>施法者失效</strong>：caster 中途离场不取消已点火的 Action（载荷在点火时冻结），也不重新解析 sourceRef；依赖 caster 的动态取值按 <code>../params/效果参数.md</code> §动态取值 的同一失效规则跳过该目标。亡语在终局判定点前完整结算（见「战斗终局」）。</li>
+<li><strong>坐标类目标</strong>：zone / summon 的落点是坐标而非单位，有效性只判「坐标仍合法」；summon 落点被占即本次召唤跳过，不改落点、不挤占（INV-21/22）。Zone 的占用者集合在触发瞬间冻结，链内派生位移带来的新占用者由下一次触发覆盖，不回溯扩张（见「系统交互矩阵」）。</li>
+<li><strong>失败态</strong>：按 tick 初目标快照结算 → 坍缩补位者挨了本该给死者的效果；失效自动改选 → 同种子不同结果；整 Action 回滚 → 同刻双亡被吞，终局「同时清空判平局」失真。</li>
+</ul>
+<h2 id="_8">近战同步对撞</h2>
+<p>任何 reach=melee 的攻击行为（普攻与近战技能）按同步对撞结算：</p>
+<ul>
+<li><strong>触发</strong>：攻击 reach=melee ∧ 防守方（主目标）存活 ∧ 未被剥夺还击能力（眩晕/冻结/睡眠类硬控、不可行动）。<strong>近战即贴身肉搏——对撞在攻击触发瞬间必然发生，无射程豁免</strong>（不是反击，不适用「够得着攻击者」条件；跨路普攻亦照常对撞）。</li>
+<li><strong>同步语义</strong>：主攻击与对撞两条伤害结果各自纯函数计算后<strong>同时应用</strong>——对撞致死不中断主攻击（同一刻）。</li>
+<li><strong>对撞伤害</strong>：防守方攻击力正常档（<strong>不削减、不进武器加值、不耗武器耐久、无元素</strong>），属行为伤害，进通用乘区（区别于状态来源伤害）。</li>
+<li><strong>防环</strong>：对撞动作不再触发 on_take_damage（反向动作走一次，防二次链）。</li>
+<li>近战技能可改写为「普攻 + 附加伤害」模式：基础攻击段照常吃对撞，技能价值在附加段（层三卡面口径，随第二英雄迁移逐步采用）。</li>
+<li>反击姿态（远程顺序回击）与守卫姿态（拦截投掷）不受影响，仍按姿态持有生效。</li>
+</ul>
+<h2 id="combatsetup">战斗启动（CombatSetup）</h2>
+<blockquote>
+<p>整场战斗的唯一不可变输入快照（INV-1/2/3）。内容由战外层提供，本节只规定字段族、校验门禁与投影规则。</p>
+</blockquote>
+<h3 id="_9">输入字段族</h3>
+<p>六组缺任一即拒绝进入战斗；引用解析在编目期一次性完成，运行期不再重解析（INV-3）。</p>
+<table>
+<thead>
+<tr>
+<th>字段族</th>
+<th>内容</th>
+<th>约束</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Catalog 快照</td>
+<td>全部定义态的物化结果（编目期一次性解析）</td>
+<td>不可变；战斗内不得新建 Def</td>
+</tr>
+<tr>
+<td>双方编队</td>
+<td>单位实例的属性、技能槽装配、装备初装、身份标签</td>
+<td>与 Catalog 定义态一一对应</td>
+</tr>
+<tr>
+<td>占位分配</td>
+<td>每个单位的 (faction, lane, index)</td>
+<td>两路 × 4 格、前缀紧凑、index 0 对峙前线；非法分配由 Placement 拒绝（INV-21/22）</td>
+</tr>
+<tr>
+<td>战场初值</td>
+<td>起始时钟、基层界域、规则槽初值、量表初值</td>
+<td>起始时钟抽样须入 R3 登记册；基层界域由启动注入、不可驱散</td>
+</tr>
+<tr>
+<td>随机种子</td>
+<td>战斗创建时确定</td>
+<td>写入战斗记录（R2/R6）</td>
+</tr>
+<tr>
+<td>终止参数</td>
+<td>tick 上限与僵局判定阈值</td>
+<td>由战外层注入，档位不进本册</td>
+</tr>
+</tbody>
+</table>
+<h3 id="setup">投影规则（Setup → 初始状态）</h3>
+<ul>
+<li>资源池按编队定义态给定初值，缺省取池下限；<code>Gauge.current</code> 缺省为<strong>未越阈</strong>——置到阈值上会让首个 tick 即越阈，先手交替（INV-25）与同 tick 一次机会（INV-26）在开局就失真。</li>
+<li>装备初装走装备实例建立流程，不绕过 on_equipment_equip；状态初挂走标准挂载流程，不绕过 on_apply。</li>
+<li>基层界域在首个 tick 之前注入；规则槽初值只占空槽，不触发违约判定。</li>
+<li><code>on_battle_start</code> 在投影完成后、首个 tick 前一次性 fire。载荷按<strong>全序</strong>结算：载体归属 → 阵营 → (lane, index) → 触发器实例 id，同序不得并列；该触发点不二次 fire，其载荷不得改写已冻结的 Setup。</li>
+<li>Setup 一经投影即冻结，战斗内任何写入不得回写（INV-3 推论）。</li>
+<li><strong>装配态不进战斗</strong>：Setup 的「双方编队」是战前装配态投影的产物，也是它进入战斗的唯一通道。战斗内不得增删换槽位卡、不得从卡池取卡、不得新建 Def；装备顶替、召唤落场、状态挂载都是运行态行为结果，不回写装配态（INV-3/6；交互面见「系统交互矩阵」）。</li>
+</ul>
+<p><strong>边界</strong>：CombatSetup 是可复现性契约，不制造玩家决策。布阵的战略选择、敌方配置来源、关卡与波次属战外层，不在本节裁定。</p>
+<h2 id="_10">敌方决策与信息层</h2>
+<blockquote>
+<p>INV-2 的第三根支柱：玩家选择在「输入次序」里，敌方选择必须同样是确定性输入，否则同种子复现不出同一局。</p>
+</blockquote>
+<h3 id="_11">决策契约</h3>
+<ul>
+<li>敌方每次机会里的行为选择由<strong>确定性策略函数</strong>产出：输入 = 战斗快照 + 种子，输出 = 一个可用行为及其目标。策略函数只读快照，不读墙钟、UI 状态或任何其他外部状态；随机需求一律经 RandomSource。</li>
+<li>候选集严格等于「行为可用性过滤」固定顺序的输出；策略只在该列表上取舍，不得重排、不得注入列表外行为。</li>
+<li>概率若参与决策，必须走 RandomSource、单次抽样（R4）、登记入册（R3），且只作用于非伤害维度（R5）；目标选择零随机（R1/INV-4）。</li>
+<li>每次决策连同其输入快照、所选行为、种子读取序号写入战斗记录，供回放归因。</li>
+<li>回放 / 网络对战可用<strong>显式敌方输入串</strong>替代策略函数，但须与之等价、在战斗记录中标明所用形态，且同一局不得混用两种形态。</li>
+</ul>
+<h3 id="_12">信息可见性</h3>
+<table>
+<thead>
+<tr>
+<th>可见</th>
+<th>不可见</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>敌方在场单位、属性派生值、状态与层数、资源池水位、行动条进度</td>
+<td>敌方未触发的触发器定义</td>
+</tr>
+<tr>
+<td>战场量表、规则槽、界域栈顶及其规则补丁</td>
+<td>RandomSource 内部状态与种子</td>
+</tr>
+<tr>
+<td>敌方下一次机会的<strong>预告行为</strong>（意图）</td>
+<td>策略函数的参数集合</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>可见集即策略函数输入的上界：策略不得读取玩家不可见的信息。否则「可预演」是假的，INV-4 的失败可归因只在规则层成立、体验层不成立。</li>
+<li>意图在出手前显形；机会内因状态变化改选时，预告随之刷新并留痕，不得静默改写。</li>
+</ul>
+<h3 id="_13">难度与边界</h3>
+<ul>
+<li>难度档只换策略函数的评估深度与优先级权重集合，不改规则、不改数值、不解锁列表外行为；档位与权重属平衡锚点，须带 rationale 并经试玩验证。</li>
+<li>敌方单位在战斗内与己方共用同一 Unit 运行态模型、行动条、机会括号与流水线（INV-1）；其定义态蓝本来源属战外层，本节不裁定。</li>
+<li>失败态：策略读外部状态 → 同种子不同结果；决策内二次抽样 → 违反 R4；意图不显形 → 玩家无法预演；策略读取不可见信息 → 归因链断裂。</li>
+</ul>
+<h2 id="combatended">战斗终局（CombatEnded）</h2>
+<blockquote>
+<p>战斗聚合的唯一出口，对外契约 <code>CombatSetup → CombatEnded</code> 的右端（INV-1/2）。</p>
+</blockquote>
+<h3 id="_14">判定点</h3>
+<p>终局只在 <strong>tick 边界的单一检查点</strong>判定：本 tick 内全部 Action、触发链、死亡链与亡语、持续效果、区域与界域结算完毕后才检查，禁止中途短路。近战同步对撞（INV-29）与群攻独立链（INV-24）会让双方在同一刻致死，中途判定必然偏袒结算顺序靠前的一方。</p>
+<h3 id="_15">在场口径</h3>
+<table>
+<thead>
+<tr>
+<th>单位状态</th>
+<th>计入在场</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Active / Channeling</td>
+<td>是</td>
+</tr>
+<tr>
+<td>召唤物（占位、可被攻击）</td>
+<td>是</td>
+</tr>
+<tr>
+<td>Removed / 亡者寻址表条目</td>
+<td>否</td>
+</tr>
+<tr>
+<td>detached（跨层离场）</td>
+<td>否</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>死亡链与 on_death 亡语须在判定点之前完整结算：亡语产生的伤害与复活会改变在场集合，提前判定会吞掉这些后果。复活在判定点之前完成即计入在场，之后不再有复活机会。</li>
+</ul>
+<h3 id="_16">结果集</h3>
+<table>
+<thead>
+<tr>
+<th>结果</th>
+<th>条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一方胜</td>
+<td>该方仍有在场单位、另一方为空；或到达上限后按判据胜出，记明胜方</td>
+</tr>
+<tr>
+<td>平局</td>
+<td>双方在场集合同时为空，<strong>不偏袒先手方</strong>；或到达上限后判据仍相等</td>
+</tr>
+</tbody>
+</table>
+<p>到达上限的有序判据：① 在场单位数多者胜 → ② 双方在场单位生命总量高者胜 → ③ 仍相等判平局。只比较相对量，不引入数值锚点；把超时直接判平局会让「拖延不败」成为支配策略，故默认不采用。战外层若要覆写判据，必须写进 CombatSetup，不得在实现层临时决定。僵局由终止参数中的僵局阈值裁定，归入同一出口。</p>
+<h3 id="_17">载荷与冻结</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>result</td>
+<td>一方胜（记明胜方）/ 平局</td>
+</tr>
+<tr>
+<td>reason</td>
+<td>在场集合清空 / 同时清空 / tick 上限裁定 / 僵局裁定</td>
+</tr>
+<tr>
+<td>tickIndex</td>
+<td>判定点所在 tick</td>
+</tr>
+<tr>
+<td>survivors</td>
+<td>双方在场单位 id 列表</td>
+</tr>
+<tr>
+<td>record</td>
+<td>事件流（按发生次序排列的领域事件）+ 终局状态快照 + Setup 摘要 + 种子</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>逐位相同比对单位</strong>（INV-2）：以<strong>事件流 + 终局载荷</strong>为准，不以最终状态全文或内存字节为准；Catalog 快照的字节表示与字段顺序不属本册裁定。</li>
+<li>判定成立即冻结战斗：不再推进 tick，不再结算 Channel / 持续伤害 / 区域 / 界域 / 规则槽 / 亡者寻址。挂起效果原样留在快照里，不补跑、不清算；不同实现不得因「多跑一 tick」得出不同结果。</li>
+<li>失败态：中途短路 → 同刻致死偏袒；亡语未结算即判负 → 后果被吞、无法归因；终局后继续结算 → 结果不可复现。</li>
+</ul>
+<h2 id="_18">系统交互矩阵</h2>
+<blockquote>
+<p>整场战斗是唯一聚合（INV-1），跨系统耦合的裁定归本册。只登记<strong>有真实读写耦合面</strong>的成对交互，不做全组合叉乘；各系统自身取值域仍归各自正源（<code>../params/</code> 七份）。新增系统须先在此登记交互面，否则视为未接入。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>对</th>
+<th>交互面</th>
+<th>裁定</th>
+<th>依据 / 失败态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Setup / Catalog × 触发链</td>
+<td>定义态只读</td>
+<td>触发链不得回写 Setup、不得新建 Def，只读 Catalog 快照</td>
+<td>INV-3；回写即同种子不同结果</td>
+</tr>
+<tr>
+<td>装配态 × Setup / 运行态</td>
+<td>投影入口</td>
+<td>装配态投影出「双方编队」后冻结；战斗内不得增删换槽位卡 / 取卡 / 新建 Def，装备顶替与召唤落场是行为结果</td>
+<td>本册「战斗启动」投影规则、INV-3/6；装配态在战斗内可写 = 构筑决策泄漏进战斗</td>
+</tr>
+<tr>
+<td>I 节点 × seal_effect / disable_effect</td>
+<td>效果禁用</td>
+<td>补丁由 I 节点被动读取，按 effectType / tag 禁用；不新增节点、不改阶段次序</td>
+<td><code>../params/战场参数.md</code> §1.2、<code>效果上下文.md</code> 阶段次序改写边界</td>
+</tr>
+<tr>
+<td>commit 成本校验 × cost_mod</td>
+<td>费用出口</td>
+<td>与「行为可用性过滤」同一出口：先过滤可用性再判成本，资格校验与成本校验相互独立</td>
+<td><code>../params/执行参数.md</code> 机会括号字段契约；先扣资源再过滤会吞掉免费 Action</td>
+</tr>
+<tr>
+<td>伤害链护盾段 × disable_effect(shield)</td>
+<td>段内读取</td>
+<td>伤害链只读补丁决定护盾段是否吸收；算改分离不变、阶段次序不变</td>
+<td>本册「伤害链」、<code>效果上下文.md</code> 阶段次序改写边界</td>
+</tr>
+<tr>
+<td>O 节点乘区段 × empower</td>
+<td>乘区聚合</td>
+<td>与状态持续乘区、维度乘区同段聚合；DoT 不进本段</td>
+<td>本册「伤害链」⑤段；跨段相加会双重放大</td>
+</tr>
+<tr>
+<td>Domain 压制栈 × duration</td>
+<td>计时归属</td>
+<td>仅栈顶 active 计时，被压制者暂停；栈顶解除后下层按剩余时长恢复</td>
+<td>INV-14；压制期间照常计时会让下层凭空消失</td>
+</tr>
+<tr>
+<td>Domain × dispel(domain)</td>
+<td>解层出口</td>
+<td>解当前 active 顶层；base 不可驱散，仅 swap 可置换底层</td>
+<td><code>战场上下文.md</code> 界域节；误驱 base 会让规则补丁失去基层</td>
+</tr>
+<tr>
+<td>clock 派生 × lumOverride</td>
+<td>光照度写入面</td>
+<td>luminance 只读派生；覆写栈顶优先、到期回落；两者同等派发 on_phase_change，不双写</td>
+<td><code>../params/战场参数.md</code> §1.3；双写会让 phase_is 与 luminance_compare 读值打架</td>
+</tr>
+<tr>
+<td>advance_clock × on_phase_change</td>
+<td>事件派发</td>
+<td>只前进不回拨；跨相位边界派发一次，事件按触发链全序追加队尾、不插队</td>
+<td><code>../params/战场参数.md</code> §1.3、<code>../params/执行参数.md</code> 触发链仲裁；回拨会让同种子依赖调用次数</td>
+</tr>
+<tr>
+<td>Placement / OccupancyChanged × Zone</td>
+<td>占用视图</td>
+<td>占用变更是唯一刷新入口；一次触发对「触发瞬间的占用者集合」结算一次并冻结该集合</td>
+<td><code>战场上下文.md</code> 区域节、本册 §目标中途失效；链内位移回溯扩张会造出无限受击者</td>
+</tr>
+<tr>
+<td>Zone.valueBoost × 溯源账本</td>
+<td>属性倍率</td>
+<td>以可回滚溯源重算，离开 / 到期 / 死亡即撤销；同 stat 多区域相乘，只改派生不写基础属性</td>
+<td><code>../params/战场参数.md</code> §1.1、INV-27；写基础属性会污染装备与状态撤销</td>
+</tr>
+<tr>
+<td>Rules[3] 违约 × 事件流</td>
+<td>惩罚载荷</td>
+<td>命中 trigger 且不在豁免名单才执行 punishment；punishment 本身是 Action，按 ActionSource 契约走同一流水线、不消耗机会</td>
+<td><code>战场上下文.md</code> 规则槽节、本册 ActionSource 字段契约；绕过流水线即绕过 I/R 与失效判据</td>
+</tr>
+<tr>
+<td>死亡链 × 目标中途失效</td>
+<td>失效判据</td>
+<td>失效判定须等死亡链短路完成；lethal_protect / 替身 / 亡语复活任一成立即未失效</td>
+<td>INV-28、本册 §目标中途失效；算术阶段提前置位会吞掉复活</td>
+</tr>
+<tr>
+<td>死亡链 × 终局检查点</td>
+<td>判定先后</td>
+<td>亡语在判定点前完整结算，复活计入在场；判定成立即冻结、不补跑</td>
+<td>本册「战斗终局」；提前判定会吞掉亡语后果</td>
+</tr>
+<tr>
+<td>近战对撞 × 群攻独立链</td>
+<td>同刻结果</td>
+<td>两结果同时应用；对撞动作不再触发 on_take_damage</td>
+<td>INV-24/29；顺序应用会偏袒结算靠前方</td>
+</tr>
+<tr>
+<td>装备顶替 × 同槽公用 CD</td>
+<td>下线时点</td>
+<td>CD 自装备下线那一刻起算；装配期顶替不产生 on_equipment_equip 或战吼</td>
+<td>INV-12、<code>编队上下文.md</code> 装配操作与冻结</td>
+</tr>
+<tr>
+<td>召唤位超限 × 死亡链</td>
+<td>消散出口</td>
+<td>最早在场召唤物消散，不走死亡链、不计死亡簿</td>
+<td>INV-13；误走死亡链会触发亡语与复活寻址</td>
+</tr>
+<tr>
+<td>机会括号 / Gauge × 触发链</td>
+<td>机会归属</td>
+<td>触发链不消耗机会、不改写机会持有者；同 tick 每单位至多一次机会</td>
+<td>INV-7/26；触发链抢机会会让 wasted 口径失真</td>
+</tr>
+<tr>
+<td>条件谓词 / 动态取值 × 运行态</td>
+<td>只读读取</td>
+<td>在 O 节点读当下运行态、逐目标求值，只读无副作用，不回写 I 快照</td>
+<td><code>../params/效果参数.md</code> §动态取值、<code>../params/执行参数.md</code> 多链竞态；读 tick 初快照会跨目标串值</td>
+</tr>
+</tbody>
+</table>
+<p><strong>三条纪律</strong>：</p>
+<ol>
+<li>全表读序只有两个来源：触发链全序（<code>../params/执行参数.md</code>）与 I→R→M→O 节点次序；不得新增第三套排序口径，也不得在实现层另设「系统优先级表」——那会让同刻结果依赖实现顺序（INV-2 破）。</li>
+<li>冲突一律收敛到既有节点读取：补丁只改数值，不改阶段、不插入新结算阶段；新增系统先登记交互面再接流水线（<code>效果上下文.md</code> 阶段次序的改写边界）。</li>
+<li>任何运行态写入都回不到定义态与装配态（INV-3/6）；终局判定成立即冻结全部写入（本册「战斗终局」载荷与冻结）。</li>
+</ol><footer>生成自 docs/ddd 正源 + site/ 玩法源 · push main 自动部署</footer></main><script>
+(function(){
+  var b=document.querySelector('.nav-toggle'), a=document.querySelector('aside');
+  if(!b||!a) return;
+  function close(){a.classList.remove('nav-open');b.setAttribute('aria-expanded','false');}
+  b.addEventListener('click',function(){
+    var o=a.classList.toggle('nav-open');
+    b.setAttribute('aria-expanded',o?'true':'false');
+  });
+  a.addEventListener('click',function(e){
+    if(e.target && e.target.closest && e.target.closest('.nav-inner a')) close();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape') close();});
+})();
+</script><script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+  navigator.serviceWorker.register('../sw.js');
+</script></body></html>

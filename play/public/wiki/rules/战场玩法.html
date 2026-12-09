@@ -1,0 +1,925 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16181d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>战场玩法（概念导航） · MyPixelCardGame · 设计 Wiki</title><link rel="stylesheet" href="../style.css"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" href="../icon-192.png"></head><body><aside id="nav"><a class="brand" href="../index.html">MyPixelCardGame · 设计 Wiki</a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-inner">目录</button><div class="nav-inner" id="nav-inner"><h4>玩法</h4><a href="../rules/战场玩法.html" style="color:var(--ac);background:var(--line)">战场玩法</a><h4>卡池</h4><a href="../factions/faction_01.html">派系·暮河</a><a href="../factions/faction_02.html">派系·战祸</a><a href="../factions/faction_03.html">派系·律庭</a><a href="../factions/faction_04.html">派系·时隙</a><a href="../factions/faction_05.html">派系·禁知</a><a href="../factions/faction_06.html">派系·星钥</a><a href="../factions/faction_07.html">派系·血巢</a><a href="../factions/faction_08.html">派系·奇点</a><a href="../factions/faction_09.html">派系·欲狱</a><a href="../families/family_01.html">家族·家族·壹</a><a href="../families/family_02.html">家族·家族·贰</a><a href="../families/family_03.html">家族·家族·叁</a><a href="../families/family_04.html">家族·家族·肆</a><a href="../families/family_05.html">家族·家族·伍</a><a href="../families/family_06.html">家族·家族·陆</a><a href="../families/family_07.html">家族·家族·柒</a><a href="../families/family_08.html">家族·家族·捌</a><a href="../families/family_09.html">家族·家族·玖</a><a href="../families/family_10.html">家族·家族·拾</a><a href="../families/family_11.html">家族·家族·拾壹</a><a href="../families/family_12.html">家族·家族·拾贰</a><a href="../families/family_13.html">家族·家族·拾叁</a><a href="../families/family_14.html">家族·家族·拾肆</a><a href="../families/family_15.html">家族·家族·拾伍</a><a href="../families/family_16.html">家族·家族·拾陆</a><a href="../families/family_17.html">家族·家族·拾柒</a><a href="../families/family_18.html">家族·家族·拾捌</a><a href="../families/family_19.html">家族·家族·拾玖</a><a href="../families/family_20.html">家族·家族·贰拾</a><a href="../families/family_21.html">家族·家族·贰拾壹</a><a href="../families/family_22.html">家族·家族·贰拾贰</a><a href="../heroes/hero_01.html">英雄·壹</a><a href="../heroes/hero_01_b.html">英雄·壹乙</a><a href="../heroes/hero_01_c.html">英雄·壹丙</a><a href="../heroes/hero_01_d.html">英雄·壹丁</a><a href="../heroes/hero_01_e.html">英雄·壹戊</a><a href="../heroes/hero_01_f.html">英雄·壹己</a><a href="../heroes/hero_02.html">英雄·贰</a><a href="../heroes/hero_02_b.html">英雄·贰乙</a><a href="../heroes/hero_02_c.html">英雄·贰丙</a><a href="../heroes/hero_02_d.html">英雄·贰丁</a><a href="../heroes/hero_03.html">英雄·叁</a><a href="../heroes/hero_03_b.html">英雄·叁乙</a><a href="../heroes/hero_03_c.html">英雄·叁丙</a><a href="../heroes/hero_03_d.html">英雄·叁丁</a><a href="../heroes/hero_04.html">英雄·肆</a><a href="../heroes/hero_04_b.html">英雄·肆乙</a><a href="../heroes/hero_04_c.html">英雄·肆丙</a><a href="../heroes/hero_04_d.html">英雄·肆丁</a><a href="../heroes/hero_04_e.html">英雄·肆戊</a><a href="../heroes/hero_04_f.html">英雄·肆己</a><a href="../heroes/hero_05.html">英雄·伍</a><a href="../heroes/hero_05_b.html">英雄·伍乙</a><a href="../heroes/hero_05_c.html">英雄·伍丙</a><a href="../heroes/hero_05_d.html">英雄·伍丁</a><a href="../heroes/hero_06.html">英雄·陆</a><a href="../heroes/hero_06_b.html">英雄·陆乙</a><a href="../heroes/hero_07.html">英雄·柒</a><a href="../heroes/hero_07_b.html">英雄·柒乙</a><a href="../heroes/hero_07_c.html">英雄·柒丙</a><a href="../heroes/hero_07_d.html">英雄·柒丁</a><a href="../heroes/hero_08.html">英雄·捌</a><a href="../heroes/hero_08_b.html">英雄·捌乙</a><a href="../heroes/hero_08_c.html">英雄·捌丙</a><a href="../heroes/hero_08_d.html">英雄·捌丁</a><a href="../heroes/hero_08_e.html">英雄·捌戊</a><a href="../heroes/hero_08_f.html">英雄·捌己</a><a href="../heroes/hero_08_g.html">英雄·捌庚</a><a href="../heroes/hero_08_h.html">英雄·捌辛</a><a href="../heroes/hero_08_i.html">英雄·捌壬</a><a href="../heroes/hero_08_j.html">英雄·捌癸</a><a href="../heroes/hero_09.html">英雄·玖</a><a href="../heroes/hero_09_b.html">英雄·玖乙</a><a href="../heroes/hero_09_c.html">英雄·玖丙</a><a href="../heroes/hero_09_d.html">英雄·玖丁</a><h4>机制文档</h4><a href="../workflow/WORKFLOW.html">WORKFLOW 工作流</a><a href="../workflow/生成工作流.html">生成工作流（层〇–层四）</a><a href="../design/派系基调.html">派系基准总表</a><a href="../design/家族身份卡.html">家族身份卡（22）</a><a href="../design/骨架重议.html">骨架重议</a><a href="../design/SCHEMA.html">SCHEMA 结构规范</a><a href="../design/待办.html">待办清单</a><a href="../design/迁移映射表.html">迁移映射表</a><a href="../design/ddd-README.html">DDD 不变量总表</a><a href="../design/ctx-编目.html">编目上下文</a><a href="../design/ctx-编队.html">编队上下文</a><a href="../design/ctx-战场.html">战场上下文</a><a href="../design/ctx-战斗.html">战斗上下文</a><a href="../design/ctx-效果.html">效果上下文</a><a href="../design/ctx-随机性治理.html">随机性治理</a><a href="../design/params-共享内核.html">共享内核参数</a><a href="../design/params-效果.html">效果参数</a><a href="../design/params-编队.html">编队参数</a><a href="../design/params-编目.html">编目参数</a><a href="../design/params-召唤物.html">召唤物参数</a><a href="../design/params-执行.html">执行参数</a><a href="../design/params-战场.html">战场参数</a></div></aside><main class="dashboard"><h1 class="dash-title">战场玩法 · 概念导航</h1><p class="dash-lead">两方在定长队列里按行动条轮流出手。一切行为走同一条结算流水线。</p><div class="concept-grid"><details class="drawer" name="concept"><summary><span class="drawer-name">场地</span><span class="drawer-meta">概要 5 条 · 正源 4 处</span></summary><div class="drawer-body"><h3>极简概要</h3><div class="concept-summary"><ul>
+<li>坐标 = 阵营 + 路 + 序号。上下两路，每路 4 格，0 号靠中线，全场 16 格。</li>
+<li>单位占格。区域占坐标。界域不占格。</li>
+<li>占位只经 Placement。变更后同一步内紧凑，队首不留空。</li>
+<li>移动 = 插入目标位，后缀顺移。满路拒绝。跨阵营禁止。换路只在上、下两路之间。</li>
+<li>区域监听占用变化，不监听移动动作。</li>
+</ul></div><h3>图解</h3><figure class="diagram">
+<svg viewBox="0 0 680 248" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>上下两路战场几何</title>
+<desc>战场分上下两路，每路两侧各四格，零号格靠近中线，全场共十六格；占位变更后队列立即紧凑。</desc>
+<rect x="20" y="16" width="640" height="216" rx="16" fill="#f3eee3" stroke="#d8d0be" stroke-width="1"/>
+<text x="40" y="40" font-size="13" fill="#6c6357">己方半场</text>
+<text x="340" y="40" font-size="13" fill="#8c2f2f" text-anchor="middle">中线</text>
+<text x="640" y="40" font-size="13" fill="#6c6357" text-anchor="end">敌方半场</text>
+<line x1="340" y1="48" x2="340" y2="216" stroke="#8c2f2f" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="46" y="82" font-size="13" fill="#3f6b52" text-anchor="middle">上路</text>
+<text x="46" y="150" font-size="13" fill="#3f6b52" text-anchor="middle">下路</text>
+<g fill="#fff" stroke="#b9ae97" stroke-width="1">
+  <rect x="72" y="58" width="56" height="40" rx="6"/><rect x="136" y="58" width="56" height="40" rx="6"/>
+  <rect x="200" y="58" width="56" height="40" rx="6"/><rect x="264" y="58" width="56" height="40" rx="6"/>
+  <rect x="360" y="58" width="56" height="40" rx="6"/><rect x="424" y="58" width="56" height="40" rx="6"/>
+  <rect x="488" y="58" width="56" height="40" rx="6"/><rect x="552" y="58" width="56" height="40" rx="6"/>
+  <rect x="72" y="126" width="56" height="40" rx="6"/><rect x="136" y="126" width="56" height="40" rx="6"/>
+  <rect x="200" y="126" width="56" height="40" rx="6"/><rect x="264" y="126" width="56" height="40" rx="6"/>
+  <rect x="360" y="126" width="56" height="40" rx="6"/><rect x="424" y="126" width="56" height="40" rx="6"/>
+  <rect x="488" y="126" width="56" height="40" rx="6"/><rect x="552" y="126" width="56" height="40" rx="6"/>
+</g>
+<rect x="264" y="58" width="56" height="40" rx="6" fill="#e5eff2" stroke="#4c6070" stroke-width="1.5"/>
+<circle cx="292" cy="78" r="12" fill="#4c6070"/>
+<text x="292" y="82" font-size="11" fill="#fff" text-anchor="middle">单位</text>
+<rect x="360" y="126" width="56" height="40" rx="6" fill="#f7eaea" stroke="#8c2f2f" stroke-width="1.5"/>
+<circle cx="388" cy="146" r="12" fill="#8c2f2f"/>
+<text x="388" y="150" font-size="11" fill="#fff" text-anchor="middle">单位</text>
+<g font-size="12" fill="#6c6357" text-anchor="middle">
+  <text x="100" y="112">3</text><text x="164" y="112">2</text><text x="228" y="112">1</text><text x="292" y="112">0</text>
+  <text x="388" y="112">0</text><text x="452" y="112">1</text><text x="516" y="112">2</text><text x="580" y="112">3</text>
+  <text x="100" y="180">3</text><text x="164" y="180">2</text><text x="228" y="180">1</text><text x="292" y="180">0</text>
+  <text x="388" y="180">0</text><text x="452" y="180">1</text><text x="516" y="180">2</text><text x="580" y="180">3</text>
+</g>
+<path d="M100 202 L288 202" fill="none" stroke="#a87c3c" stroke-width="1.5" marker-end="url(#ar)"/>
+<text x="196" y="222" font-size="12" fill="#a87c3c" text-anchor="middle">坍缩：非空保序前移</text>
+<text x="500" y="222" font-size="12" fill="#8c2f2f" text-anchor="middle">换路 = 上 ↔ 下，不跨中线</text>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#a87c3c" stroke-width="1.5"/></marker></defs>
+</svg>
+<svg class="tall" viewBox="0 0 340 232" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>上下两路战场几何（竖版）</title>
+<desc>上下两路，每路左右各四格，零号格靠近中线，全场十六格。</desc>
+<rect x="6" y="6" width="328" height="220" rx="12" fill="#f3eee3" stroke="#d8d0be" stroke-width="1"/>
+<text x="18" y="26" font-size="11" fill="#6c6357">己方半场</text>
+<text x="170" y="26" font-size="11" fill="#8c2f2f" text-anchor="middle">中线</text>
+<text x="322" y="26" font-size="11" fill="#6c6357" text-anchor="end">敌方半场</text>
+<line x1="170" y1="34" x2="170" y2="178" stroke="#8c2f2f" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="18" y="48" font-size="12" fill="#3f6b52">上路</text>
+<g fill="#fff" stroke="#b9ae97" stroke-width="1">
+  <rect x="18" y="54" width="32" height="32" rx="5"/><rect x="54" y="54" width="32" height="32" rx="5"/>
+  <rect x="90" y="54" width="32" height="32" rx="5"/><rect x="126" y="54" width="32" height="32" rx="5"/>
+  <rect x="182" y="54" width="32" height="32" rx="5"/><rect x="218" y="54" width="32" height="32" rx="5"/>
+  <rect x="254" y="54" width="32" height="32" rx="5"/><rect x="290" y="54" width="32" height="32" rx="5"/>
+  <rect x="18" y="124" width="32" height="32" rx="5"/><rect x="54" y="124" width="32" height="32" rx="5"/>
+  <rect x="90" y="124" width="32" height="32" rx="5"/><rect x="126" y="124" width="32" height="32" rx="5"/>
+  <rect x="182" y="124" width="32" height="32" rx="5"/><rect x="218" y="124" width="32" height="32" rx="5"/>
+  <rect x="254" y="124" width="32" height="32" rx="5"/><rect x="290" y="124" width="32" height="32" rx="5"/>
+</g>
+<rect x="126" y="54" width="32" height="32" rx="5" fill="#e5eff2" stroke="#4c6070" stroke-width="1.5"/>
+<circle cx="142" cy="70" r="11" fill="#4c6070"/>
+<text x="142" y="74" font-size="10" fill="#fff" text-anchor="middle">己</text>
+<rect x="182" y="124" width="32" height="32" rx="5" fill="#f7eaea" stroke="#8c2f2f" stroke-width="1.5"/>
+<circle cx="198" cy="140" r="11" fill="#8c2f2f"/>
+<text x="198" y="144" font-size="10" fill="#fff" text-anchor="middle">敌</text>
+<g font-size="11" fill="#6c6357" text-anchor="middle">
+  <text x="34" y="100">3</text><text x="70" y="100">2</text><text x="106" y="100">1</text><text x="142" y="100">0</text>
+  <text x="198" y="100">0</text><text x="234" y="100">1</text><text x="270" y="100">2</text><text x="306" y="100">3</text>
+  <text x="34" y="170">3</text><text x="70" y="170">2</text><text x="106" y="170">1</text><text x="142" y="170">0</text>
+  <text x="198" y="170">0</text><text x="234" y="170">1</text><text x="270" y="170">2</text><text x="306" y="170">3</text>
+</g>
+<text x="18" y="118" font-size="12" fill="#3f6b52">下路</text>
+<text x="170" y="196" font-size="11" fill="#a87c3c" text-anchor="middle">坍缩：非空保序前移 · 队首不留空</text>
+<text x="170" y="216" font-size="11" fill="#8c2f2f" text-anchor="middle">换路 = 上 ↔ 下，不跨中线</text>
+</svg>
+<figcaption>上下两路 · 每路 4 格 · 全场 16 格 · 0 号靠中线</figcaption>
+</figure><div class="ref-list-head">DDD 正源 · 4 处，逐节点开</div><details class="concept"><summary>战场上下文 · 空间结构</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>战场上下文 · 空间结构</span><a href="../design/ctx-战场.html">完整原文 →</a></div><p>Coordinate = (faction, lane, index) 三元组，全局唯一、结构稳定的值对象，是战场上一切寻址的依据；Slot 持有 occupant（空 = null）；战场分上下两路（lane = upper / lower），每路是定长 4 格线性队列、index 0..3，index 0 永远是对峙前线，全场共 16 格；Faction 持有这两路；Battle 是空间容器，持有全部 faction 与挂载的 zones。占格 / 有血量 / 可被攻击 → 召唤单位；纯坐标效果、不占格 → Zone。</p></section></div></details><details class="concept"><summary>战场上下文 · Placement：唯一占位出口（INV-21）</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>战场上下文 · Placement：唯一占位出口（INV-21）</span><a href="../design/ctx-战场.html">完整原文 →</a></div><p>所有占位变更只经 Placement——它是唯一有权写 <code>Slot.occupant</code> 与单位 position 投影的组件，任何模块不得直接写坐标。每个操作走统一模板：快照 → 执行变更 → 坍缩 → 刷新投影 → 不变量校验（失败回滚快照）→ 发 OccupancyChanged（占用 diff）。</p>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>前置</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>insert / remove / swap</td>
+<td>容量与在场校验</td>
+<td>写槽 → 坍缩 → 刷新投影 → 发事件</td>
+</tr>
+<tr>
+<td>relocate</td>
+<td>目标路未满；<strong>不得跨阵营</strong></td>
+<td>原位置空、新位置写，双端坍缩</td>
+</tr>
+<tr>
+<td>applyExternal</td>
+<td>—</td>
+<td>快照 → mutator → 校验门禁，失败回滚</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>OccupancyChanged 是 Zone 感知占用关系的唯一入口——Zone 监听「占用关系变化」这一事实而非「移动」动作：击退、召唤、死亡补位、换路全部自动刷新占用视图；<code>on_occupy_tick</code> 的占用者集合与 <code>valueBoost</code> 的进出撤销都由它驱动，是否结算载荷由 <code>ZoneDef.trigger</code> 决定（见「区域」节）。</li>
+</ul></section></div></details><details class="concept"><summary>战场上下文 · 默认主动移动（基础行为，与普攻并列）</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>战场上下文 · 默认主动移动（基础行为，与普攻并列）</span><a href="../design/ctx-战场.html">完整原文 →</a></div><p>单位自带的移动行为壳（schema 行为封锁 <code>move</code> 类），统一<strong>插入语义</strong>——移动 = 将自身插入目标位置的队列，原位置起后缀顺移补位；<strong>目标路已满（到容量上限）则插入被拒</strong>，无交换、无挤占（2026-11-01 口径：基础移动与时隙移动同理）：</p>
+<ul>
+<li><strong>同路插入</strong>：插入同路相邻位（前/后一格）。</li>
+<li><strong>换路插入</strong>：<code>relocate</code> 插入另一路（<strong>不得跨阵营</strong>，不得越中线）；目标路已满则换路被拒。</li>
+<li><strong>不是全场随意插入</strong>：不得借 <code>absolute</code> / <code>fixedIndex</code> 指定任意坐标——基础移动落点集由插入前置自然限定（时隙派系基准不受此限，可插入任意路任意位，但<strong>满则拒同样适用</strong>）。</li>
+<li>技能位移不受此限：<code>move</code> 原语（推退系、translocate 等）满足前置（同阵营、容量、G8）即可落任意合法坐标。</li>
+</ul></section></div></details><details class="concept"><summary>战场上下文 · Collapse 坍缩（INV-22）</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>战场上下文 · Collapse 坍缩（INV-22）</span><a href="../design/ctx-战场.html">完整原文 →</a></div><p>占位变更后队列必须<strong>在同一原子步内</strong>坍缩为前缀紧凑：非空 occupant 保持相对顺序、从 index 0 依次填回，其余置 null。幂等（对已紧凑队列无效果）、保序。占用恒为 {0,…,k−1} 前缀、无内部空洞——这是转向、先手等跨单位规则正确性的前提。</p></section></div></details></div></details><details class="drawer" name="concept"><summary><span class="drawer-name">时间与机会</span><span class="drawer-meta">概要 5 条 · 正源 4 处</span></summary><div class="drawer-body"><h3>极简概要</h3><div class="concept-summary"><ul>
+<li>tick 先推进世界：回复、冷却、吟唱、状态与区域计时、界域计时。推进完才授予机会。</li>
+<li>行动条按速率增长，严格越过阈值得一次机会。同 tick 每单位至多一次。</li>
+<li>先手 = 双方各自排序后交替合并。</li>
+<li>一次机会内可连续行为，直到无可用行为或主动结束。</li>
+<li>机会获得与结束都触发；机会作废也触发。</li>
+</ul></div><h3>图解</h3><figure class="diagram">
+<svg viewBox="0 0 680 176" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>推进到机会再到行为闭合</title>
+<desc>tick 推进、越阈、先手合并、授予机会、行为流水线、机会闭合六个顺序阶段。</desc>
+<defs><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#a87c3c" stroke-width="1.5"/></marker></defs>
+<g font-size="13" text-anchor="middle" fill="#2b2620">
+  <rect x="24" y="44" width="100" height="58" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="74" y="68">tick 推进</text><text x="74" y="88" font-size="11" fill="#6c6357">七项计时</text>
+  <rect x="140" y="44" width="100" height="58" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="190" y="68">越阈</text><text x="190" y="88" font-size="11" fill="#6c6357">严格大于</text>
+  <rect x="256" y="44" width="100" height="58" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="306" y="68">先手合并</text><text x="306" y="88" font-size="11" fill="#6c6357">双方交替</text>
+  <rect x="372" y="44" width="100" height="58" rx="8" fill="#e5eff2" stroke="#4c6070"/><text x="422" y="68">一次机会</text><text x="422" y="88" font-size="11" fill="#4c6070">至多一次</text>
+  <rect x="488" y="44" width="100" height="58" rx="8" fill="#e5eff2" stroke="#4c6070"/><text x="538" y="68">行为结算</text><text x="538" y="88" font-size="11" fill="#4c6070">可连续</text>
+</g>
+<g fill="none" stroke="#a87c3c" stroke-width="1.5" marker-end="url(#b)">
+  <path d="M126 73 L138 73"/><path d="M242 73 L254 73"/><path d="M358 73 L370 73"/><path d="M474 73 L486 73"/>
+</g>
+<text x="74" y="126" font-size="11" fill="#6c6357" text-anchor="middle">推进期</text>
+<text x="306" y="126" font-size="11" fill="#6c6357" text-anchor="middle">授予期</text>
+<line x1="24" y1="140" x2="366" y2="140" stroke="#d8d0be" stroke-width="1"/>
+<text x="195" y="158" font-size="12" fill="#8c2f2f" text-anchor="middle">推进与授予严格分离</text>
+<text x="538" y="158" font-size="12" fill="#8c2f2f" text-anchor="middle">闭合：作废也触发</text>
+</svg>
+<svg class="tall" viewBox="0 0 340 294" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>推进到机会再到行为闭合（竖版）</title>
+<desc>tick 推进、越阈、先手合并、授予机会、行为结算五个顺序阶段，推进与授予严格分离。</desc>
+<defs><marker id="v2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#a87c3c" stroke-width="1.5"/></marker></defs>
+<g font-size="13" fill="#2b2620">
+  <rect x="24" y="8" width="292" height="40" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="40" y="33">tick 推进</text><text x="300" y="33" font-size="11" fill="#6c6357" text-anchor="end">七项计时</text>
+  <rect x="24" y="62" width="292" height="40" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="40" y="87">越阈</text><text x="300" y="87" font-size="11" fill="#6c6357" text-anchor="end">严格大于</text>
+  <rect x="24" y="116" width="292" height="40" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="40" y="141">先手合并</text><text x="300" y="141" font-size="11" fill="#6c6357" text-anchor="end">双方交替</text>
+  <rect x="24" y="170" width="292" height="40" rx="8" fill="#e5eff2" stroke="#4c6070"/><text x="40" y="195">一次机会</text><text x="300" y="195" font-size="11" fill="#4c6070" text-anchor="end">至多一次</text>
+  <rect x="24" y="224" width="292" height="40" rx="8" fill="#e5eff2" stroke="#4c6070"/><text x="40" y="249">行为结算</text><text x="300" y="249" font-size="11" fill="#4c6070" text-anchor="end">可连续</text>
+</g>
+<g fill="none" stroke="#a87c3c" stroke-width="1.5" marker-end="url(#v2)">
+  <path d="M170 49 L170 60"/><path d="M170 103 L170 114"/><path d="M170 157 L170 168"/><path d="M170 211 L170 222"/>
+</g>
+<text x="170" y="284" font-size="11" fill="#8c2f2f" text-anchor="middle">推进与授予严格分离 · 机会作废也触发</text>
+</svg>
+<figcaption>一次 tick 的推进期与授予期</figcaption>
+</figure><div class="ref-list-head">DDD 正源 · 4 处，逐节点开</div><details class="concept"><summary>战斗上下文 · 回合模型：行动条（gauge）进度制</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>战斗上下文 · 回合模型：行动条（gauge）进度制</span><a href="../design/ctx-战斗.html">完整原文 →</a></div><ul>
+<li>时间以 <strong>tick</strong> 推进；每个单位有行动条，每 tick 按速率增长，<strong>越阈即获得一次行动机会</strong>（opportunity）。</li>
+<li>速率与阈值是源属性；「行动周期」是派生值（= 阈值 / 速率）。改速率或阈值就是改周期的正当方式。</li>
+<li><strong>机会括号</strong>（INV-7）：机会获得（on_turn_start）与机会结束（on_turn_end）都 fire 触发器；即使机会被跳过/作废（wasted）也闭合。按「谁获得行动机会」fire，不是按阵营轮替。</li>
+<li><strong>同 tick 每单位至多一次机会</strong>（INV-26）；机会未被消耗（无可用行为 / 跳过）记为 wasted，不累积到下一 tick。</li>
+<li><strong>先手次序</strong>（INV-25）：双方各自按战场位置排序后<strong>交替合并</strong>（既定交替模式），不按战场位置分层合并。</li>
+<li>tick 原子步：先把世界推进到稳定态（量表恢复 / 冷却 / 状态与区域计时 / 界域计时），再授予机会——推进与授予严格分离；离场（detached）单位计时冻结。</li>
+<li>机会下的可选行为 = 下方「行为可用性过滤」清单；资格校验（有无机会）与成本校验（资源是否够）相互独立。</li>
+<li>单位采取行动的<strong>同一机会内可连续行为</strong>，直到无可用行为或主动结束（cost.opportunity 标记行为是否消耗机会）。</li>
+</ul></section></div></details><details class="concept"><summary>执行参数 · 调度（tick 推进与机会授予）</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>执行参数 · 调度（tick 推进与机会授予）</span><a href="../design/params-执行.html">完整原文 →</a></div><h3 id="tick">tick 原子步</h3>
+<ol>
+<li>时钟前进；2. 全部 Gauge.advance；3. Pool 按 regen 恢复；4. Channel.remaining--；5. Cooldown.remaining--；6. 状态与溯源账本时限条目 remaining--（到期回滚）；7. Zone 与 active 界域 duration 递减（被压制的上层界域不计时）；8. 收集本 tick 全部越阈 → 先手排序 → 依次授予机会。推进（1–7）与授予（8）严格分离；detached 单位不参与 2–6，回归后原样续走。</li>
+</ol>
+<h3 id="_1">取值域</h3>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>取值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gauge 触发条件</td>
+<td>严格越过阈值（&gt;，非 ≥）</td>
+<td>资格判定发生在跨过阈值的那 tick</td>
+</tr>
+<tr>
+<td>overflowPolicy</td>
+<td>Keep（越界留存）</td>
+<td>预留 Reset</td>
+</tr>
+<tr>
+<td>先手交替模式</td>
+<td>[己,敌,敌,己] 循环</td>
+<td>双方各自按 (lane, index) 排序后交替合并，禁止按战场位置分层合并</td>
+</tr>
+<tr>
+<td>冷却起点</td>
+<td>提交时刻</td>
+<td>引导期与冷却重叠</td>
+</tr>
+<tr>
+<td>打断</td>
+<td>资源不退</td>
+<td>提交即承诺</td>
+</tr>
+<tr>
+<td>行动周期</td>
+<td>派生值 = threshold / rate</td>
+<td>禁止被 modify_stat 直接修正</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_2">数值基准</h3>
+<p>精力阈值 75（Gauge.threshold 与 cost.gaugeAmount 缺省，二者默认相等故默认行为不变）。cost.opportunity = 1（正常消耗机会）；0 = 本次 Action 不闭合机会，同一机会内免费 Action 至多 2 次（防无消耗循环），仍扣能量/冷却。</p>
+<h3 id="tick_1">〇点五、回合 ↔ tick 换算基准</h3>
+<p><strong>1 回合 = 5 tick</strong>（基准行动周期 = 75 / (15 + 8×敏捷)，敏捷 0 恰为 5 tick）。全部 duration 字段一律 <strong>tick 存储</strong>落库（durationUnit 只有 tick / self_turn 两值）；稿期「N 回合」口径按本基准换算，禁止把回合数 1:1 抄成 tick。self_turn 按持有者自身机会数递减：每次获得机会扣 1，与墙钟脱钩，detached 期间冻结；高敏捷单位行动周期 &lt; 5 tick，「每回合触发」类效果自然更密（敏捷红利，不补偿）。modify_status 加时按目标状态自身的 durationUnit 口径填值（对 self_turn 状态填 2 = 加 2 个自身回合）。</p>
+<h3 id="_3">机会括号字段契约</h3>
+<p>一次机会授予必产出一对事件：左端 <code>on_turn_start</code>、右端 <code>on_turn_end</code>，<strong>两条事件都带 <code>opportunityId</code></strong>（= <code>unitId@tickIndex</code>，由 INV-26 保证同 tick 唯一）。<code>on_turn_end</code> 另带 <code>consumedBy</code>，订阅方据此区分「真出手」与空过。</p>
+<table>
+<thead>
+<tr>
+<th>闭合方式</th>
+<th>consumedBy</th>
+<th>条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>被 Action 消耗</td>
+<td>该 Action id</td>
+<td>Action 走完 O 节点后闭合</td>
+</tr>
+<tr>
+<td>wasted</td>
+<td>空</td>
+<td>无可用行为 / 跳过 / 无资格</td>
+</tr>
+</tbody>
+</table>
+<p>机会持有者已离场或不存在时不产出括号（无主体可挂事件），该机会直接记 wasted。机会括号是「每回合」类效果的唯一锚点：与 <code>on_tick</code>（墙钟）尺度不同，也与 <code>on_active_skill</code>（要求真出手且非普攻）外延不同。</p>
+<p>资格校验（是否持有未消耗机会）与成本校验（Gauge 扣减量 + Pool 是否够）相互独立，前者由调度层判、后者由编队层判。</p></section></div></details><details class="concept"><summary>执行参数 · 触发点（passive_hook / trigger.event 同域）</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>执行参数 · 触发点（passive_hook / trigger.event 同域）</span><a href="../design/params-执行.html">完整原文 →</a></div><table>
+<thead>
+<tr>
+<th>触发点</th>
+<th>时机</th>
+<th>语义要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>on_battle_start</td>
+<td>战斗开始</td>
+<td>开局装备/快照类</td>
+</tr>
+<tr>
+<td>on_turn_start</td>
+<td>获得行动机会</td>
+<td>机会括号左端</td>
+</tr>
+<tr>
+<td>on_turn_end</td>
+<td>机会结束</td>
+<td>机会括号右端；wasted 也闭合</td>
+</tr>
+<tr>
+<td>on_apply</td>
+<td>状态挂载时</td>
+<td>挂载即 fire</td>
+</tr>
+<tr>
+<td>on_remove</td>
+<td>状态卸载时</td>
+<td>可按原因过滤（expired/dispel/consumed/overwritten）；配合溯源撤销</td>
+</tr>
+<tr>
+<td>on_tick</td>
+<td>每 tick</td>
+<td>高频钩子用 minIntervalTicks 节流</td>
+</tr>
+<tr>
+<td>on_phase_change</td>
+<td>相位变更</td>
+<td>时钟跨边界或光照度覆写写入时</td>
+</tr>
+<tr>
+<td>on_spawn</td>
+<td>单位落场</td>
+<td>含召唤物登场</td>
+</tr>
+<tr>
+<td>on_death</td>
+<td>单位死亡</td>
+<td>死亡链入口</td>
+</tr>
+<tr>
+<td>on_kill</td>
+<td>击杀</td>
+<td>击杀归因</td>
+</tr>
+<tr>
+<td>on_attack</td>
+<td>攻击行为发起（点火）</td>
+<td>普攻/攻击类主动；<strong>含落空</strong>，口径见「on_attack 事件口径」；会消耗武器耐久的语境</td>
+</tr>
+<tr>
+<td>on_equipment_equip</td>
+<td>装备牌装备时</td>
+<td>实例建立后、战吼前</td>
+</tr>
+<tr>
+<td>on_active_skill</td>
+<td>主动技能施放时</td>
+<td>—</td>
+</tr>
+<tr>
+<td>on_take_damage / on_deal_damage</td>
+<td>承伤/出伤</td>
+<td>伤害链结算前后语境</td>
+</tr>
+<tr>
+<td>on_status_gain</td>
+<td>获得状态时</td>
+<td>语义层强制登记制</td>
+</tr>
+</tbody>
+</table></section></div></details><details class="concept"><summary>执行参数 · 计时口径</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>执行参数 · 计时口径</span><a href="../design/params-执行.html">完整原文 →</a></div><table>
+<thead>
+<tr>
+<th>字段</th>
+<th>取值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>durationUnit</td>
+<td>tick / self_turn</td>
+<td>tick = 墙钟递减；self_turn = 持有者自身行动机会数（机会括号左端扣 1）</td>
+</tr>
+<tr>
+<td>duration</td>
+<td>正整数 / null</td>
+<td>null = 常驻（Def 层声明）；0 = 一次性</td>
+</tr>
+<tr>
+<td>charges</td>
+<td>正整数</td>
+<td>响应式派发 −1，归零卸载</td>
+</tr>
+</tbody>
+</table></section></div></details></div></details><details class="drawer" name="concept"><summary><span class="drawer-name">行为</span><span class="drawer-meta">概要 6 条 · 正源 4 处</span></summary><div class="drawer-body"><h3>极简概要</h3><div class="concept-summary"><ul>
+<li>可选底集 = 槽内技能 + 普攻 + 移动 + 跳过。</li>
+<li>过滤顺序固定：冷却 → 在线装备 → 强制白名单 → 吟唱 → 能量 → 行动条。</li>
+<li>选靶：候选池先过滤，再收缩。手动候选过多时等待玩家；无玩家按兜底排序。</li>
+<li>转向单跳、防环。伤害随转向，状态类效果留原目标。</li>
+<li>分流五路：直接结算 / 注册区域 / 召唤落位 / 注册界域 / 放逐。</li>
+<li>群攻 = 每个目标一条独立结算链。近战必定对撞，两条结果同时应用。</li>
+</ul></div><h3>图解</h3><figure class="diagram">
+<svg viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>行为流水线 I R M O</title>
+<desc>目标解释、动作期干预、消费分流、结果应用四阶段，决策期与动作期隔离。</desc>
+<defs><marker id="c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#a87c3c" stroke-width="1.5"/></marker></defs>
+<g font-size="14" text-anchor="middle" fill="#2b2620">
+  <rect x="30" y="40" width="140" height="66" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="100" y="66">I 目标解释</text><text x="100" y="88" font-size="11" fill="#6c6357">候选池 → 冻结快照</text>
+  <rect x="194" y="40" width="140" height="66" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="264" y="66">R 转向</text><text x="264" y="88" font-size="11" fill="#6c6357">单跳 · 防环</text>
+  <rect x="358" y="40" width="140" height="66" rx="8" fill="#e5eff2" stroke="#4c6070"/><text x="428" y="66">M 消费分流</text><text x="428" y="88" font-size="11" fill="#4c6070">五种落点</text>
+  <rect x="522" y="40" width="128" height="66" rx="8" fill="#e5eff2" stroke="#4c6070"/><text x="586" y="66">O 结果应用</text><text x="586" y="88" font-size="11" fill="#4c6070">逐目标判定</text>
+</g>
+<g fill="none" stroke="#a87c3c" stroke-width="1.5" marker-end="url(#c)">
+  <path d="M172 73 L192 73"/><path d="M336 73 L356 73"/><path d="M500 73 L520 73"/>
+</g>
+<line x1="30" y1="128" x2="334" y2="128" stroke="#4c6070" stroke-width="1"/>
+<line x1="358" y1="128" x2="650" y2="128" stroke="#8c2f2f" stroke-width="1"/>
+<text x="182" y="146" font-size="12" fill="#4c6070" text-anchor="middle">决策期：只读，不写状态</text>
+<text x="504" y="146" font-size="12" fill="#8c2f2f" text-anchor="middle">动作期：增量改写，不回写</text>
+<g font-size="11" fill="#6c6357" text-anchor="middle">
+  <text x="428" y="174">区域 / 召唤 / 界域 / 放逐 / 直接结算</text>
+</g>
+</svg>
+<svg class="tall" viewBox="0 0 340 268" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>行为流水线 I R M O（竖版）</title>
+<desc>目标解释、转向、消费分流、结果应用四阶段，决策期只读、动作期增量改写。</desc>
+<defs><marker id="v3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#a87c3c" stroke-width="1.5"/></marker></defs>
+<g font-size="13" fill="#2b2620">
+  <rect x="24" y="8" width="292" height="44" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="40" y="35">I 目标解释</text><text x="300" y="35" font-size="11" fill="#6c6357" text-anchor="end">候选池 → 冻结快照</text>
+  <rect x="24" y="66" width="292" height="44" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="40" y="93">R 转向</text><text x="300" y="93" font-size="11" fill="#6c6357" text-anchor="end">单跳 · 防环</text>
+  <rect x="24" y="124" width="292" height="44" rx="8" fill="#e5eff2" stroke="#4c6070"/><text x="40" y="151">M 消费分流</text><text x="300" y="151" font-size="11" fill="#4c6070" text-anchor="end">五种落点</text>
+  <rect x="24" y="182" width="292" height="44" rx="8" fill="#e5eff2" stroke="#4c6070"/><text x="40" y="209">O 结果应用</text><text x="300" y="209" font-size="11" fill="#4c6070" text-anchor="end">逐目标判定</text>
+</g>
+<g fill="none" stroke="#a87c3c" stroke-width="1.5" marker-end="url(#v3)">
+  <path d="M170 53 L170 64"/><path d="M170 111 L170 122"/><path d="M170 169 L170 180"/>
+</g>
+<text x="170" y="252" font-size="11" fill="#8c2f2f" text-anchor="middle">决策期只读不写 · 动作期增量改写不回写</text>
+</svg>
+<figcaption>决策期与动作期物理隔离</figcaption>
+</figure><div class="ref-list-head">DDD 正源 · 4 处，逐节点开</div><details class="concept"><summary>战斗上下文 · 行为可用性过滤（固定顺序，结果确定）</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>战斗上下文 · 行为可用性过滤（固定顺序，结果确定）</span><a href="../design/ctx-战斗.html">完整原文 →</a></div><p>可选行为底集 = 已装卡槽的技能 ∪ 基础行为（<strong>普攻 / 移动 / 跳过</strong>）；行为封锁（disallowActions）逐项禁用，禁光则该机会只剩跳过。</p>
+<ol>
+<li>卡槽冷却中 → 不可用</li>
+<li>装备牌：其装备实例仍在线 → 不可重打（防自我顶替刷新）</li>
+<li>强制行为白名单（force 类状态）→ 只放行名单内行为</li>
+<li>吟唱/引导中 → 不可用（可打断）</li>
+<li>能量不足以支付费用 → 不可用</li>
+<li>行动条不足以支付费用 → 不可用</li>
+</ol></section></div></details><details class="concept"><summary>战斗上下文 · 目标选择</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>战斗上下文 · 目标选择</span><a href="../design/ctx-战斗.html">完整原文 →</a></div><ul>
+<li>选靶分两步：射程（reach，近战/远程…）+ 选靶请求（faction/anchor/sort/pickCount）。二者正交（INV-20）。</li>
+<li>候选池过滤（单位类型/标签/状态持有/血量百分比等）是选靶请求的过滤面，不改变 anchor 语义。</li>
+<li>必然命中（neverMiss）与隐匿/不可锁定（conceal 类别 + see_through 识破）是候选池与命中层的反制成对概念。</li>
+</ul></section></div></details><details class="concept"><summary>战斗上下文 · 行为流水线（I→R→M→O）</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>战斗上下文 · 行为流水线（I→R→M→O）</span><a href="../design/ctx-战斗.html">完整原文 →</a></div><blockquote>
+<p>决策期（选目标、算成本）与动作期（转向、结算）物理隔离：I 节点产出的 committedTargets 是干净快照，动作期只在其上做增量改写，绝不回写。主动行为、被动触发、状态触发统一走同一薄接口（ActionSource：ignition + targetSpec + effects）与同一流水线。</p>
+</blockquote>
+<h3 id="actionsource-action">行为来源（ActionSource）与 Action 字段契约</h3>
+<p>任何会产出一个 Action 的东西——主动行为、被动触发、状态触发，以及装备 / 召唤物 / 界域的触发器——都经同一薄接口进入流水线，共享契约与产物，不共享生命周期管理；新载体接入不新增来源类型、不改动流水线。薄接口只提供三项：<code>ignition</code>（点火方式）、<code>targetSpec</code>（选靶请求，可为空）、<code>effects</code>（效果载荷引用）。</p>
+<table>
+<thead>
+<tr>
+<th>来源</th>
+<th>ignition</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主动行为槽</td>
+<td>Commit</td>
+<td>由机会持有方选定，消耗一次机会并扣资源</td>
+</tr>
+<tr>
+<td>被动行为槽</td>
+<td>EventTrigger</td>
+<td>绑定 passive_hook，不消耗机会</td>
+</tr>
+<tr>
+<td>状态实例</td>
+<td>EventTrigger</td>
+<td>StatusDef.triggers 命中，不消耗机会</td>
+</tr>
+</tbody>
+</table>
+<p>Action 一经点火即冻结决策期快照，动作期只在其上增量改写，绝不回写。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>可变性</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id / sourceRef / caster</td>
+<td>不可变</td>
+<td>唯一标识 / 来源引用 / 施法方快照</td>
+</tr>
+<tr>
+<td>opportunityId</td>
+<td>不可变</td>
+<td>所消耗的机会；EventTrigger 点火时为 null，与机会括号契约同源（<code>../params/执行参数.md</code>）</td>
+</tr>
+<tr>
+<td>committedTargets</td>
+<td>不可变快照</td>
+<td>I 节点产出，此后不再修改</td>
+</tr>
+<tr>
+<td>behaviorContext</td>
+<td>不可变</td>
+<td>决策期约束聚合结果</td>
+</tr>
+<tr>
+<td>consumption</td>
+<td>不可变</td>
+<td>instant / zone / summon / domain / translocate</td>
+</tr>
+<tr>
+<td>finalTargets / settlementPlan</td>
+<td>增量写入</td>
+<td>R 节点产出</td>
+</tr>
+<tr>
+<td>redirectLog / outcomes</td>
+<td>追加</td>
+<td>转向审计 / 逐效果落地结果</td>
+</tr>
+</tbody>
+</table>
+<h3 id="i">I 目标解释（候选池 → 收缩）</h3>
+<ol>
+<li><strong>候选池</strong>：按 mode 定池——<code>unit</code> = faction 圈定的单位实体集合；<code>area</code> = anchor + scope 圈定的坐标区块。池内过滤（filter 谓词 + 不可被选中排除）<strong>先于锚点解析</strong>生效，被排除者不占排首；排除强度分档（single 只挡指定型、all 连 AoE 一并挡）。每个坐标附 occupant 快照——空坐标是合法目标（召唤落位依赖此）；离场（detached）单位不进任何候选池；候选为空返回空集，上层跳过而非抛异常。</li>
+<li><strong>收缩</strong>：auto 按 sort 取前 pickCount（area 取区内全部在位单位）；manual 候选数 ≤ pickCount 全取、不打断玩家，&gt; pickCount 等待玩家输入，无玩家在场走 fallbackSort。<strong>fallbackSort 必填</strong>——状态/被动触发没有玩家在场，缺兜底将依赖未定义行为，直接违反零随机（INV-4）。</li>
+<li>产出 committedTargets（不可变）+ stateVersion；提交时校验战场是否变动，不一致重算候选池。</li>
+</ol>
+<h3 id="r">R 动作期干预（转向 + 结算计划）</h3>
+<ul>
+<li>逐 committedTarget 收集转向规则（自身 + 存活友军 guardTarget 指向它者），取 priority 最高者改写最终目标；<strong>转向单跳，visited 集防环</strong>（INV-23）；同优先级按既定默认序。</li>
+<li>伤害随转向走（按最终目标的防御计算）；状态类效果留原目标。</li>
+<li>绕行开关：任一 EffectRef 声明 ignore_redirect，或 Action 被嘲讽强制（I 节点打标记）→ 本 Action 整体跳过转向收集。</li>
+<li>产出 finalTargets + 逐目标结算计划 + redirectLog；本节点不执行结算。</li>
+</ul>
+<h3 id="m">M 消费分流</h3>
+<table>
+<thead>
+<tr>
+<th>模式</th>
+<th>行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>instant</td>
+<td>每个 occupant 非空的 finalTarget 进 O</td>
+</tr>
+<tr>
+<td>zone</td>
+<td>逐坐标注册 Zone（落点不依赖 UnitId；含位移/生成载荷的恒落己方半场）</td>
+</tr>
+<tr>
+<td>summon</td>
+<td>取 occupant 为空的坐标落位新单位</td>
+</tr>
+<tr>
+<td>domain</td>
+<td>注册 DomainInstance（不经 Placement，规则作用于全场）</td>
+</tr>
+<tr>
+<td>translocate</td>
+<td>目标经 Placement.remove 离场置 detached，到期经 Placement.insert 回归己方队尾</td>
+</tr>
+</tbody>
+</table>
+<h3 id="o">O 结果应用</h3>
+<p>逐效果、逐目标：condition 逐目标判定（可「群攻只烧残血」），命中则执行、入 outcomes、发事件。<strong>群攻 = N 条独立结算链</strong>，不是一次算总再分摊（INV-24）。</p>
+<p><strong>Action 状态机</strong>：ignite（Commit = 消耗机会+扣资源 / EventTrigger = 不消耗）→ castTime == 0 直接结算，&gt; 0 先入 Channeling 引导（见编队上下文）→ 走完 I→R→M→O 后 Resolved。</p>
+<p><strong>目标改写（target_override）生效点</strong>：在 I 节点覆盖选靶请求；层级 = target_override（含嘲讽强制）&gt; 行为显式 targetSpec &gt; 缺省目标基准；聚合规则覆盖（后者胜）、单跳不递归；反制开关 = target_override_immune。</p>
+<p><strong>连击计数（cast_chain）</strong>：施法者级 {tag, count}——技能进入结算时若与上一张已结算技能存在 tag 交集则对应 tag 计数 +1，无交集或跨回合全部归零；谓词 tag_chain 读取。纯计数器、不改写行为本身，配合费用修正生效。</p>
+<h3 id="_1">目标中途失效</h3>
+<blockquote>
+<p>committedTargets 在 I 节点冻结的是「谁被选中」，不是「结算时它还活着」。本节只裁定<strong>提交完成后</strong>的失效处置；提交前发现战场变动，仍按 I 节点第 3 步重算候选池，二者时段不重叠。</p>
+</blockquote>
+<ul>
+<li><strong>有效性判据</strong>：单个效果对单个目标落地前，检查该目标仍在场（非 Removed / detached），且坐标占用者仍是 I 节点 occupant 快照中的同一 unitId。任一不满足即判失效。</li>
+<li><strong>失效处置</strong>：该 (效果, 目标) 对跳过、在 outcomes 记 skip 留痕；不改选、不重跑 I/R、不转移给同格新占用者、不回退常量、不抛异常。群攻其余目标照常结算（INV-24）。</li>
+<li><strong>不重选</strong>：I 节点之后不得重新选靶或重算候选池，也不以「最近合法单位」顶替。选靶只有一次，失效是确定性后果而非待补请求；把失效当成重选契机等于让同种子依赖候选池时点（INV-2 破）。</li>
+<li><strong>已落地不回滚</strong>：同一 Action 内先前效果已写入的结果不撤销；原子粒度是「单效果 × 单目标」，不是整条 Action。以整 Action 回滚会让先手效果造成的死亡吞掉后手效果，与近战同步对撞两结果同时应用（INV-29）冲突。</li>
+<li><strong>死亡链先行</strong>：失效判据不得在伤害链算术阶段提前置位，须等死亡结算链（INV-28）走完——lethal_protect / defined_substitute / 亡语复活任一成立即目标未失效，后续效果继续对其落地。提前置位会吞掉同刻复活。</li>
+<li><strong>施法者失效</strong>：caster 中途离场不取消已点火的 Action（载荷在点火时冻结），也不重新解析 sourceRef；依赖 caster 的动态取值按 <code>../params/效果参数.md</code> §动态取值 的同一失效规则跳过该目标。亡语在终局判定点前完整结算（见「战斗终局」）。</li>
+<li><strong>坐标类目标</strong>：zone / summon 的落点是坐标而非单位，有效性只判「坐标仍合法」；summon 落点被占即本次召唤跳过，不改落点、不挤占（INV-21/22）。Zone 的占用者集合在触发瞬间冻结，链内派生位移带来的新占用者由下一次触发覆盖，不回溯扩张（见「系统交互矩阵」）。</li>
+<li><strong>失败态</strong>：按 tick 初目标快照结算 → 坍缩补位者挨了本该给死者的效果；失效自动改选 → 同种子不同结果；整 Action 回滚 → 同刻双亡被吞，终局「同时清空判平局」失真。</li>
+</ul></section></div></details><details class="concept"><summary>共享内核参数 · 一、目标系统（unitRequest / cardTarget）</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>共享内核参数 · 一、目标系统（unitRequest / cardTarget）</span><a href="../design/params-共享内核.html">完整原文 →</a></div><blockquote>
+<p>选靶请求的字段取值域。cardTarget = selectionMode + request + fallbackSort + consumption。</p>
+</blockquote>
+<p><strong>选靶流程</strong>：单位获得行动机会 → 玩家从可行行为中选一个 → 该行为的选靶请求解出候选集（scope/anchor/filter 圈池）→ selectionMode 分流：<strong>auto</strong> 按 sort/fallbackSort 截前 pickCount；<strong>manual</strong> 把候选集交给玩家手选（候选数 &gt; pickCount 时等待；auto 语义 = manual 的超时/AI 回退）。派系普攻基准（如奇点 = 候选集仅同路队首/次位两名、玩家二选一）即在这一层表达为选靶请求的约束，不新设机制。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>取值</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mode</td>
+<td>unit / area</td>
+<td>第一级分流。unit（缺省）= 池为单位实体：scope 只作池边界、pickCount 定命中数，「不可被选中」类排除在此生效；area = 池为 anchor+scope 圈定的坐标区块，命中区域内全部在位单位（AoE），pickCount 不参与——<strong>AoE 判据是 mode:area，不是 pickCount</strong></td>
+</tr>
+<tr>
+<td>faction</td>
+<td>self / ally / enemy / any / none / self_or_ally</td>
+<td>any = 不限阵营纳入候选（有目标，阵营不限）；none = 无目标对象，候选池为空、I 节点直接跳过。二者语义不同不可互换</td>
+</tr>
+<tr>
+<td>anchor</td>
+<td>self / caster / enemy_front / ally_front / enemy_back / specific_unit / spawned_unit / last_dead_ally / fixed_cell</td>
+<td>只回答「从哪量几何」，不承载阵营/排序/位置。缺省按 faction 推导：enemy→enemy_front（敌同路排首），ally/self→self。caster = 释放者（作用者≠触发者场景）；enemy_front = 敌同路排首 i=0；ally_front = 我方同路排首；enemy_back = 敌同路最后排；specific_unit = 指定单位；spawned_unit = 本次登场新单位；last_dead_ally = 最近阵亡友军（复活寻址）；fixed_cell = 绝对站位坐标。动态寻址（带参形式）为字符串</td>
+</tr>
+<tr>
+<td>scope</td>
+<td>point / front_n / behind_n / cross_lane / cross_lane_row / diamond_n / chain_n / whole_lane / board / none（n 见 schema pattern）</td>
+<td>几何范围，自 anchor 原点量起，与 pickCount 正交。whole_lane = 被施法侧半场 4 格（缺省）；board = 全场；point = 仅锚点格；front_n/behind_n = 锚点含前/后 n 格（front=朝中线，behind=朝己方后排；敌锚点 behind_n = 前 n 敌）；cross_lane = 同 index 另一路 1 格；cross_lane_row = 另一路整条半场 4 格；diamond_n = 曼哈顿距离≤n；chain_n = 沿相邻/链接跳跃 n 次；none = 无目标</td>
+</tr>
+<tr>
+<td>sort</td>
+<td>none / hp_asc / hp_desc / atk_asc / atk_desc / index_asc / index_desc / energy_desc / armor_desc / buff_count_desc / debuff_count_desc / gauge_asc / gauge_desc / stat_max_desc</td>
+<td>扩展排序键统一带 <code>index_asc</code> 确定性破平</td>
+</tr>
+<tr>
+<td>sortKey</td>
+<td><code>status:&lt;id&gt;:asc</code> / <code>status:&lt;id&gt;:desc</code></td>
+<td>参数化状态键：按「是否持有指定状态」排序；asc = 持有者排后（降权），desc = 排前（优先命中）。不新增 weight 字段</td>
+</tr>
+<tr>
+<td>spread</td>
+<td>none / lane_line / splash_adjacent / splash_behind / cross_same_index</td>
+<td><strong>应用时点：主目标已定（auto 截断 / manual 选定）之后</strong>，自 committedTargets 向外扩散；溅射目标不进候选池、不触发二次排序或玩家选择</td>
+</tr>
+<tr>
+<td>pickCount</td>
+<td>int / all</td>
+<td>mode=unit 命中数：整数 = 取 N，all = 池内全部；缺省 1。mode=area 不参与</td>
+</tr>
+<tr>
+<td>selectionMode</td>
+<td>auto / manual</td>
+<td>manual = 玩家手选（候选数 &gt; pickCount 时等待）；auto = 引擎按 sort/fallbackSort 取前 pickCount</td>
+</tr>
+<tr>
+<td>fallbackSort</td>
+<td>同 sort 取值域</td>
+<td>manual 时必填，用于 AI / 状态触发 / 超时</td>
+</tr>
+<tr>
+<td>consumption</td>
+<td>instant / zone / summon / domain / translocate</td>
+<td>mode=unit 强制 instant 或 translocate；mode=area 必填、无默认值</td>
+</tr>
+<tr>
+<td>excludeSelf / excludeAnchor</td>
+<td>boolean</td>
+<td>排除施法者自身 / 锚点所在格（unit 与 area 均生效）；二者独立，<code>behind_2 + excludeAnchor</code> = 锚点后 1 格、不含锚点</td>
+</tr>
+<tr>
+<td>filter</td>
+<td>unitFilter（见 §四）</td>
+<td>参数化过滤，与候选池排除机制共用</td>
+</tr>
+</tbody>
+</table>
+<p><strong>默认目标基准</strong>：mode:unit + faction:enemy + anchor:enemy_front + scope:whole_lane + sort:index_asc + pickCount:1——普攻及未显式声明目标规格的近战类伤害行为，缺省打「敌方同路最前排」。显式 targetSpec 声明优先；嘲讽 force 普攻 + target_override 在选靶节点覆盖本缺省。</p>
+<p><strong>EffectRef.target 书写简写</strong>（非新原语，由 faction + scope + sort + filter 组合展开）：self / caster（≠ self：被动/链接/转移场景「作用者」≠「触发者」）/ target（当前效果指向，多目标时不等于 primary_target）/ primary_target / same_target（与上一段同一目标）/ secondary_target（卡级第二组选靶，逐组解析取并集；未填回退主选靶）/ attacker（on_take_damage 语境发起者）/ holder / status_holder（状态或触发器持有者自身）/ killed_unit（on_kill 语境被击杀单位）/ all_allies / allies_except_self / all_enemies / all_other_enemies / all_units / all / enemy / adjacent_enemy / occupant_ally / occupant_enemy（Zone 占位单位）/ splash_adjacent / splash_behind / one_own_snare_trap / rule_breaker（规则槽 punish 载荷语境违约单位）/ board（战场级锚点，承载战场量表写入 secrecy/order/fate_value）。</p></section></div></details></div></details><details class="drawer" name="concept"><summary><span class="drawer-name">伤害</span><span class="drawer-meta">概要 4 条 · 正源 4 处</span></summary><div class="drawer-body"><h3>极简概要</h3><div class="concept-summary"><ul>
+<li>五段固定：护盾 → 护甲 → 抗性 → 防御 → 乘区。次序不可改。</li>
+<li>护甲只挡有形伤害。DoT 只过抗性与乘区。致死直连跳过全部减伤。</li>
+<li>抗性钳制在 −50% 到 +75%。</li>
+<li>链内只读不写；结果交既定节点落地。</li>
+</ul></div><h3>图解</h3><figure class="diagram">
+<svg viewBox="0 0 680 166" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>伤害链五段与旁路</title>
+<desc>护盾、护甲、抗性、防御、乘区五段顺序固定，DoT 与致死直连各有旁路。</desc>
+<defs><marker id="d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#a87c3c" stroke-width="1.5"/></marker></defs>
+<g font-size="13" text-anchor="middle" fill="#2b2620">
+  <rect x="24" y="36" width="106" height="52" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="77" y="66">① 护盾</text>
+  <rect x="150" y="36" width="106" height="52" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="203" y="66">② 护甲</text>
+  <rect x="276" y="36" width="106" height="52" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="329" y="66">③ 抗性</text>
+  <rect x="402" y="36" width="106" height="52" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="455" y="66">④ 防御</text>
+  <rect x="528" y="36" width="106" height="52" rx="8" fill="#e5eff2" stroke="#4c6070"/><text x="581" y="66">⑤ 乘区</text>
+</g>
+<g fill="none" stroke="#a87c3c" stroke-width="1.5" marker-end="url(#d)">
+  <path d="M132 62 L148 62"/><path d="M258 62 L274 62"/><path d="M384 62 L400 62"/><path d="M510 62 L526 62"/>
+</g>
+<path d="M77 100 L77 118 L329 118 L329 100" fill="none" stroke="#3f6b52" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="203" y="136" font-size="12" fill="#3f6b52" text-anchor="middle">DoT 旁路：只过 ③ 与 ⑤</text>
+<text x="500" y="136" font-size="12" fill="#8c2f2f" text-anchor="middle">致死直连：跳过全部减伤</text>
+</svg>
+<svg class="tall" viewBox="0 0 340 296" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>伤害链五段与旁路（竖版）</title>
+<desc>护盾、护甲、抗性、防御、乘区五段顺序固定，DoT 与致死直连各有旁路。</desc>
+<defs><marker id="v4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M2 1L8 5L2 9" fill="none" stroke="#a87c3c" stroke-width="1.5"/></marker></defs>
+<g font-size="13" fill="#2b2620" text-anchor="middle">
+  <rect x="24" y="8" width="292" height="36" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="170" y="31">① 护盾</text>
+  <rect x="24" y="58" width="292" height="36" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="170" y="81">② 护甲</text>
+  <rect x="24" y="108" width="292" height="36" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="170" y="131">③ 抗性</text>
+  <rect x="24" y="158" width="292" height="36" rx="8" fill="#f3eee3" stroke="#d8d0be"/><text x="170" y="181">④ 防御</text>
+  <rect x="24" y="208" width="292" height="36" rx="8" fill="#e5eff2" stroke="#4c6070"/><text x="170" y="231">⑤ 乘区</text>
+</g>
+<g fill="none" stroke="#a87c3c" stroke-width="1.5" marker-end="url(#v4)">
+  <path d="M170 45 L170 56"/><path d="M170 95 L170 106"/><path d="M170 145 L170 156"/><path d="M170 195 L170 206"/>
+</g>
+<text x="170" y="266" font-size="11" fill="#3f6b52" text-anchor="middle">DoT 旁路：只过 ③ 与 ⑤</text>
+<text x="170" y="286" font-size="11" fill="#8c2f2f" text-anchor="middle">致死直连：跳过全部减伤</text>
+</svg>
+<figcaption>阶段固定，旁路另行登记</figcaption>
+</figure><div class="ref-list-head">DDD 正源 · 4 处，逐节点开</div><details class="concept"><summary>战斗上下文 · 伤害链（有序减伤管道，阶段固定）</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>战斗上下文 · 伤害链（有序减伤管道，阶段固定）</span><a href="../design/ctx-战斗.html">完整原文 →</a></div><p>一次伤害按固定阶段顺序结算，配置决定组成、顺序不可重排：</p>
+<ol>
+<li><strong>护盾段</strong>（LIFO）：护盾池吸收任意元素的非 DoT 伤害</li>
+<li><strong>护甲段</strong>：只抵消有形伤害——无形元素（精神/圣神/黑暗）与 DoT 绕过（INV-11）；支持比例破甲</li>
+<li><strong>抗性段</strong>：元素抗性乘性，钳制 [-50%, +75%]</li>
+<li><strong>防御段</strong>：防御线性减法</li>
+<li><strong>乘区段</strong>：状态持续乘区（增伤/减伤/易伤）、维度乘区（dimHooks）、界域 empower 乘区（DoT 不进本段）</li>
+</ol>
+<p>旁路规则：DoT 只过抗性段与乘区段（跳过护盾/护甲/防御）；lethal（直连死亡）跳过全部减伤。</p>
+<ul>
+<li><strong>算改分离</strong>：伤害链只产出伤害结果——各阶段只读输入完成算术，链内不写入状态；结果交由既定节点落地。</li>
+</ul></section></div></details><details class="concept"><summary>编队参数 · 伤害链门槛</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>编队参数 · 伤害链门槛</span><a href="../design/params-编队.html">完整原文 →</a></div><ul>
+<li>护盾：挡任意元素的非 DoT 伤害。</li>
+<li>护甲：只挡有形伤害；精神/圣神/黑暗元素与 DoT 绕过（INV-11）。</li>
+<li>破甲 = 按比例削护甲段有效性；削护甲池走 modify_resource(armor) 负值。</li>
+</ul></section></div></details><details class="concept"><summary>效果上下文 · 边界裁定</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>效果上下文 · 边界裁定</span><a href="../design/ctx-效果.html">完整原文 →</a></div><ul>
+<li><strong>disarm vs dispel</strong>：装备是 EquipmentInstance 不是状态；dispel 只清 StatusInstance；卸下装备走 disarm / recover_equipment / 下线条件。</li>
+<li><strong>translocate 为何独立</strong>：move 的语义绑定坐标与占位；translocate 的单位离场后不持坐标，强塞进 move 会污染驱散边界。</li>
+<li><strong>domain 为何独立</strong>：mount_status 必须有宿主单位，界域是战场级无宿主实体。</li>
+<li><strong>modify_damage vs 状态乘区</strong>：modify_damage 一次性改本次伤害；状态持续乘区是另一回事（伤害链⑤段）。</li>
+<li><strong>几率</strong>：概率只能写成条件采样节点（R1–R6），原语本身不含随机。</li>
+<li><strong>阶段次序的改写边界</strong>：单条效果或规则补丁只能在既有阶段内改动伤害数值，不得在结算时改写阶段次序，也不得插入新结算阶段。</li>
+</ul></section></div></details><details class="concept"><summary>战斗上下文 · 元素与抗性</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>战斗上下文 · 元素与抗性</span><a href="../design/ctx-战斗.html">完整原文 →</a></div><ul>
+<li>元素是<strong>纯标签</strong>（无内建数值语义）；伤害类必填，其余填 none。</li>
+<li>抗性槽按元素开设（火/冰/毒/雷/精神/物理/圣神/黑暗 + 全元素通配）；抗性只影响伤害链③段。</li>
+</ul></section></div></details></div></details><details class="drawer" name="concept"><summary><span class="drawer-name">单位</span><span class="drawer-meta">概要 6 条 · 正源 5 处</span></summary><div class="drawer-body"><h3>极简概要</h3><div class="concept-summary"><ul>
+<li>六池：生命、能量、护盾、护甲、迷失、恶欲。</li>
+<li>属性四项：力量、敏捷、智力、位格。修正按实例记账，撤销回到写入前的值。</li>
+<li>状态 = 定义 → 授予 → 实例。类别只有正向与负向。驱散只清实例。</li>
+<li>死亡链：禁复活 → 替身 → 致死保护 → 亡语，命中即停。</li>
+<li>装备两槽：武器给攻击加值与耐久，护具给护甲池。同槽顶替，下线才起共用冷却。</li>
+<li>召唤物占格、有血量、可被攻击。超上限时最早在场者消散。</li>
+</ul></div><div class="ref-list-head">DDD 正源 · 5 处，逐节点开</div><details class="concept"><summary>战斗上下文 · 资源池（单位级）</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>战斗上下文 · 资源池（单位级）</span><a href="../design/ctx-战斗.html">完整原文 →</a></div><table>
+<thead>
+<tr>
+<th>池</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hp</td>
+<td>生命；上限独立属性</td>
+</tr>
+<tr>
+<td>energy</td>
+<td>能量；行为费用货币，每 tick 回复</td>
+</tr>
+<tr>
+<td>shield</td>
+<td>护盾；伤害链第一段吸收；无装备依赖</td>
+</tr>
+<tr>
+<td>armor</td>
+<td>护甲；只源于当前护具（INV-11）；强化规则见编队上下文</td>
+</tr>
+<tr>
+<td>lost</td>
+<td>迷失值；只增不减，阈值档惩罚（档位载荷随英雄迁移登记）</td>
+</tr>
+<tr>
+<td>lust</td>
+<td>恶欲值；可增可减（通道玩法）</td>
+</tr>
+</tbody>
+</table>
+<p>战场级量表（secrecy / order / fate_value / luminance / conflict）归战场上下文。</p></section></div></details><details class="concept"><summary>编队上下文 · 单位属性</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>编队上下文 · 单位属性</span><a href="../design/ctx-编队.html">完整原文 →</a></div><p>力量 / 敏捷 / 智力 / 位格（rank）四项基础属性。有效攻防 = 基础 + 修正（溯源账本）；只改源属性，不改派生值（行动周期是派生值）。</p></section></div></details><details class="concept"><summary>编队上下文 · 装备两槽（INV-8/9/10/12）</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>编队上下文 · 装备两槽（INV-8/9/10/12）</span><a href="../design/ctx-编队.html">完整原文 →</a></div><table>
+<thead>
+<tr>
+<th>槽</th>
+<th>模型</th>
+<th>下线条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>武器</td>
+<td>攻击加值（溯源修正）+ 耐久</td>
+<td>耐久按普攻次数消耗，归零下线</td>
+</tr>
+<tr>
+<td>护具</td>
+<td>护甲池（容量水位 = 初始值）</td>
+<td>池空下线；卸下清零</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>打出装备牌 → 同槽旧件下线 → 建实例 → fire on_equipment_equip（先于战吼）→ 战吼。</li>
+<li>下线路径：耐久归零 / 护甲池空 / 缴械 / 主动回收 / 同槽顶替。下线那一刻同槽公用 CD 才开始计（INV-12）。</li>
+<li>装备强化：护具池正值充池并抬容量水位；无护具时护甲类修正改充护盾（护盾逻辑不变）；负值只削护甲池。</li>
+<li>缴械（disarm）卸下并摧毁指定槽装备；装备不是状态，dispel 不作用；无背包。</li>
+</ul></section></div></details><details class="concept"><summary>编队上下文 · Unit 状态机与死亡结算链</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>编队上下文 · Unit 状态机与死亡结算链</span><a href="../design/ctx-编队.html">完整原文 →</a></div><p>spawn → Active ⇄ Channeling（引导开始/结束）；生命触底 → Dying → 死亡结算链 → Removed（revertAll + Placement.remove，见战场上下文）。</p>
+<p>生命触底进入 Dying 时按优先级逐项判定，命中即短路、不再向下（INV-28）：</p>
+<ol>
+<li><code>revive_blocked</code> → 禁止任何复活（含替身压制），直接走死亡结算；</li>
+<li><code>defined_substitute</code> → 替身/替死实体接管死亡，本体不入死亡流程；</li>
+<li><code>lethal_protect</code> → 阻止致死，生命钳制在 1（不进 Dying、不触发 on_death）；</li>
+<li><code>on_death</code> 链 → 触发 on_death 亡语；载荷含复活则复活，否则离场入亡者寻址（见下）。</li>
+</ol>
+<p>lethal_protect 与 dot_cannot_kill 共用一个死亡插桩（any / dot 区分任意致死 / 仅持续伤害致死）；damage_cap 是独立的单次伤害截断，不阻止死亡。姿态面：近战同步对撞已基础化（不再要求决斗姿态，该姿态已移除，见战斗上下文「近战同步对撞」）；反击姿态 = 远程顺序回击（先挨打再还手，charges 基准 2）；守卫姿态 = 拦截投掷。</p></section></div></details><details class="concept"><summary>编队上下文 · 召唤</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>编队上下文 · 召唤</span><a href="../design/ctx-编队.html">完整原文 →</a></div><ul>
+<li>召唤牌打出即落场，引用 unitDef 蓝本（一卡一单位）。</li>
+<li>召唤位上限（INV-13）：基数 + 加成/覆写取高；超限 = 最早在场者消散（不走死亡链、不计死亡簿）。</li>
+<li>维持费型特权：以每 tick 资源供给换额外召唤位，断供即收敛。</li>
+</ul></section></div></details></div></details><details class="drawer" name="concept"><summary><span class="drawer-name">战场层</span><span class="drawer-meta">概要 5 条 · 正源 5 处</span></summary><div class="drawer-body"><h3>极简概要</h3><div class="concept-summary"><ul>
+<li>界域压制栈：底层不可驱散，英雄层常驻，覆盖层压栈。只有栈顶生效，解除后下层恢复。</li>
+<li>规则槽 3 条：触发 + 违约惩罚 + 豁免。双方同受，豁免靠购买。</li>
+<li>区域：坐标陷阱，占用变化触发，次数确定。</li>
+<li>量表：隐秘、秩序、命运、光照、冲突。秩序初始 5。</li>
+<li>时钟跨相位派发触发；光照覆写等同跨边界。</li>
+</ul></div><h3>图解</h3><figure class="diagram">
+<svg viewBox="0 0 680 226" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>战场级实体</title>
+<desc>界域压制栈、三条规则槽、区域与量表三块并列，均不依附具体单位。</desc>
+<rect x="20" y="16" width="206" height="194" rx="12" fill="#f3eee3" stroke="#d8d0be"/>
+<rect x="240" y="16" width="200" height="194" rx="12" fill="#f3eee3" stroke="#d8d0be"/>
+<rect x="454" y="16" width="206" height="194" rx="12" fill="#f3eee3" stroke="#d8d0be"/>
+<text x="123" y="40" font-size="13" fill="#2b2620" text-anchor="middle">界域压制栈</text>
+<text x="340" y="40" font-size="13" fill="#2b2620" text-anchor="middle">规则槽 3 条</text>
+<text x="557" y="40" font-size="13" fill="#2b2620" text-anchor="middle">区域与量表</text>
+<rect x="40" y="54" width="166" height="34" rx="6" fill="#e5eff2" stroke="#4c6070"/>
+<text x="123" y="75" font-size="12" fill="#2b2620" text-anchor="middle">覆盖层 · 栈顶生效</text>
+<rect x="40" y="94" width="166" height="34" rx="6" fill="#fff" stroke="#d8d0be"/>
+<text x="123" y="115" font-size="12" fill="#6c6357" text-anchor="middle">英雄层 · 常驻</text>
+<rect x="40" y="134" width="166" height="34" rx="6" fill="#fff" stroke="#d8d0be"/>
+<text x="123" y="155" font-size="12" fill="#6c6357" text-anchor="middle">底层 · 不可驱散</text>
+<text x="123" y="192" font-size="11" fill="#8c2f2f" text-anchor="middle">压栈后下层计时暂停</text>
+<g font-size="11" fill="#2b2620" text-anchor="middle">
+  <rect x="258" y="54" width="164" height="34" rx="6" fill="#fff" stroke="#d8d0be"/><text x="340" y="75">槽 1　触发 → 惩罚</text>
+  <rect x="258" y="94" width="164" height="34" rx="6" fill="#fff" stroke="#d8d0be"/><text x="340" y="115">槽 2　触发 → 惩罚</text>
+  <rect x="258" y="134" width="164" height="34" rx="6" fill="#fff" stroke="#d8d0be"/><text x="340" y="155">槽 3　触发 → 惩罚</text>
+</g>
+<text x="340" y="192" font-size="11" fill="#8c2f2f" text-anchor="middle">豁免名单由资源购买</text>
+<rect x="474" y="54" width="166" height="34" rx="6" fill="#fff" stroke="#d8d0be"/>
+<text x="557" y="75" font-size="12" fill="#2b2620" text-anchor="middle">区域 = 坐标 + 触发 + 次数</text>
+<g font-size="11" fill="#6c6357" text-anchor="middle">
+  <text x="557" y="112">隐秘 · 秩序 · 命运</text>
+  <text x="557" y="134">光照 · 冲突</text>
+</g>
+<line x1="486" y1="148" x2="628" y2="148" stroke="#d8d0be" stroke-width="1"/>
+<text x="557" y="172" font-size="11" fill="#3f6b52" text-anchor="middle">占用变化触发区域</text>
+<text x="557" y="192" font-size="11" fill="#8c2f2f" text-anchor="middle">量表为双方共享通道</text>
+</svg>
+<svg class="tall" viewBox="0 0 340 322" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>战场级实体（竖版）</title>
+<desc>界域压制栈、三条规则槽、区域与量表三块纵向排列，均不依附具体单位。</desc>
+<rect x="12" y="8" width="316" height="98" rx="10" fill="#f3eee3" stroke="#d8d0be"/>
+<text x="170" y="28" font-size="13" fill="#2b2620" text-anchor="middle">界域压制栈</text>
+<g font-size="11" fill="#2b2620" text-anchor="middle">
+  <rect x="24" y="36" width="292" height="20" rx="5" fill="#e5eff2" stroke="#4c6070"/><text x="170" y="50">覆盖层 · 栈顶生效</text>
+  <rect x="24" y="60" width="292" height="20" rx="5" fill="#fff" stroke="#d8d0be"/><text x="170" y="74" fill="#6c6357">英雄层 · 常驻</text>
+  <rect x="24" y="84" width="292" height="20" rx="5" fill="#fff" stroke="#d8d0be"/><text x="170" y="98" fill="#6c6357">底层 · 不可驱散</text>
+</g>
+<rect x="12" y="114" width="316" height="98" rx="10" fill="#f3eee3" stroke="#d8d0be"/>
+<text x="170" y="134" font-size="13" fill="#2b2620" text-anchor="middle">规则槽 3 条</text>
+<g font-size="11" fill="#2b2620" text-anchor="middle">
+  <rect x="24" y="142" width="292" height="20" rx="5" fill="#fff" stroke="#d8d0be"/><text x="170" y="156">槽 1　触发 → 惩罚</text>
+  <rect x="24" y="166" width="292" height="20" rx="5" fill="#fff" stroke="#d8d0be"/><text x="170" y="180">槽 2　触发 → 惩罚</text>
+  <rect x="24" y="190" width="292" height="20" rx="5" fill="#fff" stroke="#d8d0be"/><text x="170" y="204">槽 3　触发 → 惩罚</text>
+</g>
+<rect x="12" y="220" width="316" height="94" rx="10" fill="#f3eee3" stroke="#d8d0be"/>
+<text x="170" y="240" font-size="13" fill="#2b2620" text-anchor="middle">区域与量表</text>
+<g font-size="11" text-anchor="middle">
+  <text x="170" y="260" fill="#2b2620">区域 = 坐标 + 触发 + 次数</text>
+  <text x="170" y="280" fill="#6c6357">隐秘 · 秩序 · 命运 · 光照 · 冲突</text>
+  <text x="170" y="300" fill="#8c2f2f">秩序初始 5 · 量表双方共享</text>
+</g>
+</svg>
+<figcaption>战场级实体无宿主，规则作用于全场</figcaption>
+</figure><div class="ref-list-head">DDD 正源 · 5 处，逐节点开</div><details class="concept"><summary>战场上下文 · 界域（Domain）与压制栈（INV-14）</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>战场上下文 · 界域（Domain）与压制栈（INV-14）</span><a href="../design/ctx-战场.html">完整原文 →</a></div><ul>
+<li>界域 = DomainDef → Grant → Instance 三件套；<strong>战场级、无宿主</strong>。tier 三层：base（CombatSetup 注入，不可驱散，仅 swap 可置换）/ hero（英雄级，常驻，规则冲突优先级最高）/ overlay（卡牌打出，压制栈）。</li>
+<li>三个操作：<code>overlay</code>（压栈，原栈顶转压制）/ <code>swap</code>（置换底层，唯一改写底层的出口；仅改层籍不删实例）/ <code>hero</code>（开局挂载）。</li>
+<li>覆盖规则：同一时刻仅栈顶 active；被压制者不删除、不结算任何规则、duration 暂停递减；栈顶解除后下层剩余时长恢复生效。消亡：duration 耗尽，或被 dispel（仅 dispelable 且非 base）。</li>
+<li>界域可携带：维度乘区（empower/disable）、租金（持续资源消耗）、规则补丁（rulePatches，压栈时注入战场规则）、战场级触发器（triggers，走全局监听通道，挂 on_tick / on_turn_start 等触发点结算载荷）。</li>
+<li>RulePatch 是声明式规则改写：由流水线既定节点（I 候选池 / commit 成本校验 / O 节点）<strong>被动读取</strong>，不引入新节点、不直接改状态。</li>
+</ul></section></div></details><details class="concept"><summary>战场上下文 · 规则槽 Rules[3]（INV-15）</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>战场上下文 · 规则槽 Rules[3]（INV-15）</span><a href="../design/ctx-战场.html">完整原文 →</a></div><ul>
+<li>战场级定长 3 槽；每槽 = trigger（触发条件）+ punishment（违约惩罚）+ exemptions（豁免名单）+ scope。</li>
+<li>写入走 write_rule_slot（空槽才写/覆写）；改写走 modify_rule_slot（replace/append/remove）。</li>
+<li>违约判定由战斗事件流驱动：命中 trigger 且不在豁免名单 → 执行 punishment。</li>
+<li>规则对双方生效；豁免是资源/状态购买的特权。</li>
+</ul></section></div></details><details class="concept"><summary>战场上下文 · 区域（Zone）</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>战场上下文 · 区域（Zone）</span><a href="../design/ctx-战场.html">完整原文 →</a></div><ul>
+<li>坐标绑定的战场效果实体（地形），以坐标为唯一键、不占格；由 trigger 定结算时机、duration 定存续、interval 定节流，载荷写在 <code>ZoneDef.effects</code>；可被 dispel（coordinate 目标 = 拆区域）。区域内数值倍率按进出撤销（<code>../params/战场参数.md</code> §1.1）。</li>
+<li><strong>放置</strong>：zone 类 consumption 在 M 节点注册，落点不依赖任何 UnitId；注册后占用视图随 Placement 的占用变更维护，已在场单位按 trigger 自然进入结算，不设额外开关。纯伤害/减益类可跨中线落敌方半场；含位移/生成载荷的恒落己方半场。</li>
+<li><strong>触发</strong>：结算时机由 <code>ZoneDef.trigger</code> 封闭三值决定——<code>on_occupy_tick</code>（占用期间按 interval 节流）/ <code>on_attack</code> / <code>summon_skill</code>，取值域见 <code>../params/战场参数.md</code> §1.1；占用关系一律由 before/after 两张战场快照 diff 判定，坍缩落入、同坐标换人（A 死 B 补位）都算占用关系变化并刷新占用视图。逐条执行 <code>ZoneDef.effects</code>（各带 condition），整次触发对当前占用者集合结算一次。</li>
+<li><strong>到期</strong>：duration 耗尽 / 被显式移除 → 消散。</li>
+</ul></section></div></details><details class="concept"><summary>战场上下文 · 时钟 / 相位 / 光照度</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>战场上下文 · 时钟 / 相位 / 光照度</span><a href="../design/ctx-战场.html">完整原文 →</a></div><ul>
+<li>战场时钟按 tick 推进（mod 周期，只进不退），自然跨相位边界派发 on_phase_change。</li>
+<li>相位（昼/夜…）与光照度（luminance）都是 <code>board.clock</code> 查表的<strong>只读派生值</strong>，不提供直接写入口；相位是维度乘区与触发的读取面。光照度另有一层独立覆写栈 <code>board.lumOverride</code>，压栈顶优先、到期回落派生值。</li>
+<li><code>set_luminance</code> 只写覆写层（绝对档位 value / 相对增量 delta 互斥），与自然跨相位边界同等派发 on_phase_change；取值域与查表见 <code>../params/战场参数.md</code> §1.3。</li>
+</ul></section></div></details><details class="concept"><summary>战场上下文 · 战场量表</summary><div class="concept-body"><section class="concept-ref"><div class="ref-head"><span>战场上下文 · 战场量表</span><a href="../design/ctx-战场.html">完整原文 →</a></div><table>
+<thead>
+<tr>
+<th>量表</th>
+<th>值域</th>
+<th>写入面</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>secrecy 隐秘</td>
+<td>[0,10]</td>
+<td>登记途径（星象/潜行类）</td>
+</tr>
+<tr>
+<td>order 秩序</td>
+<td>[0,10]（<strong>初始 5 = 中性法理</strong>）</td>
+<td>规则/混乱类——arbiter 系推高（立法/违例 +1，高读 = 罚则乘区放大）；lawyer 系压低（扭曲/篡位 −1，≤2 低读 = 自身行动条速率 +2 的混乱自由）；写入权两族分立，双族同场即拉扯</td>
+</tr>
+<tr>
+<td>fate_value 命运</td>
+<td>[-10,10]</td>
+<td>登记途径（命运类）</td>
+</tr>
+<tr>
+<td>luminance 光照度</td>
+<td>[0,10]</td>
+<td>只读派生（clock 查表）；界域与光照类效果经 <code>set_luminance</code> 只写覆写层 <code>board.lumOverride</code></td>
+</tr>
+<tr>
+<td>conflict 冲突计数</td>
+<td>[0,10]</td>
+<td><strong>引擎自动</strong>（双方伤害事件/击杀/施法 +1，每 tick −0.1 消退）+ 战祸派系卡放大；读层方战祸两族（裁定 #8：计双方冲突，与欲狱 lust 只计敌方放纵分叉）</td>
+</tr>
+</tbody>
+</table>
+<p>量表是<strong>共享通道</strong>：推高/压低构成派系间的环境争夺（负向联动的正当载体）。</p></section></div></details></div></details></div><div class="dash-gap"><h2>未定</h2><ul>
+<li>胜负、平局、超时、战斗结束触发点。</li>
+<li>开局配置：队伍人数、站位、槽位装入、初始界域、随机种子。</li>
+<li>两路的路序：跨路回退取第一条非空路时，上路还是下路优先。</li>
+<li>能量上限与回复档；召唤位基数；装备下线系数；迷失档位。</li>
+<li>敌方行为与目标选择的输入来源；手动选靶超时规则。</li>
+<li>数值标定全缺，无法试玩。</li>
+<li>状态类别文档写二元、数据用十二值；战场量表取值有 4／5／6 三种。</li>
+<li>基层界域无数据载体；护具槽 0 张卡；缴械、装备回收、装备触发点、机会结束触发均无卡可验证。</li>
+<li>部分卡面有机制描述而载荷为空；秩序量表存在恒不成立的条件分支。</li>
+</ul></div><footer>生成自 docs/ddd 正源 + site/ 玩法源 · push main 自动部署</footer></main><script>
+(function(){
+  var b=document.querySelector('.nav-toggle'), a=document.querySelector('aside');
+  if(!b||!a) return;
+  function close(){a.classList.remove('nav-open');b.setAttribute('aria-expanded','false');}
+  b.addEventListener('click',function(){
+    var o=a.classList.toggle('nav-open');
+    b.setAttribute('aria-expanded',o?'true':'false');
+  });
+  a.addEventListener('click',function(e){
+    if(e.target && e.target.closest && e.target.closest('.nav-inner a')) close();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape') close();});
+})();
+</script><script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+  navigator.serviceWorker.register('../sw.js');
+</script></body></html>

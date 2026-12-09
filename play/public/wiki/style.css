@@ -1,0 +1,126 @@
+
+:root{--bg:#16181d;--panel:#1d2026;--line:#2c313a;--fg:#d7dae0;--mut:#8b919c;
+--ac:#e0a94e;--ac2:#7fb4d8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+font:15px/1.75 "Microsoft YaHei","PingFang SC",sans-serif;display:flex;min-height:100vh}
+aside{width:240px;flex:0 0 240px;background:var(--panel);border-right:1px solid var(--line);
+padding:18px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+aside .brand{color:var(--ac);font-weight:700;font-size:16px;text-decoration:none;display:block;margin-bottom:14px}
+aside h4{color:var(--mut);font-size:12px;margin:16px 4px 6px;letter-spacing:.12em}
+aside a{display:block;color:var(--fg);text-decoration:none;padding:3px 8px;border-radius:6px;font-size:13.5px}
+aside a:hover{background:var(--line)}
+main{flex:1;padding:28px 40px;max-width:980px}
+main h1{color:var(--ac);border-bottom:1px solid var(--line);padding-bottom:.3em}
+main h2{color:var(--ac2);margin-top:1.6em}
+main h3{color:#c8cdd5}
+a{color:var(--ac2)}
+table{border-collapse:collapse;width:100%;margin:1em 0;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel);color:var(--ac)}
+tr:nth-child(even) td{background:#191c21}
+code{background:var(--panel);padding:1px 6px;border-radius:4px;font-size:13px}
+blockquote{border-left:3px solid var(--ac);margin:1em 0;padding:.2em 1em;color:var(--mut);background:#191c21}
+.badge{display:inline-block;background:var(--line);border-radius:4px;padding:0 6px;font-size:12px;color:var(--mut)}
+.r-common{color:#9aa0a8}.r-uncommon{color:#6fbf73}.r-rare{color:#5aa9e6}.r-epic{color:#c586f0}.r-legendary{color:#e0a94e}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:1em 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.card h3{margin:0 0 6px;font-size:15px}
+.mut{color:var(--mut);font-size:12.5px}
+footer{color:var(--mut);font-size:12px;margin-top:40px;border-top:1px solid var(--line);padding-top:12px}
+main{min-width:0}
+table{display:block;overflow-x:auto}
+body{-webkit-text-size-adjust:100%;overflow-wrap:anywhere}
+/* 图解：纸卡容器，让浅色 SVG 在深底页面内保持原配色与可读性 */
+figure.diagram{margin:18px 0;padding:14px 14px 8px;background:#f3eee3;
+border:1px solid #d8d0be;border-radius:10px;color:#2b2620}
+figure.diagram svg{display:block;width:100%;max-width:100%;height:auto}
+figure.diagram svg.tall{display:none}
+figure.diagram figcaption{font-size:12px;color:#6c6357;text-align:center;margin-top:6px}
+/* 概念地图：概要小节的折叠展开区，内容由正源章节切片注入 */
+details.concept{margin:16px 0 4px;border:1px solid var(--line);border-radius:8px;
+background:var(--panel)}
+details.concept>summary{cursor:pointer;display:flex;align-items:center;
+min-height:44px;padding:10px 14px;list-style:none;color:var(--ac);font-size:14px}
+details.concept>summary::-webkit-details-marker{display:none}
+details.concept>summary::before{content:'▸';margin-right:9px;color:var(--mut)}
+details.concept[open]>summary::before{content:'▾'}
+details.concept>summary:hover{background:var(--line)}
+.concept-body{padding:2px 14px 14px;border-top:1px solid var(--line)}
+.concept-ref{margin-top:16px}
+.ref-head{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;
+font-size:12.5px;color:var(--mut);border-bottom:1px dashed var(--line);
+padding-bottom:5px;margin-bottom:8px}
+.concept-ref p,.concept-ref li{font-size:13.5px}
+.concept-ref h3{font-size:14px;margin:12px 0 6px;color:var(--ac2)}
+.concept-ref table{display:table;table-layout:fixed;font-size:12.5px}
+.concept-ref th,.concept-ref td{overflow-wrap:anywhere}
+.nav-toggle{display:none}
+/* ===== 玩法 dashboard：6 个就地展开的概念抽屉（移动端优先） ===== */
+.dashboard{padding-left:20px;padding-right:20px}
+h1.dash-title{margin:0 0 4px}
+p.dash-lead{font-size:13px;color:var(--mut);margin:0}
+/* 独立网格类，绝不复用 .grid（会被其它 96 页的 @media 规则带偏） */
+.concept-grid{display:grid;grid-template-columns:1fr;gap:8px;margin:16px 0 0}
+details.drawer{border:1px solid var(--line);border-radius:8px;
+background:var(--panel);overflow:hidden}
+details.drawer>summary{cursor:pointer;display:flex;flex-wrap:wrap;
+align-items:center;gap:2px 10px;min-height:56px;padding:10px 14px;list-style:none}
+details.drawer>summary::-webkit-details-marker{display:none}
+details.drawer>summary::before{content:'▸';font-size:14px;color:var(--mut);flex:none}
+details.drawer[open]>summary::before{content:'▾';color:var(--ac)}
+details.drawer[open]>summary{border-bottom:2px solid var(--ac)}
+details.drawer>summary:hover,details.drawer>summary:active{background:var(--line)}
+.drawer-name{font-size:17px;font-weight:600;color:var(--fg);min-width:0}
+details.drawer[open]>summary .drawer-name{color:var(--ac)}
+.drawer-meta{font-size:12.5px;color:var(--mut);margin-left:auto}
+.drawer-body{padding:2px 14px 14px;background:#191c21}
+.drawer-body h3{font-size:14px;margin:14px 0 6px;color:var(--ac2)}
+.concept-summary{font-size:14px}
+.concept-summary ul{padding-left:20px;margin:4px 0}
+.concept-summary li{margin:4px 0}
+.drawer-body figure.diagram{margin:12px 0 4px}
+.ref-list-head{font-size:12.5px;color:var(--mut);margin:16px 0 8px;
+padding-top:10px;border-top:1px solid var(--line)}
+.drawer-body details.concept{margin:8px 0 0}
+.drawer-body details.concept>summary{min-height:44px;font-size:13.5px}
+.drawer-body .concept-body{padding:2px 12px 12px}
+.dash-gap{margin-top:26px;border-top:1px solid var(--line);padding-top:12px}
+.dash-gap h2{font-size:14px;font-weight:400;color:var(--mut);margin:0 0 6px}
+.dash-gap ul,.dash-gap li{font-size:12.5px;color:var(--mut)}
+@media (max-width:760px){
+body{display:block;font-size:14px;
+padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+aside{position:sticky;top:0;z-index:20;width:auto;height:auto;flex:none;overflow:visible;
+border-right:none;border-bottom:1px solid var(--line);
+padding:10px calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left))}
+aside .brand{display:inline-block;margin:0;font-size:14px;vertical-align:middle}
+.nav-toggle{display:inline-block;vertical-align:middle;margin-left:10px;
+background:var(--line);color:var(--fg);border:1px solid var(--line);border-radius:8px;
+font:14px/1.2 inherit;padding:9px 12px;min-height:44px;cursor:pointer}
+aside .nav-inner{display:none}
+aside.nav-open .nav-inner{display:block;max-height:60vh;overflow:auto;
+margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+aside .nav-inner h4{display:block;margin:12px 4px 4px}
+aside .nav-inner a{display:block;padding:9px 10px;min-height:44px;
+font-size:14px;border-radius:6px}
+main{padding:16px 14px calc(28px + env(safe-area-inset-bottom));max-width:none}
+table{font-size:12.5px}
+.grid{grid-template-columns:1fr;gap:8px}
+.card{padding:10px 12px}
+main h1{font-size:22px}
+main h2{font-size:18px}
+figure.diagram{padding:10px 10px 8px}
+figure.diagram svg:not(.tall){display:none}
+figure.diagram svg.tall{display:block}
+details.concept>summary{padding:11px 12px;font-size:14px}
+.concept-body{padding:2px 10px 12px}
+.concept-ref p,.concept-ref li{font-size:13.5px}
+.concept-ref table{font-size:12px}
+/* 375px 单列、零横滑、PWA 安全区；不新增固定 px min-width / 页面级横滑 */
+.concept-grid{grid-template-columns:1fr;gap:8px}
+.dashboard{padding-left:20px;padding-right:20px}
+details.drawer>summary{padding:10px 12px}
+.drawer-body{padding:2px 12px 12px}
+aside{padding-top:calc(10px + env(safe-area-inset-top))}
+}

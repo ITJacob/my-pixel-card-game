@@ -1,7 +1,7 @@
-name: Deploy Wiki Pages
+name: Deploy Game Pages
 
-# 组装并发布 GitHub Pages：
-#   产物 = build_wiki.py 从 docs/ddd（设计正源）+ docs/json（卡池）+ site/（三份玩法页源）生成的静态 wiki。
+# 首页 = PixiJS 游戏；/wiki/ = 旧设计资料库的冻结静态快照。
+# 产物 = play/ 经 npm ci && npm run build 生成的 play/dist/（Vite 会把 public/wiki 一并拷入）。
 # 前置：仓库 Settings → Pages → Source 需切到 "GitHub Actions"。
 
 on:
@@ -24,22 +24,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: '3.12'
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: play/package-lock.json
 
-      - name: Install markdown
-        run: pip install markdown
+      - name: Install dependencies
+        working-directory: play
+        run: npm ci
 
-      - name: 同步契约校验（概念地图锚点）
-        run: python docs/tools/concept_map.py --check
-
-      - name: Build wiki
-        run: python docs/tools/build_wiki.py
+      - name: Build game (typecheck + vite)
+        working-directory: play
+        run: npm run build
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: play/dist
 
   deploy:
     needs: build

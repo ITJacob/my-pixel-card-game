@@ -1,0 +1,145 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16181d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>随机性治理 · MyPixelCardGame · 设计 Wiki</title><link rel="stylesheet" href="../style.css"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" href="../icon-192.png"></head><body><aside id="nav"><a class="brand" href="../index.html">MyPixelCardGame · 设计 Wiki</a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-inner">目录</button><div class="nav-inner" id="nav-inner"><h4>玩法</h4><a href="../rules/战场玩法.html">战场玩法</a><h4>卡池</h4><a href="../factions/faction_01.html">派系·暮河</a><a href="../factions/faction_02.html">派系·战祸</a><a href="../factions/faction_03.html">派系·律庭</a><a href="../factions/faction_04.html">派系·时隙</a><a href="../factions/faction_05.html">派系·禁知</a><a href="../factions/faction_06.html">派系·星钥</a><a href="../factions/faction_07.html">派系·血巢</a><a href="../factions/faction_08.html">派系·奇点</a><a href="../factions/faction_09.html">派系·欲狱</a><a href="../families/family_01.html">家族·家族·壹</a><a href="../families/family_02.html">家族·家族·贰</a><a href="../families/family_03.html">家族·家族·叁</a><a href="../families/family_04.html">家族·家族·肆</a><a href="../families/family_05.html">家族·家族·伍</a><a href="../families/family_06.html">家族·家族·陆</a><a href="../families/family_07.html">家族·家族·柒</a><a href="../families/family_08.html">家族·家族·捌</a><a href="../families/family_09.html">家族·家族·玖</a><a href="../families/family_10.html">家族·家族·拾</a><a href="../families/family_11.html">家族·家族·拾壹</a><a href="../families/family_12.html">家族·家族·拾贰</a><a href="../families/family_13.html">家族·家族·拾叁</a><a href="../families/family_14.html">家族·家族·拾肆</a><a href="../families/family_15.html">家族·家族·拾伍</a><a href="../families/family_16.html">家族·家族·拾陆</a><a href="../families/family_17.html">家族·家族·拾柒</a><a href="../families/family_18.html">家族·家族·拾捌</a><a href="../families/family_19.html">家族·家族·拾玖</a><a href="../families/family_20.html">家族·家族·贰拾</a><a href="../families/family_21.html">家族·家族·贰拾壹</a><a href="../families/family_22.html">家族·家族·贰拾贰</a><a href="../heroes/hero_01.html">英雄·壹</a><a href="../heroes/hero_01_b.html">英雄·壹乙</a><a href="../heroes/hero_01_c.html">英雄·壹丙</a><a href="../heroes/hero_01_d.html">英雄·壹丁</a><a href="../heroes/hero_01_e.html">英雄·壹戊</a><a href="../heroes/hero_01_f.html">英雄·壹己</a><a href="../heroes/hero_02.html">英雄·贰</a><a href="../heroes/hero_02_b.html">英雄·贰乙</a><a href="../heroes/hero_02_c.html">英雄·贰丙</a><a href="../heroes/hero_02_d.html">英雄·贰丁</a><a href="../heroes/hero_03.html">英雄·叁</a><a href="../heroes/hero_03_b.html">英雄·叁乙</a><a href="../heroes/hero_03_c.html">英雄·叁丙</a><a href="../heroes/hero_03_d.html">英雄·叁丁</a><a href="../heroes/hero_04.html">英雄·肆</a><a href="../heroes/hero_04_b.html">英雄·肆乙</a><a href="../heroes/hero_04_c.html">英雄·肆丙</a><a href="../heroes/hero_04_d.html">英雄·肆丁</a><a href="../heroes/hero_04_e.html">英雄·肆戊</a><a href="../heroes/hero_04_f.html">英雄·肆己</a><a href="../heroes/hero_05.html">英雄·伍</a><a href="../heroes/hero_05_b.html">英雄·伍乙</a><a href="../heroes/hero_05_c.html">英雄·伍丙</a><a href="../heroes/hero_05_d.html">英雄·伍丁</a><a href="../heroes/hero_06.html">英雄·陆</a><a href="../heroes/hero_06_b.html">英雄·陆乙</a><a href="../heroes/hero_07.html">英雄·柒</a><a href="../heroes/hero_07_b.html">英雄·柒乙</a><a href="../heroes/hero_07_c.html">英雄·柒丙</a><a href="../heroes/hero_07_d.html">英雄·柒丁</a><a href="../heroes/hero_08.html">英雄·捌</a><a href="../heroes/hero_08_b.html">英雄·捌乙</a><a href="../heroes/hero_08_c.html">英雄·捌丙</a><a href="../heroes/hero_08_d.html">英雄·捌丁</a><a href="../heroes/hero_08_e.html">英雄·捌戊</a><a href="../heroes/hero_08_f.html">英雄·捌己</a><a href="../heroes/hero_08_g.html">英雄·捌庚</a><a href="../heroes/hero_08_h.html">英雄·捌辛</a><a href="../heroes/hero_08_i.html">英雄·捌壬</a><a href="../heroes/hero_08_j.html">英雄·捌癸</a><a href="../heroes/hero_09.html">英雄·玖</a><a href="../heroes/hero_09_b.html">英雄·玖乙</a><a href="../heroes/hero_09_c.html">英雄·玖丙</a><a href="../heroes/hero_09_d.html">英雄·玖丁</a><h4>机制文档</h4><a href="../workflow/WORKFLOW.html">WORKFLOW 工作流</a><a href="../workflow/生成工作流.html">生成工作流（层〇–层四）</a><a href="../design/派系基调.html">派系基准总表</a><a href="../design/家族身份卡.html">家族身份卡（22）</a><a href="../design/骨架重议.html">骨架重议</a><a href="../design/SCHEMA.html">SCHEMA 结构规范</a><a href="../design/待办.html">待办清单</a><a href="../design/迁移映射表.html">迁移映射表</a><a href="../design/ddd-README.html">DDD 不变量总表</a><a href="../design/ctx-编目.html">编目上下文</a><a href="../design/ctx-编队.html">编队上下文</a><a href="../design/ctx-战场.html">战场上下文</a><a href="../design/ctx-战斗.html">战斗上下文</a><a href="../design/ctx-效果.html">效果上下文</a><a href="../design/ctx-随机性治理.html" style="color:var(--ac);background:var(--line)">随机性治理</a><a href="../design/params-共享内核.html">共享内核参数</a><a href="../design/params-效果.html">效果参数</a><a href="../design/params-编队.html">编队参数</a><a href="../design/params-编目.html">编目参数</a><a href="../design/params-召唤物.html">召唤物参数</a><a href="../design/params-执行.html">执行参数</a><a href="../design/params-战场.html">战场参数</a></div></aside><main><h1 id="randomness-governance">随机性治理（Randomness Governance）</h1>
+<blockquote>
+<p>定位：<code>ddd/README.md</code>「随机性治理」节为摘要，本文件为细则。概率条件 chance 的取值域见 <code>params/共享内核参数.md</code> 谓词表。</p>
+</blockquote>
+<h2 id="_1">一、确定性前提</h2>
+<p>完整确定性闭环 = Catalog 快照（INV-3，固定外部配置）+ 随机源治理（本篇，固定内部随机），二者合起来保证：结果 = f(初始状态, 输入次序, 种子)；三者相同则结果逐位相同（INV-2）。</p>
+<h2 id="r1r6">二、治理规则（R1–R6）</h2>
+<table>
+<thead>
+<tr>
+<th>规则</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td>默认零随机：伤害链、治疗、资源增减、目标选择，默认路径上不存在任何抽样</td>
+</tr>
+<tr>
+<td>R2</td>
+<td>概率必须走 RandomSource：显式、可注入、可播种；种子在战斗创建时确定并写入战斗记录</td>
+</tr>
+<tr>
+<td>R3</td>
+<td>登记制：引入概率的效果必须被显式标记，可被平衡审计工具筛出单列，逐个评审</td>
+</tr>
+<tr>
+<td>R4</td>
+<td>单次抽样：随机源只在生效条件判定处被读取一次，禁止在结算链内部二次抽样</td>
+</tr>
+<tr>
+<td>R5</td>
+<td>建议边界：概率只用于非伤害维度（是否挂载附加状态、触发哪条附加效果、spawn 质量/与否）；伤害/治疗数值保持确定；目标选择不引入随机</td>
+</tr>
+<tr>
+<td>R6</td>
+<td>可复现契约：同初始状态、同输入次序、同种子，结果必须逐位相同</td>
+</tr>
+</tbody>
+</table>
+<h2 id="chance">三、chance 条件的唯一合法用法</h2>
+<p><code>EffectCondition.kind='chance'</code> 是唯一允许引入随机的条件，且必须经由 RandomSource（R2）。规范范例：「50% 概率挂灼烧」可以保留，但必须走 RandomSource 并登记为随机效果——判的是「效果是否生效」而非伤害数值，落在 R5 非伤害边界内；目标选择本身仍零随机（R1）。位格判定同理：必定生效分支不读随机源，低于门槛才以 <code>chance</code> 单次抽样。</p>
+<ul>
+<li><strong>互斥概率分支必须写成嵌套 if 链</strong>（if→elif→else，各分支 condition 互斥、抽样只在判定处读一次，R4）；禁止并列多个独立概率 if（概率会叠加触发）。</li>
+<li><strong>落空/阻挡语义</strong>一律用 charges 次数型状态的确定性写法，不开概率例外。</li>
+<li><strong>重排类效果</strong>（行动条/状态轮转）是数值集合守恒重排，不产生新随机量。</li>
+</ul>
+<h2 id="r3">四、随机效果登记册（R3 落点）</h2>
+<ul>
+<li><strong>登记口径</strong>：以 <code>condition.kind:'chance'</code> 机筛全库（cards + statusDefs 全嵌套），与本册逐条对齐；新增 chance 必须先入册再合卡。</li>
+<li><strong>册内字段</strong>：效果 / 位置（文件 + 卡或状态 id）/ p / 抽样口径（单次，R4）/ 维度（非伤害，R5）/ 状态（登记或保留真随机及理由）。</li>
+<li><strong>多段独立伯努利</strong>（如 8 段各 p=0.25）：每段各自单次抽样，允许保留真随机；退化方案（固定取段）不启用。</li>
+<li><strong>不入册</strong>：charges 确定性写法、守恒重排、必定生效分支（不读随机源）。</li>
+<li>本册随卡迁移逐批登记；机筛对账的权威是 schema 的 condition 定义。</li>
+</ul>
+<h4 id="2026-11-30-r1">已登记随机源（2026-11-30 R1 快照校准）</h4>
+<table>
+<thead>
+<tr>
+<th>效果</th>
+<th>位置</th>
+<th>p / 档位</th>
+<th>抽样口径</th>
+<th>维度</th>
+<th>状态与理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>黑焰附加燃烧</td>
+<td><code>family_04.skills.json</code> / <code>j02_black_flame</code></td>
+<td>0.4</td>
+<td>每次 EffectRef 判定单次</td>
+<td>是否附加状态</td>
+<td>保留；非伤害，不抽伤害与目标</td>
+</tr>
+<tr>
+<td>镜中囚禁的概率分支</td>
+<td><code>family_04.skills.json</code> / <code>j02_mirror_prison</code></td>
+<td>基础 0.4；状态 / Boss 修正按卡面</td>
+<td>位格必定分支不抽样；进入概率分支后仅外层 if 单次</td>
+<td>是否拉入镜中</td>
+<td>保留；内层重复抽样已删除</td>
+</tr>
+<tr>
+<td>魔镜占卜受击回能</td>
+<td><code>family_04.skills.json</code> / <code>mirror_divination</code></td>
+<td>0.3</td>
+<td>每次合法受击触发单次</td>
+<td>是否获得能量</td>
+<td>保留；非伤害</td>
+</tr>
+<tr>
+<td>占卜回合回能</td>
+<td><code>family_08.skills.json</code> / <code>j04_divination</code></td>
+<td>0.3</td>
+<td>每回合开始单次</td>
+<td>是否获得能量</td>
+<td>保留；非伤害</td>
+</tr>
+<tr>
+<td>概率权柄压制行动条</td>
+<td><code>family_13.skills.json</code> / <code>probability_authority</code></td>
+<td>0.5</td>
+<td>每 5tick 节流后单次</td>
+<td>是否扣行动条</td>
+<td>保留；目标由确定性排序选出</td>
+</tr>
+<tr>
+<td>犯罪能力附加易伤</td>
+<td><code>family_21.skills.json</code> / <code>j09_crime_abilities</code></td>
+<td>0.3</td>
+<td>每次 EffectRef 判定单次</td>
+<td>是否附加状态</td>
+<td>保留；非伤害</td>
+</tr>
+<tr>
+<td>战斗起始时钟抖动</td>
+<td><code>战斗上下文.md</code> / CombatSetup</td>
+<td>常规 / 夜战 ±6tick；晨昏 / 首领 ±3tick；分布 <strong>[PLACEHOLDER]</strong></td>
+<td>每场战斗创建时单次，经 RandomSource 并记种子</td>
+<td>初始相位 / 光照</td>
+<td>已登记，档位与分布待平衡标定；不属于 <code>chance</code> 节点</td>
+</tr>
+</tbody>
+</table>
+<p>对账口径：上表前 6 行应对应机筛得到的 6 个 <code>condition.kind:'chance'</code>；第 7 行是 CombatSetup 的独立随机源，不能用效果节点扫描代替。新增、删除或改 p 时必须同提交更新本表。</p><footer>生成自 docs/ddd 正源 + site/ 玩法源 · push main 自动部署</footer></main><script>
+(function(){
+  var b=document.querySelector('.nav-toggle'), a=document.querySelector('aside');
+  if(!b||!a) return;
+  function close(){a.classList.remove('nav-open');b.setAttribute('aria-expanded','false');}
+  b.addEventListener('click',function(){
+    var o=a.classList.toggle('nav-open');
+    b.setAttribute('aria-expanded',o?'true':'false');
+  });
+  a.addEventListener('click',function(e){
+    if(e.target && e.target.closest && e.target.closest('.nav-inner a')) close();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape') close();});
+})();
+</script><script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+  navigator.serviceWorker.register('../sw.js');
+</script></body></html>

@@ -1,0 +1,243 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16181d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>编队上下文 · MyPixelCardGame · 设计 Wiki</title><link rel="stylesheet" href="../style.css"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" href="../icon-192.png"></head><body><aside id="nav"><a class="brand" href="../index.html">MyPixelCardGame · 设计 Wiki</a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-inner">目录</button><div class="nav-inner" id="nav-inner"><h4>玩法</h4><a href="../rules/战场玩法.html">战场玩法</a><h4>卡池</h4><a href="../factions/faction_01.html">派系·暮河</a><a href="../factions/faction_02.html">派系·战祸</a><a href="../factions/faction_03.html">派系·律庭</a><a href="../factions/faction_04.html">派系·时隙</a><a href="../factions/faction_05.html">派系·禁知</a><a href="../factions/faction_06.html">派系·星钥</a><a href="../factions/faction_07.html">派系·血巢</a><a href="../factions/faction_08.html">派系·奇点</a><a href="../factions/faction_09.html">派系·欲狱</a><a href="../families/family_01.html">家族·家族·壹</a><a href="../families/family_02.html">家族·家族·贰</a><a href="../families/family_03.html">家族·家族·叁</a><a href="../families/family_04.html">家族·家族·肆</a><a href="../families/family_05.html">家族·家族·伍</a><a href="../families/family_06.html">家族·家族·陆</a><a href="../families/family_07.html">家族·家族·柒</a><a href="../families/family_08.html">家族·家族·捌</a><a href="../families/family_09.html">家族·家族·玖</a><a href="../families/family_10.html">家族·家族·拾</a><a href="../families/family_11.html">家族·家族·拾壹</a><a href="../families/family_12.html">家族·家族·拾贰</a><a href="../families/family_13.html">家族·家族·拾叁</a><a href="../families/family_14.html">家族·家族·拾肆</a><a href="../families/family_15.html">家族·家族·拾伍</a><a href="../families/family_16.html">家族·家族·拾陆</a><a href="../families/family_17.html">家族·家族·拾柒</a><a href="../families/family_18.html">家族·家族·拾捌</a><a href="../families/family_19.html">家族·家族·拾玖</a><a href="../families/family_20.html">家族·家族·贰拾</a><a href="../families/family_21.html">家族·家族·贰拾壹</a><a href="../families/family_22.html">家族·家族·贰拾贰</a><a href="../heroes/hero_01.html">英雄·壹</a><a href="../heroes/hero_01_b.html">英雄·壹乙</a><a href="../heroes/hero_01_c.html">英雄·壹丙</a><a href="../heroes/hero_01_d.html">英雄·壹丁</a><a href="../heroes/hero_01_e.html">英雄·壹戊</a><a href="../heroes/hero_01_f.html">英雄·壹己</a><a href="../heroes/hero_02.html">英雄·贰</a><a href="../heroes/hero_02_b.html">英雄·贰乙</a><a href="../heroes/hero_02_c.html">英雄·贰丙</a><a href="../heroes/hero_02_d.html">英雄·贰丁</a><a href="../heroes/hero_03.html">英雄·叁</a><a href="../heroes/hero_03_b.html">英雄·叁乙</a><a href="../heroes/hero_03_c.html">英雄·叁丙</a><a href="../heroes/hero_03_d.html">英雄·叁丁</a><a href="../heroes/hero_04.html">英雄·肆</a><a href="../heroes/hero_04_b.html">英雄·肆乙</a><a href="../heroes/hero_04_c.html">英雄·肆丙</a><a href="../heroes/hero_04_d.html">英雄·肆丁</a><a href="../heroes/hero_04_e.html">英雄·肆戊</a><a href="../heroes/hero_04_f.html">英雄·肆己</a><a href="../heroes/hero_05.html">英雄·伍</a><a href="../heroes/hero_05_b.html">英雄·伍乙</a><a href="../heroes/hero_05_c.html">英雄·伍丙</a><a href="../heroes/hero_05_d.html">英雄·伍丁</a><a href="../heroes/hero_06.html">英雄·陆</a><a href="../heroes/hero_06_b.html">英雄·陆乙</a><a href="../heroes/hero_07.html">英雄·柒</a><a href="../heroes/hero_07_b.html">英雄·柒乙</a><a href="../heroes/hero_07_c.html">英雄·柒丙</a><a href="../heroes/hero_07_d.html">英雄·柒丁</a><a href="../heroes/hero_08.html">英雄·捌</a><a href="../heroes/hero_08_b.html">英雄·捌乙</a><a href="../heroes/hero_08_c.html">英雄·捌丙</a><a href="../heroes/hero_08_d.html">英雄·捌丁</a><a href="../heroes/hero_08_e.html">英雄·捌戊</a><a href="../heroes/hero_08_f.html">英雄·捌己</a><a href="../heroes/hero_08_g.html">英雄·捌庚</a><a href="../heroes/hero_08_h.html">英雄·捌辛</a><a href="../heroes/hero_08_i.html">英雄·捌壬</a><a href="../heroes/hero_08_j.html">英雄·捌癸</a><a href="../heroes/hero_09.html">英雄·玖</a><a href="../heroes/hero_09_b.html">英雄·玖乙</a><a href="../heroes/hero_09_c.html">英雄·玖丙</a><a href="../heroes/hero_09_d.html">英雄·玖丁</a><h4>机制文档</h4><a href="../workflow/WORKFLOW.html">WORKFLOW 工作流</a><a href="../workflow/生成工作流.html">生成工作流（层〇–层四）</a><a href="../design/派系基调.html">派系基准总表</a><a href="../design/家族身份卡.html">家族身份卡（22）</a><a href="../design/骨架重议.html">骨架重议</a><a href="../design/SCHEMA.html">SCHEMA 结构规范</a><a href="../design/待办.html">待办清单</a><a href="../design/迁移映射表.html">迁移映射表</a><a href="../design/ddd-README.html">DDD 不变量总表</a><a href="../design/ctx-编目.html">编目上下文</a><a href="../design/ctx-编队.html" style="color:var(--ac);background:var(--line)">编队上下文</a><a href="../design/ctx-战场.html">战场上下文</a><a href="../design/ctx-战斗.html">战斗上下文</a><a href="../design/ctx-效果.html">效果上下文</a><a href="../design/ctx-随机性治理.html">随机性治理</a><a href="../design/params-共享内核.html">共享内核参数</a><a href="../design/params-效果.html">效果参数</a><a href="../design/params-编队.html">编队参数</a><a href="../design/params-编目.html">编目参数</a><a href="../design/params-召唤物.html">召唤物参数</a><a href="../design/params-执行.html">执行参数</a><a href="../design/params-战场.html">战场参数</a></div></aside><main><h1 id="_1">编队上下文</h1>
+<blockquote>
+<p>单位 = 属性 + 资源池 + 技能槽 + 装备槽 + 状态集；战斗内实体统一由 Registry 寻址。</p>
+</blockquote>
+<h2 id="_2">单位属性</h2>
+<p>力量 / 敏捷 / 智力 / 位格（rank）四项基础属性。有效攻防 = 基础 + 修正（溯源账本）；只改源属性，不改派生值（行动周期是派生值）。</p>
+<h2 id="statprovenanceinv-27">溯源账本 StatProvenance（INV-27）</h2>
+<p>属性与抗性修正的一等记账实体，记录「每项修正来自谁」：sourceId = 状态/装备/效果<strong>实例</strong> id（实例级非类型级），每个 sourceId 在单位上全局唯一，同种状态的两个实例各自记账、各自撤销。每项修正记 (stat, oldValue, sourceId)；时限修正自带 remaining，由 tick 递减、到期自动撤销。</p>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>apply / applyTimed</td>
+<td>写入永久 / 带时限修正，返回句柄</td>
+</tr>
+<tr>
+<td>revertBySource</td>
+<td>按来源回滚全部条目（状态到期/驱散/光环移除/时限耗尽时调用）</td>
+</tr>
+<tr>
+<td>revertAll</td>
+<td>清空全部修正（单位离场必须调用）</td>
+</tr>
+<tr>
+<td>entriesOf</td>
+<td>审计视图：某项属性的全部修正来源</td>
+</tr>
+</tbody>
+</table>
+<p>三条纪律：撤销 = <strong>恢复到该来源写入前的值</strong>，不是减去写入量；账本条目与修正集合一一对应，不存在无主修正；离场不清理会泄漏到对象复用。抗性逐元素开槽，与属性走同一套账本、同一种可撤销写入。</p>
+<h2 id="gauge-pool">资源模型：Gauge 与 Pool</h2>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>Gauge（进度条）</th>
+<th>Pool（资源池）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>语义</td>
+<td>累积到阈值触发一件事（「资格」来源）</td>
+<td>可增减的量（「成本/状态」载体）</td>
+</tr>
+<tr>
+<td>字段</td>
+<td>current / rate / threshold / overflowPolicy</td>
+<td>current / min / max / regen</td>
+</tr>
+<tr>
+<td>变更后果</td>
+<td>越阈发事件 + 按策略扣减</td>
+<td>数值变化；触底/触顶可发事件（死亡）</td>
+</tr>
+</tbody>
+</table>
+<p>Gauge 每 tick <code>current += rate</code>，<strong>严格越过阈值（&gt;）</strong>才发越阈事件、按 overflowPolicy 扣减（Keep = 留存越界部分）——资格判定发生在跨过阈值的那 tick。行动周期 = threshold / rate 是派生值，只经 rate/threshold 正当修正。</p>
+<h2 id="_3">技能槽与行为槽</h2>
+<ul>
+<li><strong>主动槽</strong>：装主动/装备/召唤卡（统一竞争牌位）；每卡是一个行为槽实例，带独立冷却。</li>
+<li><strong>被动槽</strong>：装被动卡（触发钩子 + 持续修正）。</li>
+<li>普攻与移动都是<strong>特殊行为槽</strong>（不占卡位、0 能量、消耗行动机会）；移动落点规则见战场上下文「默认主动移动」。攻击类主动技能默认不消耗武器耐久（「会消耗耐久的攻击」= 普攻语境）。</li>
+</ul>
+<h2 id="inv-891012">装备两槽（INV-8/9/10/12）</h2>
+<table>
+<thead>
+<tr>
+<th>槽</th>
+<th>模型</th>
+<th>下线条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>武器</td>
+<td>攻击加值（溯源修正）+ 耐久</td>
+<td>耐久按普攻次数消耗，归零下线</td>
+</tr>
+<tr>
+<td>护具</td>
+<td>护甲池（容量水位 = 初始值）</td>
+<td>池空下线；卸下清零</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>打出装备牌 → 同槽旧件下线 → 建实例 → fire on_equipment_equip（先于战吼）→ 战吼。</li>
+<li>下线路径：耐久归零 / 护甲池空 / 缴械 / 主动回收 / 同槽顶替。下线那一刻同槽公用 CD 才开始计（INV-12）。</li>
+<li>装备强化：护具池正值充池并抬容量水位；无护具时护甲类修正改充护盾（护盾逻辑不变）；负值只削护甲池。</li>
+<li>缴械（disarm）卸下并摧毁指定槽装备；装备不是状态，dispel 不作用；无背包。</li>
+</ul>
+<h2 id="_4">状态机</h2>
+<ul>
+<li>状态 = StatusDef（蓝本）→ StatusGrant（值对象）→ StatusInstance（战斗内实体）。</li>
+<li>类别只有 buff / debuff 二元（INV-16）；control/stance/conceal 等是机制标签。</li>
+<li>生命周期：挂载（去重/叠层/刷新策略）→ 计时（tick 或持有者自身机会数 <code>durationUnit</code>）→ 卸载（到期/驱散/消耗/overwritten）→ 溯源回滚。</li>
+<li>次数型状态（charges）：每响应式派发 −1，归零卸载；落空/阻挡语义用 charges 表达。</li>
+<li>驱散边界（INV-5）：dispel 只清 StatusInstance；modify 类属性修正不可驱散。</li>
+<li>硬控命中清除姿态（stance）类状态；单位自身回合跳过不消耗姿态时长；采取非跳过行动时先退出姿态再行动。</li>
+<li>身份状态单一主责：一个身份状态只由一张卡承担主授予。</li>
+</ul>
+<h2 id="_5">吟唱与冷却</h2>
+<ul>
+<li><strong>Channel</strong>：castTime &gt; 0 的行为提交后进 Channeling——目标已在点火时解析并冻结，remaining 逐 tick 递减，归零结算挂起效果。引导期可被带 interrupt 标志的硬控打断：效果作废、<strong>资源不退</strong>（提交即承诺）。cast_time_set 修正聚合取最小（0 = 免吟唱）。</li>
+<li><strong>Cooldown</strong>：从提交时刻起算（引导期与冷却重叠），逐 tick 递减。<strong>冷却只锁该行为本身，不锁单位整体</strong>——冷却期内单位照常在行动机会里干别的（其他技能/移动）；任何 CD（技能/普攻/派系基准行为）都不消耗、不冻结行动机会（2026-11-01 主人裁定）。</li>
+</ul>
+<h2 id="unit">Unit 状态机与死亡结算链</h2>
+<p>spawn → Active ⇄ Channeling（引导开始/结束）；生命触底 → Dying → 死亡结算链 → Removed（revertAll + Placement.remove，见战场上下文）。</p>
+<p>生命触底进入 Dying 时按优先级逐项判定，命中即短路、不再向下（INV-28）：</p>
+<ol>
+<li><code>revive_blocked</code> → 禁止任何复活（含替身压制），直接走死亡结算；</li>
+<li><code>defined_substitute</code> → 替身/替死实体接管死亡，本体不入死亡流程；</li>
+<li><code>lethal_protect</code> → 阻止致死，生命钳制在 1（不进 Dying、不触发 on_death）；</li>
+<li><code>on_death</code> 链 → 触发 on_death 亡语；载荷含复活则复活，否则离场入亡者寻址（见下）。</li>
+</ol>
+<p>lethal_protect 与 dot_cannot_kill 共用一个死亡插桩（any / dot 区分任意致死 / 仅持续伤害致死）；damage_cap 是独立的单次伤害截断，不阻止死亡。姿态面：近战同步对撞已基础化（不再要求决斗姿态，该姿态已移除，见战斗上下文「近战同步对撞」）；反击姿态 = 远程顺序回击（先挨打再还手，charges 基准 2）；守卫姿态 = 拦截投掷。</p>
+<h2 id="_6">召唤</h2>
+<ul>
+<li>召唤牌打出即落场，引用 unitDef 蓝本（一卡一单位）。</li>
+<li>召唤位上限（INV-13）：基数 + 加成/覆写取高；超限 = 最早在场者消散（不走死亡链、不计死亡簿）。</li>
+<li>维持费型特权：以每 tick 资源供给换额外召唤位，断供即收敛。</li>
+</ul>
+<h2 id="_7">亡者寻址</h2>
+<ul>
+<li>阵亡单位进入亡者寻址表（短期，3 tick），可被「复活/唤起」类效果寻址；到期消散只发过期事件。</li>
+<li>复活不重置溯源（临时修正保留，由卡面自行清理）。</li>
+</ul>
+<h2 id="_8">变身/形态</h2>
+<ul>
+<li>形态组（formGroup）互斥轮转；形态绑定状态与属性改写走标准挂载/回滚，不特设机制。</li>
+</ul>
+<h2 id="_9">装配方案与战前投影</h2>
+<blockquote>
+<p>INV-6 无手牌把全部构筑决策压到战前：战斗内「选哪个行为」只发生在已装槽的行为之间。装配期因此是唯一的构筑决策点，投影是它进入战斗的唯一通道。本节只裁定「能被战斗接受的装配长什么样、怎么投影」，不裁定「选什么」。</p>
+</blockquote>
+<h3 id="_10">三态边界</h3>
+<table>
+<thead>
+<tr>
+<th>态</th>
+<th>内容</th>
+<th>可变性</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>定义态（Catalog）</td>
+<td>卡池全部 Def 与 statusDef / unitDef / zoneDef / domainDef</td>
+<td>战斗内只读、不可新建（INV-3）</td>
+</tr>
+<tr>
+<td>装配态</td>
+<td>英雄所选 defId 与各槽的对应关系、属性与资源初值声明</td>
+<td>战外可增删换；投影时冻结</td>
+</tr>
+<tr>
+<td>运行态（Unit）</td>
+<td>投影产出的行为槽实例、装备实例、状态实例</td>
+<td>战斗内按规则变化，不回写装配态</td>
+</tr>
+</tbody>
+</table>
+<p>装配态不是战斗聚合的一部分：它只经投影产出 <code>CombatSetup</code> 的「双方编队」字段族（见 <code>战斗上下文.md</code> 战斗启动），不在战斗内读写。</p>
+<h3 id="_11">可选集合</h3>
+<p><code>可选集合(hero) = Cards(hero) ∪ Cards(family(hero)) ∪ Cards(faction(hero)) ∪ Cards(global)</code></p>
+<ul>
+<li>归属由文件层级定，卡上不带归属字段（<code>../params/编队参数.md</code> 卡型·归属）；同派系第二英雄按各自 family 取卡，不继承同派系其他家族的家族卡。</li>
+<li>defId 全库唯一，并集不产生重名；装配只按 defId 引用定义态，不复制卡内容。</li>
+<li>global 层在卡维度当前为空、在定义维度非空（有共享 statusDef），不因「+global 取卡」当前无卡而删该层；卡量分布实测见待办 §七。</li>
+<li>按 kind 分桶入槽：active / equipment / summon 进主动牌位，passive 进被动槽；kind 与槽位不符的引用由投影门禁拒绝。</li>
+</ul>
+<h3 id="_12">槽位容量语义</h3>
+<ul>
+<li>槽位定长：主动槽 4、被动槽 4（共 8 槽）。槽位是<strong>上限而非配额</strong>：允许空槽，不要求填满；不得增槽或超额装配。</li>
+<li>主动牌位：active / equipment / summon 统一争抢，每卡产出一个行为槽实例、带独立冷却；普攻与移动是特殊行为槽，不占牌位（见「技能槽与行为槽」）。</li>
+<li>被动槽：passive 卡提供触发钩子与持续修正；同一 defId 至多占一槽，禁止重复装配同名卡，避免溯源与去重歧义。</li>
+<li>装备入场双轨：equipment 卡占主动牌位、打出即装备；passive 的 initialEquip 字段令开局自动装备指定装备卡，不额外占牌位——它是该被动卡的内容，不是第二个装配位。</li>
+<li>召唤位上限按 INV-13 另有基数与加成，与主动牌位是两套容量，不互相折算。</li>
+</ul>
+<h3 id="_13">装配操作与冻结</h3>
+<ul>
+<li>装配期操作三类：装（空槽放入 defId）、换（同槽以新 defId 顶替旧件）、卸（清空槽位）；三类只改装配态，不改定义态。</li>
+<li>换与卸不触发任何战斗内效果：装备下线、同槽顶替与 CD 起算（见「装备两槽」）只在战斗内由装备卡行为引发，装配期顶替不产生 on_equipment_equip 或战吼。</li>
+<li>投影一次性完成：装配态 → 运行态后即冻结，战斗内不可增删换槽位卡（INV-6 推论）；战斗内的装备顶替、召唤落场是行为结果，不是改装配。</li>
+<li>投影顺序：初始装备（含 initialEquip）→ 行为槽实例 → 被动触发器实例 → 状态初挂 → 资源池与 Gauge 初值；每步走对应标准流程（装备走 on_equipment_equip、状态走 on_apply，见 <code>战斗上下文.md</code> 投影规则），不绕过。on_battle_start 在投影完成后、首 tick 前统一 fire，全序口径同该节。</li>
+</ul>
+<h3 id="_14">投影门禁</h3>
+<p>装配 → Setup 时任一失败即拒绝入场：</p>
+<table>
+<thead>
+<tr>
+<th>门禁</th>
+<th>判据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>来源合法</td>
+<td>每个 defId ∈ 可选集合；跨派系 / 跨家族引用拒绝</td>
+</tr>
+<tr>
+<td>类型匹配</td>
+<td>kind 与槽类别一致；initialEquip 须指向同一可选集合内的 equipment 卡</td>
+</tr>
+<tr>
+<td>容量约束</td>
+<td>各槽占用不超容量；同一 defId 不重复装配</td>
+</tr>
+<tr>
+<td>引用完整</td>
+<td>defId 在 Catalog 快照中有定义；unitDef / statusDef 引用可解析（INV-3）</td>
+</tr>
+<tr>
+<td>初值合法</td>
+<td>资源池初值在 [min, max] 内；Gauge.current 未越阈（见 <code>战斗上下文.md</code> 投影规则）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_15">边界</h3>
+<p>装配方案「选什么」属战外上下文（英雄生成、解锁、职业绑定、针对敌方的场景配置）；敌方装配走同一链路与同一套门禁，差异只在内容来源——敌方 defId 是否出自同一卡池由战外层决定，本册不裁定。失败态：容量 ≥ 可选集合时装配退化为全装、不再有构筑决策；来源校验缺失则跨层取卡可绕过派系归属。</p><footer>生成自 docs/ddd 正源 + site/ 玩法源 · push main 自动部署</footer></main><script>
+(function(){
+  var b=document.querySelector('.nav-toggle'), a=document.querySelector('aside');
+  if(!b||!a) return;
+  function close(){a.classList.remove('nav-open');b.setAttribute('aria-expanded','false');}
+  b.addEventListener('click',function(){
+    var o=a.classList.toggle('nav-open');
+    b.setAttribute('aria-expanded',o?'true':'false');
+  });
+  a.addEventListener('click',function(e){
+    if(e.target && e.target.closest && e.target.closest('.nav-inner a')) close();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape') close();});
+})();
+</script><script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+  navigator.serviceWorker.register('../sw.js');
+</script></body></html>

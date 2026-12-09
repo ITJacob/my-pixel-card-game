@@ -1,50 +1,49 @@
 # CLAUDE.md
 
-本仓库是 MyPixelCardGame 里程碑 v2：**设计文档 + 卡池数据的唯一权威源**，实现由 Godot 方案另行重建（不在本仓库）。
+本仓库是 MyPixelCardGame 里程碑 v3：**网页游戏实现（`play/`）+ 规格文档（`docs/`）**。v2 的纯设计文档库与卡池已整体归档至 `archive/v2-20261209/`，只读可追溯。
 
 ## 铁律
 
 1. **CardGame 仓库（`D:/Projects/CardGame`）是只读参考源**——旧里程碑含旧 IP 与 22 条旧职业轴全量；取数对照可以，**绝不写入**。
-2. IP 占位符期：派系「派系·壹…玖」、英雄「英雄·壹…玖」、卡 id 用 code name；**全库禁出现旧 IP 专名**（诡秘/源堡/序列/愚者/魔药/教会/塔罗等）。
-3. `docs/ddd/` 保持纯内容：只描述最终模型，不写拍板过程、不写实现细节（无代码类型名）、不写数值锚点（随英雄迁移登记）。
-4. 改 JSON 结构先改 `docs/json/schema/skills.schema.json` 再改数据；改完跑四个校验脚本全绿才算合规。
-5. lore/flavor 字段在命名专项前**不回流**；卡面只留 name/describe（机制描述，禁设计过程）。
+2. IP 占位符期：派系「派系·壹…玖」、英雄「英雄·壹…肆」、卡 id 用 code name；**全库禁出现旧 IP 专名**（诡秘/源堡/序列/愚者/魔药/教会/塔罗等）。
+3. **`play/src/sim.ts` 是确定性模拟层，不得 import 任何 Pixi 模块**；逻辑层只用整数与定点坐标，表现层插值不写回 `Battle`，概率只在 `createBattle`（Setup 期）抽样并登记 `docs/02`。
+4. `docs/` 是 v3 规格，`play/` 是实现事实源；两者不一致时以代码为准并把文档判为待修。新增数值锚点必须标 `[PLACEHOLDER]` 并登记 `docs/09`，无 rationale 不填。
+5. 卡面 `describe` 必须含触发条件 + 档位 + 效果数值，与 `policy` / `effects` / `triggers` 对齐；不一致按真实 bug 处理。
+6. `archive/` 与 `play/public/wiki/` 是冻结资产，只读；后续重构用替换整个目录的方式，不在其上继续生成。
 
-## 架构大图（v2）
+## 架构大图（v3）
 
-- **9 派系源于九源质 → 22 家族（源质分组序）→ 英雄**：每家族先 1 英雄；英雄 = 一条轴的玩法 + 技能树；家族 = 公共技能池 + 私有蓝本池 + 英雄容器；派系 = 家族容器 + 家族间共享蓝本池（当前为空）。家族即旧里程碑的职业（22 途径一一对应）。
-- **整场战斗一聚合**（Combat），纯函数契约（同种子同输入 ⇒ 逐位相同）；进度条回合制，**无手牌概念**。
-- **32 原语 + 16 触发点封闭集**（INV-17/18），权威源是 schema 的 effect.oneOf；新增须先登记 SCHEMA.md。
-- 装备两槽（武器耐久 / 护具护甲池）、规则槽 Rules[3]、界域压制栈、召唤 cap——机制细节见 `docs/ddd/`。
-- 29 条核心不变量（INV-1..29）在 `docs/ddd/README.md`，是所有设计的约束边界。
+- **纯观战 auto-battler**：准备阶段（编队 / 站位 / 策略三选一 / 种子）→ 对局纯观战 → 战报归因 → 再来一局。战斗内零决策输入。
+- **出手策略**是技能自带维度：`when`（条件谓词）+ 封闭四档 `band`（反制 / 生产 / 兑现 / 基础）+ 槽位稳定序；Def 给缺省、装配态给实例值，一起进 Setup 冻结。
+- **开放战场**：表现层连续插值、逻辑层整数定点 + 8 向离散角度槽；粘滞寻敌、射程内驻留、前后排基线。
+- **确定性契约**：`结果 = f(CombatSetup, 种子)`；固定 120ms/tick；推进与授予严格分离；`b.log` 是唯一事件流。
+- **视觉**：简笔画风格（米黄纸底 / 扁平色块 / 粗墨描边 / 有限色板 / 几何化轮廓），程序化 `Graphics` + 补间，零图片资产。
 
 ## 文档地图
 
 ```
-docs/ddd/    战斗内核设计（权威正源；contexts/ 六上下文 + params/ 七参数 + README 不变量）
-docs/meta/   WORKFLOW（五环节+环节⑥）/ 生成工作流（分层产卡层〇–层四）/ SCHEMA（JSON 结构规范）/ 派系基调（基准总表+通则索引）+ 派系/faction_NN ×9（一系一档）/ 骨架重议 / 待办 / 迁移映射表 / glossary
-docs/json/   卡池唯一权威源：manifest.json + global.skills.json + faction_NN.skills.json ×9 + family_NN.skills.json ×22 + hero_NN.skills.json（9 主体 + 变体共 44）+ schema/
-docs/tools/  validate（语义）/ validate_schema（结构）/ check_enum_sync（枚举对账）/ check_glossary（词典）/ review_scan（机制层机筛 warn 级）/ build_wiki（站点生成）/ concept_map（概念地图锚点）
+docs/README.md              文档地图、边界、归档索引
+docs/01-玩法规格.md         品类、三阶段状态机、战外循环、切片范围、10 条待定
+docs/02-确定性契约.md       不变量精简集、R1–R6 映射、tick 顺序、复现验证
+docs/03-出手策略.md         when / band / slotOrder / fallback、条件词表、describe 纪律
+docs/04-开放战场.md         两层坐标、粘滞寻敌、射程驻留、角度槽、局面信号
+docs/05-观战与反馈.md       意图预告、战报归因、四项观战控件
+docs/06-视觉与特效.md       简笔画风格定义、Pixi 图层、五类特效、2.5D
+docs/07-工程与部署.md       技术栈、目录、构建、Pages 链路、wiki 子项
+docs/08-数据资产与迁移债.md 旧卡池结构、逐字段失效对照、语义转换方向
+docs/09-归档与未决.md       全库迁移清单、[PLACEHOLDER] 台账、待裁项
 ```
 
-## 站点发布契约
+## 站点发布契约（v3）
 
-- `_site/` 是 `docs/tools/build_wiki.py` 的生成产物，不入库、**禁止手改**；push main 由 `.github/workflows/pages.yml` 全量重建并部署 Pages。
-- 站点唯一链路：`site/`（源）→ `docs/tools/build_wiki.py`（生成器）→ `_site/`（产物）→ Pages；`site/` 是源、`_site/` 是产物，不得混写。三份玩法源为 `site/dashboard.md`（极简概要）、`site/figures.html`（5 张 SVG 图源）、`site/concept-map.json`（概念地图指针）。
-- `site/concept-map.json` 是「概要 ↔ 正源」的唯一指针表：只登记 `doc + section`，**不复制规则文字**。`rules/战场玩法.html` 是唯一玩法页，6 个概念以 `details.drawer[name="concept"]` 就地互斥展开（同时只开一个），不设详情页；正源在构建期从 DDD 的 `## 章节` 切片注入抽屉内。
-- 改 `docs/ddd/**` 章节**内容**后网页端自动同步，无需手工改网页；改章节标题、删章节、新增概念时，必须同步更新 `site/concept-map.json`，否则构建直接失败并点名位置。
-- 改完 `docs/ddd/**`、`docs/json/**`、`site/dashboard.md`、`site/concept-map.json` 后跑 `python docs/tools/build_wiki.py`（内含锚点校验）；单独校验用 `python docs/tools/concept_map.py --check`。
-- 新增 DDD 正源须同时加入 `build_wiki.py` 的 `md_pages` 白名单，并在 `site/concept-map.json` 的 `pages` 登记站点页路径；`check_pages` 会拦死链。
-- 概要正文 `site/dashboard.md` 保持极简（无过程、无日期、无备注）；详细解释只从正源切片，不在概要里复写。
-
-## 迁移工作流
-
-1. 从 CardGame 参考源挑轴取卡（旧途径/卡 id 记入 `docs/meta/迁移映射表.md`，含改动类型：直迁/改数值/合并/重写）。
-2. 去 IP 改写：name/describe 机制化表述，删 lore/flavor，清 sequenceName 前缀。
-3. 按 schema 落对应层级文件（英雄私有卡 hNN_（≤6）→ hero_NN，家族公共卡 jNN_ → family_NN，派系公共卡 fNN_ → faction_NN，家族独占蓝本 → family_NN 五池，跨派系复用 → global）。
-4. 四脚本全绿后提交；每英雄迁移一个 commit。
+- **唯一链路**：`play/`（源）→ `npm ci && npm run build`（Vite）→ `play/dist/`（产物）→ `upload-pages-artifact` → Pages。
+- 首页 `/` 是游戏，`/wiki/` 是旧设计资料库的冻结静态快照（104 页相对链接，后续重构时整目录替换）。`Vite base: './'` 保证项目子路径可用。
+- `play/dist/` 是生成产物，不入库、禁止手改；`_site/` 是 v2 的本地历史产物，同样不入库、不再参与发布。
+- `.github/workflows/pages.yml` 不再调用 Python / `build_wiki.py` / 概念地图锚点校验——这些随 v2 文档库一起归档。
+- 改 `play/src/**` 后跑 `npm run build`（内含 `tsc --noEmit`）；改模拟层后另跑同种子复现与 30 组种子分布验证。
+- push main 由 Actions 全量重建并部署；**push 需主人明确要求**。
 
 ## Git 方式
 
 - 中文路径用 `git -c core.quotePath=false ...`；commit message 中文 + conventional 前缀，避免反引号（用单引号或 -F）。
-- 只 commit；push 需主人明确要求。
+- 只 commit 指定文件，不动并行未提交改动；**只 commit；push 需主人明确要求**。

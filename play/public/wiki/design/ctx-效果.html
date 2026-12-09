@@ -1,0 +1,110 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16181d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>效果上下文 · MyPixelCardGame · 设计 Wiki</title><link rel="stylesheet" href="../style.css"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" href="../icon-192.png"></head><body><aside id="nav"><a class="brand" href="../index.html">MyPixelCardGame · 设计 Wiki</a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-inner">目录</button><div class="nav-inner" id="nav-inner"><h4>玩法</h4><a href="../rules/战场玩法.html">战场玩法</a><h4>卡池</h4><a href="../factions/faction_01.html">派系·暮河</a><a href="../factions/faction_02.html">派系·战祸</a><a href="../factions/faction_03.html">派系·律庭</a><a href="../factions/faction_04.html">派系·时隙</a><a href="../factions/faction_05.html">派系·禁知</a><a href="../factions/faction_06.html">派系·星钥</a><a href="../factions/faction_07.html">派系·血巢</a><a href="../factions/faction_08.html">派系·奇点</a><a href="../factions/faction_09.html">派系·欲狱</a><a href="../families/family_01.html">家族·家族·壹</a><a href="../families/family_02.html">家族·家族·贰</a><a href="../families/family_03.html">家族·家族·叁</a><a href="../families/family_04.html">家族·家族·肆</a><a href="../families/family_05.html">家族·家族·伍</a><a href="../families/family_06.html">家族·家族·陆</a><a href="../families/family_07.html">家族·家族·柒</a><a href="../families/family_08.html">家族·家族·捌</a><a href="../families/family_09.html">家族·家族·玖</a><a href="../families/family_10.html">家族·家族·拾</a><a href="../families/family_11.html">家族·家族·拾壹</a><a href="../families/family_12.html">家族·家族·拾贰</a><a href="../families/family_13.html">家族·家族·拾叁</a><a href="../families/family_14.html">家族·家族·拾肆</a><a href="../families/family_15.html">家族·家族·拾伍</a><a href="../families/family_16.html">家族·家族·拾陆</a><a href="../families/family_17.html">家族·家族·拾柒</a><a href="../families/family_18.html">家族·家族·拾捌</a><a href="../families/family_19.html">家族·家族·拾玖</a><a href="../families/family_20.html">家族·家族·贰拾</a><a href="../families/family_21.html">家族·家族·贰拾壹</a><a href="../families/family_22.html">家族·家族·贰拾贰</a><a href="../heroes/hero_01.html">英雄·壹</a><a href="../heroes/hero_01_b.html">英雄·壹乙</a><a href="../heroes/hero_01_c.html">英雄·壹丙</a><a href="../heroes/hero_01_d.html">英雄·壹丁</a><a href="../heroes/hero_01_e.html">英雄·壹戊</a><a href="../heroes/hero_01_f.html">英雄·壹己</a><a href="../heroes/hero_02.html">英雄·贰</a><a href="../heroes/hero_02_b.html">英雄·贰乙</a><a href="../heroes/hero_02_c.html">英雄·贰丙</a><a href="../heroes/hero_02_d.html">英雄·贰丁</a><a href="../heroes/hero_03.html">英雄·叁</a><a href="../heroes/hero_03_b.html">英雄·叁乙</a><a href="../heroes/hero_03_c.html">英雄·叁丙</a><a href="../heroes/hero_03_d.html">英雄·叁丁</a><a href="../heroes/hero_04.html">英雄·肆</a><a href="../heroes/hero_04_b.html">英雄·肆乙</a><a href="../heroes/hero_04_c.html">英雄·肆丙</a><a href="../heroes/hero_04_d.html">英雄·肆丁</a><a href="../heroes/hero_04_e.html">英雄·肆戊</a><a href="../heroes/hero_04_f.html">英雄·肆己</a><a href="../heroes/hero_05.html">英雄·伍</a><a href="../heroes/hero_05_b.html">英雄·伍乙</a><a href="../heroes/hero_05_c.html">英雄·伍丙</a><a href="../heroes/hero_05_d.html">英雄·伍丁</a><a href="../heroes/hero_06.html">英雄·陆</a><a href="../heroes/hero_06_b.html">英雄·陆乙</a><a href="../heroes/hero_07.html">英雄·柒</a><a href="../heroes/hero_07_b.html">英雄·柒乙</a><a href="../heroes/hero_07_c.html">英雄·柒丙</a><a href="../heroes/hero_07_d.html">英雄·柒丁</a><a href="../heroes/hero_08.html">英雄·捌</a><a href="../heroes/hero_08_b.html">英雄·捌乙</a><a href="../heroes/hero_08_c.html">英雄·捌丙</a><a href="../heroes/hero_08_d.html">英雄·捌丁</a><a href="../heroes/hero_08_e.html">英雄·捌戊</a><a href="../heroes/hero_08_f.html">英雄·捌己</a><a href="../heroes/hero_08_g.html">英雄·捌庚</a><a href="../heroes/hero_08_h.html">英雄·捌辛</a><a href="../heroes/hero_08_i.html">英雄·捌壬</a><a href="../heroes/hero_08_j.html">英雄·捌癸</a><a href="../heroes/hero_09.html">英雄·玖</a><a href="../heroes/hero_09_b.html">英雄·玖乙</a><a href="../heroes/hero_09_c.html">英雄·玖丙</a><a href="../heroes/hero_09_d.html">英雄·玖丁</a><h4>机制文档</h4><a href="../workflow/WORKFLOW.html">WORKFLOW 工作流</a><a href="../workflow/生成工作流.html">生成工作流（层〇–层四）</a><a href="../design/派系基调.html">派系基准总表</a><a href="../design/家族身份卡.html">家族身份卡（22）</a><a href="../design/骨架重议.html">骨架重议</a><a href="../design/SCHEMA.html">SCHEMA 结构规范</a><a href="../design/待办.html">待办清单</a><a href="../design/迁移映射表.html">迁移映射表</a><a href="../design/ddd-README.html">DDD 不变量总表</a><a href="../design/ctx-编目.html">编目上下文</a><a href="../design/ctx-编队.html">编队上下文</a><a href="../design/ctx-战场.html">战场上下文</a><a href="../design/ctx-战斗.html">战斗上下文</a><a href="../design/ctx-效果.html" style="color:var(--ac);background:var(--line)">效果上下文</a><a href="../design/ctx-随机性治理.html">随机性治理</a><a href="../design/params-共享内核.html">共享内核参数</a><a href="../design/params-效果.html">效果参数</a><a href="../design/params-编队.html">编队参数</a><a href="../design/params-编目.html">编目参数</a><a href="../design/params-召唤物.html">召唤物参数</a><a href="../design/params-执行.html">执行参数</a><a href="../design/params-战场.html">战场参数</a></div></aside><main><h1 id="_1">效果上下文</h1>
+<blockquote>
+<p>效果树 = 原语（叶子）+ 算子（结构）。<strong>原语 32 个封闭集</strong>（INV-17），权威列表以 <code>docs/json/schema/skills.schema.json</code> 的 <code>effect.oneOf</code> 为准。</p>
+</blockquote>
+<h2 id="_2">原语分族</h2>
+<table>
+<thead>
+<tr>
+<th>族</th>
+<th>原语</th>
+<th>一句话</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>伤害/治疗</td>
+<td>damage / heal / drain</td>
+<td>伤害走伤害链；治疗一律走 heal 不混资源修正；drain 伤害按比例回复</td>
+</tr>
+<tr>
+<td>状态</td>
+<td>mount_status / dispel / transfer_status / modify_status</td>
+<td>施加/移除/搬运/改写状态实例</td>
+</tr>
+<tr>
+<td>属性/资源</td>
+<td>modify_stat / modify_resource</td>
+<td>无宿主修正（不可驱散）/ 资源池增减；护甲修正走装备强化规则</td>
+</tr>
+<tr>
+<td>位移/位置</td>
+<td>move / translocate</td>
+<td>占位变更；translocate 离场-回归，不持坐标</td>
+</tr>
+<tr>
+<td>召唤</td>
+<td>spawn</td>
+<td>引用 unitDef 蓝本落场；复活走 reviveOf</td>
+</tr>
+<tr>
+<td>装备</td>
+<td>disarm / modify_weapon / recover_equipment</td>
+<td>缴械 / 武器槽改写 / 主动回收装备（CD 缩减）</td>
+</tr>
+<tr>
+<td>选靶/信息</td>
+<td>reveal / modify_targetability / target_override</td>
+<td>显形 / 可锁定性 / 改写本次选靶</td>
+</tr>
+<tr>
+<td>技能/状态重排</td>
+<td>modify_skill / modify_status / echo_last_skill / gauge_shuffle / status_shuffle</td>
+<td>行为层改写 / 回响上一技能 / 守恒重排</td>
+</tr>
+<tr>
+<td>界域/区域</td>
+<td>domain / snapshot / restore_snapshot</td>
+<td>界域三操作（叠加/置换/英雄域）/ 快照回滚</td>
+</tr>
+<tr>
+<td>控制</td>
+<td>take_control / grant_immunity</td>
+<td>夺控（到期还原/死亡/保留）/ 免疫授予</td>
+</tr>
+<tr>
+<td>规则</td>
+<td>write_rule_slot / modify_rule_slot</td>
+<td>写入/改写战场规则槽</td>
+</tr>
+<tr>
+<td>环境</td>
+<td>set_luminance / advance_clock</td>
+<td>光照度覆写 / 时钟推进（触发相位）</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3">算子（3 个，结构无结算语义）</h2>
+<ul>
+<li><code>sequence</code>：顺序执行（编目期展开为扁平效果链）</li>
+<li><code>repeat</code>：按次数重复（次数可运行期计算）</li>
+<li><code>if</code>：条件分支（condition 走谓词封闭集）</li>
+</ul>
+<h2 id="_3">边界裁定</h2>
+<ul>
+<li><strong>disarm vs dispel</strong>：装备是 EquipmentInstance 不是状态；dispel 只清 StatusInstance；卸下装备走 disarm / recover_equipment / 下线条件。</li>
+<li><strong>translocate 为何独立</strong>：move 的语义绑定坐标与占位；translocate 的单位离场后不持坐标，强塞进 move 会污染驱散边界。</li>
+<li><strong>domain 为何独立</strong>：mount_status 必须有宿主单位，界域是战场级无宿主实体。</li>
+<li><strong>modify_damage vs 状态乘区</strong>：modify_damage 一次性改本次伤害；状态持续乘区是另一回事（伤害链⑤段）。</li>
+<li><strong>几率</strong>：概率只能写成条件采样节点（R1–R6），原语本身不含随机。</li>
+<li><strong>阶段次序的改写边界</strong>：单条效果或规则补丁只能在既有阶段内改动伤害数值，不得在结算时改写阶段次序，也不得插入新结算阶段。</li>
+</ul>
+<h2 id="params">条件谓词（封闭集，取值见 params/共享内核参数）</h2>
+<p>持有状态/状态层数/资源比较/属性比较/装备持有（has_equipped）/量表比较（meter_compare）/已记录参数存在性（recorded_has）/已消散计数（dispelled_count/dead_count）等。谓词只读，不产生副作用。</p><footer>生成自 docs/ddd 正源 + site/ 玩法源 · push main 自动部署</footer></main><script>
+(function(){
+  var b=document.querySelector('.nav-toggle'), a=document.querySelector('aside');
+  if(!b||!a) return;
+  function close(){a.classList.remove('nav-open');b.setAttribute('aria-expanded','false');}
+  b.addEventListener('click',function(){
+    var o=a.classList.toggle('nav-open');
+    b.setAttribute('aria-expanded',o?'true':'false');
+  });
+  a.addEventListener('click',function(e){
+    if(e.target && e.target.closest && e.target.closest('.nav-inner a')) close();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape') close();});
+})();
+</script><script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+  navigator.serviceWorker.register('../sw.js');
+</script></body></html>

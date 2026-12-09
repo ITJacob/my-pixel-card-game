@@ -1,0 +1,268 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16181d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>SCHEMA 结构规范 · MyPixelCardGame · 设计 Wiki</title><link rel="stylesheet" href="../style.css"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" href="../icon-192.png"></head><body><aside id="nav"><a class="brand" href="../index.html">MyPixelCardGame · 设计 Wiki</a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-inner">目录</button><div class="nav-inner" id="nav-inner"><h4>玩法</h4><a href="../rules/战场玩法.html">战场玩法</a><h4>卡池</h4><a href="../factions/faction_01.html">派系·暮河</a><a href="../factions/faction_02.html">派系·战祸</a><a href="../factions/faction_03.html">派系·律庭</a><a href="../factions/faction_04.html">派系·时隙</a><a href="../factions/faction_05.html">派系·禁知</a><a href="../factions/faction_06.html">派系·星钥</a><a href="../factions/faction_07.html">派系·血巢</a><a href="../factions/faction_08.html">派系·奇点</a><a href="../factions/faction_09.html">派系·欲狱</a><a href="../families/family_01.html">家族·家族·壹</a><a href="../families/family_02.html">家族·家族·贰</a><a href="../families/family_03.html">家族·家族·叁</a><a href="../families/family_04.html">家族·家族·肆</a><a href="../families/family_05.html">家族·家族·伍</a><a href="../families/family_06.html">家族·家族·陆</a><a href="../families/family_07.html">家族·家族·柒</a><a href="../families/family_08.html">家族·家族·捌</a><a href="../families/family_09.html">家族·家族·玖</a><a href="../families/family_10.html">家族·家族·拾</a><a href="../families/family_11.html">家族·家族·拾壹</a><a href="../families/family_12.html">家族·家族·拾贰</a><a href="../families/family_13.html">家族·家族·拾叁</a><a href="../families/family_14.html">家族·家族·拾肆</a><a href="../families/family_15.html">家族·家族·拾伍</a><a href="../families/family_16.html">家族·家族·拾陆</a><a href="../families/family_17.html">家族·家族·拾柒</a><a href="../families/family_18.html">家族·家族·拾捌</a><a href="../families/family_19.html">家族·家族·拾玖</a><a href="../families/family_20.html">家族·家族·贰拾</a><a href="../families/family_21.html">家族·家族·贰拾壹</a><a href="../families/family_22.html">家族·家族·贰拾贰</a><a href="../heroes/hero_01.html">英雄·壹</a><a href="../heroes/hero_01_b.html">英雄·壹乙</a><a href="../heroes/hero_01_c.html">英雄·壹丙</a><a href="../heroes/hero_01_d.html">英雄·壹丁</a><a href="../heroes/hero_01_e.html">英雄·壹戊</a><a href="../heroes/hero_01_f.html">英雄·壹己</a><a href="../heroes/hero_02.html">英雄·贰</a><a href="../heroes/hero_02_b.html">英雄·贰乙</a><a href="../heroes/hero_02_c.html">英雄·贰丙</a><a href="../heroes/hero_02_d.html">英雄·贰丁</a><a href="../heroes/hero_03.html">英雄·叁</a><a href="../heroes/hero_03_b.html">英雄·叁乙</a><a href="../heroes/hero_03_c.html">英雄·叁丙</a><a href="../heroes/hero_03_d.html">英雄·叁丁</a><a href="../heroes/hero_04.html">英雄·肆</a><a href="../heroes/hero_04_b.html">英雄·肆乙</a><a href="../heroes/hero_04_c.html">英雄·肆丙</a><a href="../heroes/hero_04_d.html">英雄·肆丁</a><a href="../heroes/hero_04_e.html">英雄·肆戊</a><a href="../heroes/hero_04_f.html">英雄·肆己</a><a href="../heroes/hero_05.html">英雄·伍</a><a href="../heroes/hero_05_b.html">英雄·伍乙</a><a href="../heroes/hero_05_c.html">英雄·伍丙</a><a href="../heroes/hero_05_d.html">英雄·伍丁</a><a href="../heroes/hero_06.html">英雄·陆</a><a href="../heroes/hero_06_b.html">英雄·陆乙</a><a href="../heroes/hero_07.html">英雄·柒</a><a href="../heroes/hero_07_b.html">英雄·柒乙</a><a href="../heroes/hero_07_c.html">英雄·柒丙</a><a href="../heroes/hero_07_d.html">英雄·柒丁</a><a href="../heroes/hero_08.html">英雄·捌</a><a href="../heroes/hero_08_b.html">英雄·捌乙</a><a href="../heroes/hero_08_c.html">英雄·捌丙</a><a href="../heroes/hero_08_d.html">英雄·捌丁</a><a href="../heroes/hero_08_e.html">英雄·捌戊</a><a href="../heroes/hero_08_f.html">英雄·捌己</a><a href="../heroes/hero_08_g.html">英雄·捌庚</a><a href="../heroes/hero_08_h.html">英雄·捌辛</a><a href="../heroes/hero_08_i.html">英雄·捌壬</a><a href="../heroes/hero_08_j.html">英雄·捌癸</a><a href="../heroes/hero_09.html">英雄·玖</a><a href="../heroes/hero_09_b.html">英雄·玖乙</a><a href="../heroes/hero_09_c.html">英雄·玖丙</a><a href="../heroes/hero_09_d.html">英雄·玖丁</a><h4>机制文档</h4><a href="../workflow/WORKFLOW.html">WORKFLOW 工作流</a><a href="../workflow/生成工作流.html">生成工作流（层〇–层四）</a><a href="../design/派系基调.html">派系基准总表</a><a href="../design/家族身份卡.html">家族身份卡（22）</a><a href="../design/骨架重议.html">骨架重议</a><a href="../design/SCHEMA.html" style="color:var(--ac);background:var(--line)">SCHEMA 结构规范</a><a href="../design/待办.html">待办清单</a><a href="../design/迁移映射表.html">迁移映射表</a><a href="../design/ddd-README.html">DDD 不变量总表</a><a href="../design/ctx-编目.html">编目上下文</a><a href="../design/ctx-编队.html">编队上下文</a><a href="../design/ctx-战场.html">战场上下文</a><a href="../design/ctx-战斗.html">战斗上下文</a><a href="../design/ctx-效果.html">效果上下文</a><a href="../design/ctx-随机性治理.html">随机性治理</a><a href="../design/params-共享内核.html">共享内核参数</a><a href="../design/params-效果.html">效果参数</a><a href="../design/params-编队.html">编队参数</a><a href="../design/params-编目.html">编目参数</a><a href="../design/params-召唤物.html">召唤物参数</a><a href="../design/params-执行.html">执行参数</a><a href="../design/params-战场.html">战场参数</a></div></aside><main><h1 id="json-v2">JSON 结构规范（v2 四层作用域）</h1>
+<blockquote>
+<p><code>docs/json/schema/skills.schema.json</code> 是结构权威（改结构先改 schema）。卡型四型、32 原语、16 触发点为封闭集。</p>
+</blockquote>
+<h2 id="1">1. 文件布局（四层作用域：派系 → 家族 → 英雄）</h2>
+<pre><code>docs/json/
+├─ manifest.json            索引：9 派系 id/name/文件/卡数 + rarityMap 校验基准
+├─ schema/skills.schema.json
+├─ global.skills.json       全域级（唯一）：跨派系复用内容
+├─ faction_NN.skills.json   派系级 ×9（NN=01..09）：家族间共享蓝本池（当前为空）+ 派系公共卡 fNN_
+├─ family_NN.skills.json    家族级 ×22（NN=01..22）：家族公共卡 + 家族私有蓝本池 + 家族元信息
+└─ hero_NN.skills.json      英雄级（+同派系多英雄开放命名 hero_NN_b/c/…，2026-11-09 每家族 2 英雄补齐）：英雄独自卡 + family 归属字段
+</code></pre>
+<ul>
+<li>四个层级各一个文件根（schema 根 oneOf 按 <code>level</code> 字段分派到 fileRootGlobal / fileRootFaction / fileRootFamily / fileRootHero）。</li>
+<li>每个文件统一<strong>五池</strong>格式：<code>cards</code> / <code>statusDefs</code> / <code>unitDefs</code> / <code>zoneDefs</code> / <code>domainDefs</code>，均为数组、可空。</li>
+<li><strong>家族编号（源质分组序，封闭 22 个）</strong>：01 warrior / 02 corpse_collector / 03 sleepless（faction_01）；04 assassin / 05 hunter（faction_02）；06 arbiter / 07 lawyer（faction_03）；08 seer / 09 apprentice / 10 thief（faction_04）；11 pryer / 12 savant（faction_05）；13 monster（faction_06）；14 apothecary / 15 planter（faction_07）；16 sailor / 17 chanter / 18 reader / 19 spectator / 20 supplicant（faction_08）；21 criminal / 22 prisoner（faction_09）。在册 9 族（01/04/06/08/11/13/14/16/21）承接首轮英雄；其余 13 族为未展开空壳（五池全空），第二英雄选材时填充。</li>
+<li><strong>manifest 只登记 faction 文件条目</strong>。<code>cardCount</code> 口径（2026-11-06 起）：派系卡数 = 该派系在册 family 文件 cards 之和 + 本 faction 文件 cards（派系公共卡）；<code>family_NN</code> / <code>hero_NN</code> / <code>global</code> 按文件名约定发现，<strong>不在 manifest 登记</strong>（避免同步面）。validate_schema 校验 family ↔ faction、hero ↔ family/faction 配对。</li>
+</ul>
+<h2 id="2">2. 各层文件根</h2>
+<p><strong>global.skills.json</strong>（只收跨派系复用内容；id 无前缀约束）：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>类型</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>level</td>
+<td>const "global"</td>
+<td>层级标记</td>
+</tr>
+<tr>
+<td>name</td>
+<td>string</td>
+<td>文件显示名（「全域」）</td>
+</tr>
+<tr>
+<td>cards / statusDefs / unitDefs / zoneDefs / domainDefs</td>
+<td>数组</td>
+<td>五池，均可空</td>
+</tr>
+</tbody>
+</table>
+<p><strong>faction_NN.skills.json</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>类型</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>level</td>
+<td>const "faction"</td>
+<td>层级标记</td>
+</tr>
+<tr>
+<td>factionId / factionName</td>
+<td>string</td>
+<td><code>faction_01..09</code> 封闭 / 派系中文名</td>
+</tr>
+<tr>
+<td>cards</td>
+<td>card[]</td>
+<td><strong>派系公共卡</strong>（id <code>fNN_</code> 前缀，NN=本文件序号；2026-11-06 启用——定位：基础入门卡 + 非常通用的稀有卡，供派系下全部家族/英雄的技能组选用）</td>
+</tr>
+<tr>
+<td>statusDefs / unitDefs / zoneDefs / domainDefs</td>
+<td>数组</td>
+<td>家族间共享蓝本池（同派系多家族共用才入；2026-11 家族私有蓝本池已归还 family 层，本池当前为空）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>family_NN.skills.json</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>类型</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>level</td>
+<td>const "family"</td>
+<td>层级标记</td>
+</tr>
+<tr>
+<td>familyId / familyName</td>
+<td>string</td>
+<td><code>family_01..22</code> 封闭 / 家族中文名（占位符期：家族·壹…家族·贰拾贰）</td>
+</tr>
+<tr>
+<td>faction</td>
+<td>string</td>
+<td>所属派系 id（须为存在的 faction 文件，经 cross_check 配对验证）</td>
+</tr>
+<tr>
+<td>cards</td>
+<td>card[]</td>
+<td>家族公共卡（id <code>jNN_</code> 前缀，NN=派系号；j 释义为家族）</td>
+</tr>
+<tr>
+<td>statusDefs / unitDefs / zoneDefs / domainDefs</td>
+<td>数组</td>
+<td>家族私有蓝本池（未展开家族恒空；2026-11 起家族独占定义一律入本层）</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>家族文件 id 前缀口径：卡 id <code>j&lt;NN&gt;_</code> 的 NN = <strong>文件 faction 号</strong>（同派系家族组共享 j 号，如 family_04 与 family_05 同为 faction_02 组、均挂 j02_ 卡）；<code>familyId</code> 序号 = 文件名序号（源质分组序），与 j 号无对应关系。<strong>f 前缀 = faction 级卡</strong>（<code>f&lt;NN&gt;_</code>，NN = faction 文件序号；2026-11-06 启用）。</li>
+</ul>
+<h2 id="12026-11-06">1·五、技能组三档结构（2026-11-06 主人裁定）</h2>
+<blockquote>
+<p>技能组（卡组）= <strong>英雄私有卡（hNN_，≤6 张）+ 家族公共卡（jNN_）+ 派系公共卡（fNN_）</strong>。
+英雄私有只留招牌与独特性；家族/派系层供<strong>基础入门卡</strong>（新手上手件）与<strong>非常通用的稀有卡</strong>（跨轴通用件）。
+⚠️ 存量：在册 9 英雄各 22–35 张私有卡超限，平衡期按三档重构归位（待办 §二）。
+- <strong>hero_NN.skills.json</strong>：</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>类型</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>level</td>
+<td>const "hero"</td>
+<td>层级标记</td>
+</tr>
+<tr>
+<td>heroId / heroName</td>
+<td>string</td>
+<td><code>hero_01..09</code> / 英雄中文名（与文件名序号一致）</td>
+</tr>
+<tr>
+<td>family</td>
+<td>string</td>
+<td>所属家族 id（须为存在的 family 文件，且该 family 的 faction 与本文件 faction 一致）</td>
+</tr>
+<tr>
+<td>faction</td>
+<td>string</td>
+<td>所属派系 id（须 <code>faction_01..09</code> 与文件名序号一致）</td>
+</tr>
+<tr>
+<td>playstyle</td>
+<td>string</td>
+<td>玩法骨架一句话（一条轴的玩法声明）</td>
+</tr>
+<tr>
+<td>cards</td>
+<td>card[]</td>
+<td>仅该英雄独自卡（id <code>hNN_</code> 前缀）</td>
+</tr>
+<tr>
+<td>statusDefs / unitDefs / zoneDefs / domainDefs</td>
+<td>数组</td>
+<td>留空占位（<code>[]</code>）</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>家族公共 passive 的 <code>initialEquip</code> 目标：global 文件或<strong>同家族文件组</strong>（family_NN + 其下 hero 文件）内的 kind=equipment 卡——允许跨本文件引用（如 family_01 卡引用 hero_01 文件里的开局武器 h01_standard_blade）。</li>
+<li>已删除字段：卡 <code>scope</code>/<code>heroId</code>（归属由所在文件定）、faction 文件 <code>sharedSkillIds</code>/<code>heroes</code>（含 <code>skillTree</code>/<code>uniqueSkillIds</code>，全库无消费者）。</li>
+</ul>
+<h2 id="3-extends">3. $extends 声明式继承</h2>
+<ul>
+<li>五池内任意条目（卡/状态/单位/区域/界域定义）可带 <code>"$extends": "&lt;父定义id&gt;"</code>。</li>
+<li><strong>解析序（四层链）</strong>：hero 文件 → 本文件 → <code>family</code> 字段所指 family 文件 → 同派系 faction 文件 → global；family 文件 → 本文件 → <code>faction</code> 字段所指 faction 文件 → global；faction 文件 → 本文件 → global。父定义在同名池内按序查找。<strong>禁同层跨文件</strong>（hero_01 不能 extends hero_02 / family_01 的条目）。</li>
+<li><strong>物化规则</strong>（引擎/工具加载时合并）：逐字段浅合并，子字段存在即覆写；<code>tags</code> 取父∪子并集（继承语义核心：扩展带父级 tag 供效果查询）；嵌套对象整体替换，不做深合并。</li>
+<li>校验（validate_schema <code>check_extends</code>）：父必须存在且解析序合规（含循环检测）；合并后物化条目重新过结构校验，不得产生 schema 违规。</li>
+</ul>
+<h2 id="4-card">4. 卡（card）</h2>
+<ul>
+<li><code>kind</code>：active / passive / equipment / summon。</li>
+<li>active → 必填 cost/reach/target；passive → 必填 hook；equipment → 必填 cost + equipment 载荷（slot=weapon|armor）；summon → 必填 cost + summon 载荷（一卡一单位）。</li>
+<li><code>effects</code>：效果树（原语叶子 + sequence/repeat/if 算子）；equipment/summon 的 effects 为可选战吼。</li>
+<li><code>id</code>：<code>^[a-z][a-z0-9_]*$</code>；前缀约束按文件层级由 cross_check 执行（family 文件 <code>jNN_</code> / hero 文件 <code>hNN_</code>；faction 文件 fNN_（派系公共卡）、global 无前缀约束，见 §2 口径；<code>fNN_</code> 预留给 faction 级卡，出现在其他层级即报错）。</li>
+<li>文本面：name / describe（机制描述，禁设计过程）；lore/flavor 命名专项前不回流。</li>
+<li>无 sequenceName / sourceFile 等旧里程碑字段。</li>
+</ul>
+<h2 id="5">5. 封闭集登记</h2>
+<ul>
+<li>原语 32 个：封闭集 = schema <code>effect.oneOf</code>（35 分支 = 3 算子 + 32 原语叶子）；参数取值域见 <code>ddd/params/效果参数.md</code> 原语表。新增先登记再改 schema。</li>
+<li>触发点 16 个：on_battle_start / on_turn_start / on_turn_end / on_apply / on_remove / on_tick / on_phase_change / on_spawn / on_death / on_kill / on_attack / on_equipment_equip / on_active_skill / on_take_damage / on_deal_damage / on_status_gain。</li>
+<li>元素 / 资源池 / 装备槽 / 状态类别取值域见 ddd params 三篇。</li>
+<li>
+<ul>
+<li>战场量表（2026-11-08 撤 rule_balance，共 6 个）：secrecy[0,10] / order[0,10]（<strong>初始 5 中性法理</strong>——arbiter 推高：高读罚则乘区；lawyer 压低：≤2 低读行动自由，写入权两族分立）/ fate_value[−10,+10]（monster 独占写入）/ luminance[0,10] / death_tally[0,10]（引擎自动）/ conflict[0,10]（引擎自动计双方冲突 + 战祸卡，tick −0.1；裁定 #8 与欲狱 lust 分叉）。机器正源 = schema dimHook.enum / effModifyResource.resource.enum / validate.py DIM_RANGES。</li>
+</ul>
+</li>
+</ul>
+<h2 id="52026-11-08">5·五、律庭基础法条库（2026-11-08 主人裁定）</h2>
+<blockquote>
+<p>法条 = 游戏基础机制的法律化表述，永远生效、可被规则槽引用锚定。规则槽 value 结构：trigger 字段可写 {"article": "&lt;锚定id&gt;", "duration": N, "charges": M}；punish 为违例载荷；exemptions 为 {"article": id, "who": "self|ally|<unit>", "effect": "…"}。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>锚定 id</th>
+<th>法条</th>
+<th>机制本体</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>art_energy</td>
+<td>能量法条</td>
+<td>使用技能必须消耗能量</td>
+</tr>
+<tr>
+<td>art_phase</td>
+<td>时序法条</td>
+<td>白天之后必须是黑夜（相位按序轮转）</td>
+</tr>
+<tr>
+<td>art_weapon</td>
+<td>武器法条</td>
+<td>使用武器必须消耗耐久</td>
+</tr>
+<tr>
+<td>art_death</td>
+<td>生死法条</td>
+<td>血没了必须死亡</td>
+</tr>
+<tr>
+<td>art_move</td>
+<td>移动法条</td>
+<td>移动必须遵守插入语义</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>arbiter = 打补丁</strong>：吟唱 3tick 立法——给基础法条叠违例惩罚窗口（不改机制本体）。</li>
+<li><strong>lawyer = 贿赂</strong>：吟唱 2tick——为指定单位买法条豁免（锚定 + exemptions + 定制效果）。</li>
+<li><strong>order 双职能</strong>：惩罚力度 ∝ order；贿赂代价 ∝ order——推高 = 法律严明（罚狠、行贿贵），压低 = 法纪废弛（罚轻、行贿便宜，律师正反馈）。</li>
+<li><strong>吟唱 = 全场交互口</strong>：立法/贿赂走 Channel（提交即承诺、打断作废资源不退，INV 吟唱规则）——任何人可打断律庭的立法与贿赂。</li>
+</ul>
+<h2 id="6">6. 已知待修清单</h2>
+<p>（暂无——迁移期随发现登记于此）</p><footer>生成自 docs/ddd 正源 + site/ 玩法源 · push main 自动部署</footer></main><script>
+(function(){
+  var b=document.querySelector('.nav-toggle'), a=document.querySelector('aside');
+  if(!b||!a) return;
+  function close(){a.classList.remove('nav-open');b.setAttribute('aria-expanded','false');}
+  b.addEventListener('click',function(){
+    var o=a.classList.toggle('nav-open');
+    b.setAttribute('aria-expanded',o?'true':'false');
+  });
+  a.addEventListener('click',function(e){
+    if(e.target && e.target.closest && e.target.closest('.nav-inner a')) close();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape') close();});
+})();
+</script><script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+  navigator.serviceWorker.register('../sw.js');
+</script></body></html>

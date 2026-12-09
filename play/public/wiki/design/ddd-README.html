@@ -1,0 +1,231 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16181d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>DDD 不变量总表 · MyPixelCardGame · 设计 Wiki</title><link rel="stylesheet" href="../style.css"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" type="image/png" href="../icon-192.png"></head><body><aside id="nav"><a class="brand" href="../index.html">MyPixelCardGame · 设计 Wiki</a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-inner">目录</button><div class="nav-inner" id="nav-inner"><h4>玩法</h4><a href="../rules/战场玩法.html">战场玩法</a><h4>卡池</h4><a href="../factions/faction_01.html">派系·暮河</a><a href="../factions/faction_02.html">派系·战祸</a><a href="../factions/faction_03.html">派系·律庭</a><a href="../factions/faction_04.html">派系·时隙</a><a href="../factions/faction_05.html">派系·禁知</a><a href="../factions/faction_06.html">派系·星钥</a><a href="../factions/faction_07.html">派系·血巢</a><a href="../factions/faction_08.html">派系·奇点</a><a href="../factions/faction_09.html">派系·欲狱</a><a href="../families/family_01.html">家族·家族·壹</a><a href="../families/family_02.html">家族·家族·贰</a><a href="../families/family_03.html">家族·家族·叁</a><a href="../families/family_04.html">家族·家族·肆</a><a href="../families/family_05.html">家族·家族·伍</a><a href="../families/family_06.html">家族·家族·陆</a><a href="../families/family_07.html">家族·家族·柒</a><a href="../families/family_08.html">家族·家族·捌</a><a href="../families/family_09.html">家族·家族·玖</a><a href="../families/family_10.html">家族·家族·拾</a><a href="../families/family_11.html">家族·家族·拾壹</a><a href="../families/family_12.html">家族·家族·拾贰</a><a href="../families/family_13.html">家族·家族·拾叁</a><a href="../families/family_14.html">家族·家族·拾肆</a><a href="../families/family_15.html">家族·家族·拾伍</a><a href="../families/family_16.html">家族·家族·拾陆</a><a href="../families/family_17.html">家族·家族·拾柒</a><a href="../families/family_18.html">家族·家族·拾捌</a><a href="../families/family_19.html">家族·家族·拾玖</a><a href="../families/family_20.html">家族·家族·贰拾</a><a href="../families/family_21.html">家族·家族·贰拾壹</a><a href="../families/family_22.html">家族·家族·贰拾贰</a><a href="../heroes/hero_01.html">英雄·壹</a><a href="../heroes/hero_01_b.html">英雄·壹乙</a><a href="../heroes/hero_01_c.html">英雄·壹丙</a><a href="../heroes/hero_01_d.html">英雄·壹丁</a><a href="../heroes/hero_01_e.html">英雄·壹戊</a><a href="../heroes/hero_01_f.html">英雄·壹己</a><a href="../heroes/hero_02.html">英雄·贰</a><a href="../heroes/hero_02_b.html">英雄·贰乙</a><a href="../heroes/hero_02_c.html">英雄·贰丙</a><a href="../heroes/hero_02_d.html">英雄·贰丁</a><a href="../heroes/hero_03.html">英雄·叁</a><a href="../heroes/hero_03_b.html">英雄·叁乙</a><a href="../heroes/hero_03_c.html">英雄·叁丙</a><a href="../heroes/hero_03_d.html">英雄·叁丁</a><a href="../heroes/hero_04.html">英雄·肆</a><a href="../heroes/hero_04_b.html">英雄·肆乙</a><a href="../heroes/hero_04_c.html">英雄·肆丙</a><a href="../heroes/hero_04_d.html">英雄·肆丁</a><a href="../heroes/hero_04_e.html">英雄·肆戊</a><a href="../heroes/hero_04_f.html">英雄·肆己</a><a href="../heroes/hero_05.html">英雄·伍</a><a href="../heroes/hero_05_b.html">英雄·伍乙</a><a href="../heroes/hero_05_c.html">英雄·伍丙</a><a href="../heroes/hero_05_d.html">英雄·伍丁</a><a href="../heroes/hero_06.html">英雄·陆</a><a href="../heroes/hero_06_b.html">英雄·陆乙</a><a href="../heroes/hero_07.html">英雄·柒</a><a href="../heroes/hero_07_b.html">英雄·柒乙</a><a href="../heroes/hero_07_c.html">英雄·柒丙</a><a href="../heroes/hero_07_d.html">英雄·柒丁</a><a href="../heroes/hero_08.html">英雄·捌</a><a href="../heroes/hero_08_b.html">英雄·捌乙</a><a href="../heroes/hero_08_c.html">英雄·捌丙</a><a href="../heroes/hero_08_d.html">英雄·捌丁</a><a href="../heroes/hero_08_e.html">英雄·捌戊</a><a href="../heroes/hero_08_f.html">英雄·捌己</a><a href="../heroes/hero_08_g.html">英雄·捌庚</a><a href="../heroes/hero_08_h.html">英雄·捌辛</a><a href="../heroes/hero_08_i.html">英雄·捌壬</a><a href="../heroes/hero_08_j.html">英雄·捌癸</a><a href="../heroes/hero_09.html">英雄·玖</a><a href="../heroes/hero_09_b.html">英雄·玖乙</a><a href="../heroes/hero_09_c.html">英雄·玖丙</a><a href="../heroes/hero_09_d.html">英雄·玖丁</a><h4>机制文档</h4><a href="../workflow/WORKFLOW.html">WORKFLOW 工作流</a><a href="../workflow/生成工作流.html">生成工作流（层〇–层四）</a><a href="../design/派系基调.html">派系基准总表</a><a href="../design/家族身份卡.html">家族身份卡（22）</a><a href="../design/骨架重议.html">骨架重议</a><a href="../design/SCHEMA.html">SCHEMA 结构规范</a><a href="../design/待办.html">待办清单</a><a href="../design/迁移映射表.html">迁移映射表</a><a href="../design/ddd-README.html" style="color:var(--ac);background:var(--line)">DDD 不变量总表</a><a href="../design/ctx-编目.html">编目上下文</a><a href="../design/ctx-编队.html">编队上下文</a><a href="../design/ctx-战场.html">战场上下文</a><a href="../design/ctx-战斗.html">战斗上下文</a><a href="../design/ctx-效果.html">效果上下文</a><a href="../design/ctx-随机性治理.html">随机性治理</a><a href="../design/params-共享内核.html">共享内核参数</a><a href="../design/params-效果.html">效果参数</a><a href="../design/params-编队.html">编队参数</a><a href="../design/params-编目.html">编目参数</a><a href="../design/params-召唤物.html">召唤物参数</a><a href="../design/params-执行.html">执行参数</a><a href="../design/params-战场.html">战场参数</a></div></aside><main><h1 id="ddd">DDD 战斗内核设计</h1>
+<blockquote>
+<p>战斗内核唯一权威正源：只描述最终模型，不写拍板过程、版本变迁与实现细节；数值锚点随英雄迁移逐批登记于 <code>params/编队参数.md</code>。</p>
+</blockquote>
+<h2 id="_1">总览</h2>
+<table>
+<thead>
+<tr>
+<th>上下文</th>
+<th>正源</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>编目</td>
+<td><code>contexts/编目上下文.md</code></td>
+<td>定义态 Def 的唯一聚合，战斗启动时整体快照</td>
+</tr>
+<tr>
+<td>编队</td>
+<td><code>contexts/编队上下文.md</code></td>
+<td>单位 / 技能槽 / 装备两槽 / 状态 / 召唤</td>
+</tr>
+<tr>
+<td>战场</td>
+<td><code>contexts/战场上下文.md</code></td>
+<td>界域压制栈 / 规则槽 / 区域 / 时钟相位</td>
+</tr>
+<tr>
+<td>效果</td>
+<td><code>contexts/效果上下文.md</code></td>
+<td>32 原语 + 3 算子，效果树的唯一执行语义</td>
+</tr>
+<tr>
+<td>战斗</td>
+<td><code>contexts/战斗上下文.md</code></td>
+<td>整场战斗一聚合：<code>CombatSetup → CombatEnded</code> 生命周期、伤害链、机会、资源结算</td>
+</tr>
+<tr>
+<td>随机性治理</td>
+<td><code>contexts/随机性治理.md</code></td>
+<td>R1–R6 条款、chance 唯一合法用法、R3 随机效果登记册</td>
+</tr>
+</tbody>
+</table>
+<p>取值域与结构常量见 <code>params/</code>（7 份）。<strong>依赖方向</strong>：效果 ← 编队 ← 战场 ← 战斗 ← 编目；定义态与运行态严格分离。</p>
+<h2 id="_2">三条架构支柱</h2>
+<ol>
+<li><strong>整场战斗一个聚合</strong>：根是 Combat；对外契约 <code>CombatSetup → CombatEnded</code>，启动与终局口径见 <code>contexts/战斗上下文.md</code>。Unit 不是聚合根。</li>
+<li><strong>纯函数契约</strong>：结果 = f(初始状态, 输入次序, 随机种子)。Catalog（全部定义态 Def）是不可变聚合，战斗启动时快照进战斗内；随机源可播种、可快照。可复现 ≠ 禁随机。</li>
+<li><strong>Definition + Grant 三件套</strong>（EffectDef→EffectRef→Effect、StatusDef→StatusGrant→StatusInstance、EquipmentDef→EquipmentGrant→EquipmentInstance 等）：默认值只写 Def、实例值只写 Grant，Grant 不可变。</li>
+</ol>
+<h2 id="_3">核心不变量（封闭集，跨上下文）</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>不变量</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>INV-1</td>
+<td>单聚合</td>
+<td>整场战斗一个 Combat 聚合；Unit 不是聚合根</td>
+</tr>
+<tr>
+<td>INV-2</td>
+<td>纯函数</td>
+<td>同种子同输入次序 ⇒ 逐位相同结果</td>
+</tr>
+<tr>
+<td>INV-3</td>
+<td>快照隔离</td>
+<td>战斗内只读 Catalog 快照；Def 在战斗中不可变</td>
+</tr>
+<tr>
+<td>INV-4</td>
+<td>零随机伤害</td>
+<td>伤害数值与目标选择零随机；概率只能写成条件采样（见随机性治理）</td>
+</tr>
+<tr>
+<td>INV-5</td>
+<td>驱散边界</td>
+<td>dispel 只作用于 StatusInstance；属性修正不可驱散、只按计时回滚</td>
+</tr>
+<tr>
+<td>INV-6</td>
+<td>无手牌</td>
+<td>进度条回合制；技能自由配置进槽；不存在抽牌/手牌概念</td>
+</tr>
+<tr>
+<td>INV-7</td>
+<td>机会括号</td>
+<td>行动机会有左右括号：机会获得与结束都会闭合触发（wasted 也闭合）</td>
+</tr>
+<tr>
+<td>INV-8</td>
+<td>装备单槽</td>
+<td>武器槽/护具槽互相独立、各至多一件；同槽顶替，旧件先下线</td>
+</tr>
+<tr>
+<td>INV-9</td>
+<td>无游离装备</td>
+<td>装备只能由装备牌创建、只存在于单位槽位；无背包/拾取/锻造</td>
+</tr>
+<tr>
+<td>INV-10</td>
+<td>装备效果随槽</td>
+<td>武器攻击加值走溯源修正；护具维护护甲池；卸载即撤销</td>
+</tr>
+<tr>
+<td>INV-11</td>
+<td>护甲有形门槛</td>
+<td>护甲只抵消有形伤害；无形元素（精神/圣神/黑暗）与 DoT 绕过；护盾同理（护盾挡非 DoT 的任意元素）</td>
+</tr>
+<tr>
+<td>INV-12</td>
+<td>装备 CD 后置</td>
+<td>装备牌 CD 于装备下线后才开始计；同槽全部装备牌公用 CD（基数=下线卡面 CD×下线系数）</td>
+</tr>
+<tr>
+<td>INV-13</td>
+<td>召唤位</td>
+<td>每施法者有召唤位上限；超限 = 最早在场召唤物消散（不走死亡链）</td>
+</tr>
+<tr>
+<td>INV-14</td>
+<td>界域压栈</td>
+<td>界域分层压制：上层被解除后下层恢复；基层不可驱散</td>
+</tr>
+<tr>
+<td>INV-15</td>
+<td>规则槽定长</td>
+<td>战场级规则槽定长 3；写入/改写/移除全部走原语，不留后门</td>
+</tr>
+<tr>
+<td>INV-16</td>
+<td>状态类别二元</td>
+<td>状态类别只有正向 buff / 负向 debuff 两大类（其余为机制标签）</td>
+</tr>
+<tr>
+<td>INV-17</td>
+<td>原语封闭</td>
+<td>效果原语 32 个封闭集，以 schema effect.oneOf 为权威；新增须先登记 SCHEMA.md §5 封闭集清单</td>
+</tr>
+<tr>
+<td>INV-18</td>
+<td>触发点封闭</td>
+<td>触发点 16 个封闭集；主动/召唤卡的顶层 triggers 不是合法载体</td>
+</tr>
+<tr>
+<td>INV-19</td>
+<td>抗性钳制</td>
+<td>抗性取值钳制 [-50%, +75%]、档位 10%</td>
+</tr>
+<tr>
+<td>INV-20</td>
+<td>位移正交</td>
+<td>射程（reach）与选靶（targetSpec）正交；击退走行动条数值，不是位移原语</td>
+</tr>
+<tr>
+<td>INV-21</td>
+<td>占位唯一出口</td>
+<td>全部占位变更只经 Placement；单位 position 是只读投影，任何模块不得直接写坐标</td>
+</tr>
+<tr>
+<td>INV-22</td>
+<td>坍缩即时紧凑</td>
+<td>任何占位变更后，队列坍缩为前缀紧凑必须在同一原子步内完成，不留内部空洞</td>
+</tr>
+<tr>
+<td>INV-23</td>
+<td>转向防环</td>
+<td>转向单跳、visited 集防环；伤害随转向走，状态类效果留原目标</td>
+</tr>
+<tr>
+<td>INV-24</td>
+<td>群攻独立链</td>
+<td>群攻 = N 条独立结算链，不是一次算总再分摊</td>
+</tr>
+<tr>
+<td>INV-25</td>
+<td>先手交替合并</td>
+<td>先手次序由双方各自排序后交替合并得出，不得按战场位置分层合并</td>
+</tr>
+<tr>
+<td>INV-26</td>
+<td>同 tick 一次机会</td>
+<td>同 tick 内每个单位至多获得一次行动机会；未消耗记 wasted，不累积到下一 tick</td>
+</tr>
+<tr>
+<td>INV-27</td>
+<td>溯源撤销</td>
+<td>属性修正按实例 sourceId 记账；撤销恢复到写入前的值；单位离场必须清空账本</td>
+</tr>
+<tr>
+<td>INV-28</td>
+<td>死亡链优先级</td>
+<td>死亡结算按 revive_blocked → defined_substitute → lethal_protect → on_death 依次判定，命中即短路</td>
+</tr>
+<tr>
+<td>INV-29</td>
+<td>近战对撞</td>
+<td>reach=melee 的攻击（含普攻）同步对撞：近战即贴身肉搏，对撞在攻击触发瞬间<strong>必然发生</strong>（无射程豁免、非反击）——防守方存活、非硬控（眩晕/冻结/睡眠类）即以自身攻击力正常档还击（无武器加值/无元素/不耗耐久）；两结果同时应用，对撞致死不中断主攻击；对撞动作不再触发 on_take_damage</td>
+</tr>
+</tbody>
+</table>
+<p>未吸收的不变量明细（源 59 条中的剩余部分）见参考源（CardGame <code>docs/ddd/</code> 各上下文不变量表），按需再提。</p>
+<p>数值锚点与平衡参数<strong>不在</strong>本册；随英雄迁移逐批登记于 <code>params/编队参数.md</code>。</p>
+<h2 id="_4">随机性治理</h2>
+<p>全文见 <code>contexts/随机性治理.md</code>（R1–R6 条款、chance 唯一合法用法、R3 登记册）。硬约束：伤害与目标选择零随机（INV-4）；概率只写成 <code>{kind:'chance', p}</code> 条件节点，须登记、单次抽样、只作用于非伤害维度；落空与阻挡用次数型状态确定性表达；重排类效果是数值集合守恒重排，不产生新随机量。</p><footer>生成自 docs/ddd 正源 + site/ 玩法源 · push main 自动部署</footer></main><script>
+(function(){
+  var b=document.querySelector('.nav-toggle'), a=document.querySelector('aside');
+  if(!b||!a) return;
+  function close(){a.classList.remove('nav-open');b.setAttribute('aria-expanded','false');}
+  b.addEventListener('click',function(){
+    var o=a.classList.toggle('nav-open');
+    b.setAttribute('aria-expanded',o?'true':'false');
+  });
+  a.addEventListener('click',function(e){
+    if(e.target && e.target.closest && e.target.closest('.nav-inner a')) close();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape') close();});
+})();
+</script><script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+  navigator.serviceWorker.register('../sw.js');
+</script></body></html>
