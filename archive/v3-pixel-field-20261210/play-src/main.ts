@@ -2,7 +2,8 @@ import './style.css';
 import { Application, Container } from 'pixi.js';
 import {
   DEFAULT_PICKS, HEROES, MAX_TICKS, PAPER, POLICIES, TICK_MS, VIEW_H, VIEW_W, WORLD_H, WORLD_W,
-  type Pick, type WhenId,
+  describeBranch, resolvePolicy,
+  type Pick, type PolicyId,
 } from './data';
 import { createBattle, step, summarize, type Battle } from './sim';
 import { FxLayer, HeroView, drawGround } from './art';
@@ -136,14 +137,18 @@ function updateHud(b: Battle): void {
   const intents = b.units
     .filter((u) => u.alive && u.intent !== '待机')
     .slice(0, 4)
-    .map((u) => `${u.name}→${u.intent}`);
+    .map((u) => {
+      const why = u.intentReason.split('｜')[0];
+      return `${u.name}→${u.intent}${why ? `（${why}）` : ''}`;
+    });
   hudIntent.textContent = `意图预告 ${intents.join(' · ') || '暂无'}`;
 }
 
 function renderSetup(): void {
   slotsEl.innerHTML = HEROES.map((h, i) => {
     const cur = picks[i];
-    const pol = POLICIES.find((p) => p.id === cur.policy) ?? POLICIES[0];
+    const pol = resolvePolicy(h, cur);
+    const inherited = cur.policy === null;
     return `
       <div class="slot-card" data-i="${i}">
         <div class="slot-name">${h.name}<small>${h.role} · ${h.range > 200 ? '远程' : '近战'} · ${h.skillName}</small></div>
@@ -153,9 +158,10 @@ function renderSetup(): void {
           <button class="chip ${cur.row === 1 ? 'on' : ''}" data-kind="row" data-val="1">后排</button>
         </div>
         <div class="slot-line"><span>策略</span>
+          <button class="chip ${inherited ? 'on' : ''}" data-kind="policy" data-val="">沿用缺省</button>
           ${POLICIES.map((p) => `<button class="chip ${cur.policy === p.id ? 'on' : ''}" data-kind="policy" data-val="${p.id}">${p.name}</button>`).join('')}
         </div>
-        <div class="slot-desc">${pol.desc}</div>
+        <div class="slot-desc">${pol.branches.map((b) => describeBranch(b, h)).join('<br>')}${inherited ? ' · 由技能 Def 提供' : ''}</div>
       </div>`;
   }).join('');
 }
@@ -167,7 +173,7 @@ slotsEl.addEventListener('click', (ev) => {
   if (!card) return;
   const i = Number(card.dataset.i);
   if (btn.dataset.kind === 'row') picks[i].row = Number(btn.dataset.val) as 0 | 1;
-  else picks[i].policy = btn.dataset.val as WhenId;
+  else picks[i].policy = btn.dataset.val === '' ? null : (btn.dataset.val as PolicyId);
   renderSetup();
 });
 
@@ -214,7 +220,10 @@ function showReport(b: Battle, surrendered = false): void {
       <div class="report-row ${r.team === 1 ? 'foe' : ''}">
         <b>${i + 1}. ${r.unitName}</b> 累计 <b>${r.damage}</b> 伤害
         <div class="why">${r.best
-          ? `tick ${r.best.tick} · ${r.best.action} · 条件「${r.best.reason}」→ ${r.best.target}`
+          ? (() => {
+              const parts = r.best.reason.split('｜');
+              return `第 ${r.best.tick} tick，${parts[0] || '条件未记录'} → ${parts[1] || '基础档'}「${r.best.action}」命中 ${r.best.target}，造成 ${r.best.damage} 点伤害`;
+            })()
           : '无有效出手'}</div>
       </div>`).join('')}
     <div class="report-row">全场 ${b.log.length} 次出手 / ${total} 点伤害；夜相位影辉终值 ${b.shadow[0]} : ${b.shadow[1]}。</div>

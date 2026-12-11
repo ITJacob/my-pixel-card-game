@@ -121,7 +121,7 @@ body {
 .slot-blurb { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
 .slot-line { display: flex; align-items: center; gap: 5px; font-size: 12px; flex-wrap: wrap; }
 .slot-line > span { min-width: 34px; color: var(--muted); }
-.slot-desc { font-size: 11.5px; color: var(--friend); min-height: 16px; }
+.slot-desc { font-size: 11.5px; color: var(--friend); min-height: 16px; line-height: 1.5; }
 
 .chip {
   border: 1.5px solid var(--ink);
@@ -187,7 +187,7 @@ body {
 }
 
 .hud-row { display: flex; gap: 14px; font-size: 13px; font-weight: 700; }
-#hud-intent { font-size: 11.5px; color: var(--muted); margin-top: 3px; min-height: 16px; }
+#hud-intent { font-size: 11.5px; color: var(--muted); margin-top: 3px; min-height: 16px; line-height: 1.45; }
 
 .report-body {
   flex: 1;

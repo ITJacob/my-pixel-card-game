@@ -2,9 +2,10 @@
 // 推进（时钟/量表/冷却/移动）与授予（行动机会）严格分离；终局只在 tick 边界单点判定。
 
 import {
-  DIRS, ENEMY_DAMAGE_BPS, GAUGE_THRESHOLD, HEROES, MAX_TICKS, POLICIES, SLOT_TEAM0, SLOT_TEAM1,
-  WORLD_H, WORLD_W,
-  type Band, type FxKind, type HeroDef, type Pick, type Policy, type Team, type WhenId,
+  BAND_LABEL, DIRS, ENEMY_DAMAGE_BPS, ENEMY_POLICY_POOL, GAUGE_THRESHOLD, HEROES, MAX_TICKS,
+  SLOT_TEAM0, SLOT_TEAM1, WORLD_H, WORLD_W, branchAction, resolvePolicy,
+  type Band, type Cond, type FxKind, type HeroDef, type Pick, type Policy, type Predicate,
+  type PredicateId, type Team,
 } from './data';
 
 export interface Unit {
@@ -26,6 +27,8 @@ export interface Unit {
   alive: boolean;
   facing: 1 | -1;
   intent: string;
+  intentReason: string;
+  lastKillTick: number;
   kills: number;
 }
 
@@ -88,7 +91,7 @@ export function createBattle(seed: number, picks: Pick[]): Battle {
   const setupJitter = Math.floor(rand() * 7) - 3;
   const enemyPicks: Pick[] = HEROES.map(() => ({
     row: Math.floor(rand() * 2) as 0 | 1,
-    policy: POLICIES[Math.floor(rand() * POLICIES.length)].id,
+    policy: ENEMY_POLICY_POOL[Math.floor(rand() * ENEMY_POLICY_POOL.length)],
   }));
 
   const units: Unit[] = [];
@@ -96,7 +99,7 @@ export function createBattle(seed: number, picks: Pick[]): Battle {
     for (let i = 0; i < HEROES.length; i++) {
       const def = HEROES[i];
       const pick = team === 0 ? picks[i] : enemyPicks[i];
-      const policy = POLICIES.find((p) => p.id === pick.policy) ?? POLICIES[0];
+      const policy = resolvePolicy(def, pick);
       const slot = (team === 0 ? SLOT_TEAM0 : SLOT_TEAM1)[i];
       const baseX = pick.row === 0 ? 300 : 168;
       const x = team === 0 ? baseX : WORLD_W - baseX;
@@ -119,6 +122,8 @@ export function createBattle(seed: number, picks: Pick[]): Battle {
         alive: true,
         facing: team === 0 ? 1 : -1,
         intent: '待机',
+        intentReason: '',
+        lastKillTick: 0,
         kills: 0,
       });
     }
@@ -150,12 +155,18 @@ function nearestEnemy(b: Battle, u: Unit): Unit | null {
   return best;
 }
 
-// 粘滞锁定：只在目标死亡/失效时重选，避免贪心最近邻造成原地抖动。
+// 目标失效判据：只有「目标不再是合法对象」才重选；射程失效由 inRange 过滤，不在此列。
+// 不可选取 / 被击飞当前无状态载荷，接入时只需在此补一条判据，不必改寻敌流程。
+function targetLost(_b: Battle, _u: Unit, t: Unit | null): boolean {
+  return !t || !t.alive;
+}
+
+// 粘滞锁定：只在目标失效时重选，避免贪心最近邻造成原地抖动。
 function moveAll(b: Battle): void {
   for (const u of b.units) {
     if (!u.alive) continue;
     let t = byId(b, u.targetId);
-    if (!t || !t.alive) {
+    if (targetLost(b, u, t)) {
       t = nearestEnemy(b, u);
       u.targetId = t ? t.id : null;
     }
@@ -182,6 +193,99 @@ function moveAll(b: Battle): void {
   }
 }
 
+// ── 封闭谓词域的求值注册表 ──
+// 定义态在 data.ts；新增谓词 = 加判别成员 + 在这里注册，不改 evalCond。
+type PredOf<K extends PredicateId> = Extract<Predicate, { id: K }>;
+type PredResult = { ok: boolean; label: string };
+type PredTable = { [K in PredicateId]: (b: Battle, u: Unit, p: PredOf<K>) => PredResult };
+
+function enemyCharging(b: Battle, u: Unit): boolean {
+  return b.units.some((o) => o.alive && o.team !== u.team
+    && o.policy.branches.some((br) => br.band === 0)
+    && o.cooldown === 0 && o.energy >= o.def.energyCost);
+}
+
+const PREDICATES: PredTable = {
+  always: () => ({ ok: true, label: '恒真条件' }),
+  phase_is: (b, _u, p) => ({ ok: b.phase === p.phase, label: p.phase === 'night' ? '夜相位' : '昼相位' }),
+  meter_compare: (b, u, p) => {
+    const n = b.shadow[u.team];
+    const ok = p.cmp === '>=' ? n >= p.value : p.cmp === '<' ? n < p.value : p.cmp === '>' ? n > p.value : n <= p.value;
+    const symbol = p.cmp === '>=' ? '≥' : p.cmp === '<=' ? '≤' : p.cmp;
+    return { ok, label: `影辉 ${n}${symbol}${p.value}` };
+  },
+  hp_percent: (_b, u, p) => {
+    const ok = p.cmp === '<' ? u.hp * 100 < p.value * u.maxHp : u.hp * 100 >= p.value * u.maxHp;
+    return { ok, label: `自身 HP ${Math.trunc((u.hp * 100) / u.maxHp)}%` };
+  },
+  enemy_charging: (b, u) => ({ ok: enemyCharging(b, u), label: '敌方蓄力' }),
+  in_range: (b, u) => ({ ok: inRange(b, u), label: '射程内有目标' }),
+  target_alive: (b, u) => {
+    const t = byId(b, u.targetId);
+    return { ok: !!t && t.alive, label: '目标存活' };
+  },
+  target_locked: (_b, u) => ({ ok: u.targetId !== null, label: '目标已锁定' }),
+  // 与寻敌重选共用同一失效判据：将来接入不可选取 / 击飞载荷时只改 targetLost 一处。
+  target_selectable: (b, u) => {
+    const t = byId(b, u.targetId);
+    return { ok: !targetLost(b, u, t), label: '目标可选取' };
+  },
+  distance_band: (b, u, p) => {
+    const t = byId(b, u.targetId);
+    if (!t) return { ok: false, label: '' };
+    const d = dist2(u, t);
+    const r = u.def.range;
+    const half = Math.trunc(r / 2);
+    const band = d <= half * half ? 'near' : d <= r * r ? 'mid' : 'far';
+    return { ok: band === p.band, label: `距离档 ${band}` };
+  },
+  surrounded: (b, u, p) => {
+    const n = b.units.filter((o) => o.alive && o.team !== u.team && dist2(o, u) <= 120 * 120).length;
+    return { ok: n >= p.count, label: `被围 ${n}≥${p.count}` };
+  },
+  facing_is: (_b, u, p) => ({ ok: u.facing === p.dir, label: `朝向${p.dir === 1 ? '右' : '左'}` }),
+  has_status: () => ({ ok: false, label: '无状态载荷' }),
+  has_category: () => ({ ok: false, label: '无类别载荷' }),
+  on_kill: (b, u, p) => ({
+    ok: u.lastKillTick > 0 && b.tick - u.lastKillTick <= p.within,
+    label: `近期击杀(≤${p.within}tick)`,
+  }),
+  dead_count: (b, u, p) => {
+    const n = b.units.filter((o) => !o.alive && (p.side === 'ally' ? o.team === u.team : o.team !== u.team)).length;
+    const ok = p.cmp === '>=' ? n >= p.value : n < p.value;
+    return { ok, label: `阵亡 ${n}${p.cmp}${p.value}` };
+  },
+  // R4：chance 禁用。注册成恒假而不是留空，让「禁用」可被机器查到。
+  chance: () => ({ ok: false, label: 'chance 禁用（R4）' }),
+};
+
+function evalPred(b: Battle, u: Unit, p: Predicate): PredResult {
+  const fn = PREDICATES[p.id] as (b: Battle, u: Unit, p: Predicate) => PredResult;
+  return fn(b, u, p);
+}
+
+// 条件树求值：只读可见集、零写回、零抽样。命中的谓词拼出可读理由供预告与归因。
+function evalCond(b: Battle, u: Unit, c: Cond): { ok: boolean; reason: string } {
+  if (c.kind === 'true') return { ok: true, reason: '恒真条件' };
+  if (c.kind === 'pred') {
+    const r = evalPred(b, u, c.pred);
+    return { ok: r.ok, reason: r.ok ? r.label : '' };
+  }
+  if (c.kind === 'not') {
+    const r = evalCond(b, u, c.item);
+    return { ok: !r.ok, reason: r.ok ? '' : '条件未成立' };
+  }
+  const rs = c.items.map((i) => evalCond(b, u, i));
+  const ok = c.kind === 'all_of' ? rs.every((r) => r.ok) : rs.some((r) => r.ok);
+  const labels = rs.filter((r) => r.ok && r.reason).map((r) => r.reason);
+  return { ok, reason: labels.join(c.kind === 'all_of' ? ' ∧ ' : ' ∨ ') };
+}
+
+function inRange(b: Battle, u: Unit): boolean {
+  const t = byId(b, u.targetId);
+  return !!t && t.alive && dist2(u, t) <= u.def.range * u.def.range;
+}
+
 interface Choice {
   band: Band;
   action: string;
@@ -190,50 +294,49 @@ interface Choice {
   fx: FxKind;
   cd: number;
   cost: number;
+  branchId: string;
+  sink: string | null;
+  sinkScope: 'unit' | 'battle';
+  slotOrder: number;
+  defOrder: number;
 }
 
-function enemyCharging(b: Battle, u: Unit): boolean {
-  return b.units.some((o) => o.alive && o.team !== u.team && o.policy.band === 0 && o.cooldown === 0 && o.energy >= o.def.energyCost);
-}
-
-function evalWhen(b: Battle, u: Unit, id: WhenId): { ok: boolean; reason: string } {
-  if (id === 'always') return { ok: true, reason: '恒真条件' };
-  if (id === 'night_shadow') {
-    const n = b.shadow[u.team];
-    return b.phase === 'night' && n >= 3
-      ? { ok: true, reason: `夜相位·影辉 ${n}` }
-      : { ok: false, reason: '' };
-  }
-  const low = u.hp * 2 < u.maxHp;
-  return low || enemyCharging(b, u)
-    ? { ok: true, reason: low ? '自身半血' : '敌方蓄力' }
-    : { ok: false, reason: '' };
-}
-
-function inRange(b: Battle, u: Unit): boolean {
-  const t = byId(b, u.targetId);
-  return !!t && t.alive && dist2(u, t) <= u.def.range * u.def.range;
-}
-
-// 出手策略：条件求值 → 档位仲裁（同档按行为名稳定序）→ 恰好一个行为。
-function choose(b: Battle, u: Unit): Choice | null {
+// 出手裁决：候选收集 → 唯一稳定序 → 同 sink 互斥仲裁 → 恰好一个行为。
+// consumed 是本 tick 已被先手单位占用的 battle 级 sink，由授予阶段维护。
+function choose(b: Battle, u: Unit, consumed: ReadonlySet<string>): Choice | null {
   const out: Choice[] = [];
   if (inRange(b, u)) {
     out.push({
       band: 3, action: '普攻', reason: '射程内有目标', dmg: u.def.atk,
       fx: u.def.range > 200 ? 'bolt' : 'slash', cd: 0, cost: 0,
+      branchId: 'basic', sink: null, sinkScope: 'unit', slotOrder: u.idx, defOrder: 999,
     });
   }
-  const w = evalWhen(b, u, u.policy.id);
-  if (w.ok && u.cooldown === 0 && u.energy >= u.def.energyCost && inRange(b, u)) {
+  const ready = u.cooldown === 0 && u.energy >= u.def.energyCost && inRange(b, u);
+  u.policy.branches.forEach((br, i) => {
+    if (!ready || (br.sinkScope === 'battle' && consumed.has(br.sink))) return;
+    const w = evalCond(b, u, br.when);
+    if (!w.ok) return;
     out.push({
-      band: u.policy.band, action: u.skillName, reason: `${w.reason}｜${u.policy.name}`,
+      band: br.band, action: branchAction(br, u.def),
+      reason: `${w.reason}｜${BAND_LABEL[br.band]}｜${u.policy.name}`,
       dmg: u.def.skillDmg, fx: u.skillFx, cd: u.def.cooldown, cost: u.def.energyCost,
+      branchId: br.id, sink: br.sink, sinkScope: br.sinkScope, slotOrder: u.idx, defOrder: i,
     });
-  }
+  });
   if (out.length === 0) return null;
-  out.sort((a, c) => a.band - c.band || (a.action < c.action ? -1 : a.action > c.action ? 1 : 0));
-  return out[0];
+
+  // 唯一稳定序：band → slotOrder（装配 idx）→ 分支定义序。不引入第三套排序口径。
+  out.sort((a, c) => a.band - c.band || a.slotOrder - c.slotOrder || a.defOrder - c.defOrder);
+  // 互斥仲裁：同 sink 只保留排序最前的一条；基础档 sink=null 不参与竞争。
+  const kept: Choice[] = [];
+  const usedSinks = new Set<string>();
+  for (const c of out) {
+    if (c.sink && usedSinks.has(c.sink)) continue;
+    if (c.sink) usedSinks.add(c.sink);
+    kept.push(c);
+  }
+  return kept[0];
 }
 
 function kill(b: Battle, v: Unit, attacker: Unit): void {
@@ -241,10 +344,10 @@ function kill(b: Battle, v: Unit, attacker: Unit): void {
   v.hp = 0;
   v.alive = false;
   attacker.kills += 1;
+  attacker.lastKillTick = b.tick;
 }
 
-function resolve(b: Battle, u: Unit): void {
-  const c = choose(b, u);
+function resolve(b: Battle, u: Unit, c: Choice | null): void {
   if (!c) {
     u.intent = '待机';
     return;
@@ -254,7 +357,6 @@ function resolve(b: Battle, u: Unit): void {
 
   u.energy -= c.cost;
   u.cooldown = c.cd;
-  u.intent = c.action;
 
   let total = 0;
   const aoe = c.fx === 'fire_wall' || c.fx === 'spikes';
@@ -328,12 +430,19 @@ export function step(b: Battle): void {
   moveAll(b);
 
   // ── 授予阶段：推进与授予严格分离 ──
+  // 一次 choose 同时供意图预告与实算，杜绝「预告与实算走两条路径」；consumed 记录
+  // 本 tick 已被先手单位占用的 battle 级 sink，使「两条都装时谁先」由稳定序裁决。
+  const consumed = new Set<string>();
   for (const u of ordered(b)) {
     if (!u.alive) continue;
-    u.intent = choose(b, u)?.action ?? '待机';
+    const c = choose(b, u, consumed);
+    u.intent = c?.action ?? '待机';
+    u.intentReason = c?.reason ?? '';
     if (u.gauge >= GAUGE_THRESHOLD) {
       u.gauge -= GAUGE_THRESHOLD;
-      resolve(b, u);
+      const before = b.log.length;
+      resolve(b, u, c);
+      if (b.log.length > before && c && c.sinkScope === 'battle' && c.sink) consumed.add(c.sink);
     }
   }
 
