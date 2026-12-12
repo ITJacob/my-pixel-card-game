@@ -42,7 +42,7 @@ docs/备选区.md                     原语与状态候选、字段缺口、红
 docs/assets/hex-field.svg         格盘配图（纯 SVG 矢量）
 docs/assets/rarity-axis.svg       稀有度分数轴配图（纯 SVG 矢量）
 docs/assets/status-subscore.svg   状态子评分链路配图（纯 SVG 矢量）
-play/proto/skill-defs.cjs         技能与状态字面量样例、评分元数据
+play/proto/skill-defs.cjs         技能与状态字面量、评分元数据（派系·壹 / 派系·贰）
 play/proto/skill-score.cjs        评价打分器（8 维 + 状态子评分，实测量由 SCORE=1 探针注入）
 ```
 

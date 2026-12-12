@@ -259,12 +259,22 @@ for (const r of results) {
   if (r.x.D8 < 0.3) flags.push('组合潜力偏低');
   if (r.m.typeDelta.some((d) => d < 0)) flags.push('存在负向情报差（counter 有代价，符合预期）');
   if (r.m.mirror !== '0:0:30') flags.push(`镜像 ${r.m.mirror}：验收层待办，不进分数`);
-  if (r.status.yields.length && r.m.statusReads === 0) flags.push('状态供给未被任何卡读到：组合缺口，不删状态、先补消费方');
+  // 状态三量全 0 是「兑现率 0 → 没写出来」，不是「写了没消费」；归因分开，避免误导下一步定价。
+  if (r.status.yields.length && r.m.statusTicks === 0) flags.push('状态未产出：先查兑现率，不删状态');
+  else if (r.status.yields.length && r.m.statusReads === 0) flags.push('状态供给未被任何卡读到：组合缺口，不删状态、先补消费方');
   if (r.status.yields.length && r.m.statusWaste > 0) flags.push(`写而未读 ${r.m.statusWaste} 次：状态存活窗口偏长或缺少消费方`);
   console.log(`  ${r.def.displayName.padEnd(8)} ${flags.join('；') || '无告警'}`);
 }
-const high = results.filter((r) => r.score >= 55).length;
-console.log(`  分层集中度：T3 及以上 ${high}/${results.length}；样例只取派系·壹三族，机制位密集，全量 22 张须满足配额分布（09 §五）`);
+const factions = new Set(results.map((r) => r.meta.faction)).size;
+const families = new Set(results.map((r) => r.meta.family)).size;
+const covered = new Set(results.map((r) => r.tier.tier));
+const empty = TIERS.filter((t) => !covered.has(t.tier)).map((t) => t.tier);
+const near = results.filter((r) => {
+  const i = TIERS.indexOf(r.tier);
+  return r.score - r.tier.lo <= 3 || (i < TIERS.length - 1 && TIERS[i + 1].lo - r.score <= 3);
+}).length;
+console.log(`  分层覆盖：${factions} 派系 / ${families} 家族 → ${[...covered].join(' ')}；空层 ${empty.length ? empty.join(' ') : '无'}`
+  + `；距层边界 ≤3 分 ${near}/${results.length} 张（边界与 D3 份额仍 [待量]，全量铺开后再标定，09 §五/§六）`);
 console.log('  红线检查：稀有度不改 HeroDef 数值 / 不改 slotOrder / 不设属性维度 → PASS');
 
 if (process.env.SENSITIVITY === '1') {

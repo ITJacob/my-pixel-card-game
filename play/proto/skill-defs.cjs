@@ -1,5 +1,5 @@
 'use strict';
-// 技能资产样例（派系·壹三族）：内容期只读的 SkillDef 字面量 + 评分元数据。
+// 技能资产字面量（派系·壹三族 + 派系·贰两族）：内容期只读的 SkillDef + 评分元数据。
 // 运行：node play/proto/skill-score.cjs
 // 字段纪律（04 §五/§八）：SkillDef 封闭 11 字段；radius / axis / length 是 shape 字段组的参数，不另占字段位；
 // fx 由表现层消费，放在 presentation 里、探针注入运行时对象，不进 SkillDef 字段集。
@@ -65,6 +65,51 @@ const SKILL_ASSETS = [
       + '量表成员覆盖为自身格 2 格内血量最低的 1 名友方 +4 量表；耗能量 3、间隔 5 tick。',
     presentation: { fx: 'flame' },
   },
+  // ── 派系·贰「冲突升温」：共同信号 in_range / distance_band / surrounded / facing_is，
+  //    共享代价 = 阵线 line 与压线推进（不贴近就无信号）。签名见 08 §三 家族·肆 / 家族·伍。
+  {
+    id: 'sk_f02_courier', displayName: '灾祸快递',
+    dmg: 7, cd: 7, cost: 4, castTime: 0,
+    target: { side: 'enemy', area: { center: 'target', n: 2 }, pick: 'nearest', limit: 1 },
+    shape: 'single',
+    effects: [
+      { type: 'displace', n: 1 },
+      { type: 'damage', target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+    ],
+    defaultPolicy: 'distance_band',
+    describe: '兑现档（粘滞目标格距落在 2–4 带内），批级取目标 2 格内最近的 1 名敌方 → 按定义序沿六邻域推 1 格（边界写入）；'
+      + '伤害成员覆盖为粘滞敌方单体 7 点；耗能量 4、间隔 7 tick。',
+    presentation: { fx: 'flame' },
+  },
+  {
+    id: 'sk_f02_hunt', displayName: '围猎指挥部',
+    dmg: 11, cd: 8, cost: 5, castTime: 1,
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'lowest_hp_percent', limit: 3 },
+    shape: 'ring', radius: 1,
+    effects: [
+      { type: 'damage' },
+      { type: 'mark', category: 'quarry', ticks: 8 },
+    ],
+    defaultPolicy: 'surrounded',
+    describe: '兑现档（粘滞目标六邻域内 ≥ 2 名己方存活，即合围），吟唱 1 tick，归零的 tick 边界结算；'
+      + '批级取目标 1 环内血量最低的最多 3 名敌方 → 11 点按 3 命中折价、每格 4 点伤害，挂 8 tick quarry 标记；耗能量 5、间隔 8 tick。',
+    presentation: { fx: 'spikes' },
+  },
+  {
+    id: 'sk_f02_pincer', displayName: '收网追猎',
+    dmg: 9, cd: 6, cost: 3, castTime: 0,
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 1 },
+    shape: 'single',
+    effects: [
+      { type: 'damage' },
+      { type: 'gauge_shift', gauge: -6, target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+      { type: 'hex_zone', radius: 1, ticks: 8 },
+    ],
+    defaultPolicy: 'target_displaced',
+    describe: '兑现档（粘滞目标近 3 tick 内被位移过），批级取目标 1 格内 1 名敌方 → 造成 9 点伤害；'
+      + '量表成员覆盖为粘滞敌方单体 −6 量表；写 8 tick 的 1 环格域；耗能量 3、间隔 6 tick。',
+    presentation: { fx: 'lightning' },
+  },
 ];
 // 评分元数据：不是 SkillDef 字段，是 09 的可量口径输入。
 // provides = 本卡写给别的卡读的信号；consumes = 本卡 when 要读的信号（含战场自供）。
@@ -98,6 +143,27 @@ const SKILL_META = {
     consumes: ['in_zone', 'has_mark'],
     slotDependency: 2, crossSlotPartner: 'sk_f01_ledger', conditionChain: 2,
   },
+  sk_f02_courier: {
+    faction: '派系·贰', family: '家族·肆', signal: ['in_range', 'distance_band', 'surrounded', 'facing_is'],
+    mechanismSlots: ['band2', 'distance_band', 'facing_is', 'displace', 'member_cover', 'line_bound'],
+    provides: ['displaced_position'],
+    consumes: ['distance_band', 'in_range'],
+    slotDependency: 1, crossSlotPartner: 'sk_f02_pincer', conditionChain: 2,
+  },
+  sk_f02_hunt: {
+    faction: '派系·贰', family: '家族·伍', signal: ['in_range', 'distance_band', 'surrounded', 'facing_is'],
+    mechanismSlots: ['band2', 'surrounded', 'ring', 'target_limit', 'castTime', 'mark', 'damage'],
+    provides: ['has_mark'],
+    consumes: ['surrounded', 'in_zone', 'ally_guard'],
+    slotDependency: 2, crossSlotPartner: 'sk_f02_courier', conditionChain: 3,
+  },
+  sk_f02_pincer: {
+    faction: '派系·贰', family: '家族·伍', signal: ['in_range', 'distance_band', 'surrounded', 'facing_is'],
+    mechanismSlots: ['band2', 'target_displaced', 'member_cover', 'gauge_shift', 'hex_zone', 'ring'],
+    provides: ['in_zone', 'gauge_shift'],
+    consumes: ['target_displaced', 'displaced_position', 'ally_guard'],
+    slotDependency: 1, crossSlotPartner: 'sk_f02_courier', conditionChain: 2,
+  },
 };
 
 // 状态产出字面量（StatusDef 封闭 9 字段，04 §八）：技能 effects[] 里 mark / hex_zone 写出的持久信号。
@@ -122,6 +188,18 @@ const STATUS_ASSETS = [
     target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'lowest_hp_percent', limit: 1 },
     shape: 'ring', radius: 3, effects: [],
   },
+  {
+    id: 'st_quarry_mark', category: 'mark', duration: 8, maxStacks: 1, stackPolicy: 'refresh',
+    trigger: 'on_opportunity',
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'lowest_hp_percent', limit: 3 },
+    shape: 'ring', radius: 1, effects: [],
+  },
+  {
+    id: 'st_pincer_zone', category: 'zone', duration: 8, maxStacks: 1, stackPolicy: 'independent',
+    trigger: 'on_opportunity',
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 1 },
+    shape: 'ring', radius: 1, effects: [],
+  },
 ];
 
 // 状态评分元数据：不是 StatusDef 字段，是 09 §三 的可量口径输入。
@@ -131,6 +209,8 @@ const STATUS_META = {
   st_ledger_mark: { producedBy: 'sk_f01_ledger', provides: ['has_mark'], yieldChain: 2, readWindow: 8 },
   st_ledger_zone: { producedBy: 'sk_f01_ledger', provides: ['in_zone'], yieldChain: 1, readWindow: 10 },
   st_vigil_mark: { producedBy: 'sk_f01_vigil', provides: ['has_mark'], yieldChain: 2, readWindow: 8 },
+  st_quarry_mark: { producedBy: 'sk_f02_hunt', provides: ['has_mark'], yieldChain: 2, readWindow: 8 },
+  st_pincer_zone: { producedBy: 'sk_f02_pincer', provides: ['in_zone'], yieldChain: 2, readWindow: 8 },
 };
 
 // 运行时对象：把表现层 fx 注入给探针，SkillDef 字面量本身不被改写（内容期只读）。

@@ -199,7 +199,7 @@ function createBattle(seed, picks, opts = {}) {
         hp: def.hp, maxHp: def.hp, hpSnapshot: def.hp,
         gauge: 0, energy: 5, cd: [0, 0, 0, 0], slots, casting: -1,
         targetId: null, alive: true, lastKillTick: 0,
-        markRemain: 0, markCategory: null, markTick: -1, markUsed: false,
+        markRemain: 0, markCategory: null, markTick: -1, markUsed: false, displacedTick: -1,
       });
     }
   }
@@ -313,9 +313,32 @@ function enemyCharging(b, u) {
 // 事件谓词按注册式扩写（03 §六）：新增谓词 = 注册一条求值，不改 whenOk 的 if 链。
 // 阈值是量分布用的探针值，[待量]，不进规格数值台账。
 const EVENT_WINDOW = 3;
+// 派系·贰空间谓词的探针阈值：格距带、合围邻域数、位移事件窗口，全部 [待量]。
+const DISTANCE_BAND = [2, 4];
+const SURROUND_MIN = 2;
+const DISPLACE_WINDOW = 3;
 const PREDICATE_REGISTRY = {
   on_kill: (b, u) => u.lastKillTick > 0 && b.tick - u.lastKillTick <= EVENT_WINDOW,
   dead_count: (b, u) => b.units.some((o) => !o.alive && o.team === u.team),
+  // 03 §六 空间谓词域：按格距 / 六邻域求值，这里补注册求值，不新增判别类别。
+  distance_band: (b, u) => {
+    const t = byId(b, u.targetId);
+    if (!t || !t.alive) return false;
+    const d = hexDist(u, t);
+    return d >= DISTANCE_BAND[0] && d <= DISTANCE_BAND[1];
+  },
+  surrounded: (b, u) => {
+    const t = byId(b, u.targetId);
+    if (!t || !t.alive) return false;
+    const cells = new Set(neighbors(t.col, t.row).map((c) => cellKey(c.col, c.row)));
+    return b.units.filter((o) => o.alive && o.team === u.team
+      && cells.has(cellKey(o.col, o.row))).length >= SURROUND_MIN;
+  },
+  // 03 §六 target_* 族：读 tick 边界写入的位移事实，消费 displaced_position 供给。
+  target_displaced: (b, u) => {
+    const t = byId(b, u.targetId);
+    return !!t && t.alive && t.displacedTick >= 0 && b.tick - t.displacedTick <= DISPLACE_WINDOW;
+  },
 };
 const PROBE_PREDS = [...Object.keys(PREDICATE_REGISTRY), 'peril', 'night_shadow'];
 function whenOk(b, u, id) {
@@ -474,6 +497,7 @@ function applyEffect(b, u, t, e) {
       t.col = cand[0].col;
       t.row = cand[0].row;
       b.occ.add(cellKey(t.col, t.row));
+      t.displacedTick = b.tick;          // 边界写入的位移事实，下一 tick 进可见集
     }
   } else if (e.type === 'gauge_shift') {
     t.gauge = Math.max(0, Math.min(GAUGE, t.gauge + e.gauge));
