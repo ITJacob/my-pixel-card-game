@@ -39,7 +39,7 @@ flowchart LR
 | `ddd/01-对局上下文.md` | 生命周期、事件、tick 执行序、终局 |
 | `ddd/02-战场上下文.md` | 格盘、格距索敌、占位扇面、逐格移动与阵线约束、射程 |
 | `ddd/03-出手策略上下文.md` | `policy` 契约、四档、裁决链、谓词域 |
-| `ddd/04-编目与装配上下文.md` | HeroDef / SkillDef→Grant→Instance、准备阶段决策面、SkillDef 策略链、效果闭集、资产准入、风味红线 |
+| `ddd/04-编目与装配上下文.md` | HeroDef / SkillDef / StatusDef→Grant→Instance、准备阶段决策面、SkillDef 策略链、效果闭集与结算批 `target` / `shape`（成员可覆盖）、状态触发时点、资产准入、风味红线 |
 | `ddd/05-观战与反馈上下文.md` | 意图预告、可见集、战报归因、观战控件 |
 | `ddd/06-随机性治理.md` | 主种子跨轮派生、战斗内零随机、相位时钟、复现校验 |
 | `ddd/07-战役循环上下文.md` | 大循环、Run / Round / Battle 三层、4 槽装配、整备期决策面、结算与终局、敌方情报与强度曲线 |

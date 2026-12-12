@@ -16,6 +16,17 @@ const CUBE_DIRS = [[1, -1, 0], [1, 0, -1], [0, 1, -1], [-1, 1, 0], [-1, 0, 1], [
 const BASE_PATTERN = [0, 1, 1, 0, 0, 1, 1, 0];
 const POLICY_POOL = ['always', 'night_shadow', 'peril'];
 const EFFECT_TYPES = ['damage', 'displace', 'hex_zone', 'mark', 'gauge_shift'];
+// 字段契约登记（04 §五/§六/§八）：只登记枚举，结算批 / 覆盖 / 状态触发的结算尚未承接，base 逐位不变。
+// target / shape 是结算批级字段，两类资产各持一份；effects[] 成员只能可选覆盖且只收窄不扩张。
+// timing 不是效果字段：响应式触发时点归 StatusDef.trigger。
+const BATCH_FIELDS = ['target', 'shape'];
+const EFFECT_OVERRIDE_FIELDS = ['target', 'shape'];
+const SKILL_DEF_FIELDS = ['id', 'displayName', 'dmg', 'cd', 'cost', 'castTime', 'target', 'shape', 'effects', 'defaultPolicy', 'describe'];
+const STATUS_DEF_FIELDS = ['id', 'category', 'duration', 'maxStacks', 'stackPolicy', 'trigger', 'target', 'shape', 'effects'];
+const TARGET_SIDES = ['enemy', 'ally', 'self'];
+const TARGET_PICKS = ['stable', 'nearest', 'lowest_hp_percent', 'highest_hp_percent'];
+const SHAPES = ['single', 'ring', 'line'];
+const STATUS_TRIGGERS = ['on_applied', 'on_opportunity', 'on_damaged', 'on_tick', 'on_expire', 'on_kill'];
 
 const VARIANT = process.env.VARIANT || '';
 const mirrorSetup = VARIANT.includes('mirror');
@@ -56,22 +67,24 @@ const HEROES = [
 ].map((h) => ({ ...h, range: h.range[rangeTight ? 'tight' : 'normal'] }));
 
 // 天赋槽 0 随英雄自带、不可替换；数值与单技能基线逐项一致。
+// castTime 是 SkillDef 的释放代价轴（04 §六），数值 [待量]：当前全部 0，原型只登记字段、未承接吟唱结算。
 const TALENTS = {
-  t1: { id: 't1', dmg: 22, cd: 5, cost: 3, defaultPolicy: 'always', fx: 'slash', effects: [{ type: 'damage' }] },
-  t2: { id: 't2', dmg: 19, cd: 4, cost: 3, defaultPolicy: 'always', fx: 'bolt', effects: [{ type: 'damage' }] },
-  t3: { id: 't3', dmg: 30, cd: 7, cost: 4, defaultPolicy: 'always', fx: 'lightning', effects: [{ type: 'damage' }] },
-  t4: { id: 't4', dmg: 18, cd: 6, cost: 3, defaultPolicy: 'always', fx: 'spikes', effects: [{ type: 'damage', aoe: true }] },
+  t1: { id: 't1', dmg: 22, cd: 5, cost: 3, castTime: 0, defaultPolicy: 'always', fx: 'slash', effects: [{ type: 'damage' }] },
+  t2: { id: 't2', dmg: 19, cd: 4, cost: 3, castTime: 0, defaultPolicy: 'always', fx: 'bolt', effects: [{ type: 'damage' }] },
+  t3: { id: 't3', dmg: 30, cd: 7, cost: 4, castTime: 0, defaultPolicy: 'always', fx: 'lightning', effects: [{ type: 'damage' }] },
+  // aoe:true 是旧的布尔开关，等价于批级 target.side='enemy' + shape='ring',radius=1,limit=3；保持逐位兼容。
+  t4: { id: 't4', dmg: 18, cd: 6, cost: 3, castTime: 0, defaultPolicy: 'always', fx: 'spikes', effects: [{ type: 'damage', aoe: true }] },
 };
 
 // 装配槽 1..3：每条 SkillDef 占一个机制动词，damage 只是兑现通道，不抬总量。
 // 条件链：夜相位写格域 → 格域内 damage 兑现并留 mark → 带 mark 才轮到位移与量表改写。
 // band 由 policy 给出（night_shadow / in_zone / has_mark = 兑现 2），同档时 slotOrder 让天赋先。
 const SHOP_SKILLS = {
-  zone: { id: 'zone', dmg: 8, cd: 6, cost: 3, defaultPolicy: 'night_shadow', fx: 'flame',
+  zone: { id: 'zone', dmg: 8, cd: 6, cost: 3, castTime: 0, defaultPolicy: 'night_shadow', fx: 'flame',
     effects: [{ type: 'damage' }, { type: 'hex_zone', radius: 1, ticks: 10 }] },
-  mark: { id: 'mark', dmg: 9, cd: 5, cost: 3, defaultPolicy: 'in_zone', fx: 'bolt',
+  mark: { id: 'mark', dmg: 9, cd: 5, cost: 3, castTime: 0, defaultPolicy: 'in_zone', fx: 'bolt',
     effects: [{ type: 'damage' }, { type: 'mark', category: 'exposed', ticks: 8 }] },
-  shift: { id: 'shift', dmg: 7, cd: 6, cost: 3, defaultPolicy: 'has_mark', fx: 'lightning',
+  shift: { id: 'shift', dmg: 7, cd: 6, cost: 3, castTime: 0, defaultPolicy: 'has_mark', fx: 'lightning',
     effects: [{ type: 'damage' }, { type: 'displace', n: 1 }, { type: 'gauge_shift', gauge: -6 }] },
 };
 const LOADOUT = ['zone', 'mark', 'shift'];   // Setup 冻结的装配：槽 1..3
@@ -140,16 +153,20 @@ function lcg(seed) {
 }
 
 // picks: [{ row: 0前/1后, col, policy }]；team1 的格位取镜像。
-// opts: { symmetric, flip, immediate } —— 可在同一次运行里做对称 / 先手 / 击杀消融。
+// opts: { symmetric, flip, immediate, enemyPicks, noSlots }
+//   enemyPicks = 整备期公开的敌方情报（只给 Setup 装配轴，零抽样、不改 HeroDef 数值）。
 function createBattle(seed, picks, opts = {}) {
   const symmetric = opts.symmetric ?? mirrorSetup;
   const flip = opts.flip ?? orderFlip;
   const killMode = (opts.immediate ?? killImmediate) ? 'immediate' : 'deferred';
+  const useSlots = !(noSlots || opts.noSlots);
   const rand = lcg(seed);
   const jitter = Math.floor(rand() * 7) - 3;
   let enemyPicks;
   if (symmetric) {
     enemyPicks = picks.map((p) => ({ row: p.row, col: p.col, policy: p.policy }));
+  } else if (opts.enemyPicks) {
+    enemyPicks = opts.enemyPicks.map((p) => ({ row: p.row, col: p.col, policy: p.policy }));
   } else {
     enemyPicks = HEROES.map((_, i) => {
       const sampledCol = 2 + Math.floor(rand() * 4);   // 保持 rand 序列不变
@@ -167,7 +184,7 @@ function createBattle(seed, picks, opts = {}) {
       const pick = team === 0 ? picks[i] : enemyPicks[i];
       // 4 槽 = 天赋 1 + 装配 3；Grant 与 Instance 一起进 Setup 冻结。
       const slots = [{ skill: TALENTS[def.talent], policy: resolvePolicy(TALENTS[def.talent], pick.policy) }];
-      if (!noSlots) {
+      if (useSlots) {
         LOADOUT.forEach((id, k) => {
           const sk = SHOP_SKILLS[id];
           slots[k + 1] = { skill: sk, policy: resolvePolicy(sk, null) };
@@ -523,6 +540,14 @@ const COLUMN_BUILDS = {
   '右压 5678': mk([0, 1, 1, 0], [5, 6, 7, 8], P_MIX),
   '分散 0246': mk([0, 1, 1, 0], [0, 2, 4, 6], P_MIX),
 };
+// 敌方类型：整备期公开的情报，只给 Setup 装配轴（行 / 局部列 / 天赋策略），不改 HeroDef 数值。
+// 用于隔离「买技能 / 调站位是否有可 counter 的对象」；零抽样，可与 base 共用同一批种子。
+const ENEMY_ARCHETYPES = {
+  '密集前压': mk([0, 0, 0, 0], [3, 4, 5, 6], ['always', 'always', 'always', 'always']),
+  '分散后排': mk([1, 1, 1, 1], [0, 2, 6, 8], ['peril', 'peril', 'peril', 'peril']),
+  '反制蓄力': mk([0, 1, 1, 0], [2, 3, 4, 5], ['peril', 'peril', 'peril', 'peril']),
+  '相位兑现': mk([0, 1, 1, 0], [2, 3, 4, 5], ['night_shadow', 'night_shadow', 'night_shadow', 'night_shadow']),
+};
 const SEEDS = Array.from({ length: 30 }, (_, i) => i * 7919 + 13);
 
 function aggregate(picks, opts = {}) {
@@ -577,6 +602,10 @@ console.log(`     几何=${oddR ? 'odd-r' : 'axial'} 射程=${rangeTight ? 'tigh
   + ` 天赋CD重置=${cdReset ? '开' : '关'} 分级=${bandEqual ? '同档' : '四档'} 条件链=${noChain ? '放行' : '开'}`
   + ` 变体=${VARIANT || 'base'}`);
 console.log('     基准对局 HP=300/184/168/340 | 目标局长 25-40 秒');
+console.log(`     字段登记(未承接) 结算批=${BATCH_FIELDS.length} 成员覆盖=${EFFECT_OVERRIDE_FIELDS.length}`
+  + ` side=${TARGET_SIDES.length} pick=${TARGET_PICKS.length} shape=${SHAPES.length}`
+  + ` SkillDef=${SKILL_DEF_FIELDS.length} StatusDef=${STATUS_DEF_FIELDS.length}`
+  + ` trigger=${STATUS_TRIGGERS.join('/')}`);
 
 const s1 = run(20261208, BUILDS['2前2后 0110']).sig;
 const s2 = run(20261208, BUILDS['2前2后 0110']).sig;
@@ -617,6 +646,27 @@ console.log(`  槽 0:1:2:3 出手   ${base.slotCasts.join(' : ')}`);
 console.log(`  五类效果触发       ${EFFECT_TYPES.map((t) => `${t}=${base.fx[t]}`).join('  ')}`);
 console.log(`  格域兑现次数       ${base.zoneHits}`);
 console.log(`  同 tick 读到边界写入 ${base.sameTickReads}（默认应为 0；immediate_effects 消融下 > 0）`);
+
+console.log('\n[敌方类型] 装配 vs 无装配（己方 2前2后 0110 / 30 种子 / 敌方情报给定）');
+console.log('  类型             装 胜     无装 胜    胜差   装tick  无tick  装配出手  天赋减少  总伤比装/无  格域兑现');
+for (const [name, ep] of Object.entries(ENEMY_ARCHETYPES)) {
+  const on = aggregate(BUILDS['2前2后 0110'], { enemyPicks: ep });
+  const off = aggregate(BUILDS['2前2后 0110'], { enemyPicks: ep, noSlots: true });
+  const casts = +on.slotCasts.slice(1).reduce((s, x) => s + x, 0).toFixed(1);
+  const replaced = +(off.slotCasts[0] - on.slotCasts[0]).toFixed(1);
+  console.log(`  ${name.padEnd(16)} ${on.wins.join(':').padEnd(9)} ${off.wins.join(':').padEnd(10)}`
+    + ` ${String(on.wins[0] - off.wins[0]).padStart(4)}   ${String(on.tick).padStart(5)}   ${String(off.tick).padStart(5)}`
+    + `    ${String(casts).padStart(5)}    ${String(replaced).padStart(5)}`
+    + `     ${on.dmgRatio}/${off.dmgRatio}       ${on.zoneHits}`);
+}
+if (process.env.COUNTER === '1') {
+  console.log('\n[敌方情报 × 列阵型] 己方胜场（30 种子 / 4 列）');
+  for (const [name, ep] of Object.entries(ENEMY_ARCHETYPES)) {
+    const cells = Object.entries(COLUMN_BUILDS).map(([cn, picks]) =>
+      `${cn.slice(0, 2)}=${aggregate(picks, { enemyPicks: ep }).wins[0]}`);
+    console.log(`  ${name.padEnd(16)} ${cells.join('  ')}`);
+  }
+}
 
 console.log('\n[验收汇总]');
 const winRates = Object.values(buildResults).map((r) => r.wins[0]);
