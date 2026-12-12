@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 300" width="680" height="300" role="img" aria-label="状态子评分链路与七个子维权重">
+<rect width="680" height="300" fill="#f5edd8"/>
+<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#b4533c"/></marker></defs>
+<style>text{font-family:sans-serif;fill:#4a3f2c}.t{font-size:15px;font-weight:700}.lb{font-size:11px}.lg{font-size:12px}.w{font-size:11px;font-weight:700}.box{font-size:12px;font-weight:700}</style>
+<text class="t" x="24" y="26">状态子评分 · 七子维 → S_status → D3</text>
+<text class="lb" x="24" y="44">S_status = 24 + Σ(正权重 × 归一值) − Σ(负权重 × 归一值)；多状态按 √(n) 次线性合分。</text>
+
+<text class="lb" x="24" y="66">正向 76</text>
+<rect x="90" y="56" width="80" height="13" fill="#b8c9b3" stroke="#4a3f2c" stroke-width="2"/>
+<text class="w" x="176" y="67">U1 机制位宽度 16</text>
+<rect x="90" y="73" width="70" height="13" fill="#dfe7e3" stroke="#4a3f2c" stroke-width="2"/>
+<text class="w" x="166" y="84">U2 持续与叠层 14</text>
+<rect x="90" y="90" width="70" height="13" fill="#dfe7e3" stroke="#4a3f2c" stroke-width="2"/>
+<text class="w" x="166" y="101">U3 命中与写入面 14</text>
+<rect x="90" y="107" width="80" height="13" fill="#e3c58c" stroke="#4a3f2c" stroke-width="2"/>
+<text class="w" x="176" y="118">U4 供给可消费 16</text>
+<rect x="90" y="124" width="80" height="13" fill="#e3c58c" stroke="#4a3f2c" stroke-width="2"/>
+<text class="w" x="176" y="135">U5 状态兑现 16</text>
+
+<text class="lb" x="24" y="159">负向 24</text>
+<rect x="90" y="149" width="60" height="13" fill="#c78b5c" stroke="#4a3f2c" stroke-width="2"/>
+<text class="w" x="156" y="160">U6 时点苛刻度 12</text>
+<rect x="90" y="166" width="60" height="13" fill="#c78b5c" stroke="#4a3f2c" stroke-width="2"/>
+<text class="w" x="156" y="177">U7 依附与清除 12</text>
+
+<rect x="330" y="76" width="130" height="52" fill="#e3c58c" stroke="#4a3f2c" stroke-width="2"/>
+<text class="box" x="395" y="98" text-anchor="middle">S_status</text>
+<text class="lb" x="395" y="116" text-anchor="middle">0..100 · 地板 24</text>
+<line x1="270" y1="102" x2="326" y2="102" stroke="#b4533c" stroke-width="2" marker-end="url(#ar)"/>
+
+<rect x="496" y="76" width="150" height="52" fill="#dfe7e3" stroke="#4a3f2c" stroke-width="2"/>
+<text class="box" x="571" y="98" text-anchor="middle">D3 效果链 w=10</text>
+<text class="lb" x="571" y="116" text-anchor="middle">0.5×链 + 0.5×S/100</text>
+<line x1="464" y1="102" x2="492" y2="102" stroke="#b4533c" stroke-width="2" marker-end="url(#ar)"/>
+
+<line x1="571" y1="132" x2="571" y2="160" stroke="#b4533c" stroke-width="2" marker-end="url(#ar)"/>
+<rect x="496" y="164" width="150" height="30" fill="#b4533c" stroke="#4a3f2c" stroke-width="2"/>
+<text class="box" x="571" y="184" text-anchor="middle" fill="#f5edd8">分数 0..100 → T1..T5</text>
+
+<text class="lg" x="24" y="212">实测量：存活 tick · 被读次数 · 写而未读次数（SCORE=1，30 种子）</text>
+<text class="lb" x="24" y="232">不双计：配对数归 D8，覆盖链归 D7，技能 cost/cd/castTime 归 D6。</text>
+<text class="lb" x="24" y="252">样例：账页清算 2 项状态 S=69.26（兑现 0）；值夜封缄 1 项 S=53.35（存活 23.5 tick）。</text>
+<text class="lb" x="24" y="272">分数是整备期定价量，不是战斗强度；兑现缺口单列告警，不删状态、不降稀有度。</text>
+<text class="lb" x="24" y="290">稀有度只作用于整备期获取侧，不改 HeroDef 数值、不改 slotOrder、不设属性维度。</text>
+</svg>

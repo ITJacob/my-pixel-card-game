@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 210" width="680" height="210" role="img" aria-label="技能分数与稀有度分层轴">
+<rect width="680" height="210" fill="#f5edd8"/>
+<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#b4533c"/></marker></defs>
+<style>text{font-family:sans-serif;fill:#4a3f2c}.t{font-size:15px;font-weight:700}.lb{font-size:11px}.lg{font-size:12px}.seg{font-size:13px;font-weight:700}</style>
+<text class="t" x="24" y="26">分数轴 · 稀有度分层</text>
+<text class="lb" x="24" y="44">分数 = 24 + Σ(正权重 × 归一值) − Σ(负权重 × 归一值)；正权重和 76，负权重和 24。</text>
+
+<rect x="40" y="70" width="143" height="44" fill="#dfe7e3" stroke="#4a3f2c" stroke-width="2"/>
+<rect x="183" y="70" width="89" height="44" fill="#b8c9b3" stroke="#4a3f2c" stroke-width="2"/>
+<rect x="272" y="70" width="89" height="44" fill="#e3c58c" stroke="#4a3f2c" stroke-width="2"/>
+<rect x="361" y="70" width="89" height="44" fill="#c78b5c" stroke="#4a3f2c" stroke-width="2"/>
+<rect x="450" y="70" width="184" height="44" fill="#b4533c" stroke="#4a3f2c" stroke-width="2"/>
+
+<text class="seg" x="111" y="97" text-anchor="middle">T1 常备</text>
+<text class="seg" x="227" y="97" text-anchor="middle">T2 精制</text>
+<text class="seg" x="316" y="97" text-anchor="middle">T3 秘传</text>
+<text class="seg" x="405" y="97" text-anchor="middle">T4 遗珍</text>
+<text class="seg" x="542" y="97" text-anchor="middle" fill="#f5edd8">T5 孤本</text>
+
+<text class="lb" x="40" y="132">0</text>
+<text class="lb" x="183" y="132">25</text>
+<text class="lb" x="272" y="132">40</text>
+<text class="lb" x="361" y="132">55</text>
+<text class="lb" x="450" y="132">70</text>
+<text class="lb" x="634" y="132" text-anchor="end">100</text>
+
+<line x1="40" y1="156" x2="630" y2="156" stroke="#b4533c" stroke-width="2" marker-end="url(#ar)"/>
+<text class="lg" x="40" y="178">获取难度递增：价格档 · 商店出现权重 · 最低轮次 · 刷新与保底 · 每 Run 配额</text>
+<text class="lb" x="40" y="198">稀有度只作用于整备期获取侧，不改 HeroDef 数值、不改 slotOrder、不设属性维度。</text>
+</svg>

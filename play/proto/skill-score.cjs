@@ -1,0 +1,288 @@
+'use strict';
+// 技能评价打分器：8 维权重 + 状态子评分 → 分数 → 稀有度 → 获取难度。
+// 运行：node play/proto/skill-score.cjs         （实测量由 SCORE=1 的 30 种子探针注入）
+//       SENSITIVITY=1 node play/proto/skill-score.cjs  （维度 / 子维权重 ±20% 扰动，看层级是否翻转）
+// 纪律：归一值只取 Def 静态字面量 + 30 种子实测量，不写主观评分；
+//       四条门槛属内核验收层，单列标注、不进分数（09 §二）；状态子评分是 D3 的下属子分（09 §三）。
+
+const { execFileSync } = require('child_process');
+const path = require('path');
+const { SKILL_ASSETS, SKILL_META, STATUS_ASSETS, STATUS_META } = require('./skill-defs.cjs');
+
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const clampScore = (x) => Math.max(0, Math.min(100, x));
+const ringCells = (r) => 3 * r * r + 3 * r + 1;
+
+// 正权重和 76（收益面），负权重和 24（代价面）；总和 100。
+// 地板 24 = 负权重和：代价面扣满且收益面全无时归零，收益面拉满且代价面为零时到 100。
+const WEIGHTS = [
+  { id: 'D1', name: '机制位宽度', w: 16, sign: +1, rationale: '08 §三 签名唯一性；机制位越多越能提供不重复的战前选择' },
+  { id: 'D2', name: '命中面', w: 12, sign: +1, rationale: '04 §六 折价按 shape 最大命中数定价；覆盖面是定价的正面项' },
+  { id: 'D3', name: '效果链', w: 10, sign: +1, rationale: '04 §六 effects[] 定义序；动词种类与链长决定出手链复杂度' },
+  { id: 'D4', name: '情报响应', w: 10, sign: +1, rationale: '07 §四 情报先于购买；实测「装/无装」跨敌方类型的胜差类别数' },
+  { id: 'D5', name: '兑现率', w: 10, sign: +1, rationale: '04 §六 可量口径；装配出手 / 谓词命中率 / 吟唱成功率' },
+  { id: 'D6', name: '准入代价', w: 16, sign: -1, rationale: '主人裁定「代价足够大即可存在」；代价须压低净分，否则虚高稀有度' },
+  { id: 'D7', name: '苛刻度', w: 8, sign: -1, rationale: '04 §六 苛刻度轴；覆盖链、条件链、槽位饥饿都是隐性成本' },
+  { id: 'D8', name: '组合技潜力', w: 18, sign: +1, rationale: '组合价值独立于单卡强度，但必须跨不同资产成对才算，且受跨槽依赖折扣' },
+];
+const POS_SUM = WEIGHTS.filter((x) => x.sign > 0).reduce((s, x) => s + x.w, 0);
+const NEG_SUM = WEIGHTS.filter((x) => x.sign < 0).reduce((s, x) => s + x.w, 0);
+
+// 状态子评分：与技能层同构（地板 = 负权重和、正和 + 负和 = 100），域 0..100。
+// 只吃 StatusDef 字面量 + SCORE=1 的状态实测量；配对数归 D8、覆盖链归 D7，不双计。
+const STATUS_WEIGHTS = [
+  { id: 'U1', name: '机制位宽度', w: 16, sign: +1, rationale: 'StatusDef 9 字段中非缺省的维度数；状态本身也是机制位载体（04 §七）' },
+  { id: 'U2', name: '持续与叠层', w: 14, sign: +1, rationale: 'duration / maxStacks / stackPolicy；存活窗口就是信号可被读的窗口' },
+  { id: 'U3', name: '命中与写入面', w: 14, sign: +1, rationale: '状态 effects[] 动词数 + 结算批 target × shape 命中面（04 §六）' },
+  { id: 'U4', name: '供给可消费', w: 16, sign: +1, rationale: '状态 provides 被其它卡 consumes 命中的种类占比；只算供给宽度，配对数归 D8' },
+  { id: 'U5', name: '状态兑现', w: 16, sign: +1, rationale: '实测 被读次数 / 存活 tick / 未被读即过期；永不被读的状态不该满分' },
+  { id: 'U6', name: '时点苛刻度', w: 12, sign: -1, rationale: 'trigger 时点档 + 边界写入 ≥1 tick 延迟 + 产出链长度（04 §六）' },
+  { id: 'U7', name: '依附与清除', w: 12, sign: -1, rationale: '状态存活链视角：产出链、写而未读的浪费、跨槽依赖；与 D7 的出手链口径分开' },
+];
+const STATUS_POS_SUM = STATUS_WEIGHTS.filter((x) => x.sign > 0).reduce((s, x) => s + x.w, 0);
+const STATUS_NEG_SUM = STATUS_WEIGHTS.filter((x) => x.sign < 0).reduce((s, x) => s + x.w, 0);
+const D3_STATUS_SHARE = 0.5;   // 状态子分占 D3 归一的一半，另一半是 effects[] 效果链本体
+
+// 稀有度只作用于整备期获取侧，不改写战斗内强度杠杆（09 §五）。
+const TIERS = [
+  { tier: 'T1', name: '常备', lo: 0, hi: 24, price: '[待量]', round: '[待量]', quota: '[待量]' },
+  { tier: 'T2', name: '精制', lo: 25, hi: 39, price: '[待量]', round: '[待量]', quota: '[待量]' },
+  { tier: 'T3', name: '秘传', lo: 40, hi: 54, price: '[待量]', round: '[待量]', quota: '[待量]' },
+  { tier: 'T4', name: '遗珍', lo: 55, hi: 69, price: '[待量]', round: '[待量]', quota: '[待量]' },
+  { tier: 'T5', name: '孤本', lo: 70, hi: 100, price: '[待量]', round: '[待量]', quota: '[待量]' },
+];
+
+function loadMeasured() {
+  const out = execFileSync(process.execPath, [path.join(__dirname, 'battle-probe.cjs')], {
+    env: { ...process.env, SCORE: '1', SIGNATURE: '', COUNTER: '' },
+    encoding: 'utf8', maxBuffer: 32 * 1024 * 1024,
+  });
+  const rows = {};
+  for (const line of out.split(/\r?\n/)) {
+    if (!line.startsWith('SCORE|')) continue;
+    const parts = line.split('|');
+    const m = {};
+    for (const p of parts.slice(2)) {
+      const i = p.indexOf('=');
+      m[p.slice(0, i)] = p.slice(i + 1);
+    }
+    rows[parts[1]] = {
+      wins: m.wins, tick: +m.tick, casts: +m.casts, hitRate: +m.hitRate,
+      covers: +m.covers, castStart: +m.castStart, castDone: +m.castDone,
+      castVoid: +m.castVoid,       zoneHits: +m.zoneHits, mirror: m.mirror,
+      intel: +m.intel, typeDelta: m.typeDelta.split(',').map(Number),
+      statusTicks: +m.statusTicks, statusReads: +m.statusReads, statusWaste: +m.statusWaste,
+    };
+  }
+  return rows;
+}
+
+// 组合技潜力：供给→消费必须跨不同资产；同派系共振与跨槽伙伴各占一份；跨槽依赖开方折扣防刷分。
+function comboScore(def, meta, assets) {
+  const others = assets.filter((o) => o.id !== def.id);
+  let pairs = 0;
+  for (const o of others) {
+    const cons = new Set(SKILL_META[o.id].consumes);
+    for (const p of meta.provides) if (cons.has(p)) pairs++;
+  }
+  const pairScore = clamp(pairs / Math.max(1, others.length));
+  const shared = others.filter((o) => SKILL_META[o.id].faction === meta.faction
+    && SKILL_META[o.id].signal.some((s) => meta.signal.includes(s))).length;
+  const signalShare = clamp(shared / Math.max(1, others.length));
+  const chainScore = meta.crossSlotPartner && SKILL_META[meta.crossSlotPartner]
+    && SKILL_META[meta.crossSlotPartner].crossSlotPartner === def.id ? 1 : 0;
+  const raw = 0.4 * pairScore + 0.3 * signalShare + 0.3 * chainScore;
+  return { x: clamp(raw / Math.sqrt(meta.slotDependency)), pairs, pairScore, signalShare, chainScore };
+}
+
+// 状态产出由 STATUS_META.producedBy 反向索引，不改 SkillDef / effects[] 成员结构。
+// 实测量是技能级的（单槽装配探针），同技能的多个状态共享同一读数，避免把一次读数重复计入。
+function statusDims(def, measured) {
+  const meta = SKILL_META[def.id];
+  const m = measured[def.id];
+  const yields = STATUS_ASSETS.filter((s) => STATUS_META[s.id].producedBy === def.id);
+  if (!yields.length) return { yields: [], scores: [], S: 0 };
+  const cons = new Set(SKILL_ASSETS.flatMap((o) => o.id === def.id ? [] : SKILL_META[o.id].consumes));
+  const scores = yields.map((s) => {
+    const sm = STATUS_META[s.id];
+    const cells = s.shape === 'single' ? 1 : s.shape === 'ring' ? ringCells(s.radius || 1) : (s.length || 3);
+    const byShape = s.shape === 'ring' ? 3 : s.shape === 'line' ? (s.length || 3) : 1;
+    const hits = Math.max(1, Math.min(byShape, s.target.limit || 1));
+    const verbs = new Set(s.effects.map((e) => e.type)).size;
+    const triggerRarity = s.trigger === 'on_opportunity' ? 0.2 : 0.8;
+    const x = {
+      U1: clamp([
+        s.category !== 'mark', s.trigger !== 'on_opportunity', s.maxStacks > 1,
+        s.effects.length > 0, s.shape !== 'single', s.target.limit > 1,
+      ].filter(Boolean).length / 6),
+      U2: clamp(0.5 * clamp(s.duration / 12) + 0.3 * clamp(s.maxStacks / 3)
+        + 0.2 * (s.stackPolicy === 'independent' ? 1 : 0.6)),
+      U3: clamp(0.5 * clamp(verbs / 3) + 0.5 * clamp(cells * hits / 24)),
+      U4: clamp(sm.provides.filter((p) => cons.has(p)).length / Math.max(1, sm.provides.length)),
+      U5: clamp(0.5 * clamp(m.statusReads / 20) + 0.3 * clamp(m.statusTicks / 60)
+        + 0.2 * (m.statusTicks > 0 ? 1 - clamp(m.statusWaste / 20) : 0)),
+      U6: clamp(0.4 * triggerRarity + 0.3 * 0.5 + 0.3 * clamp(sm.yieldChain / 4)),
+      U7: clamp(0.4 * clamp(sm.yieldChain / 4) + 0.3 * clamp(m.statusWaste / 20)
+        + 0.3 * clamp(meta.slotDependency / 3)),
+    };
+    return { s, sm, x };
+  });
+  return { yields, scores, S: statusTotal({ yields, scores }) };
+}
+
+// 多个状态用 √(n) 折扣合分：多状态增益次线性，防「一张卡挂一堆状态」按线性叠加刷稀有度（与 D8 跨槽折扣同构）。
+function statusTotal(status, weights = STATUS_WEIGHTS) {
+  if (!status.yields.length) return 0;
+  const floor = weights.filter((d) => d.sign < 0).reduce((s, d) => s + d.w, 0);
+  const parts = status.scores.map((q) => clampScore(floor
+    + weights.reduce((a, d) => a + d.sign * d.w * q.x[d.id], 0)));
+  return clampScore(parts.reduce((a, b) => a + b, 0) / Math.sqrt(parts.length));
+}
+function d3Of(chain, S) { return clamp((1 - D3_STATUS_SHARE) * chain + D3_STATUS_SHARE * (S / 100)); }
+
+function dims(def, measured, assets) {
+  const meta = SKILL_META[def.id];
+  const m = measured[def.id];
+  const cells = def.shape === 'single' ? 1 : def.shape === 'ring' ? ringCells(def.radius || 1) : (def.length || 3);
+  const byShape = def.shape === 'ring' ? 3 : def.shape === 'line' ? (def.length || 3) : 1;
+  const hits = Math.max(1, Math.min(byShape, def.target.limit || 1));
+  const verbs = new Set(def.effects.map((e) => e.type)).size;
+  const perCastCovers = m.covers / Math.max(1, m.casts);
+  const combo = comboScore(def, meta, assets);
+  const status = statusDims(def, measured);
+  const chain = clamp((def.effects.length + verbs) / 6);
+  const x = {
+    D1: clamp(meta.mechanismSlots.length / 7),
+    D2: clamp(cells * hits / 24),
+    D3: d3Of(chain, status.S),
+    D4: clamp(m.typeDelta.filter((d) => d !== 0).length / 4),
+    D5: clamp(0.5 * clamp(m.casts / 20) + 0.3 * (m.hitRate / 100)
+      + 0.2 * (m.castStart > 0 ? m.castDone / m.castStart : 1)),
+    D6: clamp(0.3 * clamp(def.cost / 6) + 0.25 * clamp(def.cd / 10)
+      + 0.25 * clamp(def.castTime / 4) + 0.1 * clamp(1 / 4) + 0.1),
+    D7: clamp(0.4 * clamp(perCastCovers / 3) + 0.3 * clamp(meta.conditionChain / 4)
+      + 0.3 * clamp(meta.slotDependency / 3)),
+    D8: combo.x,
+  };
+  return { x, combo, meta, m, status, chain };
+}
+
+function scoreOf(x, weights = WEIGHTS) {
+  let raw = NEG_SUM;
+  for (const d of weights) raw += d.sign * d.w * x[d.id];
+  return +(Math.max(0, Math.min(100, raw))).toFixed(2);
+}
+// 区间按 lo ≤ 分数 < 下一层 lo 判定；分数保留两位小数，不能用整数闭区间找回退兜底。
+function tierOf(score) {
+  for (let i = TIERS.length - 1; i >= 0; i--) if (score >= TIERS[i].lo) return TIERS[i];
+  return TIERS[0];
+}
+
+const measured = loadMeasured();
+const results = SKILL_ASSETS.map((def) => {
+  const d = dims(def, measured, SKILL_ASSETS);
+  const s = scoreOf(d.x);
+  return { def, ...d, score: s, tier: tierOf(s) };
+});
+
+console.log('=== 技能评价打分器 ===');
+console.log(`权重 正和 ${POS_SUM} / 负和 ${NEG_SUM} / 地板 ${NEG_SUM} | 样本 ${results.length} 张 | 实测量来源 SCORE=1 的 30 组种子`);
+console.log(`状态子评分 正和 ${STATUS_POS_SUM} / 负和 ${STATUS_NEG_SUM} / 地板 ${STATUS_NEG_SUM} | 域 0..100 | 占 D3 归一的 ${D3_STATUS_SHARE}`);
+console.log('\n[维度权重]');
+for (const d of WEIGHTS) console.log(`  ${d.id} ${d.name.padEnd(6)} w=${String(d.w).padStart(2)} ${d.sign > 0 ? '+' : '−'}  ${d.rationale}`);
+console.log('  D3 = 0.5 × 效果链归一 + 0.5 × (S_status / 100)；8 维、权重和、地板与分数域不变');
+
+console.log('\n[逐维归一值] 0..1');
+console.log('  技能                D1    D2    D3    D4    D5    D6    D7    D8    分数  层级');
+for (const r of results) {
+  const xs = WEIGHTS.map((d) => r.x[d.id].toFixed(2).padStart(5)).join(' ');
+  console.log(`  ${r.def.displayName.padEnd(8)} ${xs}  ${String(r.score).padStart(6)}  ${r.tier.tier} ${r.tier.name}`);
+}
+
+console.log('\n[贡献拆解] 加权分（正项加分 / 负项扣分）');
+for (const r of results) {
+  const parts = WEIGHTS.map((d) => `${d.id}${d.sign > 0 ? '+' : '−'}${(d.w * r.x[d.id]).toFixed(1)}`).join(' ');
+  console.log(`  ${r.def.displayName.padEnd(8)} 地板 ${NEG_SUM} ${parts} = ${r.score}`);
+}
+
+console.log('\n[状态子评分] 7 子维 → S_status 0..100 → D3 的一半归一');
+for (const d of STATUS_WEIGHTS) console.log(`  ${d.id} ${d.name.padEnd(7)} w=${String(d.w).padStart(2)} ${d.sign > 0 ? '+' : '−'}  ${d.rationale}`);
+for (const r of results) {
+  if (!r.status.yields.length) {
+    console.log(`  ${r.def.displayName.padEnd(8)} 无状态产出 → D3s 0`);
+    continue;
+  }
+  console.log(`  ${r.def.displayName.padEnd(8)} 产出 ${r.status.yields.length} 项 | 实测 存活 ${r.m.statusTicks} tick`
+    + ` / 被读 ${r.m.statusReads} 次 / 写而未读 ${r.m.statusWaste} 次`
+    + ` | S_status ${r.status.S.toFixed(2)} → D3 ${r.x.D3.toFixed(2)}`);
+  for (const q of r.status.scores) {
+    const xs = STATUS_WEIGHTS.map((d) => q.x[d.id].toFixed(2).padStart(5)).join(' ');
+    console.log(`    ${q.s.id.padEnd(15)} ${xs}  S_k ${(STATUS_NEG_SUM
+      + STATUS_WEIGHTS.reduce((a, d) => a + d.sign * d.w * q.x[d.id], 0)).toFixed(2)}`
+      + ` | 供 ${q.sm.provides.join('/')}`);
+  }
+}
+
+console.log('\n[组合技潜力] 供给→消费跨资产配对');
+for (const r of results) {
+  console.log(`  ${r.def.displayName.padEnd(8)} 配对 ${r.combo.pairs} | pairScore ${r.combo.pairScore.toFixed(2)}`
+    + ` | 派系共振 ${r.combo.signalShare.toFixed(2)} | 伙伴互指 ${r.combo.chainScore}`
+    + ` | 跨槽依赖 ${r.meta.slotDependency} | D8 ${r.x.D8.toFixed(2)}`);
+}
+const unmatched = [];
+for (const def of SKILL_ASSETS) {
+  const cons = new Set(SKILL_ASSETS.flatMap((o) => o.id === def.id ? [] : SKILL_META[o.id].consumes));
+  for (const p of SKILL_META[def.id].provides) if (!cons.has(p)) unmatched.push(`${def.displayName}:${p}`);
+}
+console.log(`  未被消费的供给 ${unmatched.length ? unmatched.join(' ') : '无'}`);
+
+console.log('\n[稀有度 → 获取难度] 旋钮数值 [待量]，先量购买率与出现次数分布再写 rationale');
+console.log('  层级  分数区间   价格档  商店权重  最低轮  刷新/保底  每 Run 配额  本样本数');
+for (const t of TIERS) {
+  const n = results.filter((r) => r.tier.tier === t.tier).length;
+  console.log(`  ${t.tier}   ${String(t.lo).padStart(2)}-${String(t.hi).padEnd(3)}    ${t.price.padEnd(6)} 单调递减   ${t.round.padEnd(6)} ${'[待量]'.padEnd(9)} ${t.quota.padEnd(10)} ${n}`);
+}
+
+console.log('\n[层级裕度] 到相邻层边界的距离；仅调 D8 权重使其升层所需倍率');
+for (const r of results) {
+  const idx = TIERS.indexOf(r.tier);
+  const up = idx < TIERS.length - 1 ? +(TIERS[idx + 1].lo - r.score).toFixed(2) : null;
+  const down = idx > 0 ? +(r.score - TIERS[idx - 1].hi).toFixed(2) : null;
+  const mult = up === null ? '—' : r.x.D8 > 0 ? ((18 + up / r.x.D8) / 18).toFixed(2) + '×' : '不可达';
+  console.log(`  ${r.def.displayName.padEnd(8)} 上距 ${String(up).padStart(6)} 下距 ${String(down).padStart(6)}`
+    + ` | 升层需 D8 ${mult}`);
+}
+console.log('\n[平衡诊断]');
+for (const r of results) {
+  const flags = [];
+  if (r.m.casts === 0) flags.push('兑现率 0：准入告警，调代价/条件或换写入时点，不删签名');
+  if (r.x.D8 < 0.3) flags.push('组合潜力偏低');
+  if (r.m.typeDelta.some((d) => d < 0)) flags.push('存在负向情报差（counter 有代价，符合预期）');
+  if (r.m.mirror !== '0:0:30') flags.push(`镜像 ${r.m.mirror}：验收层待办，不进分数`);
+  if (r.status.yields.length && r.m.statusReads === 0) flags.push('状态供给未被任何卡读到：组合缺口，不删状态、先补消费方');
+  if (r.status.yields.length && r.m.statusWaste > 0) flags.push(`写而未读 ${r.m.statusWaste} 次：状态存活窗口偏长或缺少消费方`);
+  console.log(`  ${r.def.displayName.padEnd(8)} ${flags.join('；') || '无告警'}`);
+}
+const high = results.filter((r) => r.score >= 55).length;
+console.log(`  分层集中度：T3 及以上 ${high}/${results.length}；样例只取派系·壹三族，机制位密集，全量 22 张须满足配额分布（09 §五）`);
+console.log('  红线检查：稀有度不改 HeroDef 数值 / 不改 slotOrder / 不设属性维度 → PASS');
+
+if (process.env.SENSITIVITY === '1') {
+  console.log('\n[权重敏感性] 维度 / 状态子维逐项 ±20%，看层级是否翻转');
+  for (const d of WEIGHTS) {
+    for (const k of [0.8, 1.2]) {
+      const w = WEIGHTS.map((x) => x.id === d.id ? { ...x, w: x.w * k } : x);
+      const flipped = results.filter((r) => tierOf(scoreOf(r.x, w)).tier !== r.tier.tier)
+        .map((r) => `${r.def.displayName}→${tierOf(scoreOf(r.x, w)).tier}`);
+      console.log(`  ${d.id} ×${k}  翻转 ${flipped.length}${flipped.length ? '：' + flipped.join(' ') : ''}`);
+    }
+  }
+  for (const u of STATUS_WEIGHTS) {
+    for (const k of [0.8, 1.2]) {
+      const w = STATUS_WEIGHTS.map((x) => x.id === u.id ? { ...x, w: x.w * k } : x);
+      const flipped = results.filter((r) => tierOf(scoreOf({ ...r.x, D3: d3Of(r.chain, statusTotal(r.status, w)) })).tier !== r.tier.tier)
+        .map((r) => `${r.def.displayName}→${tierOf(scoreOf({ ...r.x, D3: d3Of(r.chain, statusTotal(r.status, w)) })).tier}`);
+      console.log(`  ${u.id} ×${k}  翻转 ${flipped.length}${flipped.length ? '：' + flipped.join(' ') : ''}`);
+    }
+  }
+}

@@ -4,7 +4,9 @@
 // 消融：VARIANT=order_flip|mirror|no_rotate|no_sym|odd_r|range_tight|kill_immediate|fixed_enemy_col|no_bound
 //       |no_slots|immediate_effects|no_zone|no_mark|no_displace|no_shift|no_cd_reset
 //       |band_equal|no_chain（装配槽归因，可叠加：VARIANT=band_equal|no_chain）
-// 纪律：事件流只记格坐标；本文件是独立脚本，不 import 任何产品代码。
+// 装置：SIGNATURE=1 三族签名分布；SCORE=1 技能资产实测（机器可读，供 skill-score.cjs 消费）。
+// 纪律：事件流只记格坐标；本文件不 import 产品代码，只读同目录原型数据。
+const { SKILL_ASSETS, runtimeSkill } = require('./skill-defs.cjs');
 
 const COLS = 9;
 const ROWS = 12;                  // 每方 6 行 × 9 列 = 54 格
@@ -16,7 +18,7 @@ const CUBE_DIRS = [[1, -1, 0], [1, 0, -1], [0, 1, -1], [-1, 1, 0], [-1, 0, 1], [
 const BASE_PATTERN = [0, 1, 1, 0, 0, 1, 1, 0];
 const POLICY_POOL = ['always', 'night_shadow', 'peril'];
 const EFFECT_TYPES = ['damage', 'displace', 'hex_zone', 'mark', 'gauge_shift'];
-// 字段契约登记（04 §五/§六/§八）：只登记枚举，结算批 / 覆盖 / 状态触发的结算尚未承接，base 逐位不变。
+// 字段契约登记（04 §五/§六/§八）：结算批 / 覆盖 / 事件谓词 / 吟唱已承接，仅在新签名字面量上启用，base 逐位不变。
 // target / shape 是结算批级字段，两类资产各持一份；effects[] 成员只能可选覆盖且只收窄不扩张。
 // timing 不是效果字段：响应式触发时点归 StatusDef.trigger。
 const BATCH_FIELDS = ['target', 'shape'];
@@ -185,8 +187,8 @@ function createBattle(seed, picks, opts = {}) {
       // 4 槽 = 天赋 1 + 装配 3；Grant 与 Instance 一起进 Setup 冻结。
       const slots = [{ skill: TALENTS[def.talent], policy: resolvePolicy(TALENTS[def.talent], pick.policy) }];
       if (useSlots) {
-        LOADOUT.forEach((id, k) => {
-          const sk = SHOP_SKILLS[id];
+        (opts.loadout || LOADOUT).forEach((entry, k) => {
+          const sk = typeof entry === 'string' ? SHOP_SKILLS[entry] : entry;
           slots[k + 1] = { skill: sk, policy: resolvePolicy(sk, null) };
         });
       }
@@ -194,10 +196,10 @@ function createBattle(seed, picks, opts = {}) {
         id: `${team}-${def.id}`, team, idx: i, def,
         col: colFor(team, pick.col), row: rowFor(team, pick.row), dest: null,
         line: pick.row,                    // Setup 冻结的阵线角色：0 前排 / 1 后排
-        hp: def.hp, maxHp: def.hp,
-        gauge: 0, energy: 5, cd: [0, 0, 0, 0], slots,
+        hp: def.hp, maxHp: def.hp, hpSnapshot: def.hp,
+        gauge: 0, energy: 5, cd: [0, 0, 0, 0], slots, casting: -1,
         targetId: null, alive: true, lastKillTick: 0,
-        markRemain: 0, markCategory: null, markTick: -1,
+        markRemain: 0, markCategory: null, markTick: -1, markUsed: false,
       });
     }
   }
@@ -208,6 +210,12 @@ function createBattle(seed, picks, opts = {}) {
     switches: 0, firstHit: [null, null], opps: [0, 0], wasted: [0, 0], pushes: 0,
     fxCount: Object.fromEntries(EFFECT_TYPES.map((t) => [t, 0])),
     slotCasts: [0, 0, 0, 0], zoneHits: 0, sameTickReads: 0,
+    statusTicks: 0, statusReads: 0, statusWaste: 0,
+    // 承接面：吟唱预告 / 成员覆盖事件 / 签名探针计数
+    casts: [], castStarted: 0, castDone: 0, castVoid: 0,
+    overrideCount: 0, overrideLog: [],
+    probe: { checks: Object.fromEntries(PROBE_PREDS.map((p) => [p, 0])),
+      hits: Object.fromEntries(PROBE_PREDS.map((p) => [p, 0])), covers: 0 },
   };
 }
 
@@ -302,7 +310,21 @@ function enemyCharging(b, u) {
   return b.units.some((o) => o.alive && o.team !== u.team && o.slots[0].policy === 'peril'
     && o.cd[0] === 0 && o.energy >= o.slots[0].skill.cost);
 }
+// 事件谓词按注册式扩写（03 §六）：新增谓词 = 注册一条求值，不改 whenOk 的 if 链。
+// 阈值是量分布用的探针值，[待量]，不进规格数值台账。
+const EVENT_WINDOW = 3;
+const PREDICATE_REGISTRY = {
+  on_kill: (b, u) => u.lastKillTick > 0 && b.tick - u.lastKillTick <= EVENT_WINDOW,
+  dead_count: (b, u) => b.units.some((o) => !o.alive && o.team === u.team),
+};
+const PROBE_PREDS = [...Object.keys(PREDICATE_REGISTRY), 'peril', 'night_shadow'];
 function whenOk(b, u, id) {
+  const ok = whenPred(b, u, id);
+  if (b.probe && PROBE_PREDS.includes(id)) { b.probe.checks[id]++; if (ok) b.probe.hits[id]++; }
+  return ok;
+}
+function whenPred(b, u, id) {
+  if (PREDICATE_REGISTRY[id]) return PREDICATE_REGISTRY[id](b, u);
   if (id === 'always') return true;
   if (noChain && (id === 'night_shadow' || id === 'in_zone' || id === 'has_mark')) return true;
   if (id === 'night_shadow') return b.phase === 'night' && b.shadow[u.team] >= 3;
@@ -312,12 +334,14 @@ function whenOk(b, u, id) {
     if (!t || !t.alive) return false;
     const z = b.zones.find((x) => x.remain > 0 && x.cells.has(cellKey(t.col, t.row)));
     if (z && z.tick === b.tick) b.sameTickReads++;   // 契约探针：同 tick 内读到边界写入
+    if (z) { b.statusReads++; z.used = true; }      // 状态子评分实测：格域被消费
     return !!z;
   }
   if (id === 'has_mark') {                 // 状态谓词：读 tick 边界写入的 mark
     const t = byId(b, u.targetId);
     if (!t || !t.alive || t.markRemain <= 0) return false;
     if (t.markTick === b.tick) b.sameTickReads++;
+    b.statusReads++; t.markUsed = true;             // 状态子评分实测：标记被消费
     return true;
   }
   return false;
@@ -334,7 +358,7 @@ function choose(b, u) {
   const out = [{ band: 3, slot: -1, order: 0, kind: 'basic', dmg: u.def.atk, fx: 'basic', cd: 0, cost: 0, skill: null, label: '普攻' }];
   for (let s = 0; s < u.slots.length; s++) {
     const inst = u.slots[s];
-    if (!inst) continue;
+    if (!inst || s === u.casting) continue;  // 吟唱中的槽不再进候选（03 §五）
     const sk = inst.skill;
     if (u.cd[s] > 0 || u.energy < sk.cost) continue;
     if (!whenOk(b, u, inst.policy)) continue;
@@ -347,17 +371,96 @@ function choose(b, u) {
   return out[0];                          // sink='skill' 单位内互斥：取首个
 }
 
+// ── 结算批：批级 target × shape 取命中集，effects[] 成员可选覆盖且只收窄（04 §六） ──
+// 旧 aoe:true 等价于 shape='ring',radius=1,limit=3；无新字段时走旧路径，保证 base 逐位不变。
+const DEFAULT_TARGET = { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 };
+function resolveBatch(skill) {
+  if (!skill) return { target: DEFAULT_TARGET, shape: 'single', radius: 0, axis: null, length: 0 };
+  const aoe = skill.effects.some((e) => e.type === 'damage' && e.aoe);
+  return {
+    target: skill.target || { ...DEFAULT_TARGET, area: { center: 'target', n: aoe ? 1 : 0 }, limit: aoe ? 3 : 1 },
+    shape: skill.shape || (aoe ? 'ring' : 'single'),
+    radius: skill.radius ?? (aoe ? 1 : 0),
+    axis: skill.axis ?? null,
+    length: skill.length ?? 0,
+  };
+}
+// 形状格集合：ring 按六邻域扩张；line 取 from → to 射线变化最小的 cube 主轴保持恒定。
+function shapeCells(b, u, t, batch) {
+  if (batch.shape === 'single') return [cellKey(t.col, t.row)];
+  if (batch.shape === 'ring') {
+    const out = new Set([cellKey(t.col, t.row)]);
+    let frontier = [{ col: t.col, row: t.row }];
+    for (let i = 0; i < (batch.radius || 1); i++) {
+      const next = [];
+      for (const c of frontier) for (const n of neighbors(c.col, c.row)) {
+        const k = cellKey(n.col, n.row);
+        if (!out.has(k)) { out.add(k); next.push(n); }
+      }
+      frontier = next;
+    }
+    return [...out];
+  }
+  const A = toCube(u.col, u.row), B = toCube(t.col, t.row);
+  const dev = { q: Math.abs(B.q - A.q), r: Math.abs(B.r - A.r), s: Math.abs(B.s - A.s) };
+  const axis = batch.axis || ['q', 'r', 's'].sort((x, y) => dev[x] - dev[y])[0];
+  const out = [];
+  for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) {
+    if (toCube(col, row)[axis] !== A[axis]) continue;
+    if (batch.length && hexDist({ col, row }, t) > batch.length) continue;
+    out.push(cellKey(col, row));
+  }
+  return out;
+}
+// pick 是排序键、不是 when 谓词；hp_percent 用整数交叉乘，破平一律投影到阵营局部坐标。
+function selectVictims(b, u, t, batch) {
+  const cells = new Set(shapeCells(b, u, t, batch));
+  const center = batch.target.area?.center === 'self' ? u : t;
+  const n = batch.target.area?.n ?? 0;
+  const side = batch.target.side || 'enemy';
+  const cands = b.units.filter((o) => o.alive
+    && (side === 'self' ? o === u : side === 'ally' ? o.team === u.team : o.team !== u.team)
+    && (n === 0 || hexDist(o, center) <= n)
+    && cells.has(cellKey(o.col, o.row)));
+  const pick = batch.target.pick || 'stable';
+  cands.sort((x, y) => {
+    let c = 0;
+    if (pick === 'nearest') c = hexDist(x, u) - hexDist(y, u);
+    // hp_percent 是可见集读取：用 tick 边界快照，不读结算期已改写的 HP（04 §六 结算契约）。
+    else if (pick === 'lowest_hp_percent') c = x.hpSnapshot * y.maxHp - y.hpSnapshot * x.maxHp;
+    else if (pick === 'highest_hp_percent') c = y.hpSnapshot * x.maxHp - x.hpSnapshot * y.maxHp;
+    return c || lrow(u.team, x.row) - lrow(u.team, y.row)
+      || lcol(u.team, x.col) - lcol(u.team, y.col) || x.idx - y.idx;
+  });
+  return cands.slice(0, Math.max(1, batch.target.limit || 1));
+}
+// 覆盖只收窄：limit 与形状命中格数不得超过批级，覆盖链数进苛刻度轴。
+function narrowBatch(batch, e) {
+  if (!e.target && !e.shape) return batch;
+  const target = e.target
+    ? { ...batch.target, ...e.target, limit: Math.min(e.target.limit ?? batch.target.limit, batch.target.limit) }
+    : batch.target;
+  const shape = e.shape || batch.shape;
+  return { ...batch, target, shape, radius: shape === 'ring' ? batch.radius : 0 };
+}
+// 折价按批级 shape 的最大命中数；系数 [待量]，ring r=1 沿用 02 §六 的 3。
+function maxHits(batch) {
+  const byShape = batch.shape === 'ring' ? 3 : batch.shape === 'line' ? (batch.length || 3) : 1;
+  return Math.max(1, Math.min(byShape, batch.target.limit || 1));
+}
+
 // ── 效果闭集：非 damage 一律 tick 边界写入，下一 tick 起进可见集 ──
 function applyEffect(b, u, t, e) {
   if (!t || !t.alive) return;
   if (e.type === 'hex_zone') {
     const cells = new Set([cellKey(t.col, t.row)]);
     if (e.radius >= 1) for (const c of neighbors(t.col, t.row)) cells.add(cellKey(c.col, c.row));
-    b.zones.push({ cells, remain: e.ticks, team: u.team, tick: b.tick });
+    b.zones.push({ cells, remain: e.ticks, team: u.team, tick: b.tick, used: false });
   } else if (e.type === 'mark') {
     t.markRemain = Math.max(t.markRemain, e.ticks);
     t.markCategory = e.category;
     t.markTick = b.tick;
+    t.markUsed = false;
   } else if (e.type === 'displace') {
     const cand = neighbors(t.col, t.row)
       .filter((c) => !b.occ.has(cellKey(c.col, c.row))
@@ -378,10 +481,10 @@ function applyEffect(b, u, t, e) {
   b.fxCount[e.type]++;
 }
 
-function resolve(b, u, c) {
+function resolve(b, u, c, castTarget) {
   // 有机会未必出手：choose 返回 null = 尚未走到射程内，机会照样扣掉。
   if (!c) { b.wasted[u.team]++; return; }
-  const t = byId(b, u.targetId);
+  const t = castTarget || byId(b, u.targetId);   // 吟唱延迟结算用登记的目标，不重选目标
   if (!t || !t.alive) return;
   u.energy -= c.cost;
   if (c.slot >= 0) { u.cd[c.slot] = c.skill.cd; b.slotCasts[c.slot]++; }
@@ -391,13 +494,25 @@ function resolve(b, u, c) {
   // hex_zone 只写空间条件；格域命中由后续 damage 行为兑现，不改 victims 口径。
   const aoe = effects.some((e) => e.type === 'damage' && e.aoe);
   if (c.slot >= 0 && c.skill.id === 'mark') b.zoneHits++;
-  const victims = aoe
-    ? b.units.filter((o) => o.alive && o.team !== u.team && hexDist(o, t) <= 1).slice(0, 3)
-    : [t];
-  const per = aoe ? Math.max(1, Math.round(c.dmg / 3)) : c.dmg;
+  const batch = resolveBatch(c.skill);
+  const usesBatch = !!c.skill && !!(c.skill.target || c.skill.shape
+    || c.skill.effects.some((e) => e.target || e.shape));
+  const victims = usesBatch ? selectVictims(b, u, t, batch)
+    : aoe ? b.units.filter((o) => o.alive && o.team !== u.team && hexDist(o, t) <= 1).slice(0, 3)
+      : [t];
+  const per = usesBatch ? Math.max(1, Math.round(c.dmg / maxHits(batch)))
+    : aoe ? Math.max(1, Math.round(c.dmg / 3)) : c.dmg;
   for (const e of effects) {
+    const override = usesBatch && !!(e.target || e.shape);
+    const eVictims = override ? selectVictims(b, u, t, narrowBatch(batch, e)) : victims;
+    if (override) {                       // 覆盖只改该成员写入对象，不改批级命中集与 log.hits
+      b.overrideCount++;
+      b.overrideLog.push({ tick: b.tick, unitId: u.id, skill: c.skill.id, effect: e.type,
+        hits: eVictims.map((v) => [v.col, v.row]) });
+      if (b.probe) b.probe.covers++;
+    }
     if (e.type === 'damage') {
-      for (const v of victims) {
+      for (const v of eVictims.slice(0, usesBatch ? Math.max(1, batch.target.limit || 1) : eVictims.length)) {
         v.hp -= per;
         total += per;
         if (v.hp <= 0) {
@@ -410,9 +525,9 @@ function resolve(b, u, c) {
     } else if (effectOff[e.type]) {
       // 逐类消融：该效果成员不执行，其余定义序不变。
     } else if (immediateEffects) {
-      applyEffect(b, u, t, e);            // 消融：同 tick 写入（预期破对称）
+      applyEffect(b, u, eVictims[0] || t, e);   // 消融：同 tick 写入（预期破对称）
     } else {
-      b.pendingEffects.push({ u, t, e });  // 边界队列
+      b.pendingEffects.push({ u, t: eVictims[0] || t, e });  // 边界队列
     }
   }
   b.log.push({
@@ -456,11 +571,20 @@ function step(b) {
     b.shadow[1] = Math.min(9, b.shadow[1] + 1);
   }
   // 边界写入的格域与状态标记在此递减：写入当 tick 不可见，下一 tick 起进可见集。
-  for (const z of b.zones) z.remain -= 1;
+  for (const z of b.zones) {
+    z.remain -= 1;
+    if (z.remain > 0) b.statusTicks++;
+    else if (!z.used) b.statusWaste++;
+  }
   b.zones = b.zones.filter((z) => z.remain > 0);
   for (const u of b.units) {
     if (!u.alive) continue;
-    if (u.markRemain > 0) u.markRemain -= 1;
+    u.hpSnapshot = u.hp;                // tick 边界快照：排序键与 when 只读可见集
+    if (u.markRemain > 0) {
+      u.markRemain -= 1;
+      if (u.markRemain > 0) b.statusTicks++;
+      else { if (!u.markUsed) b.statusWaste++; u.markUsed = false; }
+    }
     u.gauge += u.def.rate;
     u.energy = Math.min(10, u.energy + 1);
     for (let s = 0; s < u.cd.length; s++) if (u.cd[s] > 0) u.cd[s] -= 1;
@@ -472,7 +596,13 @@ function step(b) {
     if (u.gauge >= GAUGE) {
       u.gauge -= GAUGE;
       b.opps[u.team]++;
-      resolve(b, u, c);
+      if (c && c.skill && c.skill.castTime > 0) {
+        // 命中后只写吟唱预告；效果在归零的 tick 边界按 effects[] 定义序结算。
+        const t = byId(b, u.targetId);
+        b.casts.push({ u, c, t, remain: c.skill.castTime });
+        u.casting = c.slot;
+        b.castStarted++;
+      } else resolve(b, u, c);
     }
   }
   if (b.killMode === 'deferred') {         // 击杀只在 tick 边界失活
@@ -484,6 +614,16 @@ function step(b) {
   if (!immediateEffects) {                 // 非 damage 效果只在 tick 边界统一写入
     for (const p of b.pendingEffects) applyEffect(b, p.u, p.t, p.e);
     b.pendingEffects.length = 0;
+  }
+  // 吟唱递减与归零结算同在 tick 边界；施法者失活或登记目标失效则作废、不重选目标。
+  for (const x of b.casts) x.remain -= 1;
+  const due = b.casts.filter((x) => x.remain <= 0);
+  b.casts = b.casts.filter((x) => x.remain > 0);
+  for (const x of due) {
+    x.u.casting = -1;
+    if (!x.u.alive || !x.t || !x.t.alive) { b.castVoid++; continue; }
+    resolve(b, x.u, x.c, x.t);
+    b.castDone++;
   }
   checkEnd(b);
 }
@@ -522,6 +662,9 @@ function run(seed, picks, opts = {}) {
     switches: b.switches, firstHit: b.firstHit,
     fx: b.fxCount, slotCasts: b.slotCasts, zoneHits: b.zoneHits,
     sameTickReads: b.sameTickReads,
+    statusTicks: b.statusTicks, statusReads: b.statusReads, statusWaste: b.statusWaste,
+    probe: b.probe, overrideCount: b.overrideCount, overrideLog: b.overrideLog.length,
+    castStarted: b.castStarted, castDone: b.castDone, castVoid: b.castVoid,
   };
 }
 
@@ -548,6 +691,34 @@ const ENEMY_ARCHETYPES = {
   '反制蓄力': mk([0, 1, 1, 0], [2, 3, 4, 5], ['peril', 'peril', 'peril', 'peril']),
   '相位兑现': mk([0, 1, 1, 0], [2, 3, 4, 5], ['night_shadow', 'night_shadow', 'night_shadow', 'night_shadow']),
 };
+// 派系·壹三族签名探针：只用来量兑现率 / 命中率 / 覆盖链数 / 吟唱兑现。
+// 数值是分布探针值 [待量]、不是标定值，不进 SkillDef 资产表、不写 rationale、不填 describe。
+const SIGNATURE_PROBES = {
+  '家族·壹 黄昏中转站': {
+    id: 'sig_guard', dmg: 9, cd: 5, cost: 3, castTime: 0, defaultPolicy: 'peril', fx: 'guard',
+    target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'lowest_hp_percent', limit: 1 },
+    shape: 'ring', radius: 3,
+    effects: [
+      { type: 'damage', target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+      { type: 'displace', n: 1 },
+    ],
+  },
+  '家族·贰 死亡账房': {
+    id: 'sig_ledger', dmg: 10, cd: 6, cost: 3, castTime: 0, defaultPolicy: 'on_kill', fx: 'spikes',
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'lowest_hp_percent', limit: 2 },
+    shape: 'ring', radius: 1,
+    effects: [{ type: 'damage' }, { type: 'mark', category: 'ledger', ticks: 8 }, { type: 'hex_zone', radius: 1, ticks: 10 }],
+  },
+  '家族·叁 长夜值守': {
+    id: 'sig_vigil', dmg: 0, cd: 6, cost: 3, castTime: 2, defaultPolicy: 'night_shadow', fx: 'bolt',
+    target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'lowest_hp_percent', limit: 1 },
+    shape: 'ring', radius: 3,
+    effects: [
+      { type: 'mark', category: 'vigil', ticks: 8 },
+      { type: 'gauge_shift', gauge: -6, target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+    ],
+  },
+};
 const SEEDS = Array.from({ length: 30 }, (_, i) => i * 7919 + 13);
 
 function aggregate(picks, opts = {}) {
@@ -557,15 +728,23 @@ function aggregate(picks, opts = {}) {
     firstHit: [0, 0], timeouts: 0, snapCount: 0, pushes: 0,
     fx: Object.fromEntries(EFFECT_TYPES.map((t) => [t, 0])),
     slotCasts: [0, 0, 0, 0], zoneHits: 0, sameTickReads: 0,
+    statusTicks: 0, statusReads: 0, statusWaste: 0,
+    probeChecks: 0, probeHits: 0, probeCovers: 0, overrideCount: 0,
+    castStarted: 0, castDone: 0, castVoid: 0,
   };
   for (const seed of SEEDS) {
     const r = run(seed, picks, opts);
     for (const k of ['dmg', 'casts', 'opps', 'wasted']) { agg[k][0] += r[k][0]; agg[k][1] += r[k][1]; }
+    for (const p of PROBE_PREDS) { agg.probeChecks += r.probe.checks[p]; agg.probeHits += r.probe.hits[p]; }
+    agg.probeCovers += r.probe.covers;
+    agg.overrideCount += r.overrideCount;
+    agg.castStarted += r.castStarted; agg.castDone += r.castDone; agg.castVoid += r.castVoid;
     agg.wins[r.winner]++; agg.ticks += r.tick; agg.pushes += r.pushes;
     for (const t of EFFECT_TYPES) agg.fx[t] += r.fx[t];
     for (let s = 0; s < 4; s++) agg.slotCasts[s] += r.slotCasts[s];
     agg.zoneHits += r.zoneHits;
     agg.sameTickReads += r.sameTickReads;
+    agg.statusTicks += r.statusTicks; agg.statusReads += r.statusReads; agg.statusWaste += r.statusWaste;
     if (r.reason === 'timeout') agg.timeouts++;
     if (r.snap) { agg.spread += r.snap.sameTeamAvgDist; agg.distinct += r.snap.distinctCells; agg.snapCount++; }
     agg.switches += r.switches;
@@ -585,6 +764,14 @@ function aggregate(picks, opts = {}) {
     slotCasts: agg.slotCasts.map((x) => +(x / n).toFixed(1)),
     zoneHits: +(agg.zoneHits / n).toFixed(1),
     sameTickReads: +(agg.sameTickReads / n).toFixed(1),
+    statusTicks: +(agg.statusTicks / n).toFixed(1), statusReads: +(agg.statusReads / n).toFixed(1),
+    statusWaste: +(agg.statusWaste / n).toFixed(1),
+    probeChecks: +(agg.probeChecks / n).toFixed(1), probeHits: +(agg.probeHits / n).toFixed(1),
+    hitRate: +(agg.probeHits / Math.max(1, agg.probeChecks) * 100).toFixed(1),
+    probeCovers: +(agg.probeCovers / n).toFixed(1),
+    overrideCount: +(agg.overrideCount / n).toFixed(1),
+    castStarted: +(agg.castStarted / n).toFixed(1), castDone: +(agg.castDone / n).toFixed(1),
+    castVoid: +(agg.castVoid / n).toFixed(1),
   };
 }
 function report(label, r) {
@@ -602,10 +789,11 @@ console.log(`     几何=${oddR ? 'odd-r' : 'axial'} 射程=${rangeTight ? 'tigh
   + ` 天赋CD重置=${cdReset ? '开' : '关'} 分级=${bandEqual ? '同档' : '四档'} 条件链=${noChain ? '放行' : '开'}`
   + ` 变体=${VARIANT || 'base'}`);
 console.log('     基准对局 HP=300/184/168/340 | 目标局长 25-40 秒');
-console.log(`     字段登记(未承接) 结算批=${BATCH_FIELDS.length} 成员覆盖=${EFFECT_OVERRIDE_FIELDS.length}`
+console.log(`     字段契约 结算批=${BATCH_FIELDS.length} 成员覆盖=${EFFECT_OVERRIDE_FIELDS.length}`
   + ` side=${TARGET_SIDES.length} pick=${TARGET_PICKS.length} shape=${SHAPES.length}`
   + ` SkillDef=${SKILL_DEF_FIELDS.length} StatusDef=${STATUS_DEF_FIELDS.length}`
   + ` trigger=${STATUS_TRIGGERS.join('/')}`);
+console.log('     承接面 批级命中集 / 成员覆盖 / 事件谓词 / 吟唱；无新字段时走旧路径，base 逐位不变');
 
 const s1 = run(20261208, BUILDS['2前2后 0110']).sig;
 const s2 = run(20261208, BUILDS['2前2后 0110']).sig;
@@ -665,6 +853,43 @@ if (process.env.COUNTER === '1') {
     const cells = Object.entries(COLUMN_BUILDS).map(([cn, picks]) =>
       `${cn.slice(0, 2)}=${aggregate(picks, { enemyPicks: ep }).wins[0]}`);
     console.log(`  ${name.padEnd(16)} ${cells.join('  ')}`);
+  }
+}
+
+if (process.env.SIGNATURE === '1') {
+  console.log('\n[派系·壹签名探针] 30 种子 / 单槽装配 / 探针值 [待量]（不是标定值）');
+  console.log('  签名                    胜        tick  签名出手  谓词检查/命中  命中率%  覆盖链  吟唱起/成/废  镜像');
+  for (const [name, sk] of Object.entries(SIGNATURE_PROBES)) {
+    const r = aggregate(BUILDS['2前2后 0110'], { loadout: [sk] });
+    const sym = aggregate(BUILDS['2前2后 0110'], { loadout: [sk], symmetric: true });
+    console.log(`  ${name.padEnd(22)} ${r.wins.join(':').padEnd(9)} ${String(r.tick).padStart(5)}`
+      + `   ${String(r.slotCasts[1]).padStart(6)}    ${String(r.probeChecks).padStart(5)}/${String(r.probeHits).padEnd(5)}`
+      + `   ${String(r.hitRate).padStart(5)}   ${String(r.probeCovers).padStart(5)}`
+      + `    ${r.castStarted}/${r.castDone}/${r.castVoid}`
+      + `      ${sym.wins.join(':')}`);
+  }
+}
+
+if (process.env.SCORE === '1') {
+  // 机器可读实测行：skill-score.cjs 只吃 ^SCORE| 行，其余输出不影响评分。
+  console.log('\n[技能资产实测] 30 种子 / 单槽装配 / 供评分器消费');
+  const picks = BUILDS['2前2后 0110'];
+  for (const def of SKILL_ASSETS) {
+    const sk = runtimeSkill(def);
+    const r = aggregate(picks, { loadout: [sk] });
+    const sym = aggregate(picks, { loadout: [sk], symmetric: true });
+    const perType = Object.entries(ENEMY_ARCHETYPES)
+      .map(([, ep]) => aggregate(picks, { loadout: [sk], enemyPicks: ep }).wins[0]);
+    const typeDelta = Object.entries(ENEMY_ARCHETYPES)
+      .map(([, ep]) => aggregate(picks, { loadout: [sk], enemyPicks: ep }).wins[0]
+        - aggregate(picks, { enemyPicks: ep, noSlots: true }).wins[0]);
+    const intel = Math.max(...perType) - Math.min(...perType);
+    console.log(`SCORE|${def.id}|wins=${r.wins.join(':')}|tick=${r.tick}|casts=${r.slotCasts[1]}`
+      + `|hitRate=${r.hitRate}|covers=${r.overrideCount}|checks=${r.probeChecks}|hits=${r.probeHits}`
+      + `|castStart=${r.castStarted}|castDone=${r.castDone}|castVoid=${r.castVoid}`
+      + `|zoneHits=${r.zoneHits}|mirror=${sym.wins.join(':')}|intel=${intel}|typeWins=${perType.join(',')}`
+      + `|typeDelta=${typeDelta.join(',')}`
+      + `|statusTicks=${r.statusTicks}|statusReads=${r.statusReads}|statusWaste=${r.statusWaste}`);
   }
 }
 
