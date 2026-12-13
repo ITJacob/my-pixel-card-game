@@ -317,6 +317,8 @@ const EVENT_WINDOW = 3;
 const DISTANCE_BAND = [2, 4];
 const SURROUND_MIN = 2;
 const DISPLACE_WINDOW = 3;
+// 派系·伍局面谓词的探针阈值：量表比较档，[待量]，不进规格数值台账。
+const METER_BAND = 40;
 const PREDICATE_REGISTRY = {
   on_kill: (b, u) => u.lastKillTick > 0 && b.tick - u.lastKillTick <= EVENT_WINDOW,
   dead_count: (b, u) => b.units.some((o) => !o.alive && o.team === u.team),
@@ -338,6 +340,19 @@ const PREDICATE_REGISTRY = {
   target_displaced: (b, u) => {
     const t = byId(b, u.targetId);
     return !!t && t.alive && t.displacedTick >= 0 && b.tick - t.displacedTick <= DISPLACE_WINDOW;
+  },
+  // 03 §六 空间谓词：读 from → to 射线所取的 cube 主轴，与 shapeCells 的 line 主轴判据同构。
+  facing_is: (b, u) => {
+    const t = byId(b, u.targetId);
+    if (!t || !t.alive) return false;
+    const A = toCube(u.col, u.row), B = toCube(t.col, t.row);
+    const d = { q: Math.abs(B.q - A.q), r: Math.abs(B.r - A.r), s: Math.abs(B.s - A.s) };
+    return d.q === 0 || d.r === 0 || d.s === 0;
+  },
+  // 03 §六 局面谓词：读粘滞目标量表，承接 gauge_shift 改写的供给。
+  meter_compare: (b, u) => {
+    const t = byId(b, u.targetId);
+    return !!t && t.alive && t.gauge >= METER_BAND;
   },
 };
 const PROBE_PREDS = [...Object.keys(PREDICATE_REGISTRY), 'peril', 'night_shadow'];

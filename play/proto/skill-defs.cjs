@@ -1,5 +1,5 @@
 'use strict';
-// 技能资产字面量（派系·壹三族 + 派系·贰两族）：内容期只读的 SkillDef + 评分元数据。
+// 技能资产字面量（派系·壹 / 贰 / 伍）：内容期只读的 SkillDef + 评分元数据。
 // 运行：node play/proto/skill-score.cjs
 // 字段纪律（04 §五/§八）：SkillDef 封闭 11 字段；radius / axis / length 是 shape 字段组的参数，不另占字段位；
 // fx 由表现层消费，放在 presentation 里、探针注入运行时对象，不进 SkillDef 字段集。
@@ -110,6 +110,55 @@ const SKILL_ASSETS = [
       + '量表成员覆盖为粘滞敌方单体 −6 量表；写 8 tick 的 1 环格域；耗能量 3、间隔 6 tick。',
     presentation: { fx: 'lightning' },
   },
+  // ── 派系·伍「知识税」：共同信号 in_zone / all_of 条件链，
+  //    共享代价 = 条件链长度 + effects[] 覆盖链数 + 格域剩余 tick。签名见 08 §三 家族·拾壹 / 拾贰。
+  //    三卡数值 [待量]：dmg/cost/cd 等沿用派系·壹/贰同档作首轮假设，未单独标定；
+  //    唯一硬锚是 meter_compare 阈值 40（battle-probe METER_BAND），与 GAUGE 75 的一半同量级。
+  //    先量 SCORE=1 兑现分布 + SENSITIVITY 层级裕度，rationale 见 09 §六；不把假设写成标定值。
+  {
+    id: 'sk_f05_broker', displayName: '知识掮客',
+    dmg: 8, cd: 7, cost: 4, castTime: 0,
+    target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'highest_hp_percent', limit: 1 },
+    shape: 'ring', radius: 3,
+    effects: [
+      { type: 'gauge_shift', gauge: 6 },
+      { type: 'damage', target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+    ],
+    defaultPolicy: 'in_zone',
+    describe: '兑现档（粘滞目标处于格域内），批级取自身格 3 格内血量最高的 1 名友方 → +6 量表；'
+      + '伤害成员覆盖为粘滞敌方单体 8 点；耗能量 4、间隔 7 tick。',
+    presentation: { fx: 'bolt' },
+  },
+  {
+    id: 'sk_f05_factory', displayName: '完美工厂',
+    dmg: 14, cd: 8, cost: 5, castTime: 1,
+    target: { side: 'enemy', area: { center: 'self', n: 4 }, pick: 'nearest', limit: 3 },
+    shape: 'line', axis: 'r', length: 4,
+    effects: [
+      { type: 'damage' },
+      { type: 'hex_zone', radius: 1, ticks: 8 },
+    ],
+    defaultPolicy: 'facing_is',
+    describe: '兑现档（施法者 → 粘滞目标的 cube 主轴恒定，即共线），吟唱 1 tick，归零的 tick 边界结算；'
+      + '批级取自身 4 格内、r 主轴线长 4 格上最近的至多 3 名敌方 → 14 点按 3 命中折价、每格 5 点伤害；'
+      + '写 8 tick 的 1 环格域；耗能量 5、间隔 8 tick。',
+    presentation: { fx: 'spikes' },
+  },
+  {
+    id: 'sk_f05_appraise', displayName: '估价师',
+    dmg: 10, cd: 6, cost: 4, castTime: 0,
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'lowest_hp_percent', limit: 2 },
+    shape: 'ring', radius: 1,
+    effects: [
+      { type: 'damage' },
+      { type: 'gauge_shift', gauge: -8, target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+      { type: 'mark', category: 'appraise', ticks: 6 },
+    ],
+    defaultPolicy: 'meter_compare',
+    describe: '兑现档（粘滞目标量表 ≥ 40），批级取目标 1 环内血量最低的最多 2 名敌方 → 10 点按 2 命中折价、每格 5 点伤害；'
+      + '量表成员覆盖为粘滞敌方单体 −8 量表；挂 6 tick appraise 标记；耗能量 4、间隔 6 tick。',
+    presentation: { fx: 'flame' },
+  },
 ];
 // 评分元数据：不是 SkillDef 字段，是 09 的可量口径输入。
 // provides = 本卡写给别的卡读的信号；consumes = 本卡 when 要读的信号（含战场自供）。
@@ -164,6 +213,27 @@ const SKILL_META = {
     consumes: ['target_displaced', 'displaced_position', 'ally_guard'],
     slotDependency: 1, crossSlotPartner: 'sk_f02_courier', conditionChain: 2,
   },
+  sk_f05_broker: {
+    faction: '派系·伍', family: '家族·拾壹', signal: ['in_zone', 'all_of'],
+    mechanismSlots: ['band2', 'in_zone', 'pick_highest_hp', 'ring', 'gauge_shift', 'member_cover'],
+    provides: ['gauge_shift'],
+    consumes: ['in_zone', 'meter_compare'],
+    slotDependency: 1, crossSlotPartner: 'sk_f05_factory', conditionChain: 3,
+  },
+  sk_f05_factory: {
+    faction: '派系·伍', family: '家族·拾贰', signal: ['in_zone', 'all_of'],
+    mechanismSlots: ['band2', 'facing_is', 'line', 'axis', 'castTime', 'hex_zone', 'damage'],
+    provides: ['in_zone'],
+    consumes: ['facing_is', 'in_zone'],
+    slotDependency: 1, crossSlotPartner: 'sk_f05_broker', conditionChain: 2,
+  },
+  sk_f05_appraise: {
+    faction: '派系·伍', family: '家族·拾壹', signal: ['in_zone', 'all_of'],
+    mechanismSlots: ['band2', 'meter_compare', 'ring', 'target_limit', 'mark', 'gauge_shift', 'member_cover'],
+    provides: ['has_mark'],
+    consumes: ['meter_compare', 'in_zone', 'has_mark'],
+    slotDependency: 2, crossSlotPartner: 'sk_f05_factory', conditionChain: 3,
+  },
 };
 
 // 状态产出字面量（StatusDef 封闭 9 字段，04 §八）：技能 effects[] 里 mark / hex_zone 写出的持久信号。
@@ -200,6 +270,20 @@ const STATUS_ASSETS = [
     target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 1 },
     shape: 'ring', radius: 1, effects: [],
   },
+  // 派系·伍：估价师的 6tick appraise 标记（批级 lowest_hp_percent / limit2 / ring r1）；
+  // 完美工厂的 8tick 格域（category=zone、duration=ticks、effects=[]，承接 hex_zone radius=1）。
+  {
+    id: 'st_appraise_mark', category: 'mark', duration: 6, maxStacks: 1, stackPolicy: 'refresh',
+    trigger: 'on_opportunity',
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'lowest_hp_percent', limit: 2 },
+    shape: 'ring', radius: 1, effects: [],
+  },
+  {
+    id: 'st_factory_zone', category: 'zone', duration: 8, maxStacks: 1, stackPolicy: 'independent',
+    trigger: 'on_opportunity',
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 1 },
+    shape: 'ring', radius: 1, effects: [],
+  },
 ];
 
 // 状态评分元数据：不是 StatusDef 字段，是 09 §三 的可量口径输入。
@@ -211,6 +295,8 @@ const STATUS_META = {
   st_vigil_mark: { producedBy: 'sk_f01_vigil', provides: ['has_mark'], yieldChain: 2, readWindow: 8 },
   st_quarry_mark: { producedBy: 'sk_f02_hunt', provides: ['has_mark'], yieldChain: 2, readWindow: 8 },
   st_pincer_zone: { producedBy: 'sk_f02_pincer', provides: ['in_zone'], yieldChain: 2, readWindow: 8 },
+  st_appraise_mark: { producedBy: 'sk_f05_appraise', provides: ['has_mark'], yieldChain: 2, readWindow: 6 },
+  st_factory_zone: { producedBy: 'sk_f05_factory', provides: ['in_zone'], yieldChain: 1, readWindow: 8 },
 };
 
 // 运行时对象：把表现层 fx 注入给探针，SkillDef 字面量本身不被改写（内容期只读）。
