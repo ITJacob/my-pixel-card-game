@@ -243,6 +243,58 @@ const SKILL_ASSETS = [
       + '量表成员覆盖为粘滞敌方单体 −8 量表；挂 6 tick appraise 标记；耗能量 4、间隔 6 tick。',
     presentation: { fx: 'flame' },
   },
+  // ── 派系·陆「命运开门」：共同信号 hp_percent / meter_compare，
+  //    共享代价 = 单槽长 cd + 高 cost + target.limit=1。签名见 08 §三 家族·拾叁。
+  //    hp_percent 读粘滞目标可见集血量比 < 50%（battle-probe HP_BAND），[待量]，与 meter_compare 同对象配对押极。
+  //    「开门」= damage + displace 单点推 1 格制造缺口；战场自带目标血量，单卡自举。
+  {
+    id: 'sk_f06_starbet', displayName: '星轨庄家',
+    dmg: 14, cd: 9, cost: 5, castTime: 0,
+    target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 },
+    shape: 'single',
+    effects: [
+      { type: 'damage' },
+      { type: 'displace', n: 1 },
+    ],
+    defaultPolicy: 'hp_percent',
+    describe: '兑现档（粘滞目标血量比 < 50%，押极开门），批级取粘滞敌方单体 → 造成 14 点伤害并沿六邻域推 1 格开门；'
+      + '耗能量 5、间隔 9 tick。',
+    presentation: { fx: 'bolt' },
+  },
+  // ── 派系·柒「以血养命」：共同信号 hp_percent / target.side=ally，
+  //    共享代价 = castTime 成熟延迟 + target.limit。签名见 08 §三 家族·拾肆 / 拾伍。
+  //    两卡读粘滞目标血量比 < 50%（战场自带血量，自举），命中集落在己方 ally。
+  //    heal ✱ 不在效果闭集，以 gauge_shift 正向量表替代；on_applied / on_tick 归 StatusDef.trigger 登记不承接。
+  {
+    id: 'sk_f07_pharmacy', displayName: '月圆药房',
+    dmg: 0, cd: 8, cost: 4, castTime: 1,
+    target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'lowest_hp_percent', limit: 1 },
+    shape: 'ring', radius: 3,
+    effects: [
+      { type: 'gauge_shift', gauge: 6 },
+      { type: 'mark', category: 'dawn', ticks: 10 },
+    ],
+    defaultPolicy: 'hp_percent',
+    describe: '兑现档（粘滞目标血量比 < 50%，有血可养），吟唱 1 tick 成熟；'
+      + '批级取自身 3 格内 3 环中血量最低的 1 名友方 → +6 量表并挂 10 tick dawn 预服标记；'
+      + '标记到期按 StatusDef.trigger=on_expire 落全效（登记，边界落账）；耗能量 4、间隔 8 tick。',
+    presentation: { fx: 'bolt' },
+  },
+  {
+    id: 'sk_f07_growth', displayName: '大地农会',
+    dmg: 0, cd: 7, cost: 3, castTime: 0,
+    target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'lowest_hp_percent', limit: 1 },
+    shape: 'ring', radius: 3,
+    effects: [
+      { type: 'mark', category: 'root', ticks: 8 },
+      { type: 'hex_zone', radius: 1, ticks: 8 },
+    ],
+    defaultPolicy: 'hp_percent',
+    describe: '兑现档（粘滞目标血量比 < 50%，逐 tick 成长），批级取自身 3 格内血量最低的 1 名友方 '
+      + '→ 挂 8 tick root 成长标记（逐 tick 累积、maxStacks 3）并写 8 tick 的 1 环格域；'
+      + '层满按 StatusDef.trigger=on_tick 落账（登记）；耗能量 3、间隔 7 tick。',
+    presentation: { fx: 'spikes' },
+  },
 ];
 // 评分元数据：不是 SkillDef 字段，是 09 的可量口径输入。
 // provides = 本卡写给别的卡读的信号；consumes = 本卡 when 要读的信号（含战场自供）。
@@ -353,6 +405,27 @@ const SKILL_META = {
     consumes: ['meter_compare', 'in_zone', 'has_mark'],
     slotDependency: 2, crossSlotPartner: 'sk_f05_factory', conditionChain: 3,
   },
+  sk_f06_starbet: {
+    faction: '派系·陆', family: '家族·拾叁', signal: ['hp_percent', 'meter_compare'],
+    mechanismSlots: ['band2', 'hp_percent', 'meter_compare', 'target_limit', 'single', 'damage', 'displace'],
+    provides: ['displaced_position'],
+    consumes: ['hp_percent', 'meter_compare'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 2,
+  },
+  sk_f07_pharmacy: {
+    faction: '派系·柒', family: '家族·拾肆', signal: ['hp_percent', 'ally'],
+    mechanismSlots: ['band2', 'hp_percent', 'ally_cover', 'castTime', 'mark', 'gauge_shift', 'on_expire'],
+    provides: ['has_status'],
+    consumes: ['hp_percent'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 2,
+  },
+  sk_f07_growth: {
+    faction: '派系·柒', family: '家族·拾伍', signal: ['hp_percent', 'ally'],
+    mechanismSlots: ['band2', 'hp_percent', 'ally_cover', 'mark', 'maxStacks', 'on_tick', 'hex_zone'],
+    provides: ['has_status', 'in_zone'],
+    consumes: ['hp_percent'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 2,
+  },
 };
 
 // 状态产出字面量（StatusDef 封闭 9 字段，04 §八）：技能 effects[] 里 mark / hex_zone 写出的持久信号。
@@ -429,6 +502,25 @@ const STATUS_ASSETS = [
     target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 1 },
     shape: 'ring', radius: 1, effects: [],
   },
+  // 派系·柒：药房 10tick dawn 预服（on_expire 落全效）；农会 8tick root 成长（maxStacks 3 / on_tick 累积）+ 8tick 格域。
+  {
+    id: 'st_dawn_mark', category: 'mark', duration: 10, maxStacks: 1, stackPolicy: 'refresh',
+    trigger: 'on_expire',
+    target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'lowest_hp_percent', limit: 1 },
+    shape: 'ring', radius: 3, effects: [],
+  },
+  {
+    id: 'st_root_mark', category: 'mark', duration: 8, maxStacks: 3, stackPolicy: 'independent',
+    trigger: 'on_tick',
+    target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'lowest_hp_percent', limit: 1 },
+    shape: 'ring', radius: 3, effects: [],
+  },
+  {
+    id: 'st_growth_zone', category: 'zone', duration: 8, maxStacks: 1, stackPolicy: 'independent',
+    trigger: 'on_opportunity',
+    target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'lowest_hp_percent', limit: 1 },
+    shape: 'ring', radius: 1, effects: [],
+  },
 ];
 
 // 状态评分元数据：不是 StatusDef 字段，是 09 §三 的可量口径输入。
@@ -446,6 +538,9 @@ const STATUS_META = {
   st_debt_mark: { producedBy: 'sk_f04_pawn', provides: ['has_status'], yieldChain: 2, readWindow: 8 },
   st_ban_mark: { producedBy: 'sk_f03_court', provides: ['has_category'], yieldChain: 1, readWindow: 10 },
   st_hack_mark: { producedBy: 'sk_f03_hack', provides: ['has_status'], yieldChain: 2, readWindow: 6 },
+  st_dawn_mark: { producedBy: 'sk_f07_pharmacy', provides: ['has_status'], yieldChain: 1, readWindow: 10 },
+  st_root_mark: { producedBy: 'sk_f07_growth', provides: ['has_status'], yieldChain: 2, readWindow: 8 },
+  st_growth_zone: { producedBy: 'sk_f07_growth', provides: ['in_zone'], yieldChain: 1, readWindow: 8 },
 };
 
 // 运行时对象：把表现层 fx 注入给探针，SkillDef 字面量本身不被改写（内容期只读）。

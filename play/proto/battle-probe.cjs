@@ -319,6 +319,8 @@ const SURROUND_MIN = 2;
 const DISPLACE_WINDOW = 3;
 // 派系·伍局面谓词的探针阈值：量表比较档，[待量]，不进规格数值台账。
 const METER_BAND = 40;
+// 派系·陆单位谓词阈值：血量比档（读可见集快照 hpSnapshot，整数交叉乘零浮点），[待量]。
+const HP_BAND = 50;
 const PREDICATE_REGISTRY = {
   on_kill: (b, u) => u.lastKillTick > 0 && b.tick - u.lastKillTick <= EVENT_WINDOW,
   dead_count: (b, u) => b.units.some((o) => !o.alive && o.team === u.team),
@@ -371,6 +373,15 @@ const PREDICATE_REGISTRY = {
     b.statusReads++; t.markUsed = true;
     return true;
   },
+  // 03 §六 单位谓词：hp_percent 读粘滞目标的可见集血量比（tick 边界快照 hpSnapshot），
+  // 整数交叉乘、零浮点；与 meter_compare 同目标配对，供派系·陆「押极开门」与派系·柒「以血养命」。
+  hp_percent: (b, u) => {
+    const t = byId(b, u.targetId);
+    return !!t && t.alive && t.hpSnapshot * 100 < HP_BAND * t.maxHp;
+  },
+  // 03 §六 局面谓词：phase_is 读当前相位是否为 day（正午公证处用）；
+  // night_shadow 仍是 night + 影辉的合取谓词，不与此冲突。
+  phase_is: (b, u) => b.phase === 'day',
 };
 const PROBE_PREDS = [...Object.keys(PREDICATE_REGISTRY), 'peril', 'night_shadow'];
 function whenOk(b, u, id) {
