@@ -295,6 +295,83 @@ const SKILL_ASSETS = [
       + '层满按 StatusDef.trigger=on_tick 落账（登记）；耗能量 3、间隔 7 tick。',
     presentation: { fx: 'spikes' },
   },
+  // ── 派系·捌「按序创世」：共同信号 facing_is / axis / slotOrder，
+  //    共享代价 = 4 槽顺序 + effects[] 定义序 + 阵线。签名见 08 §三 家族·拾陆…贰拾、§四空间维。
+  //    五卡数值 [待量]，沿用同档作首轮假设；axis/slotOrder 是结算批与破平字段、不另占 when。
+  //    on_damaged 归 StatusDef.trigger 登记不承接（04 §六），技能 when 用 peril 读自身受击作可见代理。
+  {
+    id: 'sk_f08_pipeline', displayName: '天灾流水线',
+    dmg: 13, cd: 9, cost: 5, castTime: 1,
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'nearest', limit: 3 },
+    shape: 'ring', radius: 1,
+    effects: [
+      { type: 'damage' },
+      { type: 'hex_zone', radius: 1, ticks: 6 },
+      { type: 'displace', n: 1 },
+    ],
+    defaultPolicy: 'facing_is',
+    describe: '兑现档（施法者 → 粘滞目标共线，即主轴恒定），吟唱 1 tick；批级取目标 1 环内最近的最多 3 名敌方 '
+      + '→ 按 effects[] 定义序跨槽 slotOrder 结算：13 点折价伤害 → 写 6 tick 的 1 环格域 → 沿六邻域推 1 格；'
+      + '断链则后续成员不落账；耗能量 5、间隔 9 tick。',
+    presentation: { fx: 'spikes' },
+  },
+  {
+    id: 'sk_f08_notary', displayName: '正午公证处',
+    dmg: 10, cd: 8, cost: 4, castTime: 2,
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 2 },
+    shape: 'ring', radius: 1,
+    effects: [
+      { type: 'damage' },
+      { type: 'mark', category: 'oath', ticks: 8 },
+    ],
+    defaultPolicy: 'phase_is',
+    describe: '兑现档（相位为正午 day），吟唱 2 tick 誓约窗、归零的 tick 边界结算；'
+      + '批级取粘滞目标 1 环内最多 2 名敌方 → 10 点折价伤害并挂 8 tick oath 誓约标记（违例边界落账）；'
+      + '耗能量 4、间隔 8 tick。',
+    presentation: { fx: 'bolt' },
+  },
+  {
+    id: 'sk_f08_bourse', displayName: '情报交易所',
+    dmg: 9, cd: 7, cost: 4, castTime: 0,
+    target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'highest_hp_percent', limit: 1 },
+    shape: 'ring', radius: 3,
+    effects: [
+      { type: 'gauge_shift', gauge: 6 },
+      { type: 'damage', target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+    ],
+    defaultPolicy: 'enemy_charging',
+    describe: '兑现档（读到敌方蓄力预告，即情报定档），批级取自身 3 格内血量最高的 1 名友方 → +6 量表；'
+      + '伤害成员覆盖为粘滞敌方单体 9 点（按预告定档、批级命中集不变）；耗能量 4、间隔 7 tick。',
+    presentation: { fx: 'bolt' },
+  },
+  {
+    id: 'sk_f08_audience', displayName: '观众席',
+    dmg: 0, cd: 6, cost: 3, castTime: 1,
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 1 },
+    shape: 'ring', radius: 1,
+    effects: [
+      { type: 'hex_zone', radius: 1, ticks: 4 },
+    ],
+    defaultPolicy: 'facing_is',
+    describe: '兑现档（施法者 → 粘滞目标共线，即定义目标格），吟唱 1 tick；'
+      + '批级取粘滞目标 1 环内 1 名敌方 → 写 4 tick 的 1 环格域（短寿有期定义）；耗能量 3、间隔 6 tick。',
+    presentation: { fx: 'spikes' },
+  },
+  {
+    id: 'sk_f08_pasture', displayName: '灵魂牧场',
+    dmg: 0, cd: 7, cost: 4, castTime: 0,
+    target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'lowest_hp_percent', limit: 1 },
+    shape: 'ring', radius: 3,
+    effects: [
+      { type: 'gauge_shift', gauge: 6 },
+      { type: 'mark', category: 'shepherd', ticks: 8 },
+    ],
+    defaultPolicy: 'peril',
+    describe: '兑现档（自身受击血量比 < 50%，即受击追偿），批级取自身 3 格内血量最低的 1 名友方 '
+      + '→ +6 量表并挂 8 tick shepherd 追偿标记（受击登记由 StatusDef.trigger=on_damaged 承担，边界落账）；'
+      + '耗能量 4、间隔 7 tick。',
+    presentation: { fx: 'flame' },
+  },
 ];
 // 评分元数据：不是 SkillDef 字段，是 09 的可量口径输入。
 // provides = 本卡写给别的卡读的信号；consumes = 本卡 when 要读的信号（含战场自供）。
@@ -426,6 +503,41 @@ const SKILL_META = {
     consumes: ['hp_percent'],
     slotDependency: 1, crossSlotPartner: null, conditionChain: 2,
   },
+  sk_f08_pipeline: {
+    faction: '派系·捌', family: '家族·拾陆', signal: ['facing_is', 'axis', 'slotOrder'],
+    mechanismSlots: ['band2', 'facing_is', 'axis', 'ring', 'slotOrder', 'damage', 'hex_zone', 'displace'],
+    provides: ['in_zone', 'displaced_position'],
+    consumes: ['facing_is', 'in_zone'],
+    slotDependency: 2, crossSlotPartner: 'sk_f08_audience', conditionChain: 4,
+  },
+  sk_f08_notary: {
+    faction: '派系·捌', family: '家族·拾柒', signal: ['facing_is', 'axis', 'slotOrder'],
+    mechanismSlots: ['band2', 'phase_is', 'castTime', 'ring', 'mark', 'damage', 'oath_window'],
+    provides: ['has_status'],
+    consumes: ['phase_is'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 2,
+  },
+  sk_f08_bourse: {
+    faction: '派系·捌', family: '家族·拾捌', signal: ['facing_is', 'axis', 'slotOrder'],
+    mechanismSlots: ['band2', 'enemy_charging', 'target_pick', 'ally_cover', 'gauge_shift', 'member_cover', 'ring'],
+    provides: ['gauge_shift'],
+    consumes: ['enemy_charging'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 2,
+  },
+  sk_f08_audience: {
+    faction: '派系·捌', family: '家族·拾玖', signal: ['facing_is', 'axis', 'slotOrder'],
+    mechanismSlots: ['band2', 'facing_is', 'target_limit', 'duration', 'hex_zone', 'short_zone'],
+    provides: ['in_zone'],
+    consumes: ['facing_is'],
+    slotDependency: 2, crossSlotPartner: 'sk_f08_pipeline', conditionChain: 2,
+  },
+  sk_f08_pasture: {
+    faction: '派系·捌', family: '家族·贰拾', signal: ['facing_is', 'axis', 'slotOrder'],
+    mechanismSlots: ['band2', 'peril', 'on_damaged', 'ally_cover', 'mark', 'gauge_shift', 'ring'],
+    provides: ['has_status'],
+    consumes: ['peril'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 2,
+  },
 };
 
 // 状态产出字面量（StatusDef 封闭 9 字段，04 §八）：技能 effects[] 里 mark / hex_zone 写出的持久信号。
@@ -521,6 +633,31 @@ const STATUS_ASSETS = [
     target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'lowest_hp_percent', limit: 1 },
     shape: 'ring', radius: 1, effects: [],
   },
+  // 派系·捌：流水线 6tick 格域（形状链中段）、公证处 8tick oath 誓约、观众席 4tick 短寿格域、牧场 8tick shepherd 追偿。
+  {
+    id: 'st_pipeline_zone', category: 'zone', duration: 6, maxStacks: 1, stackPolicy: 'independent',
+    trigger: 'on_opportunity',
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'nearest', limit: 3 },
+    shape: 'ring', radius: 1, effects: [],
+  },
+  {
+    id: 'st_oath_mark', category: 'mark', duration: 8, maxStacks: 1, stackPolicy: 'refresh',
+    trigger: 'on_opportunity',
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 2 },
+    shape: 'ring', radius: 1, effects: [],
+  },
+  {
+    id: 'st_audience_zone', category: 'zone', duration: 4, maxStacks: 1, stackPolicy: 'independent',
+    trigger: 'on_opportunity',
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 1 },
+    shape: 'ring', radius: 1, effects: [],
+  },
+  {
+    id: 'st_shepherd_mark', category: 'mark', duration: 8, maxStacks: 1, stackPolicy: 'refresh',
+    trigger: 'on_damaged',
+    target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'lowest_hp_percent', limit: 1 },
+    shape: 'ring', radius: 3, effects: [],
+  },
 ];
 
 // 状态评分元数据：不是 StatusDef 字段，是 09 §三 的可量口径输入。
@@ -541,6 +678,10 @@ const STATUS_META = {
   st_dawn_mark: { producedBy: 'sk_f07_pharmacy', provides: ['has_status'], yieldChain: 1, readWindow: 10 },
   st_root_mark: { producedBy: 'sk_f07_growth', provides: ['has_status'], yieldChain: 2, readWindow: 8 },
   st_growth_zone: { producedBy: 'sk_f07_growth', provides: ['in_zone'], yieldChain: 1, readWindow: 8 },
+  st_pipeline_zone: { producedBy: 'sk_f08_pipeline', provides: ['in_zone'], yieldChain: 2, readWindow: 6 },
+  st_oath_mark: { producedBy: 'sk_f08_notary', provides: ['has_status'], yieldChain: 1, readWindow: 8 },
+  st_audience_zone: { producedBy: 'sk_f08_audience', provides: ['in_zone'], yieldChain: 1, readWindow: 4 },
+  st_shepherd_mark: { producedBy: 'sk_f08_pasture', provides: ['has_status'], yieldChain: 1, readWindow: 8 },
 };
 
 // 运行时对象：把表现层 fx 注入给探针，SkillDef 字面量本身不被改写（内容期只读）。
