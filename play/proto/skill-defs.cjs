@@ -372,6 +372,43 @@ const SKILL_ASSETS = [
       + '耗能量 4、间隔 7 tick。',
     presentation: { fx: 'flame' },
   },
+  // ── 派系·玖「债务反照」：共同信号 has_category / on_damaged · on_tick，
+  //    共享代价 = maxStacks · stackPolicy + 边界写入 ≥1 tick 延迟。签名见 08 §三 家族·贰拾壹 / 贰拾贰。
+  //    两卡数值 [待量]。守「自举供源纪律」（09 §六）：污水厂读 enemy_charging 自举写 appetite 带类别仓位，
+  //    银行读 has_category 消费仓位做单调推栈反照；单向供给链、不互锁死锁。
+  //    on_damaged / on_tick 归 StatusDef.trigger 登记不承接（04 §六），不写成技能 when。
+  {
+    id: 'sk_f09_refinery', displayName: '欲望污水厂',
+    dmg: 12, cd: 8, cost: 5, castTime: 0,
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 1 },
+    shape: 'single',
+    effects: [
+      { type: 'damage' },
+      { type: 'mark', category: 'appetite', ticks: 10 },
+    ],
+    defaultPolicy: 'enemy_charging',
+    describe: '兑现档（读到敌方蓄力/出手预告，即敌方行为可计价），批级取粘滞敌方单体 '
+      + '→ 造成 12 点伤害并挂 10 tick appetite 欲望仓位（带类别、供违例计价读）；'
+      + '仓位阈值达档由 effects[] 定义序阈值 damage 引爆；耗能量 5、间隔 8 tick。',
+    presentation: { fx: 'flame' },
+  },
+  {
+    id: 'sk_f09_bank', displayName: '苦难银行',
+    dmg: 10, cd: 9, cost: 5, castTime: 1,
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 1 },
+    shape: 'ring', radius: 1,
+    effects: [
+      { type: 'damage' },
+      { type: 'mark', category: 'affliction', ticks: 8 },
+      { type: 'gauge_shift', gauge: -6, target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+    ],
+    defaultPolicy: 'has_category',
+    describe: '兑现档（粘滞目标带类别仓位，即有账可反照），吟唱 1 tick；'
+      + '批级取粘滞目标 1 环内 1 名敌方 → 10 点折价伤害并挂 8 tick affliction 苦难标记；'
+      + '标记按 stackPolicy 单调推栈（maxStacks 3、不可逆谱系），受击反照由 StatusDef.trigger=on_damaged 登记（边界落账）；'
+      + '量表成员覆盖为粘滞敌方单体 −6 量表（只收窄）；耗能量 5、间隔 9 tick。',
+    presentation: { fx: 'spikes' },
+  },
 ];
 // 评分元数据：不是 SkillDef 字段，是 09 的可量口径输入。
 // provides = 本卡写给别的卡读的信号；consumes = 本卡 when 要读的信号（含战场自供）。
@@ -538,6 +575,20 @@ const SKILL_META = {
     consumes: ['peril'],
     slotDependency: 1, crossSlotPartner: null, conditionChain: 2,
   },
+  sk_f09_refinery: {
+    faction: '派系·玖', family: '家族·贰拾壹', signal: ['has_category', 'on_damaged'],
+    mechanismSlots: ['band2', 'enemy_charging', 'mark', 'category', 'threshold', 'single', 'damage'],
+    provides: ['has_category'],
+    consumes: ['enemy_charging'],
+    slotDependency: 1, crossSlotPartner: 'sk_f09_bank', conditionChain: 1,
+  },
+  sk_f09_bank: {
+    faction: '派系·玖', family: '家族·贰拾贰', signal: ['has_category', 'on_damaged'],
+    mechanismSlots: ['band2', 'has_category', 'stackPolicy', 'maxStacks', 'mark', 'on_damaged', 'gauge_shift', 'ring'],
+    provides: ['has_status'],
+    consumes: ['has_category', 'has_status'],
+    slotDependency: 2, crossSlotPartner: 'sk_f09_refinery', conditionChain: 3,
+  },
 };
 
 // 状态产出字面量（StatusDef 封闭 9 字段，04 §八）：技能 effects[] 里 mark / hex_zone 写出的持久信号。
@@ -658,6 +709,19 @@ const STATUS_ASSETS = [
     target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'lowest_hp_percent', limit: 1 },
     shape: 'ring', radius: 3, effects: [],
   },
+  // 派系·玖：污水厂 10tick appetite 欲望仓位（带类别，自举供源）；银行 8tick affliction 苦难谱系（maxStacks 3 / stackPolicy 单调 / on_damaged 反照）。
+  {
+    id: 'st_appetite_mark', category: 'mark', duration: 10, maxStacks: 1, stackPolicy: 'refresh',
+    trigger: 'on_opportunity',
+    target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 },
+    shape: 'single', effects: [],
+  },
+  {
+    id: 'st_affliction_mark', category: 'mark', duration: 8, maxStacks: 3, stackPolicy: 'independent',
+    trigger: 'on_damaged',
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 1 },
+    shape: 'ring', radius: 1, effects: [],
+  },
 ];
 
 // 状态评分元数据：不是 StatusDef 字段，是 09 §三 的可量口径输入。
@@ -682,6 +746,8 @@ const STATUS_META = {
   st_oath_mark: { producedBy: 'sk_f08_notary', provides: ['has_status'], yieldChain: 1, readWindow: 8 },
   st_audience_zone: { producedBy: 'sk_f08_audience', provides: ['in_zone'], yieldChain: 1, readWindow: 4 },
   st_shepherd_mark: { producedBy: 'sk_f08_pasture', provides: ['has_status'], yieldChain: 1, readWindow: 8 },
+  st_appetite_mark: { producedBy: 'sk_f09_refinery', provides: ['has_category'], yieldChain: 1, readWindow: 10 },
+  st_affliction_mark: { producedBy: 'sk_f09_bank', provides: ['has_status'], yieldChain: 2, readWindow: 8 },
 };
 
 // 运行时对象：把表现层 fx 注入给探针，SkillDef 字面量本身不被改写（内容期只读）。
