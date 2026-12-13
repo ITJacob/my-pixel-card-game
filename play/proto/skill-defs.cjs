@@ -144,6 +144,40 @@ const SKILL_ASSETS = [
       + '写 8 tick 的 1 环格域；耗能量 5、间隔 8 tick。',
     presentation: { fx: 'spikes' },
   },
+  // ── 派系·叁「法条补丁」：共同信号 enemy_charging / has_category，
+  //    共享代价 = 长 cd + 高 cost + 状态 duration（禁令有窗口）。签名见 08 §三 家族·陆 / 柒。
+  //    两卡数值 [待量]，沿用同档作首轮假设；唯一硬锚是 duration 窗口，对齐 08 的「禁令有窗口」。
+  //    家族柒的 on_expire 落在 StatusDef.trigger（登记不承接，04 §六），不写成技能 when，避免 describe 失配。
+  {
+    id: 'sk_f03_court', displayName: '秩序法庭',
+    dmg: 11, cd: 9, cost: 5, castTime: 0,
+    target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 },
+    shape: 'single',
+    effects: [
+      { type: 'damage' },
+      { type: 'mark', category: 'ban', ticks: 10 },
+    ],
+    defaultPolicy: 'enemy_charging',
+    describe: '兑现档（读到敌方蓄力，即按情报立禁），批级取粘滞敌方单体 → 造成 11 点伤害并挂 10 tick ban 禁令；'
+      + '耗能量 5、间隔 9 tick。',
+    presentation: { fx: 'bolt' },
+  },
+  {
+    id: 'sk_f03_hack', displayName: '秩序黑客',
+    dmg: 9, cd: 8, cost: 4, castTime: 0,
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'nearest', limit: 2 },
+    shape: 'ring', radius: 1,
+    effects: [
+      { type: 'damage' },
+      { type: 'gauge_shift', gauge: -6, target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+      { type: 'mark', category: 'hack', ticks: 6 },
+    ],
+    defaultPolicy: 'has_category',
+    describe: '兑现档（粘滞目标带类别禁令，即有对象可扭曲），批级取目标 1 环内最近的最多 2 名敌方 '
+      + '→ 9 点按 2 命中折价、每格 5 点伤害并挂 6 tick hack 标记；'
+      + '量表成员覆盖为粘滞敌方单体 −6 量表（只收窄不扩张）；耗能量 4、间隔 8 tick。',
+    presentation: { fx: 'spikes' },
+  },
   {
     id: 'sk_f05_appraise', displayName: '估价师',
     dmg: 10, cd: 6, cost: 4, castTime: 0,
@@ -213,6 +247,20 @@ const SKILL_META = {
     consumes: ['target_displaced', 'displaced_position', 'ally_guard'],
     slotDependency: 1, crossSlotPartner: 'sk_f02_courier', conditionChain: 2,
   },
+  sk_f03_court: {
+    faction: '派系·叁', family: '家族·陆', signal: ['enemy_charging', 'has_category'],
+    mechanismSlots: ['band2', 'enemy_charging', 'mark', 'duration', 'single', 'long_cd'],
+    provides: ['has_category'],
+    consumes: ['enemy_charging'],
+    slotDependency: 1, crossSlotPartner: 'sk_f03_hack', conditionChain: 1,
+  },
+  sk_f03_hack: {
+    faction: '派系·叁', family: '家族·柒', signal: ['enemy_charging', 'has_category'],
+    mechanismSlots: ['band2', 'has_category', 'ring', 'member_cover', 'gauge_shift', 'mark', 'on_expire'],
+    provides: ['has_status'],
+    consumes: ['has_category', 'has_status'],
+    slotDependency: 2, crossSlotPartner: 'sk_f03_court', conditionChain: 3,
+  },
   sk_f05_broker: {
     faction: '派系·伍', family: '家族·拾壹', signal: ['in_zone', 'all_of'],
     mechanismSlots: ['band2', 'in_zone', 'pick_highest_hp', 'ring', 'gauge_shift', 'member_cover'],
@@ -272,6 +320,19 @@ const STATUS_ASSETS = [
   },
   // 派系·伍：估价师的 6tick appraise 标记（批级 lowest_hp_percent / limit2 / ring r1）；
   // 完美工厂的 8tick 格域（category=zone、duration=ticks、effects=[]，承接 hex_zone radius=1）。
+  // 派系·叁：法庭 10tick ban 禁令（带类别，供 has_category 判违例）；黑客 6tick hack 标记（供 has_status 读）。
+  {
+    id: 'st_ban_mark', category: 'mark', duration: 10, maxStacks: 1, stackPolicy: 'refresh',
+    trigger: 'on_opportunity',
+    target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 },
+    shape: 'single', effects: [],
+  },
+  {
+    id: 'st_hack_mark', category: 'mark', duration: 6, maxStacks: 1, stackPolicy: 'refresh',
+    trigger: 'on_expire',
+    target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 },
+    shape: 'single', effects: [],
+  },
   {
     id: 'st_appraise_mark', category: 'mark', duration: 6, maxStacks: 1, stackPolicy: 'refresh',
     trigger: 'on_opportunity',
@@ -297,6 +358,8 @@ const STATUS_META = {
   st_pincer_zone: { producedBy: 'sk_f02_pincer', provides: ['in_zone'], yieldChain: 2, readWindow: 8 },
   st_appraise_mark: { producedBy: 'sk_f05_appraise', provides: ['has_mark'], yieldChain: 2, readWindow: 6 },
   st_factory_zone: { producedBy: 'sk_f05_factory', provides: ['in_zone'], yieldChain: 1, readWindow: 8 },
+  st_ban_mark: { producedBy: 'sk_f03_court', provides: ['has_category'], yieldChain: 1, readWindow: 10 },
+  st_hack_mark: { producedBy: 'sk_f03_hack', provides: ['has_status'], yieldChain: 2, readWindow: 6 },
 };
 
 // 运行时对象：把表现层 fx 注入给探针，SkillDef 字面量本身不被改写（内容期只读）。

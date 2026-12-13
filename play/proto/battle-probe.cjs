@@ -354,6 +354,23 @@ const PREDICATE_REGISTRY = {
     const t = byId(b, u.targetId);
     return !!t && t.alive && t.gauge >= METER_BAND;
   },
+  // 03 §六 行为谓词：读敌方蓄力预告（o.intent 的探针实现 = peril 槽可出手）。
+  enemy_charging: (b, u) => enemyCharging(b, u),
+  // 03 §六 状态谓词：has_status 读「任意存活 mark」，不挑类别；格域由 in_zone 读，不在此判别成员内。
+  has_status: (b, u) => {
+    const t = byId(b, u.targetId);
+    if (!t || !t.alive || t.markRemain <= 0) return false;
+    b.statusReads++; t.markUsed = true;
+    return true;
+  },
+  // 03 §六 状态谓词：has_category 读「带类别的 mark」——比 has_status 窄一档，供禁令/违例判定。
+  // 其余类别（zone 等）不在此判别成员内，按 03 §六「注册为恒假并写明原因」处理。
+  has_category: (b, u) => {
+    const t = byId(b, u.targetId);
+    if (!t || !t.alive || t.markRemain <= 0 || !t.markCategory) return false;
+    b.statusReads++; t.markUsed = true;
+    return true;
+  },
 };
 const PROBE_PREDS = [...Object.keys(PREDICATE_REGISTRY), 'peril', 'night_shadow'];
 function whenOk(b, u, id) {
