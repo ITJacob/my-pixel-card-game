@@ -115,6 +115,56 @@ const SKILL_ASSETS = [
   //    三卡数值 [待量]：dmg/cost/cd 等沿用派系·壹/贰同档作首轮假设，未单独标定；
   //    唯一硬锚是 meter_compare 阈值 40（battle-probe METER_BAND），与 GAUGE 75 的一半同量级。
   //    先量 SCORE=1 兑现分布 + SENSITIVITY 层级裕度，rationale 见 09 §六；不把假设写成标定值。
+  // ── 派系·肆「借期」：共同信号 has_status / trigger 时点，
+  //    共享代价 = duration + on_expire 归还 + 槽位占用。签名见 08 §三 家族·捌 / 玖 / 拾。
+  //    三卡数值 [待量]。家族玖读 enemy_charging 自举写 lease 供源；捌/拾读 has_status 消费，
+  //    on_expire 落在 StatusDef.trigger（登记不承接，04 §六），到期归还 = mark 自然失活。
+  {
+    id: 'sk_f04_courier', displayName: '时空行商',
+    dmg: 10, cd: 10, cost: 6, castTime: 2,
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 1 },
+    shape: 'single',
+    effects: [
+      { type: 'damage' },
+      { type: 'mark', category: 'lease', ticks: 10 },
+    ],
+    defaultPolicy: 'enemy_charging',
+    describe: '兑现档（读到敌方蓄力预告，即借款可期），吟唱 2 tick，归零的 tick 边界按定义序结算；'
+      + '批级取粘滞敌方单体 → 造成 10 点伤害并挂 10 tick lease 借约；'
+      + '耗能量 6、间隔 10 tick。',
+    presentation: { fx: 'bolt' },
+  },
+  {
+    id: 'sk_f04_broker', displayName: '命运掮客',
+    dmg: 11, cd: 7, cost: 4, castTime: 0,
+    target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'highest_hp_percent', limit: 1 },
+    shape: 'ring', radius: 3,
+    effects: [
+      { type: 'gauge_shift', gauge: 5 },
+      { type: 'damage', target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+    ],
+    defaultPolicy: 'has_status',
+    describe: '兑现档（粘滞目标身上有存活状态，即有借约可换），批级取自身 3 格内血量最高的 1 名友方 '
+      + '→ +5 量表；伤害成员覆盖为粘滞敌方单体 11 点（批级命中集不变，只改写入对象）；'
+      + '耗能量 4、间隔 7 tick。',
+    presentation: { fx: 'spikes' },
+  },
+  {
+    id: 'sk_f04_pawn', displayName: '当铺大盗',
+    dmg: 9, cd: 8, cost: 5, castTime: 0,
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 1 },
+    shape: 'single',
+    effects: [
+      { type: 'damage' },
+      { type: 'mark', category: 'debt', ticks: 8 },
+      { type: 'gauge_shift', gauge: -6, target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+    ],
+    defaultPolicy: 'has_status',
+    describe: '兑现档（粘滞目标身上有存活状态，即有期持有），批级取粘滞敌方单体 → 造成 9 点伤害、'
+      + '挂 8 tick debt 借约并登记 −6 量表归还；量表成员覆盖为粘滞敌方单体（只收窄）；'
+      + '借约到期由 StatusDef.trigger=on_expire 归还（登记，边界落账）；耗能量 5、间隔 8 tick。',
+    presentation: { fx: 'flame' },
+  },
   {
     id: 'sk_f05_broker', displayName: '知识掮客',
     dmg: 8, cd: 7, cost: 4, castTime: 0,
@@ -261,6 +311,27 @@ const SKILL_META = {
     consumes: ['has_category', 'has_status'],
     slotDependency: 2, crossSlotPartner: 'sk_f03_court', conditionChain: 3,
   },
+  sk_f04_courier: {
+    faction: '派系·肆', family: '家族·玖', signal: ['has_status', 'trigger'],
+    mechanismSlots: ['band2', 'enemy_charging', 'castTime', 'mark', 'duration', 'single'],
+    provides: ['has_status'],
+    consumes: ['enemy_charging'],
+    slotDependency: 1, crossSlotPartner: 'sk_f04_broker', conditionChain: 1,
+  },
+  sk_f04_broker: {
+    faction: '派系·肆', family: '家族·捌', signal: ['has_status', 'trigger'],
+    mechanismSlots: ['band2', 'has_status', 'ally_cover', 'member_cover', 'gauge_shift', 'ring'],
+    provides: [],
+    consumes: ['has_status'],
+    slotDependency: 1, crossSlotPartner: 'sk_f04_courier', conditionChain: 2,
+  },
+  sk_f04_pawn: {
+    faction: '派系·肆', family: '家族·拾', signal: ['has_status', 'trigger'],
+    mechanismSlots: ['band2', 'has_status', 'mark', 'duration', 'gauge_shift', 'on_expire', 'member_cover'],
+    provides: ['has_status'],
+    consumes: ['has_status'],
+    slotDependency: 2, crossSlotPartner: 'sk_f04_courier', conditionChain: 2,
+  },
   sk_f05_broker: {
     faction: '派系·伍', family: '家族·拾壹', signal: ['in_zone', 'all_of'],
     mechanismSlots: ['band2', 'in_zone', 'pick_highest_hp', 'ring', 'gauge_shift', 'member_cover'],
@@ -320,6 +391,19 @@ const STATUS_ASSETS = [
   },
   // 派系·伍：估价师的 6tick appraise 标记（批级 lowest_hp_percent / limit2 / ring r1）；
   // 完美工厂的 8tick 格域（category=zone、duration=ticks、effects=[]，承接 hex_zone radius=1）。
+  // 派系·肆：行商 10tick lease 借约（自举供源）、大盗 8tick debt 借约（有期持有 + on_expire 归还）。
+  {
+    id: 'st_lease_mark', category: 'mark', duration: 10, maxStacks: 1, stackPolicy: 'refresh',
+    trigger: 'on_opportunity',
+    target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 },
+    shape: 'single', effects: [],
+  },
+  {
+    id: 'st_debt_mark', category: 'mark', duration: 8, maxStacks: 1, stackPolicy: 'refresh',
+    trigger: 'on_expire',
+    target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 },
+    shape: 'single', effects: [],
+  },
   // 派系·叁：法庭 10tick ban 禁令（带类别，供 has_category 判违例）；黑客 6tick hack 标记（供 has_status 读）。
   {
     id: 'st_ban_mark', category: 'mark', duration: 10, maxStacks: 1, stackPolicy: 'refresh',
@@ -358,6 +442,8 @@ const STATUS_META = {
   st_pincer_zone: { producedBy: 'sk_f02_pincer', provides: ['in_zone'], yieldChain: 2, readWindow: 8 },
   st_appraise_mark: { producedBy: 'sk_f05_appraise', provides: ['has_mark'], yieldChain: 2, readWindow: 6 },
   st_factory_zone: { producedBy: 'sk_f05_factory', provides: ['in_zone'], yieldChain: 1, readWindow: 8 },
+  st_lease_mark: { producedBy: 'sk_f04_courier', provides: ['has_status'], yieldChain: 1, readWindow: 10 },
+  st_debt_mark: { producedBy: 'sk_f04_pawn', provides: ['has_status'], yieldChain: 2, readWindow: 8 },
   st_ban_mark: { producedBy: 'sk_f03_court', provides: ['has_category'], yieldChain: 1, readWindow: 10 },
   st_hack_mark: { producedBy: 'sk_f03_hack', provides: ['has_status'], yieldChain: 2, readWindow: 6 },
 };
