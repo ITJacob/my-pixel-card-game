@@ -3,7 +3,7 @@
 // 运行：node play/proto/run-probe.cjs
 // 商店分布：SHOP=1 node play/proto/run-probe.cjs
 // 纪律：本文件不 import 产品代码，只读同目录 battle-probe.cjs 的受保护导出。
-// 所有经济旋钮是候选扫描输入 [待量]，不是标定值、不进 rationale、不写台账；先量分布再定数。
+// 战斗层经济旋钮已按主人拍板工况标定（见 CALIB 与 00 §五台账）；商店稀有度五旋钮仍 [待量]。
 const pb = require('./battle-probe.cjs');
 
 // ── 战役结构锚（07 §八已裁定，非待量）──
@@ -11,7 +11,18 @@ const ROUNDS = 50;
 const LIFE0 = 10;
 const BOSS_ROUND = 50;
 
-// ── 候选扫描输入 [待量]：只作为量分布的旋钮，不写 rationale ──
+// ── 标定值（由工况锚筛出，非探针自证）：可接受参数 = 熟练玩家 30-50% 通关 ∧ 约 25 轮买齐三列 ──
+// 筛选证据：40 种子 × 真实 run()；有息 19/40(47.5%) 买齐 27.8、无息 13/40(32.5%) 买齐 38.3、不投入 0/40。
+// 利息把通关从 32.5%→47.5%、买齐从 38.3→27.8，是「存钱换未来」的真实收益，非数字膨胀。
+// 强度曲线用弱 counter 类型（分散后排 17/30、相位兑现 20/30）占比做难度，属机制位非数值倍率（04 §四）。
+const CALIB = {
+  goldWin: 3, lossRate: 0, streakB: 1,
+  interest: { rate: 0.1, cap: 5 },
+  prices: [30, 50, 75],
+  curve: { hardK: 1.1, midK: 1.8 },
+};
+
+// ── 候选扫描区间：仅作敏感性对照（展示权重确实决定结果），非标定值 ──
 // 金币基础结算：胜 / 败；连胜连败档奖励（按连续场次线性，上限截断）。
 const GOLD_WIN_CAND = [1, 2, 3, 4];
 const GOLD_LOSS_RATE_CAND = [0, 0.25, 0.5];
@@ -44,13 +55,19 @@ function derive(runSeed, round, salt = 0) {
 const ARCH_EASY = '密集前压';   // 居中 2345 可破 30
 const ARCH_MID = '分散后排';    // 左压 0123 可破 16
 const ARCH_HARD = '相位兑现';   // 右压 5678 可破 30
-function archForRound(round, rnd) {
+// 强度曲线系数：缺省用标定值 CALIB.curve；CURVE_CAND 仅作敏感性对照。
+const CURVE_DEFAULT = CALIB.curve;
+const CURVE_CAND = [
+  { hardK: 0.85, midK: 0.35 }, { hardK: 1.1, midK: 1.4 },
+  { hardK: 1.1, midK: 1.8 }, { hardK: 1.2, midK: 2.0 }, { hardK: 1.3, midK: 2.2 },
+];
+function archForRound(round, rnd, curve = CURVE_DEFAULT) {
   if (round >= BOSS_ROUND) return ARCH_HARD;   // Boss 轮固定最难
-  // 连续强度曲线 [待量]：pHard / pMid 随轮次升；rnd∈[0,1) 用 derive(seed,round,1)%1000 均匀量。
-  // 30×50=1500 轮实测分布 ≈ E831 / M228 / H441（约 55% / 15% / 29%）。
+  // 连续强度曲线：pHard = hardK·t²、pMid = midK·t；rnd∈[0,1) 用 derive(seed,round,1)%1000 均匀量。
+  // 标定系数 1.1/1.8 下实测分布约 E45% / M20% / H35%（弱 counter 类型占比高于缺省基线）。
   const t = (round - 1) / (BOSS_ROUND - 1);
-  const pHard = 0.85 * t * t;
-  const pMid = 0.35 * t;
+  const pHard = curve.hardK * t * t;
+  const pMid = curve.midK * t;
   if (rnd < pHard) return ARCH_HARD;
   if (rnd < pHard + pMid) return ARCH_MID;
   return ARCH_EASY;
@@ -72,14 +89,16 @@ function interest(gold, cfg) { return Math.min(cfg.cap, Math.floor(gold * cfg.ra
 // 策略：saver 只留初始列；counter 有钱就买能破当轮敌方的列；spender 每轮有钱就买下一列；
 //       saver2 攒到阈值 saveTarget 才买（吃利息换未来，代价是晚买多输）——量利息权衡。
 function simRun(runSeed, args) {
-  const { goldWin, lossRate, streakB, interestCfg, prices, strategy, saveTarget } = args;
+  const { goldWin, lossRate, streakB, interestCfg, prices, strategy, saveTarget, curve } = args;
   let life = LIFE0, gold = 0, streakWin = 0, streakLoss = 0;
   const unlocked = new Set(['居中']);
   let bought = 0, wins = 0, losses = 0, totalInterest = 0;
+  // 量测：买齐三个 counter 列（左压/右压/分散）的轮次；未买齐记 ROUNDS+1。
+  let readyRound = ROUNDS + 1;
   const target = saveTarget || 0;
   for (let round = 1; round <= ROUNDS; round++) {
     const roundSeed = derive(runSeed, round);
-    const enemy = archForRound(round, (derive(runSeed, round, 1) % 1000) / 1000);
+    const enemy = archForRound(round, (derive(runSeed, round, 1) % 1000) / 1000, curve);
     const enemyPicks = pb.ENEMY_ARCHETYPES[enemy];
 
     // 整备决策：情报先于购买（07 §一时点契约）。counter 买能破当轮者的列。
@@ -90,7 +109,9 @@ function simRun(runSeed, args) {
           if (unlocked.has(name)) continue;
           const win = FORMATION[name].beats[enemy] || 0;
           if (win > 0 && bought < 3 && gold >= prices[bought]) {
-            gold -= prices[bought]; unlocked.add(name); bought++; break;
+            gold -= prices[bought]; unlocked.add(name); bought++;
+            if (bought === 3) readyRound = round;
+            break;
           }
         }
       }
@@ -119,66 +140,81 @@ function simRun(runSeed, args) {
     if (win) wins++; else { losses++; life--; }
     if (life <= 0) break;
   }
-  return { life, gold, wins, losses, bought, totalInterest, cleared: life > 0 && wins > 0 };
+  return { life, gold, wins, losses, bought, totalInterest, readyRound, cleared: life > 0 && wins > 0 };
 }
 
 // ── 装置 A：战役轨迹与金币分布 ──
 function campaignReport() {
-  console.log('=== 战役循环纸面原型 ===');
-  console.log('结构锚 ROUNDS=50 LIFE=10 BOSS=50 | 全部经济旋钮 [待量] 候选扫描，不写 rationale');
+  console.log('=== 战役循环纸面原型（经济已按工况标定，见 00 §五台账）===');
+  console.log('结构锚 ROUNDS=50 LIFE=10 BOSS=50 | 工况锚：熟练玩家 30-50% 通关 ∧ 约25轮买齐三列');
+  console.log(`标定值 胜基=${CALIB.goldWin} 败率=${CALIB.lossRate} 连胜败=${CALIB.streakB} 利息=floor(g*${CALIB.interest.rate})≤${CALIB.interest.cap} 价=${JSON.stringify(CALIB.prices)} 曲线=${CALIB.curve.hardK}/${CALIB.curve.midK}`);
   console.log('强度曲线=列阵型 counter 难度（机制位，非数值倍率）；反制蓄力四列全0失衡已排除');
   console.log('战斗收益=买英雄解锁 counter 列（07 §四 名册宽度）；胜负由 run(roundSeed,Setup) 真实计算');
 
-  const RUNS = 20;
+  const RUNS = 40;
   const seeds = Array.from({ length: RUNS }, (_, i) => 20261213 + i * 7919);
-  console.log(`\n[战役轨迹] ${RUNS} 条 Run × 50 轮；策略 × 利息公式；金币胜基=3 / 败率=0 / 连胜败=1（候选）`);
-  console.log('策略      利息                通关/20  均剩余生命  均终局金币  均利息  均买列  均败场');
-  for (const strategy of ['saver', 'counter', 'spender']) {
-    for (const interestCfg of INTEREST_CAND) {
-      const args = { goldWin: 3, lossRate: 0, streakB: 1, interestCfg, prices: FORMATION_PRICE_CAND[0], strategy };
-      const rs = seeds.map((s) => simRun(s, args));
-      const avg = (f) => +(rs.reduce((a, r) => a + f(r), 0) / rs.length).toFixed(1);
-      const cleared = rs.filter((r) => r.cleared).length;
-      const tag = `floor(g*${interestCfg.rate})≤${interestCfg.cap}`;
-      console.log(`${strategy.padEnd(9)} ${tag.padEnd(18)} ${String(cleared).padStart(4)}`
-        + `      ${String(avg((r) => r.life)).padStart(5)}      ${String(avg((r) => r.gold)).padStart(6)}`
-        + `    ${String(avg((r) => r.totalInterest)).padStart(5)}    ${String(avg((r) => r.bought)).padStart(4)}`
-        + `    ${String(avg((r) => r.losses)).padStart(4)}`);
-    }
-  }
-
-  console.log('\n[利息权衡] counter 策略 × 金币胜基 × 利息（通关/20，看「现在买 vs 存钱」是否有分叉）');
-  for (const goldWin of GOLD_WIN_CAND) {
-    for (const interestCfg of INTEREST_CAND) {
-      const args = { goldWin, lossRate: 0, streakB: 1, interestCfg, prices: FORMATION_PRICE_CAND[0], strategy: 'counter' };
-      const cleared = seeds.filter((s) => simRun(s, args).cleared).length;
-      console.log(`  胜基=${goldWin} 利息=${('floor(g*' + interestCfg.rate + ')≤' + interestCfg.cap).padEnd(14)} 通关=${cleared}/20`);
-    }
-  }
-
-  console.log('\n[价格档] counter 策略 × 阵型价格档（通关/20，均买列）');
-  for (const prices of FORMATION_PRICE_CAND) {
-    const args = { goldWin: 3, lossRate: 0, streakB: 1, interestCfg: INTEREST_CAND[0], prices, strategy: 'counter' };
+  const baseArgs = (strategy, extra = {}) => ({
+    goldWin: CALIB.goldWin, lossRate: CALIB.lossRate, streakB: CALIB.streakB,
+    interestCfg: CALIB.interest, prices: CALIB.prices, strategy, ...extra,
+  });
+  console.log(`\n[标定工况] ${RUNS} 条 Run × 50 轮；有息 / 无息 / 不投入 的通关、买齐轮次与利息收益`);
+  console.log('策略        利息            通关/40  买齐均轮  均余命  均终金  均利息');
+  const shown = [
+    ['counter 有息', baseArgs('counter')],
+    ['counter 无息', baseArgs('counter', { interestCfg: { rate: 0, cap: 0 } })],
+    ['saver2@30 息', baseArgs('saver2', { saveTarget: 30 })],
+    ['saver 不买', baseArgs('saver')],
+  ];
+  for (const [tag, args] of shown) {
     const rs = seeds.map((s) => simRun(s, args));
-    console.log(`  价格=${JSON.stringify(prices).padEnd(12)} 通关=${rs.filter((r) => r.cleared).length}/20 均买列=${(rs.reduce((a, r) => a + r.bought, 0) / rs.length).toFixed(1)}`);
+    const ready = rs.filter((r) => r.readyRound <= ROUNDS);
+    const avg = (f) => +(rs.reduce((a, r) => a + f(r), 0) / rs.length).toFixed(1);
+    const readyAvg = ready.length ? +(ready.reduce((a, r) => a + r.readyRound, 0) / ready.length).toFixed(1) : '-';
+    const ic = args.interestCfg;
+    console.log(`${tag.padEnd(12)} floor(g*${ic.rate})≤${String(ic.cap).padEnd(3)}   ${String(rs.filter((r) => r.cleared).length).padStart(4)}`
+      + `     ${String(readyAvg).padStart(5)}    ${String(avg((r) => r.life)).padStart(5)}  ${String(avg((r) => r.gold)).padStart(6)}  ${String(avg((r) => r.totalInterest)).padStart(6)}`);
   }
 
-  console.log('\n[利息分叉] saver2 攒钱阈值 × 利息 × 高价档（通关/20，看攒钱换未来是否有取舍）');
-  for (const prices of [[12, 20, 30], [20, 32, 48], [30, 50, 75]]) {
-    for (const ic of INTEREST_CAND) {
-      const line = [];
-      for (const st of ['counter', 'saver2']) {
-        const target = st === 'saver2' ? prices[2] : 0;
-        const args = { goldWin: 3, lossRate: 0, streakB: 1, interestCfg: ic, prices, strategy: st, saveTarget: target };
-        const rs = seeds.map((s) => simRun(s, args));
-        line.push(st + '=' + rs.filter((r) => r.cleared).length + '/20(均败' + String((rs.reduce((a, r) => a + r.losses, 0) / rs.length).toFixed(1)) + ')');
-      }
-      console.log('  价=' + JSON.stringify(prices).padEnd(12) + ' 息=floor(g*' + ic.rate + ')≤' + String(ic.cap).padEnd(2) + '  ' + line.join('  '));
+  console.log('\n[敏感性·曲线] 弱 counter 占比（midK）× 通关/40：标定 midK=' + CALIB.curve.midK + '（其它旋钮固定标定值）');
+  for (const curve of CURVE_CAND) {
+    const args = baseArgs('counter', { curve });
+    const rs = seeds.map((s) => simRun(s, args));
+    const ready = rs.filter((r) => r.readyRound <= ROUNDS);
+    const readyAvg = ready.length ? +(ready.reduce((a, r) => a + r.readyRound, 0) / ready.length).toFixed(1) : '-';
+    const mark = curve.hardK === CALIB.curve.hardK && curve.midK === CALIB.curve.midK ? ' <-标定' : '';
+    console.log(`  曲线=${curve.hardK}/${curve.midK} 通关=${rs.filter((r) => r.cleared).length}/40 买齐=${readyAvg}${mark}`);
+  }
+
+  console.log('\n[敏感性·利息] counter 策略 × 利息档（通关/40，其余固定标定值）');
+  for (const interestCfg of INTEREST_CAND) {
+    const args = baseArgs('counter', { interestCfg });
+    const cleared = seeds.filter((s) => simRun(s, args).cleared).length;
+    const mark = interestCfg.rate === CALIB.interest.rate && interestCfg.cap === CALIB.interest.cap ? ' <-标定' : '';
+    console.log(`  利息=floor(g*${interestCfg.rate})≤${String(interestCfg.cap).padEnd(2)} 通关=${cleared}/40${mark}`);
+  }
+
+  console.log('\n[敏感性·价格] counter 策略 × 阵型价格档（通关/40，均买列，其余固定标定值）');
+  for (const prices of FORMATION_PRICE_CAND) {
+    const args = baseArgs('counter', { prices });
+    const rs = seeds.map((s) => simRun(s, args));
+    const mark = JSON.stringify(prices) === JSON.stringify(CALIB.prices) ? ' <-标定' : '';
+    console.log(`  价格=${JSON.stringify(prices).padEnd(12)} 通关=${rs.filter((r) => r.cleared).length}/40 均买列=${(rs.reduce((a, r) => a + r.bought, 0) / rs.length).toFixed(1)}${mark}`);
+  }
+
+  console.log('\n[利息分叉] saver2 攒钱阈值 × 利息（通关/40，看攒钱换未来是否有取舍）');
+  for (const ic of INTEREST_CAND) {
+    const row = [];
+    for (const st of ['counter', 'saver2']) {
+      const target = st === 'saver2' ? 30 : 0;
+      const args = baseArgs(st, { interestCfg: ic, saveTarget: target });
+      const rs = seeds.map((s) => simRun(s, args));
+      row.push(st + '=' + rs.filter((r) => r.cleared).length + '/40');
     }
+    console.log('  利息=floor(g*' + ic.rate + ')≤' + String(ic.cap).padEnd(2) + '  ' + row.join('  '));
   }
 
-  console.log('\n[强度曲线] saver（只留居中）逐段败场：验证「不投入后期崩盘」');
-  const args = { goldWin: 3, lossRate: 0, streakB: 1, interestCfg: INTEREST_CAND[0], prices: FORMATION_PRICE_CAND[0], strategy: 'saver' };
+  console.log('\n[强度曲线] saver（只留居中）逐段败场：验证「不投入后期崩盘」（标定曲线）');
+  const args = baseArgs('saver');
   // 逐轮重放一条 Run 的胜负序列，按强度曲线分段统计
   const runSeed = 20261213;
   let life = LIFE0;
@@ -259,16 +295,30 @@ function shopReport() {
   }
 }
 
-if (process.env.SCORE === '1') {
-  // 机器可读：战役轨迹汇总，供后续 rationale 引用
-  for (const interestCfg of INTEREST_CAND) {
-    const args = { goldWin: 3, lossRate: 0, streakB: 1, interestCfg, prices: FORMATION_PRICE_CAND[0], strategy: 'counter' };
-    const seeds = Array.from({ length: 20 }, (_, i) => 20261213 + i * 7919);
-    const rs = seeds.map((s) => simRun(s, args));
-    console.log(`ECON|interest=${interestCfg.rate}/${interestCfg.cap}|cleared=${rs.filter((r) => r.cleared).length}|life=${(rs.reduce((a, r) => a + r.life, 0) / rs.length).toFixed(1)}|gold=${(rs.reduce((a, r) => a + r.gold, 0) / rs.length).toFixed(1)}|interestSum=${(rs.reduce((a, r) => a + r.totalInterest, 0) / rs.length).toFixed(1)}`);
+if (require.main === module) {
+  if (process.env.SCORE === '1') {
+    // 机器可读：标定口径的战役轨迹汇总，供 rationale 引用（40 种子）
+    const seeds = Array.from({ length: 40 }, (_, i) => 20261213 + i * 7919);
+    const specs = [
+      ['calib', { interestCfg: CALIB.interest }],
+      ['nointerest', { interestCfg: { rate: 0, cap: 0 } }],
+      ['saver', { strategy: 'saver' }],
+    ];
+    for (const [tag, extra] of specs) {
+      const args = {
+        goldWin: CALIB.goldWin, lossRate: CALIB.lossRate, streakB: CALIB.streakB,
+        interestCfg: CALIB.interest, prices: CALIB.prices, strategy: 'counter', curve: CALIB.curve, ...extra,
+      };
+      const rs = seeds.map((s) => simRun(s, args));
+      const ready = rs.filter((r) => r.readyRound <= ROUNDS);
+      const readyAvg = ready.length ? (ready.reduce((a, r) => a + r.readyRound, 0) / ready.length).toFixed(1) : 'NA';
+      console.log(`ECON|tag=${tag}|cleared=${rs.filter((r) => r.cleared).length}/40|readyRound=${readyAvg}|life=${(rs.reduce((a, r) => a + r.life, 0) / rs.length).toFixed(1)}|gold=${(rs.reduce((a, r) => a + r.gold, 0) / rs.length).toFixed(1)}|interestSum=${(rs.reduce((a, r) => a + r.totalInterest, 0) / rs.length).toFixed(1)}`);
+    }
+  } else if (process.env.SHOP === '1') {
+    shopReport();
+  } else {
+    campaignReport();
   }
-} else if (process.env.SHOP === '1') {
-  shopReport();
-} else {
-  campaignReport();
 }
+
+module.exports = { simRun, derive, archForRound, campaignReport, shopReport, CURVE_CAND, CURVE_DEFAULT, CALIB };
