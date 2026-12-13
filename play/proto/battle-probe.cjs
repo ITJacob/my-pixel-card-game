@@ -181,13 +181,17 @@ function createBattle(seed, picks, opts = {}) {
   }
   const units = [];
   for (const team of [0, 1]) {
+    const slotsOn = team === 0 ? useSlots : !(noSlots || opts.noSlots || opts.enemyNoSlots);
+    // 敌方装配强度轴：轮次递增的装配槽数（机制位，非数值倍率，撞不到 04 §四红线）。
+    // 默认 enemyLoadout / enemyNoSlots 未给 → 与玩家装配完全一致，base 逐位不变。
+    const teamLoadout = (team === 1 && opts.enemyLoadout) ? opts.enemyLoadout : (opts.loadout || LOADOUT);
     for (let i = 0; i < HEROES.length; i++) {
       const def = HEROES[i];
       const pick = team === 0 ? picks[i] : enemyPicks[i];
       // 4 槽 = 天赋 1 + 装配 3；Grant 与 Instance 一起进 Setup 冻结。
       const slots = [{ skill: TALENTS[def.talent], policy: resolvePolicy(TALENTS[def.talent], pick.policy) }];
-      if (useSlots) {
-        (opts.loadout || LOADOUT).forEach((entry, k) => {
+      if (slotsOn) {
+        teamLoadout.forEach((entry, k) => {
           const sk = typeof entry === 'string' ? SHOP_SKILLS[entry] : entry;
           slots[k + 1] = { skill: sk, policy: resolvePolicy(sk, null) };
         });
@@ -848,6 +852,9 @@ function report(label, r) {
     + ` | 格距 ${r.spread} | 占用格 ${r.distinct}/8 | 换目标 ${r.switches} | 压线 ${r.pushes}`);
 }
 
+// 导出供战役层（run-probe.cjs）逐轮调用：require 时不跑装置段，只暴露纯函数。
+// 装置段全部收进 mainOnly()；直接 node 执行照常跑，逐位输出不变。
+function mainOnly() {
 console.log('=== 格盘纸面原型 ===');
 console.log(`配置 COLS=${COLS} ROWS=${ROWS} GAUGE=${GAUGE} MAX_TICKS=${MAX_TICKS} TICK_MS=${TICK_MS}`);
 console.log(`     几何=${oddR ? 'odd-r' : 'axial'} 射程=${rangeTight ? 'tight' : 'normal'} 破平=${noSym ? '绝对坐标' : '局部镜像'}`
@@ -987,3 +994,14 @@ if (process.env.GEOMETRY === '1') {
   }
   console.log('  中线两侧前排格距 row5@col3 ↔ row6@col3 =', hexDist({ col: 3, row: 5 }, { col: 3, row: 6 }));
 }
+}
+
+// ── 战役层接口（07）：run-probe 逐轮调用，不触发装置段 ──
+module.exports = {
+  run, createBattle, aggregate,
+  BUILDS, COLUMN_BUILDS, ENEMY_ARCHETYPES, SEEDS, HEROES, TALENTS, SHOP_SKILLS, LOADOUT,
+  P_MIX, mk,
+  hexDist, resolvePolicy,
+  COLS, ROWS, GAUGE, MAX_TICKS, TICK_MS,
+};
+if (require.main === module) mainOnly();
