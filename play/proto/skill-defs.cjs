@@ -16,6 +16,25 @@ const SHAPE_PARAMS = { radius: 'ring 半径（格）', axis: 'line 的 cube 主�
 // 与 battle-probe HEROES.talent / TALENTS 的键一致；新增英雄须同步此表。
 const TALENT_IDS = ['t1', 't2', 't3', 't4'];
 
+// 对策天赋槽 0 资产样例（04 §七「缺省策略」机制位）：一张验收、不铺量。
+// 唯一差异是 defaultPolicy 指向 night_shadow 分支组（battle-probe TALENTS.t1..t4 缺省全为 always）；
+// dmg/cd/cost/castTime/effects 与 t1 逐项相同，证差异来自机制位而非改数值（04 §七 判据 #1）。
+// 不进 SKILL_ASSETS 池 / TALENT_IDS 端点表 / 评分资产池——槽 0 随英雄发放、不进刷新池、不评分；
+// 亦不进 battle-probe TALENTS 与既有 BUILDS/LOADOUT，故战斗内核与四条门槛基线不动。
+const COUNTER_TALENT = {
+  id: 'tc1_nightwatch', displayName: '夜巡锋卫',
+  dmg: 22, cd: 5, cost: 3, castTime: 0,
+  target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 },
+  shape: 'single',
+  effects: [{ type: 'damage' }],
+  defaultPolicy: 'night_shadow',
+  describe: '夜相兑现档（夜相位且我方影辉 ≥3 才出手）；批级取粘滞敌方单体 → 22 点折价伤害；'
+    + '耗能量 3、间隔 5 tick。天赋槽 0 随英雄发放、不可替换；与基准天赋 t1 数值逐项相同，'
+    + '差异只在缺省策略指向 night_shadow 分支组。',
+  prerequisite: null,
+  presentation: { fx: 'slash' },
+};
+
 const SKILL_ASSETS = [
   {
     id: 'sk_f01_guard', displayName: '中转护送',
@@ -1002,4 +1021,4 @@ for (const def of SKILL_ASSETS) if (!Object.prototype.hasOwnProperty.call(def, '
 // 运行时对象：把表现层 fx 注入给探针，SkillDef 字面量本身不被改写（内容期只读）。
 function runtimeSkill(def) { return { ...def, fx: def.presentation.fx }; }
 
-module.exports = { SKILL_ASSETS, SKILL_META, STATUS_ASSETS, STATUS_META, SHAPE_PARAMS, TALENT_IDS, runtimeSkill };
+module.exports = { SKILL_ASSETS, SKILL_META, STATUS_ASSETS, STATUS_META, SHAPE_PARAMS, TALENT_IDS, COUNTER_TALENT, runtimeSkill };

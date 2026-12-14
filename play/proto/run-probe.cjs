@@ -6,7 +6,8 @@
 // 真实资产链：CHAIN_REAL=1 node play/proto/run-probe.cjs
 // 链深承载力标定：DEPTH=1 node play/proto/run-probe.cjs
 // 对策英雄样例：HERO=1 node play/proto/run-probe.cjs
-// 纪律：本文件不 import 产品代码，只读同目录 battle-probe.cjs 的受保护导出；CHAIN_REAL 另读同目录 skill-defs.cjs 资产。
+// 对策天赋槽 0 样例：CTALENT=1 node play/proto/run-probe.cjs
+// 纪律：本文件不 import 产品代码，只读同目录 battle-probe.cjs 的受保护导出；CHAIN_REAL / CTALENT 另读同目录 skill-defs.cjs 资产。
 // 战斗层经济旋钮已按主人拍板工况标定（见 CALIB 与 00 §五台账）；商店稀有度五旋钮仍 [待量]。
 const pb = require('./battle-probe.cjs');
 
@@ -652,9 +653,94 @@ function heroReport() {
   if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
 }
 
+// ── 装置 G：对策天赋槽 0 样例（CTALENT=1，04 §七「缺省策略」机制位）──
+// 资产来自 skill-defs.cjs 的 COUNTER_TALENT，不进 SKILL_ASSETS / 评分池 / 内核 TALENTS。
+// 内核无英雄身份轴，故「挂到对策英雄条目」在纸面层 = 把天赋 defaultPolicy 注入该单位 picks.policy，
+// 由 resolvePolicy 覆盖槽 0 缺省；数值与 t1 逐项相同，使注入与「真换天赋 def」战斗输入等价。
+// 验收只写实测支持的硬事实：机制位独立、挂载生效、counter 粒度、换错失效、逐位复现；
+// 「always 支配 → 非支配天赋在弱敌方层无正收益」如实记录，不冒充已兑现。
+function counterTalentReport() {
+  const { COUNTER_TALENT } = require('./skill-defs.cjs');
+  const ct = COUNTER_TALENT;
+  const t1 = pb.TALENTS.t1;
+  const RUNS = 30;
+  const seeds = Array.from({ length: RUNS }, (_, i) => 20261213 + i * 7919);
+  const enemies = Object.keys(pb.ENEMY_ARCHETYPES);
+  const build = '居中 2345';
+  const picksFor = (sigs) => pb.COLUMN_BUILDS[build].map((p, i) => ({ row: p.row, col: p.col, policy: sigs[i] }));
+  const dist = (sigs) => enemies.map((e) => seeds.filter((s) =>
+    pb.run(s, picksFor(sigs), { enemyPicks: pb.ENEMY_ARCHETYPES[e] }).winner === 0).length);
+
+  console.log('=== 对策天赋槽 0 样例（CTALENT=1：缺省策略机制位 → 挂条目 → 验 counter 粒度）===');
+  console.log('资产来自 skill-defs.cjs COUNTER_TALENT；不进 SKILL_ASSETS / 评分池 / 内核 TALENTS。');
+  console.log('挂载语义：内核无英雄身份轴，天赋 defaultPolicy 经 picks.policy 注入槽 0（resolvePolicy 覆盖缺省）；');
+  console.log('          数值与 t1 逐项相同，使注入与「真换天赋 def」在战斗输入上等价。');
+
+  // [1] 准入 #1：机制位不重复 + 数值非差异源
+  const numKeys = ['dmg', 'cd', 'cost', 'castTime'];
+  const sameNums = numKeys.every((k) => ct[k] === t1[k])
+    && JSON.stringify(ct.effects) === JSON.stringify(t1.effects);
+  const distinct = ct.defaultPolicy !== t1.defaultPolicy
+    && Object.values(pb.TALENTS).every((t) => t.defaultPolicy !== ct.defaultPolicy);
+  console.log(`\n[1] 准入 #1：defaultPolicy=${ct.defaultPolicy}（内核 t1..t4 全 ${t1.defaultPolicy}）；`
+    + `数值 dmg/cd/cost/castTime/effects 与 t1 逐项相同 = ${sameNums}`);
+
+  // [2] 挂载生效：resolvePolicy 对注入取对策策略，未注入取内核缺省 always
+  const injected = pb.resolvePolicy(t1, ct.defaultPolicy);
+  const fallback = pb.resolvePolicy(t1, null);
+  console.log(`\n[2] 挂载：resolvePolicy(t1, 注入) = ${injected}；resolvePolicy(t1, null) = ${fallback}`);
+  console.log(`    describe 三要素：触发=${ct.defaultPolicy} / 数值=${ct.dmg}点·cd${ct.cd}·cost${ct.cost} / 目标=${ct.target.side}·${ct.shape}`);
+
+  // [3] counter 粒度：全 always / 单对策 / 整队对策，看差异化从几个单位开始出现
+  const allAlways = Array(4).fill('always');
+  const oneCT = [ct.defaultPolicy, 'always', 'always', 'always'];
+  const allCT = Array(4).fill(ct.defaultPolicy);
+  const dBase = dist(allAlways), dOne = dist(oneCT), dAll = dist(allCT);
+  console.log('\n[3] counter 粒度（居中 2345，胜场/30）：');
+  console.log('  阵容'.padEnd(16) + enemies.map((e) => e.padStart(8)).join(''));
+  console.log('  全 always(基准)'.padEnd(16) + dBase.map((x) => String(x).padStart(8)).join(''));
+  console.log('  1 个对策天赋'.padEnd(16) + dOne.map((x) => String(x).padStart(8)).join(''));
+  console.log('  整队对策天赋'.padEnd(16) + dAll.map((x) => String(x).padStart(8)).join(''));
+  const oneNoop = JSON.stringify(dOne) === JSON.stringify(dBase);
+  const allDiff = dAll.filter((x, i) => x !== dBase[i]).length;
+  console.log(`  单对策单位逐位不变 = ${oneNoop}（另 3 个 always 单位 carry，单英雄换上场无 counter）`);
+  console.log(`  整队对策差异格数 = ${allDiff}/4（差异化存在，但方向是「打法变窄」非「赢更多」）`);
+
+  // [4] 换错失效：全 always 对四类全胜 = 支配 → 情报无区分度；对策天赋把相位压到 17、其余归 0
+  const dominant = enemies.every((_, i) => dBase[i] === RUNS);
+  const phaseIdx = enemies.indexOf('相位兑现');
+  const phaseCounter = dBase[phaseIdx] - dAll[phaseIdx];
+  console.log(`\n[4] 换错失效：全 always 四类全胜 = ${dominant}（支配 → 情报无 counter 对象）；`
+    + `整队对策后相位胜场 ${dBase[phaseIdx]}→${dAll[phaseIdx]}（差 ${phaseCounter}）`);
+  console.log('  边界如实记：当前弱敌方层 always 支配，非支配天赋是「打法变窄」不是强度提升；');
+  console.log('  对策正收益要等更强敌方（Boss / 特殊敌人层），不在本样例冒充已兑现。');
+
+  const checks = [
+    ['机制位独立：defaultPolicy 与内核四天赋全不同', distinct],
+    ['数值非差异源：dmg/cd/cost/castTime/effects 与 t1 逐项相同', sameNums],
+    ['挂载生效：注入取对策策略、未注入取 always', injected === ct.defaultPolicy && fallback === t1.defaultPolicy],
+    ['单对策单位无 counter（逐位同基准）', oneNoop],
+    ['整队对策产生差异化（≥1 格与基准不同）', allDiff >= 1],
+    ['换错失效：全 always 四类全胜（支配）', dominant],
+    ['同种子逐位复现', JSON.stringify(seeds.map((s) => pb.run(s, picksFor(allCT),
+      { enemyPicks: pb.ENEMY_ARCHETYPES['相位兑现'] }).winner))
+      === JSON.stringify(seeds.map((s) => pb.run(s, picksFor(allCT),
+        { enemyPicks: pb.ENEMY_ARCHETYPES['相位兑现'] }).winner))],
+  ];
+  console.log('\n验收:');
+  for (const [name, ok] of checks) console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}`);
+  if (process.env.SCORE === '1') {
+    console.log(`CTALENT|policy=${ct.defaultPolicy}|distinct=${distinct}|same_nums=${sameNums}`
+      + `|one_noop=${oneNoop}|all_diff=${allDiff}|dominant=${dominant}|phase=${dBase[phaseIdx]}to${dAll[phaseIdx]}`);
+  }
+  if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
+}
+
 if (require.main === module) {
   if (process.env.HERO === '1') {
     heroReport();
+  } else if (process.env.CTALENT === '1') {
+    counterTalentReport();
   } else if (process.env.DEPTH === '1') {
     depthReport();
   } else if (process.env.SCORE === '1') {
@@ -689,7 +775,7 @@ if (require.main === module) {
 module.exports = {
   simRun, derive, archForRound, campaignReport, shopReport,
   isUnlocked, visiblePool, buySkill, simulateChain, chainReport, chainRealReport, chainRealRun,
-  incomeTrace, depthReport, heroReport, heroWin, heroPicks, HERO_POLICY_SIGS,
+  incomeTrace, depthReport, heroReport, heroWin, heroPicks, HERO_POLICY_SIGS, counterTalentReport,
   SAMPLE_CHAIN, TALENT_SAMPLE, SLOT_ORDER,
   CURVE_CAND, CURVE_DEFAULT, CALIB,
 };
