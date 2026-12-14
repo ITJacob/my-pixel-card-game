@@ -4,6 +4,7 @@
 // 商店分布：SHOP=1 node play/proto/run-probe.cjs
 // 前置链样例：CHAIN=1 node play/proto/run-probe.cjs
 // 真实资产链：CHAIN_REAL=1 node play/proto/run-probe.cjs
+// 链深承载力标定：DEPTH=1 node play/proto/run-probe.cjs
 // 纪律：本文件不 import 产品代码，只读同目录 battle-probe.cjs 的受保护导出；CHAIN_REAL 另读同目录 skill-defs.cjs 资产。
 // 战斗层经济旋钮已按主人拍板工况标定（见 CALIB 与 00 §五台账）；商店稀有度五旋钮仍 [待量]。
 const pb = require('./battle-probe.cjs');
@@ -461,8 +462,134 @@ function chainRealRun() {
   return trace;
 }
 
-if (require.main === module) {
+// ── 装置 E：链深承载力标定（DEPTH=1）──
+// 口径：复用 CALIB 经济 + counter 真实胜负轨迹，累计「40 轮成型窗口」的购买力。
+// 结构事实：一条链占 1 装配槽（后继覆盖前置、前置移出），链深靠同槽反复覆盖、不额外占槽；
+//           3 装配槽 = 3 条并行链；对策优先走英雄位（07 §四）。
+// 本装置只量「经济 / 配额能撑多深」的承载力上界。目标链深 / 节点数 / 主辅比例 / 价格档属体验目标 [待量]，不代拍。
+function incomeTrace(runSeed, args) {
+  const { goldWin, lossRate, streakB, interestCfg, prices, strategy, curve } = args;
+  let life = LIFE0, gold = 0, streakWin = 0, streakLoss = 0;
+  let gross = 0, interestSum = 0, spent = 0, wins = 0, losses = 0, bought = 0;
+  const unlocked = new Set(['居中']);
+  const snap = {};
+  for (let round = 1; round <= ROUNDS; round++) {
+    const roundSeed = derive(runSeed, round);
+    const enemy = archForRound(round, (derive(runSeed, round, 1) % 1000) / 1000, curve);
+    if (strategy === 'counter') {
+      for (const name of UNLOCK_ORDER) {
+        if (unlocked.has(name)) continue;
+        const w = FORMATION[name].beats[enemy] || 0;
+        if (w > 0 && bought < 3 && gold >= prices[bought]) {
+          gold -= prices[bought]; spent += prices[bought]; unlocked.add(name); bought++;
+          break;
+        }
+      }
+    }
+    let best = null, bestWin = -1;
+    for (const name of unlocked) { const w = FORMATION[name].beats[enemy] || 0; if (w > bestWin) { bestWin = w; best = name; } }
+    const r = pb.run(roundSeed, pb.COLUMN_BUILDS[FORMATION[best].build], { enemyPicks: pb.ENEMY_ARCHETYPES[enemy] });
+    const win = r.winner === 0;
+    const base = win ? goldWin : Math.floor(goldWin * lossRate);
+    streakWin = win ? streakWin + 1 : 0; streakLoss = win ? 0 : streakLoss + 1;
+    const streakBonus = win ? Math.min(streakWin - 1, 3) * streakB : Math.min(streakLoss, 3) * streakB;
+    const incInterest = interest(gold, interestCfg);
+    gross += base + streakBonus + incInterest; interestSum += incInterest;
+    gold += base + streakBonus + incInterest;
+    if (win) wins++; else { losses++; life--; }
+    if (round === 10) snap.r10 = gross;
+    if (round === 25) snap.r25 = gross;
+    if (round === 40) { snap.r40 = gross; snap.sp40 = spent; snap.life40 = life; }
+    if (life <= 0) break;
+  }
+  return { gross, interestSum, spent, gold, wins, losses, bought, life, ...snap };
+}
+
+function depthReport() {
+  const RUNS = 40;
+  const seeds = Array.from({ length: RUNS }, (_, i) => 20261213 + i * 7919);
+  const args = {
+    goldWin: CALIB.goldWin, lossRate: CALIB.lossRate, streakB: CALIB.streakB,
+    interestCfg: CALIB.interest, prices: CALIB.prices, strategy: 'counter', curve: CALIB.curve,
+  };
+  const ts = seeds.map((s) => incomeTrace(s, args));
+  const stat = (arr) => {
+    const s = arr.slice().sort((a, b) => a - b);
+    const q = (p) => s[Math.min(s.length - 1, Math.floor(p * s.length))];
+    return { min: s[0], p25: q(0.25), med: q(0.5), p75: q(0.75), max: s[s.length - 1], mean: +(s.reduce((a, b) => a + b, 0) / s.length).toFixed(1) };
+  };
+  const g40 = ts.map((t) => t.r40 !== undefined ? t.r40 : t.gross);              // 早亡 Run 以死亡时累计入样本（下界）
+  const sp40 = ts.map((t) => t.sp40 !== undefined ? t.sp40 : t.spent);
+  const budget = g40.map((x, i) => x - sp40[i]);                                  // 毛收入 − 英雄位(买列)花费 = 技能预算
+  const g = stat(g40), b = stat(budget), sp = stat(sp40);
+  const buys = (p) => budget.map((x) => Math.max(0, Math.floor(x / p)));
+  const P_MID = 3; // 中档 T3≈3，池中最密集档（09 §五）
+
+  console.log('=== 链深承载力标定（DEPTH=1，40 轮成型窗口）===');
+  console.log('口径：CALIB 经济 + counter 真实胜负轨迹；1 条链占 1 装配槽、链深靠同槽反复覆盖不额外占槽；');
+  console.log('      技能价格档 / 目标链深 / 节点数 / 主辅比例均 [待量]，本装置只给经济·配额承载力上界，不代拍体验目标。');
+  console.log(`样本=${RUNS} 条 Run；早亡者以死亡时累计值入样本（下界）`);
+
+  console.log('\n[1] 40 轮购买力分布（金币）');
+  console.log(`  毛收入      中位=${g.med} 均=${g.mean} [${g.min},${g.max}]  p25=${g.p25} p75=${g.p75}`);
+  console.log(`  英雄位花费  中位=${sp.med} 均=${sp.mean}（对策走英雄位：买齐 3 列 = ${CALIB.prices.reduce((a, x) => a + x, 0)}）`);
+  console.log(`  技能预算    中位=${b.med} 均=${b.mean} [${b.min},${b.max}]`);
+
+  console.log('\n[2] 分段累计毛收入（节奏锚：1-10 填槽 / 10-25 起步 / 25-40 成型）');
+  for (const [k, label] of [['r10', '至轮10'], ['r25', '至轮25'], ['r40', '至轮40']]) {
+    const s = stat(ts.map((t) => t[k] !== undefined ? t[k] : t.gross));
+    console.log(`  ${label}  中位=${s.med} 均=${s.mean} [${s.min},${s.max}]`);
+  }
+
+  console.log('\n[3] 价格档包络 → 40 轮可购买次数（= 总节点数上界；预算=毛收入−155）');
+  for (const [label, p] of [['低档 T2≈2', 2], ['中档 T3≈3', 3], ['高档 T4≈5', 5], ['顶档 T5≈8', 8]]) {
+    const s = stat(buys(p));
+    console.log(`  ${label.padEnd(10)} 总节点 中位=${s.med} 均=${s.mean} [${s.min},${s.max}]`);
+  }
+
+  console.log('\n[4] 对策投入 ↔ 主链资源（价格=3，证「对策有代价」）');
+  const need = (k) => CALIB.prices.slice(0, k).reduce((a, x) => a + x, 0);
+  for (const [label, k] of [['买齐3列', 3], ['买1列', 1], ['不买列', 0]]) {
+    const s = stat(g40.map((x) => Math.max(0, Math.floor((x - need(k)) / P_MID))));
+    console.log(`  ${label.padEnd(8)} 成本=${String(need(k)).padEnd(3)} 主链可买节点 中位=${s.med} 上界=${s.max}`);
+  }
+
+  console.log('\n[5] 3 装配槽分配 → 单链深度（价格=3，买齐 3 列口径）');
+  const n = buys(P_MID);
+  console.log(`  单链独占(1槽)      深度中位=${stat(n).med} 上界=${stat(n).max}`);
+  console.log(`  主+辅(2槽均分)     每链深度中位=${stat(n.map((x) => Math.floor(x / 2))).med}`);
+  console.log(`  三链均分(3槽)      每链深度中位=${stat(n.map((x) => Math.floor(x / 3))).med}`);
+
+  console.log('\n[6] 累进单价链深穿透（纯经济口径，不含配额；链层单价 L1=2/L2=3/L3=5/L4+=8 为候选 [待量]）');
+  // 同槽反复覆盖：每加一级付该级单价，累计花费 ≤ 预算即能到该级。天赋槽 0 不花钱。
+  const tierPrice = (lv) => lv === 1 ? 2 : lv === 2 ? 3 : lv === 3 ? 5 : 8;
+  const depthOf = (budget) => {
+    let cost = 0, lv = 0;
+    while (cost + tierPrice(lv + 1) <= budget) { lv++; cost += tierPrice(lv); }
+    return lv;
+  };
+  const d1 = stat(budget.map(depthOf));                            // 主链独占全部预算
+  const d3 = stat(budget.map((x) => depthOf(Math.floor(x / 3))));  // 三链均分
+  console.log(`  单链独占：可达链深中位=L${d1.med} 区间=[L${d1.min},L${d1.max}]`);
+  console.log(`  三链均分：每链可达链深中位=L${d3.med} 区间=[L${d3.min},L${d3.max}]`);
+  console.log('  说明：纯经济口径能撑到远深于合理设计的级别 → 经济不是链深瓶颈，瓶颈在内容量与体验目标。');
+
+  console.log('\n[7] 配额约束与待拍板项');
+  const highQuota = QUOTA_CAND.T3 + QUOTA_CAND.T4 + QUOTA_CAND.T5;
+  console.log(`  高层节点配额 T3≤${QUOTA_CAND.T3} / T4≤${QUOTA_CAND.T4} / T5≤${QUOTA_CAND.T5} → 单 Run 高层节点 ≤${highQuota}（旋钮候选 [待量]）`);
+  console.log('  链层与稀有度层正交（04 §五）：配额不直接限链深；仅当设计取「链末落高档」（09 弱相关）时，才间接压顶配链深。');
+  console.log('  待拍板（体验目标，本装置不代拍）：目标链深 D / 节点总数 N / 主辅比例 / 价格档与配额对齐值 / 链末稀有度映射。');
+
   if (process.env.SCORE === '1') {
+    const m = (p) => stat(buys(p)).med;
+    console.log(`DEPTH|gross40_med=${g.med}|spentHero_med=${sp.med}|budget40_med=${b.med}|nodes_p2_med=${m(2)}|nodes_p3_med=${m(3)}|nodes_p5_med=${m(5)}|slot1_depth_med=${stat(n).med}|slot3_depth_med=${stat(n.map((x) => Math.floor(x / 3))).med}|depth_econ_slot1_L=${d1.med}|depth_econ_slot3_L=${d3.med}|quota_high=${highQuota}`);
+  }
+}
+
+if (require.main === module) {
+  if (process.env.DEPTH === '1') {
+    depthReport();
+  } else if (process.env.SCORE === '1') {
     // 机器可读：标定口径的战役轨迹汇总，供 rationale 引用（40 种子）
     const seeds = Array.from({ length: 40 }, (_, i) => 20261213 + i * 7919);
     const specs = [
@@ -494,6 +621,7 @@ if (require.main === module) {
 module.exports = {
   simRun, derive, archForRound, campaignReport, shopReport,
   isUnlocked, visiblePool, buySkill, simulateChain, chainReport, chainRealReport, chainRealRun,
+  incomeTrace, depthReport,
   SAMPLE_CHAIN, TALENT_SAMPLE, SLOT_ORDER,
   CURVE_CAND, CURVE_DEFAULT, CALIB,
 };
