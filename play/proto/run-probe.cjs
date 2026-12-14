@@ -5,6 +5,7 @@
 // 前置链样例：CHAIN=1 node play/proto/run-probe.cjs
 // 真实资产链：CHAIN_REAL=1 node play/proto/run-probe.cjs
 // 链深承载力标定：DEPTH=1 node play/proto/run-probe.cjs
+// 对策英雄样例：HERO=1 node play/proto/run-probe.cjs
 // 纪律：本文件不 import 产品代码，只读同目录 battle-probe.cjs 的受保护导出；CHAIN_REAL 另读同目录 skill-defs.cjs 资产。
 // 战斗层经济旋钮已按主人拍板工况标定（见 CALIB 与 00 §五台账）；商店稀有度五旋钮仍 [待量]。
 const pb = require('./battle-probe.cjs');
@@ -586,8 +587,75 @@ function depthReport() {
   }
 }
 
+// ── 装置 F：对策英雄层样例（HERO=1，07 §四 情报→换上场→counter）──
+// 结构事实：内核 HEROES 固定 4 人、天赋 t1..t4 全 always；对策在现有内核只能挂两条轴——
+//   ① 站位轴 COLUMN_BUILDS（row/col）② 天赋策略轴 picks.policy（resolvePolicy 覆盖缺省，battle-probe L192）。
+// 「换上场英雄」在纸面层 = 选一条 {站位, 天赋策略} 组合，不新增 HeroDef 字段、不写数值。
+// 只验 counter 方向是否成立（机制位含量），不标定英雄名册规模 / 价格 / 谁强，那些 [待量]。
+// 策略签名样例：不写「谁破谁」的假设，先量支配性与 counter 含量，据实 interpret。
+// P_MIX 是既有 counter 台账用的混合策略 ['always','night_shadow','peril','always']。
+const HERO_POLICY_SIGS = ['always', 'night_shadow', 'peril', 'P_MIX'];
+function heroPicks(build, sig) {
+  const pols = sig === 'P_MIX' ? ['always', 'night_shadow', 'peril', 'always'] : [sig, sig, sig, sig];
+  return pb.COLUMN_BUILDS[build].map((p, i) => ({ row: p.row, col: p.col, policy: pols[i] }));
+}
+function heroWin(seed, build, sig, enemy) {
+  return pb.run(seed, heroPicks(build, sig), { enemyPicks: pb.ENEMY_ARCHETYPES[enemy] }).winner === 0;
+}
+
+function heroReport() {
+  const RUNS = 30;
+  const seeds = Array.from({ length: RUNS }, (_, i) => 20261213 + i * 7919);
+  const wins = (build, sig, enemy) => seeds.filter((s) => heroWin(s, build, sig, enemy)).length;
+  const enemies = Object.keys(pb.ENEMY_ARCHETYPES);
+  const builds = Object.keys(pb.COLUMN_BUILDS);
+  console.log('=== 对策英雄层样例（HERO=1：情报 → 换上场 → counter）===');
+  console.log('结构：不新增 HeroDef 字段；对策挂两条现有轴——站位 build + 天赋策略签名 picks.policy（resolvePolicy 覆盖缺省）。');
+  console.log(`样本=${RUNS} 种子 × 真实 run()；敌方情报整备期公开（enemyPicks），零战斗内抽样。`);
+
+  console.log('\n[1] 完整矩阵：站位 × 策略签名 × 情报敌方（胜场/30）');
+  console.log('站位 × 策略'.padEnd(22) + enemies.map((e) => e.padStart(8)).join(''));
+  for (const b of builds) for (const sig of HERO_POLICY_SIGS) {
+    const row = enemies.map((e) => String(wins(b, sig, e)).padStart(8));
+    console.log((b + ' × ' + sig).padEnd(22) + row.join(''));
+  }
+
+  console.log('\n[2] 支配策略实测：全 always 在多数站位通吃 → 对策失去意义');
+  const alwaysFull = builds.filter((b) => enemies.every((e) => wins(b, 'always', e) === RUNS));
+  console.log(`  全 always 对四类敌方全胜(30/30/30/30)的站位: ${alwaysFull.join(' / ') || '(none)'}`);
+  console.log('  → 若天赋策略恒为 always，换上场英雄无法改变胜负；对策能力必须来自非支配策略签名（占 04 §七「缺省策略」机制位）。');
+
+  console.log('\n[3] 策略轴 counter 含量：固定站位，换策略签名产生胜差');
+  const right = '右压 5678';
+  for (const sig of HERO_POLICY_SIGS) {
+    console.log(`  右压 × ${sig.padEnd(13)} 对相位兑现 = ${wins(right, sig, '相位兑现')}/30, 对分散后排 = ${wins(right, sig, '分散后排')}/30`);
+  }
+  const sigDelta = Math.max(...HERO_POLICY_SIGS.map((s) => wins(right, s, '相位兑现'))) - Math.min(...HERO_POLICY_SIGS.map((s) => wins(right, s, '相位兑现')));
+  console.log(`  同一站位下策略签名造成的相位胜差 = ${sigDelta}/30（>0 证策略轴非站位换皮）`);
+
+  console.log('\n[4] 两轴交互：P_MIX 混合签名下站位 counter 各破一种（复核既有台账）');
+  for (const b of builds) console.log(`  ${b.padEnd(12)} ` + enemies.map((e) => e + '=' + wins(b, 'P_MIX', e)).join('  '));
+
+  const checks = [
+    ['策略轴有独立含量（固定站位换签名胜差 >0）', sigDelta > 0],
+    ['全 always 存在支配站位（≥1 个站位四类全胜）', alwaysFull.length >= 1],
+    ['P_MIX 下居中破密集 30/30', wins('居中 2345', 'P_MIX', '密集前压') === RUNS],
+    ['P_MIX 下右压破相位 30/30', wins(right, 'P_MIX', '相位兑现') === RUNS],
+    ['P_MIX 下左压破分散弱 counter (<30)', wins('左压 0123', 'P_MIX', '分散后排') > 0 && wins('左压 0123', 'P_MIX', '分散后排') < RUNS],
+    ['同种子逐位复现', JSON.stringify(seeds.map((s) => heroWin(s, right, 'P_MIX', '相位兑现'))) === JSON.stringify(seeds.map((s) => heroWin(s, right, 'P_MIX', '相位兑现')))],
+  ];
+  console.log('\n验收:');
+  for (const [name, ok] of checks) console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}`);
+  if (process.env.SCORE === '1') {
+    console.log(`HERO|dominant_always_stations=${alwaysFull.length}|sig_delta_phase=${sigDelta}|pmix_center_dense=${wins('居中 2345', 'P_MIX', '密集前压')}|pmix_right_phase=${wins(right, 'P_MIX', '相位兑现')}|pmix_left_scatter=${wins('左压 0123', 'P_MIX', '分散后排')}`);
+  }
+  if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
+}
+
 if (require.main === module) {
-  if (process.env.DEPTH === '1') {
+  if (process.env.HERO === '1') {
+    heroReport();
+  } else if (process.env.DEPTH === '1') {
     depthReport();
   } else if (process.env.SCORE === '1') {
     // 机器可读：标定口径的战役轨迹汇总，供 rationale 引用（40 种子）
@@ -621,7 +689,7 @@ if (require.main === module) {
 module.exports = {
   simRun, derive, archForRound, campaignReport, shopReport,
   isUnlocked, visiblePool, buySkill, simulateChain, chainReport, chainRealReport, chainRealRun,
-  incomeTrace, depthReport,
+  incomeTrace, depthReport, heroReport, heroWin, heroPicks, HERO_POLICY_SIGS,
   SAMPLE_CHAIN, TALENT_SAMPLE, SLOT_ORDER,
   CURVE_CAND, CURVE_DEFAULT, CALIB,
 };
