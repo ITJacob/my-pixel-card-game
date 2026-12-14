@@ -3,7 +3,8 @@
 // 运行：node play/proto/run-probe.cjs
 // 商店分布：SHOP=1 node play/proto/run-probe.cjs
 // 前置链样例：CHAIN=1 node play/proto/run-probe.cjs
-// 纪律：本文件不 import 产品代码，只读同目录 battle-probe.cjs 的受保护导出。
+// 真实资产链：CHAIN_REAL=1 node play/proto/run-probe.cjs
+// 纪律：本文件不 import 产品代码，只读同目录 battle-probe.cjs 的受保护导出；CHAIN_REAL 另读同目录 skill-defs.cjs 资产。
 // 战斗层经济旋钮已按主人拍板工况标定（见 CALIB 与 00 §五台账）；商店稀有度五旋钮仍 [待量]。
 const pb = require('./battle-probe.cjs');
 
@@ -391,6 +392,75 @@ function chainReport() {
   if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
 }
 
+// 装置 D：真实资产链验收（04 §五 / 07 §三）。只读 skill-defs.cjs 资产字面量，不写回。
+// 链：t1(槽0) → sk_l2_t1_vanguard(槽1) → sk_l3_t1_finale(覆盖槽1)；虚拟 L4 验链深可继续延伸。
+function chainRealReport() {
+  const { SKILL_ASSETS } = require('./skill-defs.cjs');
+  const byId = (id) => SKILL_ASSETS.find((s) => s.id === id);
+  const l2 = byId('sk_l2_t1_vanguard'), l3 = byId('sk_l3_t1_finale');
+  if (!l2 || !l3) throw new Error('chainReal: L2/L3 资产缺失');
+  const catalog = SKILL_ASSETS;
+  let setup = ['t1', null, null, null];
+  const log = [];
+  const step = (label, skill, slot) => {
+    const before = { setup: setup.slice(), pool: visiblePool(setup, catalog) };
+    const res = skill ? buySkill(setup, skill, slot) : { ok: true, setup, replaced: null, slotOrder: SLOT_ORDER.slice() };
+    if (res.ok) setup = res.setup;
+    log.push({ label, before, ok: res.ok, reason: res.reason || null,
+      replaced: res.replaced === undefined ? null : res.replaced,
+      after: { setup: setup.slice(), pool: visiblePool(setup, catalog) },
+      slotOrder: res.slotOrder || SLOT_ORDER.slice() });
+  };
+  step('起始 t1 在位', null, null);
+  step('买 L2 进槽1', l2, 1);
+  step('买 L3 覆盖槽1', l3, 1);
+  // 虚拟 L4：prerequisite 指向 L3，验链深可继续；不进真实资产池、不评分。
+  const virtualL4 = { id: 'sk_l4_virtual', prerequisite: 'sk_l3_t1_finale' };
+  const l4Before = visiblePool(setup, [...catalog, virtualL4]);
+  const l4Buy = buySkill(setup, virtualL4, 1);
+
+  console.log('=== 真实资产链验收（L2 → L3 同槽反复覆盖）===');
+  console.log('链: t1(槽0) → 先遣锋卫(槽1) → 锋卫终式(覆盖槽1) → 虚拟L4(证链深延续)');
+  for (const e of log) {
+    console.log(`\n${e.label} ok=${e.ok}${e.reason ? ' reason=' + e.reason : ''}`);
+    console.log(`  Setup 前=${JSON.stringify(e.before.setup)} 后=${JSON.stringify(e.after.setup)} 被覆盖=${e.replaced || '—'}`);
+    console.log(`  可见池 前=${e.before.pool.filter((x) => x.startsWith('sk_l')).join(',') || '(空)'}`
+      + ` 后=${e.after.pool.filter((x) => x.startsWith('sk_l')).join(',') || '(空)'} slotOrder=${e.slotOrder.join(',')}`);
+  }
+  console.log(`\n虚拟 L4 进池=${l4Before.includes('sk_l4_virtual')} 购买=${l4Buy.ok} 覆盖=${l4Buy.replaced}`);
+  const [s0, s1, s2] = log;
+  const checks = [
+    ['L2 挂天赋进槽1（空槽分支）', s1.ok && s1.after.setup[1] === 'sk_l2_t1_vanguard'],
+    ['L3 前置未装时隐藏', !s1.before.pool.includes('sk_l3_t1_finale')],
+    ['L2 装后进池 L3', s1.after.pool.includes('sk_l3_t1_finale')],
+    ['L3 覆盖 L2 且前置移出', s2.ok && s2.after.setup[1] === 'sk_l3_t1_finale' && s2.replaced === 'sk_l2_t1_vanguard'],
+    ['覆盖后 L3 自行隐藏', !s2.after.pool.includes('sk_l3_t1_finale')],
+    ['slotOrder 全程不变', log.every((e) => JSON.stringify(e.slotOrder) === JSON.stringify(SLOT_ORDER))],
+    ['虚拟 L4 可在 L3 在位时进池', l4Before.includes('sk_l4_virtual')],
+    ['虚拟 L4 覆盖 L3（链深可延续）', l4Buy.ok && l4Buy.replaced === 'sk_l3_t1_finale'],
+    ['同种子逐位复现', JSON.stringify(chainRealRun()) === JSON.stringify(chainRealRun())],
+  ];
+  console.log('\n验收:');
+  for (const [name, ok] of checks) console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}`);
+  if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
+}
+
+// 逐位复现用的纯执行体：与 chainRealReport 同脚本、同 Setup，无输出。
+function chainRealRun() {
+  const { SKILL_ASSETS } = require('./skill-defs.cjs');
+  const byId = (id) => SKILL_ASSETS.find((s) => s.id === id);
+  let setup = ['t1', null, null, null];
+  const steps = [null, byId('sk_l2_t1_vanguard'), byId('sk_l3_t1_finale')];
+  const trace = [];
+  for (const sk of steps) {
+    const pool = visiblePool(setup, SKILL_ASSETS);
+    const res = sk ? buySkill(setup, sk, 1) : { ok: true, setup };
+    if (res.ok) setup = res.setup;
+    trace.push({ setup: setup.slice(), pool, ok: res.ok, replaced: res.replaced || null });
+  }
+  return trace;
+}
+
 if (require.main === module) {
   if (process.env.SCORE === '1') {
     // 机器可读：标定口径的战役轨迹汇总，供 rationale 引用（40 种子）
@@ -412,6 +482,8 @@ if (require.main === module) {
     }
   } else if (process.env.CHAIN === '1') {
     chainReport();
+  } else if (process.env.CHAIN_REAL === '1') {
+    chainRealReport();
   } else if (process.env.SHOP === '1') {
     shopReport();
   } else {
@@ -421,7 +493,7 @@ if (require.main === module) {
 
 module.exports = {
   simRun, derive, archForRound, campaignReport, shopReport,
-  isUnlocked, visiblePool, buySkill, simulateChain, chainReport,
+  isUnlocked, visiblePool, buySkill, simulateChain, chainReport, chainRealReport, chainRealRun,
   SAMPLE_CHAIN, TALENT_SAMPLE, SLOT_ORDER,
   CURVE_CAND, CURVE_DEFAULT, CALIB,
 };

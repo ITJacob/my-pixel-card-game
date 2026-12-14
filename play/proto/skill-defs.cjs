@@ -561,6 +561,25 @@ const SKILL_ASSETS = [
       + '量表成员覆盖为自身 3 格内血量最低的 1 名友方 +5 量表；耗能量 4、间隔 7 tick。L2 天赋专属后继，仅 t4 在位进池。',
     presentation: { fx: 'bolt' },
   },
+  // L3 通用后继样例（04 §五 / 07 §三）：prerequisite 指向上层 L2 节点，按 A 覆盖前置所在装配槽。
+  // 只铺 1 张验「L2 → L3 同槽反复覆盖」，不拍链深目标数值；谓词 night_shadow 在注册域、与前 9 样例不撞。
+  {
+    id: 'sk_l3_t1_finale', displayName: '锋卫终式',
+    dmg: 18, cd: 10, cost: 6, castTime: 0,
+    prerequisite: 'sk_l2_t1_vanguard',
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'nearest', limit: 3 },
+    shape: 'ring', radius: 1,
+    effects: [
+      { type: 'damage' },
+      { type: 'displace', n: 1 },
+      { type: 'gauge_shift', gauge: -8, target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+    ],
+    defaultPolicy: 'night_shadow',
+    describe: '兑现档（夜相位且本方影辉 ≥ 3），批级取目标 1 环内最近的最多 3 名敌方 '
+      + '→ 按定义序 18 点折价伤害 → 沿六邻域推 1 格；量表成员覆盖为粘滞敌方单体 −8 量表（只收窄）；'
+      + '耗能量 6、间隔 10 tick。L3 通用后继，仅先遣锋卫在位进池，买进其所在装配槽并覆盖之。',
+    presentation: { fx: 'lightning' },
+  },
 ];
 // 评分元数据：不是 SkillDef 字段，是 09 的可量口径输入。
 // provides = 本卡写给别的卡读的信号；consumes = 本卡 when 要读的信号（含战场自供）。
@@ -805,6 +824,14 @@ const SKILL_META = {
     mechanismSlots: ['band1', 'phase_is', 'ring', 'damage', 'gauge_shift', 'ally_cover'],
     provides: ['gauge_shift'],
     consumes: ['phase_is'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
+  },
+  // L3 样例：链层不进评分、不抬稀有度档（09 §五）；前置边计入 D8 配对（09 §四）。
+  sk_l3_t1_finale: {
+    faction: '通用后继链', family: '家族·通用后继', signal: ['night_shadow'],
+    mechanismSlots: ['band2', 'night_shadow', 'ring', 'damage', 'displace', 'gauge_shift', 'member_cover'],
+    provides: ['displaced_position', 'gauge_shift'],
+    consumes: ['night_shadow'],
     slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
   },
 };
