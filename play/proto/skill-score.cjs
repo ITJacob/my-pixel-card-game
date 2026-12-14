@@ -7,7 +7,7 @@
 
 const { execFileSync } = require('child_process');
 const path = require('path');
-const { SKILL_ASSETS, SKILL_META, STATUS_ASSETS, STATUS_META } = require('./skill-defs.cjs');
+const { SKILL_ASSETS, SKILL_META, STATUS_ASSETS, STATUS_META, TALENT_IDS } = require('./skill-defs.cjs');
 
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const clampScore = (x) => Math.max(0, Math.min(100, x));
@@ -77,7 +77,21 @@ function loadMeasured() {
   return rows;
 }
 
+// 前置边合法性（09 §四）：端点须在资产池或 L0 天赋登记表内；自指与悬空 id 不算，防死卡刷分。
+// 单前置单继承（04 §五）：一张后继最多贡献一条入边；天赋多出边，故出边可多条。
+function isLegalEndpoint(id, assets) {
+  return TALENT_IDS.includes(id) || assets.some((a) => a.id === id);
+}
+function prereqEdges(def, assets) {
+  const inbound = def.prerequisite && def.prerequisite !== def.id
+    && isLegalEndpoint(def.prerequisite, assets) ? 1 : 0;
+  const outbound = assets.filter((o) => o.id !== def.id && o.prerequisite === def.id).length;
+  return { inbound, outbound };
+}
+
 // 组合技潜力：供给→消费必须跨不同资产；同派系共振与跨槽伙伴各占一份；跨槽依赖开方折扣防刷分。
+// prerequisite 边按「显式供给→消费配对」并入同一 pairScore 分子：后继侧消费前置算一条，
+// 前置侧被后继消费算一条；分母仍是「其它卡数」，8 维权重与分数域不变（09 §四）。
 function comboScore(def, meta, assets) {
   const others = assets.filter((o) => o.id !== def.id);
   let pairs = 0;
@@ -85,14 +99,18 @@ function comboScore(def, meta, assets) {
     const cons = new Set(SKILL_META[o.id].consumes);
     for (const p of meta.provides) if (cons.has(p)) pairs++;
   }
-  const pairScore = clamp(pairs / Math.max(1, others.length));
+  const edges = prereqEdges(def, assets);
+  const pairScore = clamp((pairs + edges.inbound + edges.outbound) / Math.max(1, others.length));
   const shared = others.filter((o) => SKILL_META[o.id].faction === meta.faction
     && SKILL_META[o.id].signal.some((s) => meta.signal.includes(s))).length;
   const signalShare = clamp(shared / Math.max(1, others.length));
   const chainScore = meta.crossSlotPartner && SKILL_META[meta.crossSlotPartner]
     && SKILL_META[meta.crossSlotPartner].crossSlotPartner === def.id ? 1 : 0;
   const raw = 0.4 * pairScore + 0.3 * signalShare + 0.3 * chainScore;
-  return { x: clamp(raw / Math.sqrt(meta.slotDependency)), pairs, pairScore, signalShare, chainScore };
+  return {
+    x: clamp(raw / Math.sqrt(meta.slotDependency)),
+    pairs, edges, pairScore, signalShare, chainScore,
+  };
 }
 
 // 状态产出由 STATUS_META.producedBy 反向索引，不改 SkillDef / effects[] 成员结构。
@@ -223,11 +241,11 @@ for (const r of results) {
   }
 }
 
-console.log('\n[组合技潜力] 供给→消费跨资产配对');
+console.log('\n[组合技潜力] 供给→消费跨资产配对 + prerequisite 显式边');
 for (const r of results) {
-  console.log(`  ${r.def.displayName.padEnd(8)} 配对 ${r.combo.pairs} | pairScore ${r.combo.pairScore.toFixed(2)}`
-    + ` | 派系共振 ${r.combo.signalShare.toFixed(2)} | 伙伴互指 ${r.combo.chainScore}`
-    + ` | 跨槽依赖 ${r.meta.slotDependency} | D8 ${r.x.D8.toFixed(2)}`);
+  console.log(`  ${r.def.displayName.padEnd(8)} 配对 ${r.combo.pairs} | 前置边 入${r.combo.edges.inbound}/出${r.combo.edges.outbound}`
+    + ` | pairScore ${r.combo.pairScore.toFixed(2)} | 派系共振 ${r.combo.signalShare.toFixed(2)}`
+    + ` | 伙伴互指 ${r.combo.chainScore} | 跨槽依赖 ${r.meta.slotDependency} | D8 ${r.x.D8.toFixed(2)}`);
 }
 const unmatched = [];
 for (const def of SKILL_ASSETS) {

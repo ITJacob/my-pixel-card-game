@@ -9,6 +9,11 @@
 
 const SHAPE_PARAMS = { radius: 'ring 半径（格）', axis: 'line 的 cube 主轴', length: 'line 长度（格）' };
 
+// L0 天赋端点登记（04 §五）：随英雄发放、不进刷新池、不进评分资产池；
+// 仅作为 prerequisite 边的合法端点，使评分器能把「天赋→专属后继」计入 D8 的显式配对。
+// 与 battle-probe HEROES.talent / TALENTS 的键一致；新增英雄须同步此表。
+const TALENT_IDS = ['t1', 't2', 't3', 't4'];
+
 const SKILL_ASSETS = [
   {
     id: 'sk_f01_guard', displayName: '中转护送',
@@ -809,4 +814,4 @@ for (const def of SKILL_ASSETS) if (!Object.prototype.hasOwnProperty.call(def, '
 // 运行时对象：把表现层 fx 注入给探针，SkillDef 字面量本身不被改写（内容期只读）。
 function runtimeSkill(def) { return { ...def, fx: def.presentation.fx }; }
 
-module.exports = { SKILL_ASSETS, SKILL_META, STATUS_ASSETS, STATUS_META, SHAPE_PARAMS, runtimeSkill };
+module.exports = { SKILL_ASSETS, SKILL_META, STATUS_ASSETS, STATUS_META, SHAPE_PARAMS, TALENT_IDS, runtimeSkill };
