@@ -4,8 +4,10 @@
 // 字段纪律（04 §五/§八）：SkillDef 封闭 12 字段（含 prerequisite）；radius / axis / length 是 shape 字段组的参数，不另占字段位；
 // fx 由表现层消费，放在 presentation 里、探针注入运行时对象，不进 SkillDef 字段集。
 // 数值标定来源：SIGNATURE=1 / SCORE=1 的 30 组种子分布，rationale 见 docs/ddd/09。
-// 首批链资产（04 §五 池分层）：L1 通用基础 1 张 + L2 天赋专属后继 1 张，各一张样例验收，不铺量。
-// 两张样例数值 [待量]：dmg/cd/cost 沿用同档假设，未单独标定；prerequisite 边与链层均不抬稀有度档（09 §四/§五）。
+// 链资产样例（04 §五 池分层）：首批 L1 1 张 + L2 1 张验装置，第二批 L1 3 张 + L2 4 张验风味 / 谓词不重复与天赋多出边。
+// 全部样例数值 [待量]：dmg/cd/cost 沿用同档假设，未单独标定；prerequisite 边与链层均不抬稀有度档（09 §四/§五）。
+// 第二批谓词：L1 = facing_is / on_kill / hp_percent，L2 = surrounded / meter_compare / enemy_charging / target_displaced，
+// 与首批 2 张（distance_band / peril）共 9 张各异、全在 PREDICATE_REGISTRY ∪ {peril} 注册域内；t1 挂 2 条后继验天赋多出边。
 
 const SHAPE_PARAMS = { radius: 'ring 半径（格）', axis: 'line 的 cube 主轴', length: 'line 长度（格）' };
 
@@ -451,6 +453,114 @@ const SKILL_ASSETS = [
       + 'L2 天赋专属后继，仅当前 Setup 装配 t1 时进刷新池，买进空装配槽 1..3。',
     presentation: { fx: 'spikes' },
   },
+  // ── 第二批样例（少量验风味 / 谓词不重复，不铺量）：L1 ×3 + L2 ×4 ──
+  // L1 三张 prerequisite=null 常驻池：共线推进 / 击杀储能 / 残血补刀，shape 与 effects 组合各异。
+  {
+    id: 'sk_l1_line', displayName: '列阵穿刺',
+    dmg: 9, cd: 6, cost: 4, castTime: 0,
+    prerequisite: null,
+    target: { side: 'enemy', area: { center: 'target', n: 3 }, pick: 'nearest', limit: 2 },
+    shape: 'line', axis: 'r', length: 3,
+    effects: [
+      { type: 'damage' },
+      { type: 'displace', n: 1 },
+    ],
+    defaultPolicy: 'facing_is',
+    describe: '兑现档（施法者 → 粘滞目标 cube 主轴恒定，即共线），批级取自身 3 格内 r 主轴线长 3 格上最近的至多 2 名敌方 '
+      + '→ 按定义序 9 点折价伤害 → 沿六邻域推 1 格；耗能量 4、间隔 6 tick。L1 通用基础，常驻刷新池。',
+    presentation: { fx: 'bolt' },
+  },
+  {
+    id: 'sk_l1_reap', displayName: '收割储能',
+    dmg: 8, cd: 7, cost: 3, castTime: 0,
+    prerequisite: null,
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 2 },
+    shape: 'ring', radius: 1,
+    effects: [
+      { type: 'damage' },
+      { type: 'gauge_shift', gauge: 4, target: { side: 'ally', area: { center: 'self', n: 2 }, pick: 'lowest_hp_percent', limit: 1 }, shape: 'single' },
+    ],
+    defaultPolicy: 'on_kill',
+    describe: '兑现档（近 3 tick 内本方由该单位完成击杀），批级取粘滞目标 1 环内至多 2 名敌方 → 8 点折价伤害；'
+      + '量表成员覆盖为自身 2 格内血量最低的 1 名友方 +4 量表；耗能量 3、间隔 7 tick。L1 通用基础，常驻刷新池。',
+    presentation: { fx: 'flame' },
+  },
+  {
+    id: 'sk_l1_execute', displayName: '残局处决',
+    dmg: 15, cd: 8, cost: 4, castTime: 0,
+    prerequisite: null,
+    target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 },
+    shape: 'single',
+    effects: [
+      { type: 'damage' },
+    ],
+    defaultPolicy: 'hp_percent',
+    describe: '兑现档（粘滞目标血量比 < 50%），批级取粘滞敌方单体 → 造成 15 点伤害；'
+      + '耗能量 4、间隔 8 tick。L1 通用基础，常驻刷新池。',
+    presentation: { fx: 'spikes' },
+  },
+  // L2 四张天赋专属后继：t1 第二条验天赋多出边；t2 / t3 / t4 各一条验四链根可达。
+  // 按 A 升级替换填入装配槽 1..3，天赋槽 0 不被消耗。predicate 全取注册域、战场自举，不依赖单槽状态供给。
+  {
+    id: 'sk_l2_t1_breaker', displayName: '锋卫破阵',
+    dmg: 11, cd: 8, cost: 4, castTime: 0,
+    prerequisite: 't1',
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'nearest', limit: 3 },
+    shape: 'ring', radius: 1,
+    effects: [
+      { type: 'damage' },
+      { type: 'displace', n: 1 },
+    ],
+    defaultPolicy: 'surrounded',
+    describe: '兑现档（粘滞目标六邻域内 ≥ 2 名己方存活，即合围），批级取目标 1 环内最近的最多 3 名敌方 '
+      + '→ 按定义序 11 点折价伤害 → 沿六邻域推 1 格；耗能量 4、间隔 8 tick。'
+      + 'L2 天赋专属后继，t1 的第二条后继（验天赋多出边），仅 t1 在位进池。',
+    presentation: { fx: 'spikes' },
+  },
+  {
+    id: 'sk_l2_t2_bolt', displayName: '星轨贯矢',
+    dmg: 10, cd: 7, cost: 4, castTime: 0,
+    prerequisite: 't2',
+    target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 },
+    shape: 'single',
+    effects: [
+      { type: 'damage' },
+      { type: 'gauge_shift', gauge: -6, target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+    ],
+    defaultPolicy: 'meter_compare',
+    describe: '兑现档（粘滞目标量表 ≥ 40），批级取粘滞敌方单体 → 造成 10 点伤害；'
+      + '量表成员覆盖为粘滞敌方单体 −6 量表（只收窄）；耗能量 4、间隔 7 tick。L2 天赋专属后继，仅 t2 在位进池。',
+    presentation: { fx: 'bolt' },
+  },
+  {
+    id: 'sk_l2_t3_arc', displayName: '雷弧连锁',
+    dmg: 12, cd: 9, cost: 5, castTime: 0,
+    prerequisite: 't3',
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 3 },
+    shape: 'ring', radius: 1,
+    effects: [
+      { type: 'damage' },
+    ],
+    defaultPolicy: 'enemy_charging',
+    describe: '兑现档（读到敌方蓄力预告），批级取目标 1 环内至多 3 名敌方 → 12 点按 3 命中折价、每格 4 点伤害；'
+      + '耗能量 5、间隔 9 tick。L2 天赋专属后继，仅 t3 在位进池。',
+    presentation: { fx: 'lightning' },
+  },
+  {
+    id: 'sk_l2_t4_ward', displayName: '磐石回响',
+    dmg: 9, cd: 7, cost: 4, castTime: 0,
+    prerequisite: 't4',
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'nearest', limit: 2 },
+    shape: 'ring', radius: 1,
+    effects: [
+      { type: 'damage' },
+      { type: 'gauge_shift', gauge: 5, target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'lowest_hp_percent', limit: 1 }, shape: 'single' },
+    ],
+    defaultPolicy: 'phase_is',
+    describe: '兑现档（相位为正午 day），批级取目标 1 环内最近的至多 2 名敌方 → 9 点折价伤害；'
+      + '量表成员覆盖为自身 3 格内血量最低的 1 名友方 +5 量表；耗能量 4、间隔 7 tick。L2 天赋专属后继，仅 t4 在位进池。',
+    presentation: { fx: 'bolt' },
+  },
 ];
 // 评分元数据：不是 SkillDef 字段，是 09 的可量口径输入。
 // provides = 本卡写给别的卡读的信号；consumes = 本卡 when 要读的信号（含战场自供）。
@@ -644,6 +754,57 @@ const SKILL_META = {
     mechanismSlots: ['band0', 'peril', 'ring', 'damage', 'gauge_shift', 'member_cover'],
     provides: ['gauge_shift'],
     consumes: ['peril'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
+  },
+  // 第二批样例元数据：faction 用结构位置标识（通用基础 / 天赋链·tX），不臆造派系归属；
+  // 链层不进评分、不抬稀有度档。signal 取本卡谓词，同层互不与首批重复。
+  sk_l1_line: {
+    faction: '通用基础', family: '家族·基础', signal: ['facing_is'],
+    mechanismSlots: ['band1', 'facing_is', 'line', 'axis', 'damage', 'displace', 'single'],
+    provides: ['displaced_position'],
+    consumes: ['facing_is'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
+  },
+  sk_l1_reap: {
+    faction: '通用基础', family: '家族·基础', signal: ['on_kill'],
+    mechanismSlots: ['band1', 'on_kill', 'ring', 'damage', 'gauge_shift', 'ally_cover'],
+    provides: ['gauge_shift'],
+    consumes: ['on_kill'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
+  },
+  sk_l1_execute: {
+    faction: '通用基础', family: '家族·基础', signal: ['hp_percent'],
+    mechanismSlots: ['band1', 'hp_percent', 'single', 'damage', 'target_limit'],
+    provides: [],
+    consumes: ['hp_percent'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
+  },
+  sk_l2_t1_breaker: {
+    faction: '天赋链·t1', family: '家族·天赋后继', signal: ['surrounded'],
+    mechanismSlots: ['band2', 'surrounded', 'ring', 'damage', 'displace', 'member_cover'],
+    provides: ['displaced_position'],
+    consumes: ['surrounded'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
+  },
+  sk_l2_t2_bolt: {
+    faction: '天赋链·t2', family: '家族·天赋后继', signal: ['meter_compare'],
+    mechanismSlots: ['band1', 'meter_compare', 'single', 'damage', 'gauge_shift', 'member_cover'],
+    provides: ['gauge_shift'],
+    consumes: ['meter_compare'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
+  },
+  sk_l2_t3_arc: {
+    faction: '天赋链·t3', family: '家族·天赋后继', signal: ['enemy_charging'],
+    mechanismSlots: ['band2', 'enemy_charging', 'ring', 'damage', 'target_limit'],
+    provides: [],
+    consumes: ['enemy_charging'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
+  },
+  sk_l2_t4_ward: {
+    faction: '天赋链·t4', family: '家族·天赋后继', signal: ['phase_is'],
+    mechanismSlots: ['band1', 'phase_is', 'ring', 'damage', 'gauge_shift', 'ally_cover'],
+    provides: ['gauge_shift'],
+    consumes: ['phase_is'],
     slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
   },
 };
