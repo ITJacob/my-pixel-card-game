@@ -2,6 +2,7 @@
 // 战役循环纸面原型（07）：把战斗探针的逐轮胜负接入整条 Run（50 轮 / 生命 10 / 金币·利息·结算）。
 // 运行：node play/proto/run-probe.cjs
 // 商店分布：SHOP=1 node play/proto/run-probe.cjs
+// 前置链样例：CHAIN=1 node play/proto/run-probe.cjs
 // 纪律：本文件不 import 产品代码，只读同目录 battle-probe.cjs 的受保护导出。
 // 战斗层经济旋钮已按主人拍板工况标定（见 CALIB 与 00 §五台账）；商店稀有度五旋钮仍 [待量]。
 const pb = require('./battle-probe.cjs');
@@ -295,6 +296,101 @@ function shopReport() {
   }
 }
 
+// ── 装置 C：最小前置链样例（07 §三 / 04 §五；一张样例验收，不铺量）──
+// 样例链：L1 基础(null) → L2 专属(prereq=天赋) → L3 通用(prereq=L2)。
+// 只验整备期两件事：刷新池按当前 Setup 过滤、买后继 1 对 1 覆盖且不改 slotOrder。
+const TALENT_SAMPLE = 'talent_sample';
+const SAMPLE_CHAIN = [
+  { id: 's_l1', tier: 'L1', prerequisite: null, label: '基础样例' },
+  { id: 's_l2', tier: 'L2专属', prerequisite: TALENT_SAMPLE, label: '专属后继样例' },
+  { id: 's_l3', tier: 'L3通用', prerequisite: 's_l2', label: '通用后继样例' },
+];
+const SLOT_ORDER = [0, 1, 2, 3]; // 槽位号恒定；升级只换内容，不换序
+
+function isUnlocked(skill, setup) {
+  if (skill.prerequisite === null) return true;
+  return setup.includes(skill.prerequisite);
+}
+
+function visiblePool(setup, catalog = SAMPLE_CHAIN) {
+  return catalog.filter((s) => isUnlocked(s, setup)).map((s) => s.id);
+}
+
+function buySkill(setup, skill, targetSlot) {
+  if (!Number.isInteger(targetSlot) || targetSlot === 0 || targetSlot > 3) return { ok: false, reason: 'slot0_or_invalid' };
+  if (!isUnlocked(skill, setup)) return { ok: false, reason: 'locked' };
+  if (skill.prerequisite === null || setup[0] === skill.prerequisite) {
+    if (setup[targetSlot] !== null) return { ok: false, reason: 'need_empty_slot' };
+  } else if (setup[targetSlot] !== skill.prerequisite) {
+    return { ok: false, reason: 'slot_conflict' };
+  }
+  const next = setup.slice();
+  const replaced = next[targetSlot];
+  next[targetSlot] = skill.id;
+  return { ok: true, setup: next, replaced, slotOrder: SLOT_ORDER.slice() };
+}
+
+function simulateChain(runSeed) {
+  let setup = [TALENT_SAMPLE, null, null, null];
+  const script = [
+    { id: 's_l1', slot: 1 },
+    { id: 's_l2', slot: 2 },
+    { id: 's_l3', slot: 2 },
+  ];
+  const log = [];
+  script.forEach((step, i) => {
+    const round = i + 1;
+    const shopOrder = SAMPLE_CHAIN
+      .map((s) => ({ s, k: derive(runSeed, round, SAMPLE_CHAIN.indexOf(s)) }))
+      .sort((a, b) => a.k - b.k)
+      .map((x) => x.s.id);
+    const before = { setup: setup.slice(), pool: visiblePool(setup) };
+    const skill = SAMPLE_CHAIN.find((s) => s.id === step.id);
+    const res = buySkill(setup, skill, step.slot);
+    if (res.ok) setup = res.setup;
+    log.push({
+      round, shopOrder, before, buy: step.id, slot: step.slot,
+      ok: res.ok, reason: res.reason || null, replaced: res.replaced === null ? null : res.replaced,
+      after: { setup: setup.slice(), pool: visiblePool(setup) },
+      slotOrder: res.slotOrder || SLOT_ORDER.slice(),
+    });
+  });
+  return { seed: runSeed, finalSetup: setup, log };
+}
+
+function chainReport() {
+  const SEED = 20261214;
+  const run = simulateChain(SEED);
+  const replay = simulateChain(SEED);
+  console.log('=== 最小前置链装置（一张样例验收，不铺量）===');
+  console.log('样例: L1 基础(null) → L2 专属(prereq=天赋) → L3 通用(prereq=L2)');
+  console.log(`种子=${SEED} 逐位复现=${JSON.stringify(run) === JSON.stringify(replay)}`);
+  for (const e of run.log) {
+    console.log(`\n轮${e.round} 商店序=${e.shopOrder.join(',')} 可见池=${e.before.pool.join(',')}`);
+    console.log(`  Setup 前=${JSON.stringify(e.before.setup)} 后=${JSON.stringify(e.after.setup)}`);
+    console.log(`  买 ${e.buy}→槽${e.slot} ok=${e.ok}${e.reason ? ' reason=' + e.reason : ''} 被覆盖=${e.replaced === null ? '—' : e.replaced}`);
+    console.log(`  可见池 后=${e.after.pool.join(',') || '(空)'} slotOrder=${e.slotOrder.join(',')}`);
+  }
+  const [r1, r2, r3] = run.log;
+  const base = [TALENT_SAMPLE, null, null, null];
+  const checks = [
+    ['L1 基础常驻可见', r1.before.pool.includes('s_l1')],
+    ['L2 天赋前置可见', r1.before.pool.includes('s_l2')],
+    ['L3 前置未装配时隐藏', !r1.before.pool.includes('s_l3')],
+    ['L2 装配后 L3 进池', r2.after.pool.includes('s_l3')],
+    ['L3 覆盖 L2 且前置移出', r3.after.setup[2] === 's_l3' && r3.replaced === 's_l2'],
+    ['覆盖后 L3 再隐藏', !r3.after.pool.includes('s_l3')],
+    ['slotOrder 全程不变', run.log.every((e) => JSON.stringify(e.slotOrder) === JSON.stringify(SLOT_ORDER))],
+    ['未解锁购买被拒', buySkill(base, SAMPLE_CHAIN[2], 1).reason === 'locked'],
+    ['槽 0 购买被拒', buySkill(base, SAMPLE_CHAIN[1], 0).reason === 'slot0_or_invalid'],
+    ['错槽覆盖被拒', buySkill([TALENT_SAMPLE, null, 's_l2', null], SAMPLE_CHAIN[2], 1).reason === 'slot_conflict'],
+    ['同种子逐位复现', JSON.stringify(run) === JSON.stringify(replay)],
+  ];
+  console.log('\n验收:');
+  for (const [name, ok] of checks) console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}`);
+  if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
+}
+
 if (require.main === module) {
   if (process.env.SCORE === '1') {
     // 机器可读：标定口径的战役轨迹汇总，供 rationale 引用（40 种子）
@@ -314,6 +410,8 @@ if (require.main === module) {
       const readyAvg = ready.length ? (ready.reduce((a, r) => a + r.readyRound, 0) / ready.length).toFixed(1) : 'NA';
       console.log(`ECON|tag=${tag}|cleared=${rs.filter((r) => r.cleared).length}/40|readyRound=${readyAvg}|life=${(rs.reduce((a, r) => a + r.life, 0) / rs.length).toFixed(1)}|gold=${(rs.reduce((a, r) => a + r.gold, 0) / rs.length).toFixed(1)}|interestSum=${(rs.reduce((a, r) => a + r.totalInterest, 0) / rs.length).toFixed(1)}`);
     }
+  } else if (process.env.CHAIN === '1') {
+    chainReport();
   } else if (process.env.SHOP === '1') {
     shopReport();
   } else {
@@ -321,4 +419,9 @@ if (require.main === module) {
   }
 }
 
-module.exports = { simRun, derive, archForRound, campaignReport, shopReport, CURVE_CAND, CURVE_DEFAULT, CALIB };
+module.exports = {
+  simRun, derive, archForRound, campaignReport, shopReport,
+  isUnlocked, visiblePool, buySkill, simulateChain, chainReport,
+  SAMPLE_CHAIN, TALENT_SAMPLE, SLOT_ORDER,
+  CURVE_CAND, CURVE_DEFAULT, CALIB,
+};
