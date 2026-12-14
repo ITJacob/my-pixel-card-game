@@ -1,9 +1,11 @@
 'use strict';
 // 技能资产字面量（派系·壹 / 贰 / 伍）：内容期只读的 SkillDef + 评分元数据。
 // 运行：node play/proto/skill-score.cjs
-// 字段纪律（04 §五/§八）：SkillDef 封闭 11 字段；radius / axis / length 是 shape 字段组的参数，不另占字段位；
+// 字段纪律（04 §五/§八）：SkillDef 封闭 12 字段（含 prerequisite）；radius / axis / length 是 shape 字段组的参数，不另占字段位；
 // fx 由表现层消费，放在 presentation 里、探针注入运行时对象，不进 SkillDef 字段集。
 // 数值标定来源：SIGNATURE=1 / SCORE=1 的 30 组种子分布，rationale 见 docs/ddd/09。
+// 首批链资产（04 §五 池分层）：L1 通用基础 1 张 + L2 天赋专属后继 1 张，各一张样例验收，不铺量。
+// 两张样例数值 [待量]：dmg/cd/cost 沿用同档假设，未单独标定；prerequisite 边与链层均不抬稀有度档（09 §四/§五）。
 
 const SHAPE_PARAMS = { radius: 'ring 半径（格）', axis: 'line 的 cube 主轴', length: 'line 长度（格）' };
 
@@ -409,6 +411,41 @@ const SKILL_ASSETS = [
       + '量表成员覆盖为粘滞敌方单体 −6 量表（只收窄）；耗能量 5、间隔 9 tick。',
     presentation: { fx: 'spikes' },
   },
+  // ── 首批链资产样例（04 §五）：L1 通用基础 + L2 天赋专属后继，各一张，不铺量 ──
+  // L1 prerequisite=null 常驻池：可填空槽、也可被后继升级覆盖；策略 distance_band 是注册谓词（战场自举）。
+  {
+    id: 'sk_l1_probe', displayName: '斥候探针',
+    dmg: 9, cd: 6, cost: 3, castTime: 0,
+    prerequisite: null,
+    target: { side: 'enemy', area: { center: 'target', n: 2 }, pick: 'nearest', limit: 1 },
+    shape: 'single',
+    effects: [
+      { type: 'damage' },
+      { type: 'displace', n: 1 },
+    ],
+    defaultPolicy: 'distance_band',
+    describe: '兑现档（粘滞目标格距落在 2–4 带内），批级取目标 2 格内最近的 1 名敌方 '
+      + '→ 造成 9 点伤害并沿六邻域推 1 格；耗能量 3、间隔 6 tick。L1 通用基础，prerequisite=null 常驻刷新池。',
+    presentation: { fx: 'bolt' },
+  },
+  // L2 天赋专属后继：prerequisite='t1'（battle-probe HEROES.h1 的天赋 id，链根）。
+  // 按 A 升级替换，后继填入指定空装配槽 1..3；天赋槽 0 不被消耗。策略 peril 战场自举，不依赖单槽供源。
+  {
+    id: 'sk_l2_t1_vanguard', displayName: '先遣锋卫',
+    dmg: 12, cd: 8, cost: 4, castTime: 0,
+    prerequisite: 't1',
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 1 },
+    shape: 'ring', radius: 1,
+    effects: [
+      { type: 'damage' },
+      { type: 'gauge_shift', gauge: -6, target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+    ],
+    defaultPolicy: 'peril',
+    describe: '兑现档（自身 HP < 50% 或读到敌方蓄力），批级取粘滞目标 1 环内 1 名敌方 → 造成 12 点伤害；'
+      + '量表成员覆盖为粘滞敌方单体 −6 量表（只收窄）；耗能量 4、间隔 8 tick。'
+      + 'L2 天赋专属后继，仅当前 Setup 装配 t1 时进刷新池，买进空装配槽 1..3。',
+    presentation: { fx: 'spikes' },
+  },
 ];
 // 评分元数据：不是 SkillDef 字段，是 09 的可量口径输入。
 // provides = 本卡写给别的卡读的信号；consumes = 本卡 when 要读的信号（含战场自供）。
@@ -589,6 +626,21 @@ const SKILL_META = {
     consumes: ['has_category', 'has_status'],
     slotDependency: 2, crossSlotPartner: 'sk_f09_refinery', conditionChain: 3,
   },
+  // 首批链资产样例：faction 用结构位置标识，不臆造派系归属；链层不进评分、不抬稀有度档（09 §四/§五）。
+  sk_l1_probe: {
+    faction: '通用基础', family: '家族·基础', signal: ['distance_band'],
+    mechanismSlots: ['band1', 'distance_band', 'damage', 'displace', 'single'],
+    provides: ['displaced_position'],
+    consumes: ['distance_band'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
+  },
+  sk_l2_t1_vanguard: {
+    faction: '天赋链·t1', family: '家族·天赋后继', signal: ['peril'],
+    mechanismSlots: ['band0', 'peril', 'ring', 'damage', 'gauge_shift', 'member_cover'],
+    provides: ['gauge_shift'],
+    consumes: ['peril'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
+  },
 };
 
 // 状态产出字面量（StatusDef 封闭 9 字段，04 §八）：技能 effects[] 里 mark / hex_zone 写出的持久信号。
@@ -749,6 +801,10 @@ const STATUS_META = {
   st_appetite_mark: { producedBy: 'sk_f09_refinery', provides: ['has_category'], yieldChain: 1, readWindow: 10 },
   st_affliction_mark: { producedBy: 'sk_f09_bank', provides: ['has_status'], yieldChain: 2, readWindow: 8 },
 };
+
+// 旧 25 卡字面量写于 prerequisite 字段定型之前，导出时补 null 使封闭 12 字段齐备；
+// null = L1 基础常驻池，与 04 §五 / 07 §三 的缺省语义一致，不改任何既有评分输入。
+for (const def of SKILL_ASSETS) if (!Object.prototype.hasOwnProperty.call(def, 'prerequisite')) def.prerequisite = null;
 
 // 运行时对象：把表现层 fx 注入给探针，SkillDef 字面量本身不被改写（内容期只读）。
 function runtimeSkill(def) { return { ...def, fx: def.presentation.fx }; }
