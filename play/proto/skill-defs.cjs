@@ -35,6 +35,25 @@ const COUNTER_TALENT = {
   presentation: { fx: 'slash' },
 };
 
+// 敌方机制位「绝对护壁」的对策天赋槽 0 资产样例（04 §七，一张验收、不铺量）。
+// 占「效果组合」机制位：damage + mark(category=breach,10tick)——内核 t1..t4 / COUNTER_TALENT 的 effects 均无 breach 成员。
+// dmg/cd/cost/castTime 与 t1 逐项相同（伤害不抬）；差异只在 effects[] 多一个 breach 标记成员（非数值造差异）。
+// defaultPolicy=always 保证稳定出手挂标记；不进 SKILL_ASSETS / 评分池 / 内核 TALENTS / 4 槽缺省 LOADOUT。
+// 破防语义：对策单位出手挂 breach → tick 边界读可见集 → 敌方全队护壁失效 → 全队 damage 才能打穿。
+const COUNTER_WARD_TALENT = {
+  id: 'tc2_breach', displayName: '破壁斥候',
+  dmg: 22, cd: 5, cost: 3, castTime: 0,
+  target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 },
+  shape: 'single',
+  effects: [{ type: 'damage' }, { type: 'mark', category: 'breach', ticks: 10 }],
+  defaultPolicy: 'always',
+  describe: '常驻兑现档（always）；批级取粘滞敌方单体 → 22 点折价伤害并挂 10 tick breach 破壁标记；'
+    + '耗能量 3、间隔 5 tick。天赋槽 0 随英雄发放、不可替换；dmg/cd/cost/castTime 与基准天赋 t1 逐项相同，'
+    + '差异只在 effects[] 多一个 breach 标记成员——读它的不是本技能，是敌方护壁在 tick 边界的可见集。',
+  prerequisite: null,
+  presentation: { fx: 'bolt' },
+};
+
 const SKILL_ASSETS = [
   {
     id: 'sk_f01_guard', displayName: '中转护送',
@@ -1021,4 +1040,4 @@ for (const def of SKILL_ASSETS) if (!Object.prototype.hasOwnProperty.call(def, '
 // 运行时对象：把表现层 fx 注入给探针，SkillDef 字面量本身不被改写（内容期只读）。
 function runtimeSkill(def) { return { ...def, fx: def.presentation.fx }; }
 
-module.exports = { SKILL_ASSETS, SKILL_META, STATUS_ASSETS, STATUS_META, SHAPE_PARAMS, TALENT_IDS, COUNTER_TALENT, runtimeSkill };
+module.exports = { SKILL_ASSETS, SKILL_META, STATUS_ASSETS, STATUS_META, SHAPE_PARAMS, TALENT_IDS, COUNTER_TALENT, COUNTER_WARD_TALENT, runtimeSkill };

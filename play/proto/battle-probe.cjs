@@ -155,8 +155,10 @@ function lcg(seed) {
 }
 
 // picks: [{ row: 0前/1后, col, policy }]；team1 的格位取镜像。
-// opts: { symmetric, flip, immediate, enemyPicks, noSlots }
+// opts: { symmetric, flip, immediate, enemyPicks, noSlots, enemyWard, playerTalents }
 //   enemyPicks = 整备期公开的敌方情报（只给 Setup 装配轴，零抽样、不改 HeroDef 数值）。
+//   enemyWard = 敌方机制位「绝对护壁」：{ breachCategory } 激活时敌方免疫 damage，tick 边界读到该类别 mark 全队破防；缺省 null 逐位不变。
+//   playerTalents = 纸面层「换上场对策英雄」：按 idx 覆盖 team0 天赋 def；缺省走内核天赋逐位不变。
 function createBattle(seed, picks, opts = {}) {
   const symmetric = opts.symmetric ?? mirrorSetup;
   const flip = opts.flip ?? orderFlip;
@@ -189,7 +191,9 @@ function createBattle(seed, picks, opts = {}) {
       const def = HEROES[i];
       const pick = team === 0 ? picks[i] : enemyPicks[i];
       // 4 槽 = 天赋 1 + 装配 3；Grant 与 Instance 一起进 Setup 冻结。
-      const slots = [{ skill: TALENTS[def.talent], policy: resolvePolicy(TALENTS[def.talent], pick.policy) }];
+      // 槽 0 天赋 def：paper 层 playerTalents 覆盖 =「换上场对策英雄」；未给时走内核天赋，逐位不变。
+      const talentDef = (team === 0 && opts.playerTalents && opts.playerTalents[i]) ? opts.playerTalents[i] : TALENTS[def.talent];
+      const slots = [{ skill: talentDef, policy: resolvePolicy(talentDef, pick.policy) }];
       if (slotsOn) {
         teamLoadout.forEach((entry, k) => {
           const sk = typeof entry === 'string' ? SHOP_SKILLS[entry] : entry;
@@ -215,6 +219,9 @@ function createBattle(seed, picks, opts = {}) {
     fxCount: Object.fromEntries(EFFECT_TYPES.map((t) => [t, 0])),
     slotCasts: [0, 0, 0, 0], zoneHits: 0, sameTickReads: 0,
     statusTicks: 0, statusReads: 0, statusWaste: 0,
+    // 敌方机制位「绝对护壁」：默认 null（逐位不变）；opts.enemyWard 给定时才激活。
+    ward: opts.enemyWard ? { active: true, brokenTick: null, breachCategory: opts.enemyWard.breachCategory } : null,
+    wardBlockedHits: 0, wardReads: 0,
     // 承接面：吟唱预告 / 成员覆盖事件 / 签名探针计数
     casts: [], castStarted: 0, castDone: 0, castVoid: 0,
     overrideCount: 0, overrideLog: [],
@@ -584,6 +591,8 @@ function resolve(b, u, c, castTarget) {
     }
     if (e.type === 'damage') {
       for (const v of eVictims.slice(0, usesBatch ? Math.max(1, batch.target.limit || 1) : eVictims.length)) {
+        // 敌方机制位：护壁激活时，打向敌方 team1 的 damage 全额免疫（非数值倍率、非属性放大）。
+        if (b.ward && b.ward.active && v.team === 1) { b.wardBlockedHits++; continue; }
         v.hp -= per;
         total += per;
         if (v.hp <= 0) {
@@ -659,6 +668,13 @@ function step(b) {
     u.gauge += u.def.rate;
     u.energy = Math.min(10, u.energy + 1);
     for (let s = 0; s < u.cd.length; s++) if (u.cd[s] > 0) u.cd[s] -= 1;
+  }
+  // 敌方机制位破防：tick 边界读上一 tick 已写入的可见集（mark 递减在上方已完成），
+  // 任一存活单位带 breach 类别 mark 且未失活 → 全队护壁失效。无战斗内抽样、无同 tick 写入。
+  if (b.ward && b.ward.active) {
+    b.wardReads++;
+    const breached = b.units.some((u) => u.alive && u.markRemain > 0 && u.markCategory === b.ward.breachCategory);
+    if (breached) { b.ward.active = false; b.ward.brokenTick = b.tick; }
   }
   moveAll(b, first);                       // 推进世界严格先于授予机会（INV-04）
   for (const u of ordered(b, first)) {
@@ -736,6 +752,8 @@ function run(seed, picks, opts = {}) {
     statusTicks: b.statusTicks, statusReads: b.statusReads, statusWaste: b.statusWaste,
     probe: b.probe, overrideCount: b.overrideCount, overrideLog: b.overrideLog.length,
     castStarted: b.castStarted, castDone: b.castDone, castVoid: b.castVoid,
+    ward: b.ward ? { active: b.ward.active, brokenTick: b.ward.brokenTick } : null,
+    wardBlockedHits: b.wardBlockedHits, wardReads: b.wardReads,
   };
 }
 

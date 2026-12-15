@@ -7,7 +7,8 @@
 // 链深承载力标定：DEPTH=1 node play/proto/run-probe.cjs
 // 对策英雄样例：HERO=1 node play/proto/run-probe.cjs
 // 对策天赋槽 0 样例：CTALENT=1 node play/proto/run-probe.cjs
-// 纪律：本文件不 import 产品代码，只读同目录 battle-probe.cjs 的受保护导出；CHAIN_REAL / CTALENT 另读同目录 skill-defs.cjs 资产。
+// 敌方机制位「绝对护壁」+ 单对策单位破防：WARD=1 node play/proto/run-probe.cjs
+// 纪律：本文件不 import 产品代码，只读同目录 battle-probe.cjs 的受保护导出；CHAIN_REAL / CTALENT / WARD 另读同目录 skill-defs.cjs 资产。
 // 战斗层经济旋钮已按主人拍板工况标定（见 CALIB 与 00 §五台账）；商店稀有度五旋钮仍 [待量]。
 const pb = require('./battle-probe.cjs');
 
@@ -736,8 +737,98 @@ function counterTalentReport() {
   if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
 }
 
+// ── 装置 H：敌方机制位「绝对护壁」+ 单对策单位破防（WARD=1）──
+// 机制位：敌方 team1 全队共享护壁，激活时打向 team1 的 damage 全额免疫（非数值倍率）；
+//         tick 边界读可见集，任一单位带 breach 类别 mark → 全队破防，之后 damage 正常结算。
+// 对策资产：skill-defs.cjs COUNTER_WARD_TALENT（槽0，effects=damage+breach mark，数值与 t1 逐项相同）。
+// 挂载语义：内核无英雄身份轴，playerTalents[idx] 注入槽0天赋 def =「换上场对策英雄」；
+//           站位 / 敌方情报同左，单对策单位注入 idx0，其余三人保持 t1..t3 基准天赋。
+// 验收只写实测支持的硬事实：护壁对全基准队生效、单对策破防翻盘、换错无效、逐位复现；
+// 「对策代价」在当前纸面层只体现为占一个上场位（挤掉基准天赋），名册规模 / 强弱 [待量]。
+function wardReport() {
+  const { COUNTER_WARD_TALENT } = require('./skill-defs.cjs');
+  const RUNS = 30;
+  const seeds = Array.from({ length: RUNS }, (_, i) => 20261213 + i * 7919);
+  const ward = { breachCategory: 'breach' };
+  const enemy = pb.ENEMY_ARCHETYPES['密集前压'];       // 敌方情报：居中密集、全 always
+  const build = '居中 2345';                            // 我方站位固定（能破该敌方的列），隔离变量只剩天赋
+  const basePicks = heroPicks(build, 'always');         // 我方四人全 always 策略
+  const baseTalents = Object.fromEntries(pb.HEROES.map((h, i) => [i, pb.TALENTS[h.talent]]));
+  const bench = (replacement) => replacement
+    ? { ...baseTalents, 0: replacement } : { ...baseTalents };
+
+  // 三阵容：全基准 / 1 个破壁对策 / 1 个「同数值但无 breach mark」的对照天赋（排除数值造差异）。
+  const ctrlNoMark = { ...COUNTER_WARD_TALENT, id: 'ctrl_no_mark', effects: [{ type: 'damage' }] };
+  const cases = [
+    ['全基准天赋（无对策）', bench(null)],
+    ['1× 破壁对策 tc2', bench(COUNTER_WARD_TALENT)],
+    ['1× 同数值无 mark 对照', bench(ctrlNoMark)],
+  ];
+  const measure = (talents, withWard) => seeds.map((s) => {
+    const opts = { enemyPicks: enemy, playerTalents: talents };
+    if (withWard) opts.enemyWard = ward;
+    return pb.run(s, basePicks, opts);
+  });
+
+  console.log('=== 敌方机制位「绝对护壁」+ 单对策单位破防（WARD=1）===');
+  console.log('机制位：敌方 team1 共享护壁，激活时 damage 全额免疫；tick 边界读可见集，breach mark 出现即全队破防。');
+  console.log('对策资产：COUNTER_WARD_TALENT（槽0，effects=damage+breach mark，dmg/cd/cost/castTime 与 t1 逐项相同）。');
+  console.log(`样本=${RUNS} 种子 × 真实 run()；我方居中2345 / 全always，敌方密集前压；只换槽0天赋，隔离站位与策略变量。`);
+
+  console.log('\n[1] 护壁生效 + 单对策翻盘（胜场/30，破防 tick 中位，被免疫命中数/局）');
+  console.log('  阵容'.padEnd(26) + '护壁  胜场   破防局  破防tick中位  被免疫命中');
+  const rows = {};
+  for (const [name, talents] of cases) {
+    const on = measure(talents, true), off = measure(talents, false);
+    const wins = on.filter((r) => r.winner === 0).length;
+    const offWins = off.filter((r) => r.winner === 0).length;
+    const broken = on.filter((r) => r.ward && r.ward.brokenTick !== null);
+    const ticks = broken.map((r) => r.ward.brokenTick).sort((a, b) => a - b);
+    const medTick = ticks.length ? ticks[Math.floor(ticks.length / 2)] : '-';
+    const blocked = +(on.reduce((a, r) => a + r.wardBlockedHits, 0) / RUNS).toFixed(1);
+    rows[name] = { wins, offWins, broken: broken.length, medTick, blocked };
+    console.log(`  ${name.padEnd(24)} 开  ${String(wins).padStart(2)}    ${String(broken.length).padStart(2)}/30`
+      + `      ${String(medTick).padStart(5)}       ${String(blocked).padStart(6)}`);
+    console.log(`  ${''.padEnd(24)} 关  ${String(offWins).padStart(2)}   (护壁关闭对照，证胜负差来自机制位非种子/站位)`);
+  }
+
+  // [2] 换错失效：全基准与「同数值无 mark」对照在护壁下都不破防；只有 breach mark 破。
+  const baseRow = rows['全基准天赋（无对策）'], breacherRow = rows['1× 破壁对策 tc2'], ctrlRow = rows['1× 同数值无 mark 对照'];
+  const wardStopsBase = baseRow.wins === 0 && baseRow.broken === 0;
+  const singleBreaks = breacherRow.wins > 0 && breacherRow.broken > 0;
+  const wrongFails = ctrlRow.wins === 0 && ctrlRow.broken === 0;
+  const noMarkNoDiff = JSON.stringify(measure(bench(COUNTER_WARD_TALENT), true).map((r) => r.winner))
+    !== JSON.stringify(measure(bench(ctrlNoMark), true).map((r) => r.winner));
+
+  console.log('\n[2] 换错失效（机制位判据）：数值相同、只差 breach mark 成员 → 胜负逐位不同');
+  console.log(`  护壁挡住全基准队（0胜/0破防）= ${wardStopsBase}；单破壁单位翻盘 = ${singleBreaks}；`);
+  console.log(`  同数值无 mark 对照仍被挡（0胜/0破防）= ${wrongFails}；两者胜负序列不同 = ${noMarkNoDiff}`);
+  console.log('  边界如实记：单对策的代价在当前纸面层只是占一个上场位（挤掉基准天赋），');
+  console.log('             src 无英雄身份轴 / 名册价格，代价是否足够由名册规模与强弱 [待量] 决定，本装置不冒充已定价。');
+
+  const checks = [
+    ['护壁激活挡住全基准队（胜场=0 且 0 破防）', wardStopsBase],
+    ['护壁关闭后全基准队能赢（胜负差来自机制位）', baseRow.offWins > 0],
+    ['单个破壁天赋上场即破防翻盘', singleBreaks],
+    ['同数值无 breach mark 对照被挡（机制位而非数值）', wrongFails],
+    ['对策/对照胜负序列逐位不同', noMarkNoDiff],
+    ['单对策同种子逐位复现', JSON.stringify(measure(bench(COUNTER_WARD_TALENT), true).map((r) => [r.winner, r.ward.brokenTick]))
+      === JSON.stringify(measure(bench(COUNTER_WARD_TALENT), true).map((r) => [r.winner, r.ward.brokenTick]))],
+  ];
+  console.log('\n验收:');
+  for (const [name, ok] of checks) console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}`);
+  if (process.env.SCORE === '1') {
+    console.log(`WARD|base_wins=${baseRow.wins}|base_broken=${baseRow.broken}|breach_wins=${breacherRow.wins}`
+      + `|breach_broken=${breacherRow.broken}|breach_tick=${breacherRow.medTick}|ctrl_wins=${ctrlRow.wins}`
+      + `|ctrl_broken=${ctrlRow.broken}|base_off=${baseRow.offWins}|blocked=${breacherRow.blocked}`);
+  }
+  if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
+}
+
 if (require.main === module) {
-  if (process.env.HERO === '1') {
+  if (process.env.WARD === '1') {
+    wardReport();
+  } else if (process.env.HERO === '1') {
     heroReport();
   } else if (process.env.CTALENT === '1') {
     counterTalentReport();
@@ -775,7 +866,7 @@ if (require.main === module) {
 module.exports = {
   simRun, derive, archForRound, campaignReport, shopReport,
   isUnlocked, visiblePool, buySkill, simulateChain, chainReport, chainRealReport, chainRealRun,
-  incomeTrace, depthReport, heroReport, heroWin, heroPicks, HERO_POLICY_SIGS, counterTalentReport,
+  incomeTrace, depthReport, heroReport, heroWin, heroPicks, HERO_POLICY_SIGS, counterTalentReport, wardReport,
   SAMPLE_CHAIN, TALENT_SAMPLE, SLOT_ORDER,
   CURVE_CAND, CURVE_DEFAULT, CALIB,
 };
