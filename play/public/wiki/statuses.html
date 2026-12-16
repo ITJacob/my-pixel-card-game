@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>状态 · 玩家 Wiki v3</title>
+<meta name="description" content="状态是自治触发逻辑的持有者：九个字段定义持续、叠层与触发时点，效果只写命中什么；非伤害效果在 tick 边界落账、下一 tick 才进可见集。">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html">玩家 Wiki v3</a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="index.html">首页</a>
+      <a href="gameplay.html">玩法</a>
+      <a href="mechanics.html">机制</a>
+      <a href="heroes.html">英雄</a>
+      <a href="skills.html">技能</a>
+      <a href="effects.html">效果</a>
+      <a href="statuses.html" aria-current="page">状态</a>
+      <a href="glossary.html">术语</a>
+    </nav>
+    <div class="search" role="search">
+      <label class="sr-only" for="site-search">全站搜索</label>
+      <input id="site-search" type="search" autocomplete="off" placeholder="搜索规则/术语" aria-controls="search-results" aria-expanded="false">
+      <ul class="search-results" id="search-results" role="listbox" aria-label="搜索结果" hidden></ul>
+    </div>
+    <details class="nav-menu">
+      <summary class="hamburger" aria-label="展开导航菜单"><span></span><span></span><span></span></summary>
+      <nav class="nav-menu-panel" aria-label="移动端导航">
+        <a href="index.html">首页</a>
+        <a href="gameplay.html">玩法</a>
+        <a href="mechanics.html">机制</a>
+        <a href="heroes.html">英雄</a>
+        <a href="skills.html">技能</a>
+        <a href="effects.html">效果</a>
+        <a href="statuses.html">状态</a>
+        <a href="glossary.html">术语</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<main id="main" class="container container--wide">
+  <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">状态</span></nav>
+
+  <div class="doc-layout">
+    <details class="toc" open>
+      <summary>本页目录</summary>
+      <nav aria-label="页内目录">
+        <ol>
+          <li><a href="#boundary" aria-current="location">状态与效果的区别</a></li>
+          <li><a href="#fields">StatusDef 字段</a></li>
+          <li><a href="#triggers">六个触发时点</a></li>
+          <li><a href="#lifecycle">duration 与 stacks</a></li>
+        </ol>
+      </nav>
+    </details>
+
+    <div class="doc-body">
+      <h1>状态是「什么时候再写一次」的持有者</h1>
+      <aside class="note note--info">
+        <span class="note-icon" aria-hidden="true">i</span>
+        <div><strong>别去技能页找触发时点</strong>　时点由 <span class="mono">StatusDef.trigger</span> 持有，不写在技能的 <span class="mono mono-field">effects[]</span> 上。技能页讲资产与装配，<a href="effects.html">效果页</a>讲命中写入什么。</div>
+      </aside>
+
+      <section aria-labelledby="boundary">
+        <h2 id="boundary">状态与效果的区别</h2>
+        <p>技能效果只声明<strong>写什么、命中谁</strong>；<a href="glossary.html#status-def">状态</a>才持有<strong>触发时点</strong>——时点不写在技能的 <span class="mono mono-field">effects[]</span> 上。状态因此是自治触发逻辑的唯一持有者，不另起一条与出手裁决并列的求值路径。<cite class="source">ddd/00 §二 · ddd/04 §六 · ddd/03 §七</cite></p>
+      </section>
+
+      <section aria-labelledby="fields">
+        <h2 id="fields">StatusDef 字段</h2>
+        <p class="scroll-hint">← 左右滑动查看完整表格</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="StatusDef 字段表，可横向滚动">
+          <table>
+            <caption>StatusDef 封闭字段集（九字段）</caption>
+            <thead><tr><th scope="col">字段</th><th scope="col">说明</th><th scope="col">出处</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="mono">id</span></th><td>状态标识</td><td><cite class="source">ddd/04 §五</cite></td></tr>
+              <tr><th scope="row"><span class="mono">category</span></th><td>类别，供 <span class="mono">has_category</span> 读取</td><td><cite class="source">ddd/04 §五</cite></td></tr>
+              <tr><th scope="row"><span class="mono">duration</span></th><td>持续 tick 数</td><td><cite class="source">ddd/04 §五</cite></td></tr>
+              <tr><th scope="row"><span class="mono">maxStacks</span></th><td>最大层数</td><td><cite class="source">ddd/04 §五</cite></td></tr>
+              <tr><th scope="row"><span class="mono">stackPolicy</span></th><td>叠层规则</td><td><cite class="source">ddd/04 §五</cite></td></tr>
+              <tr><th scope="row"><span class="mono">trigger</span></th><td>封闭触发时点枚举，见下一节</td><td><cite class="source">ddd/04 §六</cite></td></tr>
+              <tr><th scope="row"><span class="mono">target</span></th><td>触发时命中集缺省口径，缺省目标为状态持有者</td><td><cite class="source">ddd/04 §五</cite></td></tr>
+              <tr><th scope="row"><span class="mono">shape</span></th><td>命中格几何</td><td><cite class="source">ddd/04 §五</cite></td></tr>
+              <tr><th scope="row"><span class="mono mono-field">effects[]</span></th><td>触发时按定义序执行，与技能效果共用写入契约</td><td><cite class="source">ddd/04 §五</cite></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="triggers">
+        <h2 id="triggers">六个触发时点</h2>
+        <p><span class="mono">on_applied</span>（挂载时）、<span class="mono">on_opportunity</span>（与出手条件同求值点）、<span class="mono">on_damaged</span>（受击时）、<span class="mono">on_tick</span>（每 tick）、<span class="mono">on_expire</span>（到期时）、<span class="mono">on_kill</span>（击杀时）。除 <span class="mono">on_opportunity</span> 外，触发在结算期登记、tick 边界按效果定义序落账、下一 tick 进可见集。<cite class="source">ddd/04 §六</cite></p>
+        <p>例子：受击回能 = <span class="mono">on_damaged</span> + <span class="mono">gauge_shift</span>，不需要第二条出手路径。<cite class="source">ddd/04 §六 · ddd/05 §一</cite></p>
+        <ul class="inline-list">
+          <li>触发信号来自哪些谓词 → <a href="mechanics.html#band-five">出手策略 · 条件谓词</a></li>
+          <li>写入契约的五种动词 → <a href="effects.html#five-types">五类效果逐条</a></li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="lifecycle">
+        <h2 id="lifecycle">duration 与 stacks</h2>
+        <p>状态实例在 tick 边界写入；<span class="mono">duration</span> 决定它能被读多少 tick，<span class="mono">maxStacks</span> 与 <span class="mono">stackPolicy</span> 决定层数怎么加、怎么减。写而未读即过期算浪费，是状态设计的诊断信号。<cite class="source">ddd/04 §五 · ddd/09 §三</cite></p>
+        <p>评分关联：状态产出 <span class="mono">StatusYield</span> 用 7 个子维单独定价，占技能效果链评分（D3）的一半；多状态按 <span class="mono">ΣS_k/√n</span> 次线性合分。完整口径见评分正源 <span class="mono">ddd/09</span> §三，本页不展开数值。<cite class="source">ddd/09 §三</cite></p>
+        <aside class="pending-note">
+          状态内容表 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>；<span class="mono">category</span> 12 枚举 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>；<span class="mono">dispelable</span> / <span class="mono">charges</span> / <span class="mono">disallowActions</span> 字段缺口 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>。均须与实测量联标，不写数值、不冒充已实现。
+        </aside>
+      </section>
+
+      <section class="related" aria-labelledby="related-title">
+        <h2 id="related-title">相关条目</h2>
+        <p><a href="effects.html">五类效果</a> · <a href="skills.html#fields">SkillDef 字段表</a> · <a href="glossary.html">术语表</a></p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container container--wide">
+    <div class="footer-grid">
+      <section aria-label="全站导航">
+        <h2>全站导航</h2>
+        <ul>
+          <li><a href="index.html">首页</a></li>
+          <li><a href="gameplay.html">玩法总览</a></li>
+          <li><a href="mechanics.html">战斗机制</a></li>
+          <li><a href="heroes.html">英雄</a></li>
+        </ul>
+      </section>
+      <section aria-label="图鉴与速查">
+        <h2>图鉴与速查</h2>
+        <ul>
+          <li><a href="skills.html">技能</a></li>
+          <li><a href="effects.html">效果</a></li>
+          <li><a href="statuses.html">状态</a></li>
+          <li><a href="glossary.html">术语表</a></li>
+        </ul>
+      </section>
+    </div>
+    <p class="footer-note">玩家 Wiki v3 · 仅收录定稿内容 · 本地静态版，双击即可浏览</p>
+  </div>
+</footer>
+<button class="to-top" type="button" aria-label="返回顶部">↑</button>
+</body>
+</html>

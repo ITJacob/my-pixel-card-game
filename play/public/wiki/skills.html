@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>技能 · 玩家 Wiki v3</title>
+<meta name="description" content="一张技能自带效果、缺省出手策略与前置链：天赋槽不可替换，三个装配槽购买填入、后继升级覆盖前置；分数由 8 维评出，定价格与出现难度。">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html">玩家 Wiki v3</a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="index.html">首页</a>
+      <a href="gameplay.html">玩法</a>
+      <a href="mechanics.html">机制</a>
+      <a href="heroes.html">英雄</a>
+      <a href="skills.html" aria-current="page">技能</a>
+      <a href="effects.html">效果</a>
+      <a href="statuses.html">状态</a>
+      <a href="glossary.html">术语</a>
+    </nav>
+    <div class="search" role="search">
+      <label class="sr-only" for="site-search">全站搜索</label>
+      <input id="site-search" type="search" autocomplete="off" placeholder="搜索规则/术语" aria-controls="search-results" aria-expanded="false">
+      <ul class="search-results" id="search-results" role="listbox" aria-label="搜索结果" hidden></ul>
+    </div>
+    <details class="nav-menu">
+      <summary class="hamburger" aria-label="展开导航菜单"><span></span><span></span><span></span></summary>
+      <nav class="nav-menu-panel" aria-label="移动端导航">
+        <a href="index.html">首页</a>
+        <a href="gameplay.html">玩法</a>
+        <a href="mechanics.html">机制</a>
+        <a href="heroes.html">英雄</a>
+        <a href="skills.html">技能</a>
+        <a href="effects.html">效果</a>
+        <a href="statuses.html">状态</a>
+        <a href="glossary.html">术语</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<main id="main" class="container container--wide">
+  <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">技能</span></nav>
+
+  <div class="doc-layout">
+    <details class="toc" open>
+      <summary>本页目录</summary>
+      <nav aria-label="页内目录">
+        <ol>
+          <li><a href="#what-is-skill" aria-current="location">技能是什么</a></li>
+          <li><a href="#fields">SkillDef 字段表</a></li>
+          <li><a href="#baseline-stats">基准数值锚点</a></li>
+          <li><a href="#slots">4 槽与前置链</a></li>
+          <li><a href="#rarity">稀有度与评分</a></li>
+        </ol>
+      </nav>
+    </details>
+
+    <div class="doc-body">
+      <h1>一张技能就是一套出手声明</h1>
+      <aside class="note note--info">
+        <span class="note-icon" aria-hidden="true">i</span>
+        <div><strong>先分清三个概念</strong>　技能是资产（装进 4 槽），<a href="effects.html">效果</a>是命中后写入什么（闭集 5 类），<a href="statuses.html">状态</a>持有触发时点。触发时点由 <span class="mono">StatusDef.trigger</span> 持有，<strong>不写在技能上</strong>。</div>
+      </aside>
+
+      <section aria-labelledby="what-is-skill">
+        <h2 id="what-is-skill">技能是什么</h2>
+        <p>技能是独立资产 <span class="mono">SkillDef</span>，不是「打出去的一张牌」，而是单位满足条件时可执行的<strong>一个行为</strong>。它自带效果、缺省出手策略和描述；策略是挂在技能上的维度，不是第五类资产。<cite class="source">ddd/00 §二 · ddd/04 §三 · ddd/03 §一</cite></p>
+      </section>
+
+      <section aria-labelledby="fields">
+        <h2 id="fields">SkillDef 字段表</h2>
+        <p class="scroll-hint">← 左右滑动查看完整表格</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="SkillDef 字段表，可横向滚动">
+          <table>
+            <caption>SkillDef 封闭字段集</caption>
+            <thead><tr><th scope="col">字段组</th><th scope="col">字段</th><th scope="col">说明</th><th scope="col">出处</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">身份</th><td class="mono mono-field">id / displayName</td><td>独立资产标识</td><td><cite class="source">ddd/04 §五</cite></td></tr>
+              <tr><th scope="row">数值</th><td class="mono mono-field">dmg / cd / cost</td><td>伤害 / 冷却 / 能量费用</td><td><cite class="source">ddd/04 §五 · ddd/00 §五</cite></td></tr>
+              <tr><th scope="row">释放代价</th><td class="mono">castTime</td><td>吟唱 tick 数，0 = 无吟唱；该轴数值 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span></td><td><cite class="source">ddd/04 §五 · ddd/00 §五</cite></td></tr>
+              <tr><th scope="row">效果</th><td class="mono mono-field">effects[]</td><td>命中后写入什么，见 <a href="effects.html">效果页</a></td><td><cite class="source">ddd/04 §六</cite></td></tr>
+              <tr><th scope="row">结算批</th><td class="mono mono-field">target / shape</td><td>命中集缺省口径，成员可覆盖、只收窄；具体系数 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span></td><td><cite class="source">ddd/04 §五、§六</cite></td></tr>
+              <tr><th scope="row">前置</th><td class="mono">prerequisite</td><td>技能 id 或 null；整备期解锁边</td><td><cite class="source">ddd/04 §五</cite></td></tr>
+              <tr><th scope="row">策略</th><td class="mono">defaultPolicy</td><td>缺省出手策略，保证「获得时能用」</td><td><cite class="source">ddd/03 §一</cite></td></tr>
+              <tr><th scope="row">描述</th><td class="mono">describe</td><td>同时含条件 + 档位 + 效果数值</td><td><cite class="source">INV-11</cite></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="baseline-stats">
+        <h2 id="baseline-stats">基准数值锚点</h2>
+        <p>下表是 t1–t4 四名基准英雄天赋的技能侧数值，来自 <span class="mono">ddd/00</span> §五同批台账（逐项见 <span class="mono mono-field">play/proto/battle-probe.cjs L74–78</span> 的 <span class="mono">TALENTS</span>），有 rationale、可呈现。这一组是<strong>联合可行点</strong>，不是逐项最优值。</p>
+        <p class="scroll-hint">← 左右滑动查看完整表格</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="基准天赋数值锚点表，可横向滚动">
+          <table>
+            <caption>t1–t4 天赋技能侧数值（基准实测）</caption>
+            <thead><tr><th scope="col">天赋</th><th scope="col">伤害 dmg</th><th scope="col">冷却 cd</th><th scope="col">能量 cost</th><th scope="col">出处</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="mono">t1</span></th><td class="num">22</td><td class="num">5</td><td class="num">3</td><td><cite class="source">ddd/00 §五 · battle-probe.cjs L74–78</cite></td></tr>
+              <tr><th scope="row"><span class="mono">t2</span></th><td class="num">19</td><td class="num">4</td><td class="num">3</td><td><cite class="source">ddd/00 §五 · battle-probe.cjs L74–78</cite></td></tr>
+              <tr><th scope="row"><span class="mono">t3</span></th><td class="num">30</td><td class="num">7</td><td class="num">4</td><td><cite class="source">ddd/00 §五 · battle-probe.cjs L74–78</cite></td></tr>
+              <tr><th scope="row"><span class="mono">t4</span></th><td class="num">18</td><td class="num">6</td><td class="num">3</td><td><cite class="source">ddd/00 §五 · battle-probe.cjs L74–78</cite></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>能量初 5 / 上限 10 / 每 tick +1，技能 cost 3–4，实测能量不足率 0%——能量不是瓶颈，CD 才是技能频率的真实节流阀。<cite class="source">ddd/00 §五</cite> <span class="mono">castTime</span> 吟唱与结算批 <span class="mono">target</span> / <span class="mono">shape</span> 系数 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>，不填值。</p>
+      </section>
+
+      <section aria-labelledby="slots">
+        <h2 id="slots">4 槽与前置链</h2>
+        <p>每人 4 槽 = <strong>天赋槽 0（1 个）+ 装配槽（3 个）</strong>。天赋槽随英雄发放、锚定身份、不可替换；装配槽随战役进程购买填入，<span class="mono">slotOrder</span> = 槽位号，天赋槽 0 恒最先。<cite class="source">ddd/07 §三 · ddd/00 §五</cite></p>
+        <h3>升级替换</h3>
+        <p>后继声明一个前置。前置在装配槽时后继买进同一槽、前置移出；前置在天赋槽时后继填入指定空装配槽、天赋槽不动；槽满且无匹配前置则买不了。不新增第 5 槽，不给对策白嫖主链节点。<cite class="source">ddd/07 §三 · ddd/04 §五、§八</cite> 前置只决定「进不进刷新池」，是整备期纯函数，不写进战斗条件、不进状态触发。<cite class="source">ddd/04 §五</cite></p>
+        <h3>链层</h3>
+        <p>链层按结构位置分 <span class="mono">L0</span> 天赋根 / <span class="mono">L1</span> 通用基础 / <span class="mono">L2</span> 专属或通用后继 / <span class="mono">L3+</span> 通用后继；<strong>链层不是稀有度层，也不等于强弱档</strong>。<cite class="source">ddd/04 §五 · ddd/00 §二</cite></p>
+      </section>
+
+      <section aria-labelledby="rarity">
+        <h2 id="rarity">稀有度与评分</h2>
+        <p>分数是<strong>整备期的定价量，不是战斗强度</strong>——回答「值多少钱、多难遇到」。8 维加权：机制位宽度 16、命中面 12、效果链 10、情报响应 10、兑现率 10、准入代价 −16、苛刻度 −8、组合技潜力 18；正权重和 76、负权重和 24、地板 24，分数域 0–100。公式：<span class="mono mono-field">分数 = 24 + Σ(正权重×归一值) − Σ(负权重×归一值)</span>。<cite class="source">ddd/09 §二、§七</cite></p>
+
+        <h3>稀有度区间</h3>
+        <p><strong>分数保留两位小数，按半开区间判定 <span class="mono mono-field">lo ≤ s &lt; 下一层 lo</span></strong>。按此口径，24.5 分归 T1、39.99 分归 T2，不会出现无归属的空隙。</p>
+        <p class="scroll-hint">← 左右滑动查看完整表格</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="稀有度半开区间表，可横向滚动">
+          <table>
+            <caption>稀有度五层（半开区间）</caption>
+            <thead><tr><th scope="col">层</th><th scope="col">名称</th><th scope="col">分数区间</th><th scope="col">出处</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">T1</th><td>常备</td><td class="mono">0 ≤ s &lt; 25</td><td><cite class="source">ddd/09 §五</cite></td></tr>
+              <tr><th scope="row">T2</th><td>精制</td><td class="mono">25 ≤ s &lt; 40</td><td><cite class="source">ddd/09 §五</cite></td></tr>
+              <tr><th scope="row">T3</th><td>秘传</td><td class="mono">40 ≤ s &lt; 47</td><td><cite class="source">ddd/09 §五</cite></td></tr>
+              <tr><th scope="row">T4</th><td>遗珍</td><td class="mono">47 ≤ s &lt; 58</td><td><cite class="source">ddd/09 §五</cite></td></tr>
+              <tr><th scope="row">T5</th><td>孤本</td><td class="mono">58 ≤ s ≤ 100</td><td><cite class="source">ddd/09 §五</cite></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>稀有度只作用于整备期获取侧，不改战斗数值、不改槽位序。<cite class="source">ddd/09 §五</cite></p>
+        <aside class="pending-note">
+          获取侧五旋钮（价格档 / 出现权重 / 最低轮次 / 刷新保底 / 配额）、刷新成本、目标链深 / 节点数 / 主辅比例 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>，须与实测量联标；本页不写数值。
+        </aside>
+        <ul class="inline-list">
+          <li>效果的写入规则 → <a href="effects.html">效果闭集</a></li>
+          <li>状态如何定价 → <a href="statuses.html">状态机制</a></li>
+        </ul>
+      </section>
+
+      <section class="related" aria-labelledby="related-title">
+        <h2 id="related-title">相关条目</h2>
+        <p><a href="heroes.html#hero-cards">英雄基准数值</a> · <a href="mechanics.html#band-five">五档与裁决链</a> · <a href="glossary.html">术语表</a></p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container container--wide">
+    <div class="footer-grid">
+      <section aria-label="全站导航">
+        <h2>全站导航</h2>
+        <ul>
+          <li><a href="index.html">首页</a></li>
+          <li><a href="gameplay.html">玩法总览</a></li>
+          <li><a href="mechanics.html">战斗机制</a></li>
+          <li><a href="heroes.html">英雄</a></li>
+        </ul>
+      </section>
+      <section aria-label="图鉴与速查">
+        <h2>图鉴与速查</h2>
+        <ul>
+          <li><a href="skills.html">技能</a></li>
+          <li><a href="effects.html">效果</a></li>
+          <li><a href="statuses.html">状态</a></li>
+          <li><a href="glossary.html">术语表</a></li>
+        </ul>
+      </section>
+    </div>
+    <p class="footer-note">玩家 Wiki v3 · 仅收录定稿内容 · 本地静态版，双击即可浏览</p>
+  </div>
+</footer>
+<button class="to-top" type="button" aria-label="返回顶部">↑</button>
+</body>
+</html>

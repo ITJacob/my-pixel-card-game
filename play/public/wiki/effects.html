@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>效果 · 玩家 Wiki v3</title>
+<meta name="description" content="伤害、位移、格域、标记、量表变化共五类效果，逐条说明写入哪个字段、何时生效、能打谁；这是封闭枚举，新技能只能换机制，不能靠抬倍率造差异。">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html">玩家 Wiki v3</a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="index.html">首页</a>
+      <a href="gameplay.html">玩法</a>
+      <a href="mechanics.html">机制</a>
+      <a href="heroes.html">英雄</a>
+      <a href="skills.html">技能</a>
+      <a href="effects.html" aria-current="page">效果</a>
+      <a href="statuses.html">状态</a>
+      <a href="glossary.html">术语</a>
+    </nav>
+    <div class="search" role="search">
+      <label class="sr-only" for="site-search">全站搜索</label>
+      <input id="site-search" type="search" autocomplete="off" placeholder="搜索规则/术语" aria-controls="search-results" aria-expanded="false">
+      <ul class="search-results" id="search-results" role="listbox" aria-label="搜索结果" hidden></ul>
+    </div>
+    <details class="nav-menu">
+      <summary class="hamburger" aria-label="展开导航菜单"><span></span><span></span><span></span></summary>
+      <nav class="nav-menu-panel" aria-label="移动端导航">
+        <a href="index.html">首页</a>
+        <a href="gameplay.html">玩法</a>
+        <a href="mechanics.html">机制</a>
+        <a href="heroes.html">英雄</a>
+        <a href="skills.html">技能</a>
+        <a href="effects.html">效果</a>
+        <a href="statuses.html">状态</a>
+        <a href="glossary.html">术语</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<main id="main" class="container container--wide">
+  <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">效果</span></nav>
+
+  <div class="doc-layout">
+    <details class="toc" open>
+      <summary>本页目录</summary>
+      <nav aria-label="页内目录">
+        <ol>
+          <li><a href="#closed-set" aria-current="location">先定性：什么是闭集</a></li>
+          <li><a href="#five-types">五类效果逐条</a></li>
+          <li><a href="#discipline">两条关键纪律</a></li>
+        </ol>
+      </nav>
+    </details>
+
+    <div class="doc-body">
+      <h1>命中之后，到底写入了什么</h1>
+      <aside class="note note--info">
+        <span class="note-icon" aria-hidden="true">i</span>
+        <div><strong>技能与效果不是一回事</strong>　<a href="skills.html">技能</a>是装进 4 槽的资产；效果是行为命中后写入什么的封闭枚举。触发时点由状态持有，见 <a href="statuses.html">状态页</a>。</div>
+      </aside>
+
+      <section aria-labelledby="closed-set">
+        <h2 id="closed-set">先定性：什么是闭集</h2>
+        <p>效果是「行为命中后写入什么」的封闭枚举，不是数值加成表。封闭的意义：新技能只能换<strong>机制动词</strong>，不能靠抬倍率造差异。下列五类为已定价成员。<cite class="source">ddd/04 §六</cite></p>
+      </section>
+
+      <section aria-labelledby="five-types">
+        <h2 id="five-types">五类效果逐条</h2>
+        <p class="scroll-hint">← 左右滑动查看完整表格</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="五类效果闭集表，可横向滚动">
+          <table class="table--wide">
+            <caption>五类已定价效果（写入 / 生效 / 约束）</caption>
+            <thead><tr><th scope="col">效果</th><th scope="col">写入什么</th><th scope="col">何时生效</th><th scope="col">约束</th></tr></thead>
+            <tbody>
+              <tr>
+                <th scope="row"><span id="damage">damage</span> 伤害 <span class="tag tag--accent">唯一改 HP</span></th>
+                <td>敌方 HP</td>
+                <td>结算期落账；失活在 tick 边界</td>
+                <td>粘滞目标单体，或目标格 + 1 环（≤3，按形状折价）；只有它改 HP</td>
+              </tr>
+              <tr>
+                <th scope="row"><span id="displace">displace</span> 位移</th>
+                <td>目标格坐标</td>
+                <td>tick 边界写入，下一 tick 移动阶段生效</td>
+                <td>沿六邻域推/拉 N 格；越界或越阵线停在边界，占用冲突按局部坐标破平</td>
+              </tr>
+              <tr>
+                <th scope="row"><span id="hex-zone">hex_zone</span> 格域</th>
+                <td>格域条目 <span class="mono mono-field">(q,r)</span> + 剩余 tick</td>
+                <td>tick 边界写入，下一 tick 起进可见集</td>
+                <td>以目标格为中心的格集合；<strong>只写局面信号，不直接结算伤害</strong></td>
+              </tr>
+              <tr>
+                <th scope="row"><span id="mark">mark</span> 标记</th>
+                <td>单位状态标记</td>
+                <td>tick 边界写入</td>
+                <td>单体；读取谓词必须在注册表登记，未登记类别恒假</td>
+              </tr>
+              <tr>
+                <th scope="row"><span id="gauge-shift">gauge_shift</span> 量表变化</th>
+                <td>量表 / 能量 / CD</td>
+                <td>tick 边界写入</td>
+                <td>己方或敌方单体；不写 HP、不改承伤</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small">出处：<span class="mono">ddd/04 §六</span> 效果闭集表。</p>
+      </section>
+
+      <section aria-labelledby="discipline">
+        <h2 id="discipline">两条关键纪律</h2>
+        <ol class="chain">
+          <li><span class="chain-no">01</span><strong>只有 <span class="mono">damage</span> 改 HP</strong>；其余四类一律 tick 边界写入，同 tick 内不进条件可见集——保证顺序结算下先手落账不改写后手判断。</li>
+          <li><span class="chain-no">02</span><strong>格域是条件，不是第二套伤害通道</strong>：格域命中由 <span class="mono">in_zone</span> 谓词放行后续 <span class="mono">damage</span> 行为，命中集由结算批决定，不由格域隐式扩展。<cite class="source">ddd/04 §六 · ddd/02 §七</cite></li>
+        </ol>
+        <p>命中集口径：<span class="mono">target</span> 决定候选单位集、<span class="mono">shape</span> 决定命中格集合，取交集后按上限截断，整批只解析一次；<span class="mono mono-field">effects[]</span> 成员可覆盖，但只收窄、不扩张。<cite class="source">ddd/04 §六</cite></p>
+        <ul class="inline-list">
+          <li>格域与标记怎样变成状态 → <a href="statuses.html">状态触发时点</a></li>
+          <li>命中形状与格距 → <a href="mechanics.html#hex-field">战场格盘</a></li>
+        </ul>
+
+        <aside class="pending-note">
+          <span class="mono">heal</span>、护盾、承伤重定向、状态 <span class="mono">modifiers</span> 等「准入成本待定价」成员 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>；具体形状折价系数 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>，须与实测量联标，不写数值。
+        </aside>
+        <aside class="note note--danger">
+          <span class="note-icon" aria-hidden="true">×</span>
+          <div><strong>品类红线（明确禁用，不是待定）</strong>　<span class="mono">modify_stat</span> 属性放大器与 <span class="mono">chance</span> 随机效果不进效果闭集，不得写成可用效果。<cite class="source">ddd/04 §六 · docs/备选区.md §一</cite></div>
+        </aside>
+      </section>
+
+      <section class="related" aria-labelledby="related-title">
+        <h2 id="related-title">相关条目</h2>
+        <p><a href="statuses.html">状态触发时点</a> · <a href="skills.html#fields">SkillDef 字段表</a> · <a href="glossary.html">术语表</a></p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container container--wide">
+    <div class="footer-grid">
+      <section aria-label="全站导航">
+        <h2>全站导航</h2>
+        <ul>
+          <li><a href="index.html">首页</a></li>
+          <li><a href="gameplay.html">玩法总览</a></li>
+          <li><a href="mechanics.html">战斗机制</a></li>
+          <li><a href="heroes.html">英雄</a></li>
+        </ul>
+      </section>
+      <section aria-label="图鉴与速查">
+        <h2>图鉴与速查</h2>
+        <ul>
+          <li><a href="skills.html">技能</a></li>
+          <li><a href="effects.html">效果</a></li>
+          <li><a href="statuses.html">状态</a></li>
+          <li><a href="glossary.html">术语表</a></li>
+        </ul>
+      </section>
+    </div>
+    <p class="footer-note">玩家 Wiki v3 · 仅收录定稿内容 · 本地静态版，双击即可浏览</p>
+  </div>
+</footer>
+<button class="to-top" type="button" aria-label="返回顶部">↑</button>
+</body>
+</html>

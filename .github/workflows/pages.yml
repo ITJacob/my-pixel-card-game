@@ -1,7 +1,7 @@
 name: Deploy Game Pages
 
-# 首页 = PixiJS 游戏；/wiki/ = 旧设计资料库的冻结静态快照。
-# 产物 = play/ 经 npm ci && npm run build 生成的 play/dist/（Vite 会把 public/wiki 一并拷入）。
+# 本次只上线玩家 Wiki v3：push main → 同步 public/wiki → dist/wiki → 发布，站点 /wiki/ 可访问。
+# 首页游戏 / 不再由 Vite 构建产出（play/src 待重建，详见 README.md）。
 # 前置：仓库 Settings → Pages → Source 需切到 "GitHub Actions"。
 
 on:
@@ -24,19 +24,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: play/package-lock.json
-
-      - name: Install dependencies
+      - name: Publish wiki snapshot
         working-directory: play
-        run: npm ci
-
-      - name: Build game (typecheck + vite)
-        working-directory: play
-        run: npm run build
+        run: |
+          rm -rf dist/wiki
+          mkdir -p dist
+          cp -R public/wiki dist/wiki
 
       - uses: actions/upload-pages-artifact@v3
         with:

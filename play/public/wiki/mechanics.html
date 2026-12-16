@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>战斗机制 · 玩家 Wiki v3</title>
+<meta name="description" content="一页看懂自动战斗怎么自己跑完：六边形格盘按 cube 步数算格距、射程封闭三档，机会攒满 75 才出手，五档裁决零随机，同种子同编队逐位复现。">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html">玩家 Wiki v3</a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="index.html">首页</a>
+      <a href="gameplay.html">玩法</a>
+      <a href="mechanics.html" aria-current="page">机制</a>
+      <a href="heroes.html">英雄</a>
+      <a href="skills.html">技能</a>
+      <a href="effects.html">效果</a>
+      <a href="statuses.html">状态</a>
+      <a href="glossary.html">术语</a>
+    </nav>
+    <div class="search" role="search">
+      <label class="sr-only" for="site-search">全站搜索</label>
+      <input id="site-search" type="search" autocomplete="off" placeholder="搜索规则/术语" aria-controls="search-results" aria-expanded="false">
+      <ul class="search-results" id="search-results" role="listbox" aria-label="搜索结果" hidden></ul>
+    </div>
+    <details class="nav-menu">
+      <summary class="hamburger" aria-label="展开导航菜单"><span></span><span></span><span></span></summary>
+      <nav class="nav-menu-panel" aria-label="移动端导航">
+        <a href="index.html">首页</a>
+        <a href="gameplay.html">玩法</a>
+        <a href="mechanics.html">机制</a>
+        <a href="heroes.html">英雄</a>
+        <a href="skills.html">技能</a>
+        <a href="effects.html">效果</a>
+        <a href="statuses.html">状态</a>
+        <a href="glossary.html">术语</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<main id="main" class="container container--wide">
+  <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">战斗机制</span></nav>
+
+  <div class="doc-layout">
+    <details class="toc" open>
+      <summary>本页目录</summary>
+      <nav aria-label="页内目录">
+        <ol>
+          <li><a href="#hex-field" aria-current="location">战场格盘</a></li>
+          <li><a href="#band-five">出手策略</a></li>
+          <li><a href="#determinism">随机与确定性</a></li>
+          <li><a href="#visible">可见集与意图预告</a></li>
+        </ol>
+      </nav>
+    </details>
+
+    <div class="doc-body">
+      <h1>一套机制，讲清战场、出手与确定性</h1>
+      <p class="lead">本页回答三个问题：战场怎么寻址、单位凭什么出手、结果为什么每次都一样。观战操作不在这里，见页末交叉链接。</p>
+
+      <section aria-labelledby="hex-field">
+        <h2 id="hex-field">战场格盘</h2>
+        <h3>先分两层</h3>
+        <p><strong>逻辑层</strong>用六边形格坐标 <span class="mono mono-field">axial(q,r)</span> 定地址，距离是格步数，用于索敌、射程、占位、移动、命中，并写进事件流。<strong>表现层</strong>把格中心换算成像素、做补间和 2.5D 阴影，只负责好看，不写回逻辑层。整数像素坐标 + 欧氏距离冒充「离散寻址」是错的。<cite class="source">ddd/02 §一</cite></p>
+
+        <h3>格盘规格</h3>
+        <p class="scroll-hint">← 左右滑动查看完整表格</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="格盘规格表，可横向滚动">
+          <table>
+            <caption>格盘规格（定稿）</caption>
+            <thead><tr><th scope="col">项</th><th scope="col">值</th><th scope="col">出处</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">格盘</th><td>9 列 × 12 行，每方 6 行 × 9 列 = 54 格</td><td><cite class="source">ddd/02 §二 · ddd/00 §五</cite></td></tr>
+              <tr><th scope="row">坐标</th><td><span class="mono mono-field">axial / cube (q,r)</span>，<span class="mono">s = −q−r</span></td><td><cite class="source">ddd/02 §二</cite></td></tr>
+              <tr><th scope="row">格距</th><td><span class="mono mono-field">(abs Δq + abs Δr + abs Δs) / 2</span>，等价 <span class="mono mono-field">max(abs Δq, abs Δr, abs Δs)</span></td><td><cite class="source">ddd/02 §二 · ddd/00 §五</cite></td></tr>
+              <tr><th scope="row">中线</th><td>敌方 <span class="mono">r=0..5</span>，己方 <span class="mono">r=6..11</span></td><td><cite class="source">ddd/02 §二</cite></td></tr>
+              <tr><th scope="row">占位</th><td>一格一单位，占用即时更新</td><td><cite class="source">ddd/02 §二</cite></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure>
+          <img src="assets/hex-field.svg" width="590" height="470" alt="六边形格盘 9 列 12 行，每方 54 格示意，含中线、双方前排与单位示例">
+          <figcaption>图：9 列 × 12 行蜂窝示意；中线以上为敌方半区 <span class="mono">r=0..5</span>，以下为己方半区 <span class="mono">r=6..11</span>，细描边格为双方前排，圆点为四名单位示例。格距按 cube 最少步数计算，像素位置只存在于表现层。</figcaption>
+        </figure>
+
+        <h3>射程与站位</h3>
+        <p>攻击距离是单位固有<strong>格数</strong>，封闭三档 <span class="mono">1（近战）/ 3（多数远程）/ 4（上限）</span>，射程内驻留、不越过目标。<cite class="source">ddd/02 §六 · ddd/00 §五</cite></p>
+        <p><a href="glossary.html#line">阵线</a>在冻结时定死：前排 <span class="mono">line=0</span>、后排 <span class="mono">line=1</span>；后排落点与移动目标格只在本方半区（局部行 <span class="mono">lrow ≥ 6</span>），无合法落点时压到半区内离目标最近的格——这叫<strong>压线推进</strong>，防止双方后排隔盘僵持。<cite class="source">ddd/02 §五 · ddd/00 §五 INV-14</cite></p>
+        <p>占位扇面是占位分配、不是角度槽：在目标格射程环内按局部坐标破平取最近空格，后来者退到相邻空格，自然围成弧。<cite class="source">ddd/02 §四</cite> 四名基准英雄的逐项射程为 <span class="mono">1 / 4 / 3 / 1</span>（<span class="mono">range.normal</span>），见 <a href="heroes.html">英雄页</a>。<cite class="source">battle-probe.cjs L65–68</cite></p>
+
+        <h3>索敌与移动</h3>
+        <p><a href="glossary.html#sticky-target">粘滞目标</a>首次锁定格距最近敌人（相等按单位序号破平），之后保持到失效才重选；超出射程不触发重选。<cite class="source">ddd/02 §三 · INV-10</cite> 每 tick 在授予机会前走 1 格，速度差由 <span class="mono">rate</span> 表达，不另设移动速度。<cite class="source">ddd/02 §五</cite></p>
+      </section>
+
+      <section aria-labelledby="band-five">
+        <h2 id="band-five">出手策略</h2>
+        <h3>机会与量表</h3>
+        <p>每个单位攒满 <strong>75 点</strong>机会量表获得一次<a href="glossary.html#opportunity">机会</a>——有机会未必出手。出手速率由 <span class="mono">rate</span> 决定（基准英雄为 16 / 18 / 14 / 13），每 tick 加 <span class="mono">rate</span>、能量 +1、CD −1。<cite class="source">ddd/00 §五 · ddd/01 §三、§五</cite></p>
+        <p>tick 执行序：时钟 → 量表 → 单位 → 移动 → 机会授予 → 结算 → tick 边界击杀失活 → 终局判定，<strong>先推进世界再授予机会</strong>。<cite class="source">ddd/01 §三 · INV-04</cite></p>
+
+        <p class="scroll-hint">← 左右滑动查看完整表格</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="执行参数表，可横向滚动">
+          <table>
+            <caption>执行参数（定稿）</caption>
+            <thead><tr><th scope="col">参数</th><th scope="col">值</th><th scope="col">说明</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="mono">TICK_MS</span></th><td class="num">200</td><td>基准对局约 28.3 秒 <cite class="source">ddd/00 §五</cite></td></tr>
+              <tr><th scope="row"><span class="mono">GAUGE_THRESHOLD</span></th><td class="num">75</td><td>行动周期约每 5 tick 一次机会 <cite class="source">ddd/00 §五</cite></td></tr>
+              <tr><th scope="row"><span class="mono">MAX_TICKS</span></th><td class="num">300</td><td>60 秒硬上限，超时按存活 HP 裁定 <cite class="source">ddd/01 §五</cite></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>五档职能</h3>
+        <p class="scroll-hint">← 左右滑动查看完整表格</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="五档职能表，可横向滚动">
+          <table>
+            <caption>五档职能（值即优先级）</caption>
+            <thead><tr><th scope="col">档</th><th scope="col">值</th><th scope="col">职能</th><th scope="col">典型信号</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">反制</th><td class="num">0</td><td>守护 / 反制</td><td>自身半血、敌方蓄力、预告群伤</td></tr>
+              <tr><th scope="row">布设</th><td class="num">1</td><td>铺状态 / 格域供后继（命中即写）</td><td>状态持有、击杀事件、相位作前置</td></tr>
+              <tr><th scope="row">生产</th><td class="num">2</td><td>供源</td><td>恒真、相位信号</td></tr>
+              <tr><th scope="row">兑现</th><td class="num">3</td><td>收割</td><td>相位且量表达阈、状态持有</td></tr>
+              <tr><th scope="row">基础</th><td class="num">4</td><td>普攻 / 待机</td><td>射程内有目标</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><a href="glossary.html#band">档位</a>表达职能与时机、不表达强度，是封闭枚举：新技能只能换条件、换职能，不能抬档。<cite class="source">ddd/03 §三 · INV-07</cite> 基础档（普攻）被选中时天赋槽 0 的 CD 立即归零，装配槽 CD 只在 tick 边界递减。<cite class="source">ddd/03 §五</cite></p>
+
+        <h3>裁决链</h3>
+        <ol class="chain">
+          <li><span class="chain-no">01</span>机会授予：单位攒满 75 点，得到一次求值机会。</li>
+          <li><span class="chain-no">02</span>收集射程内有目标的候选分支。</li>
+          <li><span class="chain-no">03</span>逐分支求值条件（只读可见集、校验 CD / 能量 / 射程）。</li>
+          <li><span class="chain-no">04</span>命中分支带上档位、sink、槽位序、定义序。</li>
+          <li><span class="chain-no">05</span>按唯一稳定序 <span class="mono">band → slotOrder → 分支定义序</span> 排序。</li>
+          <li><span class="chain-no">06</span>同一 sink 只留最前一条，恰好结算一个行为和一个目标。<cite class="source">ddd/03 §四 · INV-06、INV-09</cite></li>
+        </ol>
+        <p><span class="mono">slotOrder</span> = 槽位号、天赋槽 0 恒最先，与每 tick 轮换的先手序是两套序、不混用。<cite class="source">ddd/03 §二 · ddd/01 §三</cite></p>
+
+        <h3>条件谓词</h3>
+        <p>出手条件由封闭谓词拼成条件树，常用 <span class="mono mono-field">phase_is</span>（昼/夜）、<span class="mono mono-field">meter_compare</span>（影辉达阈）、<span class="mono mono-field">hp_percent</span>、<span class="mono mono-field">enemy_charging</span>、<span class="mono mono-field">in_range</span>、<span class="mono mono-field">distance_band</span>、<span class="mono mono-field">surrounded</span>、<span class="mono mono-field">in_zone</span>、<span class="mono mono-field">on_kill</span>、<span class="mono mono-field">has_status</span>、<span class="mono mono-field">has_category</span>。命中理由拼成可读句（例：<strong>夜相位 ∧ 影辉 5≥3</strong>）写进战报；<span class="mono">chance</span> 随机谓词禁用、注册为恒假。<cite class="source">ddd/03 §六 · ddd/05 §三</cite></p>
+        <aside class="pending-note">
+          结算批 <span class="mono">target</span> / <span class="mono">shape</span> 的形状折价系数 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>，须与实测量联标；本页不写数值。
+        </aside>
+      </section>
+
+      <section aria-labelledby="determinism">
+        <h2 id="determinism">随机与确定性</h2>
+        <h3>结论先说</h3>
+        <p><strong>结果 = f(编队, 种子)</strong>，每轮独立成立。战斗在创建那刻已是定局——玩法是「预测并验证」，不是「操作并应变」。<cite class="source">ddd/06 §一 · INV-02</cite></p>
+
+        <h3>唯一随机入口</h3>
+        <p>一条战役一个主种子 <span class="mono">runSeed</span>，按轮派生 <span class="mono mono-field">roundSeed = derive(runSeed, round)</span>。抽样只发生在整备期与创建战斗时：开局三选一、商店池与刷新、技能池（按装配过滤前置）、敌方阵容与情报，以及起始相位抖动（−3 到 +3 tick）、敌方格位与策略。<cite class="source">ddd/06 §一 R1–R2 · ddd/07 §六</cite></p>
+        <p><strong>战斗内零随机</strong>：每 tick 不调用随机数，伤害、命中、目标、相位、影辉全部确定性；表现层粒子抖动不写回战斗、不进事件流。<cite class="source">ddd/06 §一 R3、R5、R6</cite></p>
+
+        <h3>相位时钟</h3>
+        <p class="scroll-hint">← 左右滑动查看完整表格</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="相位时钟表，可横向滚动">
+          <table>
+            <caption>相位时钟（定稿）</caption>
+            <thead><tr><th scope="col">项</th><th scope="col">规则</th><th scope="col">出处</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">相位</th><td><span class="mono mono-field">(tick + 起始抖动) / 60</span> 奇偶决定昼 / 夜</td><td><cite class="source">ddd/06 §二</cite></td></tr>
+              <tr><th scope="row">影辉</th><td>夜相位每 12 tick 双方各 +1，上限 9</td><td><cite class="source">ddd/06 §二 · ddd/00 §五</cite></td></tr>
+              <tr><th scope="row">归属</th><td>相位由时钟推进产生，全局自动、不占出手机会、不属于任何技能</td><td><cite class="source">ddd/06 §二</cite></td></tr>
+              <tr><th scope="row">配套</th><td>周期 60 tick 与局长约 141 tick 配套，一局覆盖两次完整昼夜</td><td><cite class="source">ddd/06 §二 · ddd/00 §五</cite></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>复现校验</h3>
+        <p>同编队同种子两次事件流签名逐位相同（<span class="mono">DETERMINISTIC</span>）；逐 tick 观战与中途一次跳到终局的签名一致（<span class="mono">SKIP_EQUIVALENT</span>）。任一为假，优先级高于一切平衡调整。<cite class="source">ddd/06 §三 · ddd/01 §四</cite></p>
+        <p>起始抖动决定初始相位、进而决定影辉累积和兑现窗口，玩家无局内应对手段；构筑要同时留恒真基础档与条件兑现档。<cite class="source">ddd/06 §二</cite></p>
+      </section>
+
+      <section aria-labelledby="visible">
+        <h2 id="visible">可见集与意图预告</h2>
+        <h3>可见集是上界</h3>
+        <p><a href="glossary.html#visible-set">可见集</a>是策略求值只能读的战场快照上界——格坐标、格距档、占位、HP、状态、相位、量表、敌方意图预告与移动目标格；不得读隐藏状态、表现层插值、渲染帧时间。<strong>玩家能看到的，恰好就是自动策略能用来决策的。</strong><cite class="source">ddd/05 §二 · INV-08</cite></p>
+
+        <h3>意图预告</h3>
+        <p>每个存活单位下一机会将出手的行为名 + 命中的条件理由 + 移动目标格；与实算共用同一次求值，双方可见。没有移动目标格预告，格位与扇面就不可预演。<cite class="source">ddd/05 §一</cite></p>
+
+        <h3>战报归因</h3>
+        <p>终局后把事件流翻成人话——胜负手（累计伤害前三 + 代表出手）、条件回放（例：第 N tick，夜相位 ∧ 影辉 5≥3 → 兑现档命中 X，造成 Y 伤害）、局面摘要。玩家看完说不出「哪条链决定了胜负」即归因失败。<cite class="source">ddd/05 §三</cite></p>
+
+        <ul class="inline-list">
+          <li>术语速查 → <a href="glossary.html">术语表</a></li>
+          <li>写入规则 → <a href="effects.html">效果闭集</a> · <a href="statuses.html">状态触发时点</a></li>
+        </ul>
+        <p class="small">观战四控件见 <a href="gameplay.html#spectate">玩法总览 · 观战阶段与四控件</a>。</p>
+      </section>
+
+      <section class="related" aria-labelledby="related-title">
+        <h2 id="related-title">相关条目</h2>
+        <p><a href="gameplay.html">战役循环与观战</a> · <a href="heroes.html">英雄射程定稿值</a> · <a href="glossary.html">术语表</a></p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container container--wide">
+    <div class="footer-grid">
+      <section aria-label="全站导航">
+        <h2>全站导航</h2>
+        <ul>
+          <li><a href="index.html">首页</a></li>
+          <li><a href="gameplay.html">玩法总览</a></li>
+          <li><a href="mechanics.html">战斗机制</a></li>
+          <li><a href="heroes.html">英雄</a></li>
+        </ul>
+      </section>
+      <section aria-label="图鉴与速查">
+        <h2>图鉴与速查</h2>
+        <ul>
+          <li><a href="skills.html">技能</a></li>
+          <li><a href="effects.html">效果</a></li>
+          <li><a href="statuses.html">状态</a></li>
+          <li><a href="glossary.html">术语表</a></li>
+        </ul>
+      </section>
+    </div>
+    <p class="footer-note">玩家 Wiki v3 · 仅收录定稿内容 · 本地静态版，双击即可浏览</p>
+  </div>
+</footer>
+<button class="to-top" type="button" aria-label="返回顶部">↑</button>
+</body>
+</html>
