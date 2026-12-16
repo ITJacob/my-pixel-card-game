@@ -8,6 +8,7 @@
 const { execFileSync } = require('child_process');
 const path = require('path');
 const { SKILL_ASSETS, SKILL_META, STATUS_ASSETS, STATUS_META, TALENT_IDS } = require('./skill-defs.cjs');
+const { buildCatalog } = require('./hero-template.cjs');
 
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const clampScore = (x) => Math.max(0, Math.min(100, x));
@@ -42,14 +43,25 @@ const STATUS_WEIGHTS = [
 const STATUS_POS_SUM = STATUS_WEIGHTS.filter((x) => x.sign > 0).reduce((s, x) => s + x.w, 0);
 const STATUS_NEG_SUM = STATUS_WEIGHTS.filter((x) => x.sign < 0).reduce((s, x) => s + x.w, 0);
 const D3_STATUS_SHARE = 0.5;   // 状态子分占 D3 归一的一半，另一半是 effects[] 效果链本体
+// 链上状态兑现满额（2026-12-16 实测归一）：299 卡 / 30 种子 statusReads p100=1621，取整 1600。
+// 整链装配下前置写出的 mark/zone 被后续节点读取，链末自身无状态产出时由该实测量继承，
+// 取较强者不双计；不新增维度、不改权重和与分数域。
+const D3_CHAIN_READ_CAP = 1600;
+// 兑现抵扣（2026-12-16 主人拍板）：D6 是准入代价，兑现充分时净代价下降；折扣上限 35%，
+// 防「高费长 CD 白嫖」。realized = 0.5×本槽出手/20 + 0.3×命中率 + 0.2×状态被读/400，
+// 只取 30 种子实测量，不新增维度、不改权重和、不改地板与分数域。
+const D6_RELIEF = 0.35;
 
 // 稀有度只作用于整备期获取侧，不改写战斗内强度杠杆（09 §五）。
+// 门槛 2026-12-16 联标：T4 55→47 / T5 70→55（链末主体落遗珍）→ T5 再 55→58（主人拍板，让链末独占孤本、L3 退回遗珍）。
+// 判定按 lo（tierOf 从高到低取 score ≥ lo），改 lo 即改实际分层，hi 只用于展示与向下裕度。
+// 五旋钮（价格/权重/最低轮/保底/配额）仍 [待量]，本区间不是锁定值，须与获取侧分布联标。
 const TIERS = [
   { tier: 'T1', name: '常备', lo: 0, hi: 24, price: '[待量]', round: '[待量]', quota: '[待量]' },
   { tier: 'T2', name: '精制', lo: 25, hi: 39, price: '[待量]', round: '[待量]', quota: '[待量]' },
-  { tier: 'T3', name: '秘传', lo: 40, hi: 54, price: '[待量]', round: '[待量]', quota: '[待量]' },
-  { tier: 'T4', name: '遗珍', lo: 55, hi: 69, price: '[待量]', round: '[待量]', quota: '[待量]' },
-  { tier: 'T5', name: '孤本', lo: 70, hi: 100, price: '[待量]', round: '[待量]', quota: '[待量]' },
+  { tier: 'T3', name: '秘传', lo: 40, hi: 46, price: '[待量]', round: '[待量]', quota: '[待量]' },
+  { tier: 'T4', name: '遗珍', lo: 47, hi: 57, price: '[待量]', round: '[待量]', quota: '[待量]' },
+  { tier: 'T5', name: '孤本', lo: 58, hi: 100, price: '[待量]', round: '[待量]', quota: '[待量]' },
 ];
 
 function loadMeasured() {
@@ -67,6 +79,7 @@ function loadMeasured() {
       m[p.slice(0, i)] = p.slice(i + 1);
     }
     rows[parts[1]] = {
+      rig: m.rig, // 装配口径：L1 基础卡 single，L2+ 后继 chain（整链装配）
       wins: m.wins, tick: +m.tick, casts: +m.casts, hitRate: +m.hitRate,
       covers: +m.covers, castStart: +m.castStart, castDone: +m.castDone,
       castVoid: +m.castVoid,       zoneHits: +m.zoneHits, mirror: m.mirror,
@@ -92,6 +105,22 @@ function prereqEdges(def, assets) {
 // 组合技潜力：供给→消费必须跨不同资产；同派系共振与跨槽伙伴各占一份；跨槽依赖开方折扣防刷分。
 // prerequisite 边按「显式供给→消费配对」并入同一 pairScore 分子：后继侧消费前置算一条，
 // 前置侧被后继消费算一条；分母仍是「其它卡数」，8 维权重与分数域不变（09 §四）。
+// 链末汇聚（2026-12-16 主人拍板）：沿 prerequisite 上溯至天赋根，depth = 链上后继节点数（L2=1/L3=2/L4=3）。
+// 链末是整条链的价值汇聚点，同链上下游属跨资产伙伴，并入 chainScore 项；不新增维度、不改权重和。
+const CHAIN_DEPTH = 4;
+function chainConverge(def, assets) {
+  if (!def.prerequisite) return { depth: 0, score: 0 };
+  const byId = new Map(assets.map((a) => [a.id, a]));
+  let cur = def, depth = 0;
+  const seen = new Set();
+  while (cur && cur.prerequisite && !seen.has(cur.id)) {
+    seen.add(cur.id);
+    depth++;
+    if (TALENT_IDS.includes(cur.prerequisite)) break;
+    cur = byId.get(cur.prerequisite);
+  }
+  return { depth, score: clamp(depth / (CHAIN_DEPTH - 1)) };
+}
 function comboScore(def, meta, assets) {
   const others = assets.filter((o) => o.id !== def.id);
   let pairs = 0;
@@ -104,12 +133,14 @@ function comboScore(def, meta, assets) {
   const shared = others.filter((o) => SKILL_META[o.id].faction === meta.faction
     && SKILL_META[o.id].signal.some((s) => meta.signal.includes(s))).length;
   const signalShare = clamp(shared / Math.max(1, others.length));
-  const chainScore = meta.crossSlotPartner && SKILL_META[meta.crossSlotPartner]
+  const partner = meta.crossSlotPartner && SKILL_META[meta.crossSlotPartner]
     && SKILL_META[meta.crossSlotPartner].crossSlotPartner === def.id ? 1 : 0;
+  const converge = chainConverge(def, assets);
+  const chainScore = Math.max(partner, converge.score);
   const raw = 0.4 * pairScore + 0.3 * signalShare + 0.3 * chainScore;
   return {
     x: clamp(raw / Math.sqrt(meta.slotDependency)),
-    pairs, edges, pairScore, signalShare, chainScore,
+    pairs, edges, pairScore, signalShare, chainScore, converge,
   };
 }
 
@@ -158,6 +189,44 @@ function statusTotal(status, weights = STATUS_WEIGHTS) {
 }
 function d3Of(chain, S) { return clamp((1 - D3_STATUS_SHARE) * chain + D3_STATUS_SHARE * (S / 100)); }
 
+const TALENT_BY_ID = new Map(buildCatalog().talents.map((t) => [t.id, t]));
+const ASSET_BY_ID = new Map(SKILL_ASSETS.map((s) => [s.id, s]));
+
+// 链作用域：沿 prerequisite 上溯到天赋根（含本卡）。单卡无前置时只有自身，旧卡口径不变。
+function chainScope(def) {
+  const scope = [def];
+  const seen = new Set([def.id]);
+  let cur = def;
+  while (cur && cur.prerequisite && !seen.has(cur.prerequisite)) {
+    const parent = ASSET_BY_ID.get(cur.prerequisite) || TALENT_BY_ID.get(cur.prerequisite);
+    if (!parent) break;
+    seen.add(parent.id);
+    scope.push(parent);
+    cur = parent;
+  }
+  return scope;
+}
+
+// D1 统一口径（2026-12-16 主人拍板）：旧 35 卡 mechanismSlots 逐细节手标 5–8 项，
+// 264 条后继按模板粗粒度固定 5 项，却共用分母 7 —— 同一把尺量了两种粒度。
+// 改为从 Def + Meta 对等派生封闭轴：档位 / 形态 / 效果动词 / 条件谓词 / 链结构 / 子机制。
+// 子机制把 meta 里无法由 Def 派生的剩余槽合并计 1，防旧卡按细节数刷宽；上界 7，分母不变。
+function mechWidth(def, meta) {
+  const slots = meta.mechanismSlots || [];
+  const band = slots.find((s) => /^band\d$/.test(s)) || 'band4';
+  const derived = new Set([band, def.defaultPolicy, def.shape, 'chain_link', 'chain_end',
+    ...def.effects.map((e) => e.type)]);
+  const axes = new Set(['band:' + band, 'shape:' + def.shape,
+    ...def.effects.map((e) => 'effect:' + e.type)]);
+  if (def.defaultPolicy && def.defaultPolicy !== 'always') axes.add('policy:' + def.defaultPolicy);
+  if (def.prerequisite) {
+    const lv = def.id.match(/_l(\d)_/);
+    axes.add('chain:' + (lv ? lv[1] : 'x'));
+  }
+  if (slots.some((s) => !derived.has(s))) axes.add('sub:detail');
+  return clamp(axes.size / 7);
+}
+
 function dims(def, measured, assets) {
   const meta = SKILL_META[def.id];
   const m = measured[def.id];
@@ -168,21 +237,34 @@ function dims(def, measured, assets) {
   const perCastCovers = m.covers / Math.max(1, m.casts);
   const combo = comboScore(def, meta, assets);
   const status = statusDims(def, measured);
-  const chain = clamp((def.effects.length + verbs) / 6);
+  // D3 链作用域：效果链取整链 effects[] 与动词数，不再只看后继自身那一个 damage。
+  const scope = chainScope(def);
+  const scopeEffects = scope.reduce((n, s) => n + s.effects.length, 0);
+  const scopeVerbs = new Set(scope.flatMap((s) => s.effects.map((e) => e.type))).size;
+  // 上界 8 = 链根 + L2/L3/L4 四节点 × (1 effect + 1 verb)，给链末留满归空间、中间链按深度递增。
+  const chain = clamp((scopeEffects + scopeVerbs) / 8);
+  // 状态项取「自身产出」与「链上前置信号被读」的较强者：整链兑现不再因链末无产出而记 0。
+  // 继承按链深 depth/3 缩放：L2 1/3、L3 2/3、L4 满额，避免中间链与链末同级稀释孤本档。
+  const depth = def.prerequisite ? scope.length - 1 : 0;
+  const inherited = def.prerequisite ? clamp(m.statusReads / D3_CHAIN_READ_CAP) * (depth / 3) : 0;
+  const statusPart = Math.max(status.S / 100, inherited);
+  const realized = clamp(0.5 * clamp(m.casts / 20) + 0.3 * (m.hitRate / 100)
+    + 0.2 * clamp(m.statusReads / 400));
+  const price = clamp(0.3 * clamp(def.cost / 6) + 0.25 * clamp(def.cd / 10)
+    + 0.25 * clamp(def.castTime / 4) + 0.1 * clamp(1 / 4) + 0.1);
   const x = {
-    D1: clamp(meta.mechanismSlots.length / 7),
+    D1: mechWidth(def, meta),
     D2: clamp(cells * hits / 24),
-    D3: d3Of(chain, status.S),
+    D3: d3Of(chain, statusPart * 100),
     D4: clamp(m.typeDelta.filter((d) => d !== 0).length / 4),
     D5: clamp(0.5 * clamp(m.casts / 20) + 0.3 * (m.hitRate / 100)
       + 0.2 * (m.castStart > 0 ? m.castDone / m.castStart : 1)),
-    D6: clamp(0.3 * clamp(def.cost / 6) + 0.25 * clamp(def.cd / 10)
-      + 0.25 * clamp(def.castTime / 4) + 0.1 * clamp(1 / 4) + 0.1),
+    D6: clamp(price * (1 - D6_RELIEF * realized)),
     D7: clamp(0.4 * clamp(perCastCovers / 3) + 0.3 * clamp(meta.conditionChain / 4)
       + 0.3 * clamp(meta.slotDependency / 3)),
     D8: combo.x,
   };
-  return { x, combo, meta, m, status, chain };
+  return { x, combo, meta, m, status, chain, inherited, statusPart, realized, price };
 }
 
 function scoreOf(x, weights = WEIGHTS) {
@@ -209,12 +291,13 @@ console.log(`状态子评分 正和 ${STATUS_POS_SUM} / 负和 ${STATUS_NEG_SUM}
 console.log('\n[维度权重]');
 for (const d of WEIGHTS) console.log(`  ${d.id} ${d.name.padEnd(6)} w=${String(d.w).padStart(2)} ${d.sign > 0 ? '+' : '−'}  ${d.rationale}`);
 console.log('  D3 = 0.5 × 效果链归一 + 0.5 × (S_status / 100)；8 维、权重和、地板与分数域不变');
+console.log(`  D6 = 代价归一 × (1 − ${D6_RELIEF} × 兑现归一)；D8 链末按 prerequisite 深度 / ${CHAIN_DEPTH - 1} 汇聚并入伙伴互指项`);
 
 console.log('\n[逐维归一值] 0..1');
-console.log('  技能                D1    D2    D3    D4    D5    D6    D7    D8    分数  层级');
+console.log('  技能               装配  D1    D2    D3    D4    D5    D6    D7    D8    分数  层级');
 for (const r of results) {
   const xs = WEIGHTS.map((d) => r.x[d.id].toFixed(2).padStart(5)).join(' ');
-  console.log(`  ${r.def.displayName.padEnd(8)} ${xs}  ${String(r.score).padStart(6)}  ${r.tier.tier} ${r.tier.name}`);
+  console.log(`  ${r.def.displayName.padEnd(8)} ${(r.m.rig === 'chain' ? '整链' : '单槽')} ${xs}  ${String(r.score).padStart(6)}  ${r.tier.tier} ${r.tier.name}`);
 }
 
 console.log('\n[贡献拆解] 加权分（正项加分 / 负项扣分）');
@@ -245,7 +328,8 @@ console.log('\n[组合技潜力] 供给→消费跨资产配对 + prerequisite �
 for (const r of results) {
   console.log(`  ${r.def.displayName.padEnd(8)} 配对 ${r.combo.pairs} | 前置边 入${r.combo.edges.inbound}/出${r.combo.edges.outbound}`
     + ` | pairScore ${r.combo.pairScore.toFixed(2)} | 派系共振 ${r.combo.signalShare.toFixed(2)}`
-    + ` | 伙伴互指 ${r.combo.chainScore} | 跨槽依赖 ${r.meta.slotDependency} | D8 ${r.x.D8.toFixed(2)}`);
+    + ` | 链深 ${r.combo.converge.depth} | 伙伴互指 ${r.combo.chainScore}`
+    + ` | 跨槽依赖 ${r.meta.slotDependency} | D8 ${r.x.D8.toFixed(2)}`);
 }
 const unmatched = [];
 for (const def of SKILL_ASSETS) {
@@ -261,6 +345,35 @@ for (const t of TIERS) {
   console.log(`  ${t.tier}   ${String(t.lo).padStart(2)}-${String(t.hi).padEnd(3)}    ${t.price.padEnd(6)} 单调递减   ${t.round.padEnd(6)} ${'[待量]'.padEnd(9)} ${t.quota.padEnd(10)} ${n}`);
 }
 
+console.log('\n[装配口径分组] L1 基础卡单槽 · L2-L4 后继整链（取本槽出手）');
+const groups = new Map();
+for (const r of results) {
+  const mm = r.def.id.match(/_l(\d)_/);
+  const lv = mm ? mm[1] : '1';
+  if (!groups.has(lv)) groups.set(lv, []);
+  groups.get(lv).push(r);
+}
+for (const lv of [...groups.keys()].sort()) {
+  const rs = groups.get(lv);
+  const ss = rs.map((r) => r.score).sort((a, b) => a - b);
+  const casts = +(rs.reduce((a, r) => a + r.m.casts, 0) / rs.length).toFixed(1);
+  const zero = rs.filter((r) => r.m.casts === 0).length;
+  const fallback = lv === '1' ? '—' : rs.filter((r) => r.m.rig !== 'chain').length;
+  const tiers = TIERS.map((t) => `${t.tier}=${rs.filter((r) => r.tier.tier === t.tier).length}`).join(' ');
+  console.log(`  L${lv} ${lv === '1' ? '单槽' : '整链'} ${String(rs.length).padStart(3)} 张`
+    + ` | 分数 ${ss[0]}-${ss[ss.length - 1]} 中位 ${ss[Math.floor(ss.length / 2)]}`
+    + ` | 本槽出手均 ${casts} | casts=0 ${zero} 张 | rig回退 ${fallback} 张 | ${tiers}`);
+}
+console.log('\n[链层逐维均值] 定位链末分数缺口来自哪一维（不是逐条标定值）');
+for (const lv of [...groups.keys()].sort()) {
+  const rs = groups.get(lv);
+  const avg = (f) => rs.reduce((a, r) => a + f(r), 0) / rs.length;
+  const dims = WEIGHTS.map((d) => `${d.id} ${avg((r) => r.x[d.id]).toFixed(2)}`).join('  ');
+  console.log(`  L${lv} | ${dims} | 分数均 ${avg((r) => r.score).toFixed(2)}`
+    + ` | 兑现归一 ${avg((r) => r.realized).toFixed(2)} | 代价归一 原${avg((r) => r.price).toFixed(2)}→净${avg((r) => r.x.D6).toFixed(2)}`
+    + ` | 负项扣分 ${WEIGHTS.filter((d) => d.sign < 0).reduce((s, d) => s + d.w * avg((r) => r.x[d.id]), 0).toFixed(1)}`);
+}
+
 console.log('\n[层级裕度] 到相邻层边界的距离；仅调 D8 权重使其升层所需倍率');
 for (const r of results) {
   const idx = TIERS.indexOf(r.tier);
@@ -273,7 +386,9 @@ for (const r of results) {
 console.log('\n[平衡诊断]');
 for (const r of results) {
   const flags = [];
-  if (r.m.casts === 0) flags.push('兑现率 0：准入告警，调代价/条件或换写入时点，不删签名');
+  if (r.m.casts === 0) flags.push(r.m.rig === 'chain'
+    ? '整链装配下本槽 0 出手：先查前置信号是否写出/谓词是否可读，不先改数值'
+    : '兑现率 0：准入告警，调代价/条件或换写入时点，不删签名');
   if (r.x.D8 < 0.3) flags.push('组合潜力偏低');
   if (r.m.typeDelta.some((d) => d < 0)) flags.push('存在负向情报差（counter 有代价，符合预期）');
   if (r.m.mirror !== '0:0:30') flags.push(`镜像 ${r.m.mirror}：验收层待办，不进分数`);
@@ -308,8 +423,9 @@ if (process.env.SENSITIVITY === '1') {
   for (const u of STATUS_WEIGHTS) {
     for (const k of [0.8, 1.2]) {
       const w = STATUS_WEIGHTS.map((x) => x.id === u.id ? { ...x, w: x.w * k } : x);
-      const flipped = results.filter((r) => tierOf(scoreOf({ ...r.x, D3: d3Of(r.chain, statusTotal(r.status, w)) })).tier !== r.tier.tier)
-        .map((r) => `${r.def.displayName}→${tierOf(scoreOf({ ...r.x, D3: d3Of(r.chain, statusTotal(r.status, w)) })).tier}`);
+      const d3 = (r) => d3Of(r.chain, Math.max(statusTotal(r.status, w) / 100, r.inherited) * 100);
+      const flipped = results.filter((r) => tierOf(scoreOf({ ...r.x, D3: d3(r) })).tier !== r.tier.tier)
+        .map((r) => `${r.def.displayName}→${tierOf(scoreOf({ ...r.x, D3: d3(r) })).tier}`);
       console.log(`  ${u.id} ×${k}  翻转 ${flipped.length}${flipped.length ? '：' + flipped.join(' ') : ''}`);
     }
   }

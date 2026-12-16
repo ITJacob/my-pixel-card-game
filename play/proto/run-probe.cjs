@@ -2,6 +2,7 @@
 // 战役循环纸面原型（07）：把战斗探针的逐轮胜负接入整条 Run（50 轮 / 生命 10 / 金币·利息·结算）。
 // 运行：node play/proto/run-probe.cjs
 // 商店分布：SHOP=1 node play/proto/run-probe.cjs
+// T5 孤本链层分组限流：SHOP_CHAIN=1 node play/proto/run-probe.cjs
 // 前置链样例：CHAIN=1 node play/proto/run-probe.cjs
 // 真实资产链：CHAIN_REAL=1 node play/proto/run-probe.cjs
 // 链深承载力标定：DEPTH=1 node play/proto/run-probe.cjs
@@ -298,6 +299,116 @@ function shopReport() {
       }
     }
     console.log(`  K=${pity}: 触发 ${triggers} 次 / ${RUNS * ROUNDS} 轮`);
+  }
+}
+
+// ── 装置 I：T5 孤本按链层分组限流（SHOP_CHAIN=1，09 §四/§五/§六）──
+// 主人拍板①：分数层不动（T5=58 下 L3 仍 11 张 / L1 仍 4 张属孤本），只在获取侧把稀有度配额
+//   按「稀有度档 × 链层」分组：T5 内链末 L4 保主配额，越级 L3 与旧卡 L1 压低配额。
+// 这是 09 §四「配额旋钮按链层分组记录」的落地；分层仍按分数，链层与稀有度在分层上正交。
+// 全池分布取 09 §六实测（299 卡 / T5 下界 58）；所有配额是候选 [待量]，只量机制方向。
+const FULL_TIER_COUNT = { T1: 0, T2: 23, T3: 51, T4: 180, T5: 45 };  // 09 §六 299 卡分层
+const T5_CHAIN_COUNT = { L4: 30, L3: 11, L2: 0, L1: 4 };              // 09 §六 T5 内链层分组
+
+// SHOP_CHAIN 开关：只在显式指定时运行， campaigns 默认路径逐位不变。
+
+function shopChainReport() {
+  const RUNS = 30;
+  // 桶 = 稀有度档 × 链层；T5 拆成 L4/L3/L1 三桶，其余档按稀有度单层（本装置只验 T5 限流）。
+  const buckets = [
+    { t: 'T2', c: 'L1', n: FULL_TIER_COUNT.T2 },
+    { t: 'T3', c: 'L1', n: FULL_TIER_COUNT.T3 },
+    { t: 'T4', c: 'L1', n: FULL_TIER_COUNT.T4 },
+    { t: 'T5', c: 'L4', n: T5_CHAIN_COUNT.L4 },
+    { t: 'T5', c: 'L3', n: T5_CHAIN_COUNT.L3 },
+    { t: 'T5', c: 'L1', n: T5_CHAIN_COUNT.L1 },
+  ].filter((b) => b.n > 0);
+  const T5_BUDGET = 6; // 每条 Run 的孤本露出总名额，分组前后恒定 → 同预算对比
+  const tierQuota = { T1: 99, T2: 99, T3: 6, T4: 2, T5: T5_BUDGET }; // T5=6 候选 [待量]，够出分布
+  // 分组配额在 T5_BUDGET 内重分配：L4 = 6 − qL3 − qL1，L3/L1 越级孤本由 q 限流。
+  // 总名额不变，把「不分组时被 L3/L1 分走的名额」挪回链末，避免总量虚增造成假象。
+  const chainQuota = (qL3, qL1) => ({
+    'T5|L4': T5_BUDGET - qL3 - qL1, 'T5|L3': qL3, 'T5|L1': qL1,
+  });
+
+  // 只量「出现次数」：卡被抽进商店槽即计入，配额触顶后退场（本 Run 不再出现）。
+  // 不量购买：T5 候选价 8 高于任何合理周预算，买得起与否属五旋钮 [待量]，本装置不掺入。
+  // mode='tier'：配额按稀有度档，T5 内三桶按卡数比例抽（越级 L3 自然占 11/45）。
+  // mode='chain'：配额按档×链层，某链层触顶即从可抽池退场。
+  function sim(mode, qL3, qL1) {
+    const cq = chainQuota(qL3, qL1);
+    const cL4 = { appear: 0 }, cL3 = { appear: 0 }, cL1 = { appear: 0 };
+    for (let run = 0; run < RUNS; run++) {
+      const runSeed = 50000000 + run * 104729;
+      const used = {};
+      const keyOf = (b) => mode === 'tier' ? b.t : b.t + '|' + b.c;
+      const capOf = (b) => mode === 'tier' ? tierQuota[b.t] : (cq[b.t + '|' + b.c] || 0);
+      for (let round = 1; round <= ROUNDS; round++) {
+        for (let slot = 0; slot < SHOP_SLOTS; slot++) {
+          const ok = (b) => round >= MIN_ROUND_CAND[b.t] && (used[keyOf(b)] || 0) < capOf(b);
+          const pool = buckets.filter(ok);
+          if (!pool.length) continue;
+          const total = pool.reduce((a, b) => a + WEIGHT_CAND[b.t] * b.n, 0);
+          let x = derive(runSeed, round, slot) % total;
+          let pick = pool[pool.length - 1];
+          for (const b of pool) {
+            const w = WEIGHT_CAND[b.t] * b.n;
+            if (x < w) { pick = b; break; }
+            x -= w;
+          }
+          if (pick.t === 'T5') {
+            (pick.c === 'L4' ? cL4 : pick.c === 'L3' ? cL3 : cL1).appear++;
+          }
+          used[keyOf(pick)] = (used[keyOf(pick)] || 0) + 1;
+        }
+      }
+    }
+    return { cL4, cL3, cL1 };
+  }
+
+  console.log('=== T5 孤本按链层分组限流（SHOP_CHAIN=1，只在获取侧生效）===');
+  console.log(`池=299 卡分层（09 §六 / T5=58）：T2 ${FULL_TIER_COUNT.T2} / T3 ${FULL_TIER_COUNT.T3}`
+    + ` / T4 ${FULL_TIER_COUNT.T4} / T5 ${FULL_TIER_COUNT.T5}`);
+  console.log(`T5 链层分组：L4 链末 ${T5_CHAIN_COUNT.L4} / L3 越级 ${T5_CHAIN_COUNT.L3} / L1 旧卡 ${T5_CHAIN_COUNT.L1}`);
+  console.log('分数层不动：L3 的 11 张 / L1 的 4 张仍属孤本；限流只压获取侧出现次数，不改分数/门槛/权重。');
+  console.log(`候选旋钮 [待量]：权重=${JSON.stringify(WEIGHT_CAND)} 最低轮=${JSON.stringify(MIN_ROUND_CAND)}`);
+  console.log(`  两方案孤本总名额恒为 ${T5_BUDGET}/Run；不分组由三桶按卡数瓜分，分组按 L4=6−qL3−qL1 重分配`);
+  console.log('\n方案              T5出现(L4/L3/L1)      T5出现合计  L3出现占比');
+  const base = sim('tier', 6, 6);   // tier 模式忽略 q，仅记录基准
+  const grouped = sim('chain', 0, 1); // L3 全关，L1 留 1（旧卡满命中面，可再调）
+  const row = (tag, r) => {
+    const ap = r.cL4.appear + r.cL3.appear + r.cL1.appear;
+    console.log(`${tag.padEnd(16)} ${String(r.cL4.appear).padStart(4)}/${String(r.cL3.appear).padStart(3)}/${String(r.cL1.appear).padStart(3)}`
+      + `           ${String(ap).padStart(6)}    ${(ap ? r.cL3.appear / ap * 100 : 0).toFixed(1).padStart(6)}%`);
+  };
+  row('不分组(按档配额)', base);
+  row('分组(L3≤0,L1≤1)', grouped);
+
+  console.log('\n[L3 配额敏感性] 总名额恒 6、L1=1，扫 L3 上限 q（L4=6−q−1）：看越级孤本被压（候选值，不锁定）');
+  for (const q of [0, 1, 2, 4, 5]) {
+    const r = sim('chain', q, 1);
+    const ap = r.cL4.appear + r.cL3.appear + r.cL1.appear;
+    console.log(`  L3≤${String(q).padStart(2)} (L4≤${T5_BUDGET - q - 1})  L3出现=${String(r.cL3.appear).padStart(4)}`
+      + `  L4出现=${String(r.cL4.appear).padStart(4)}  L3占比=${(ap ? r.cL3.appear / ap * 100 : 0).toFixed(1).padStart(5)}%`);
+  }
+
+  const checks = [
+    ['不分组下 L3 越级孤本确有出现（证明越级发生）', base.cL3.appear > 0],
+    ['分组限流后 L3 出现被压低于不分组', grouped.cL3.appear < base.cL3.appear],
+    ['L3≤0 时限流彻底（L3 出现为 0）', sim('chain', 0, 1).cL3.appear === 0],
+    ['链末 L4 主配额保留（分组后 L4 出现 >0）', grouped.cL4.appear > 0],
+    ['同种子逐位复现', JSON.stringify(sim('chain', 0, 1)) === JSON.stringify(sim('chain', 0, 1))],
+  ];
+  console.log('\n验收:');
+  for (const [name, ok] of checks) console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}`);
+  if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
+  if (process.env.SCORE === '1') {
+    const bAp = base.cL4.appear + base.cL3.appear + base.cL1.appear;
+    const gAp = grouped.cL4.appear + grouped.cL3.appear + grouped.cL1.appear;
+    console.log(`SHOPCHAIN|t5_pool=${FULL_TIER_COUNT.T5}|l4=${T5_CHAIN_COUNT.L4}|l3=${T5_CHAIN_COUNT.L3}|l1=${T5_CHAIN_COUNT.L1}`
+      + `|base_l3_appear=${base.cL3.appear}|base_l3_pct=${(bAp ? base.cL3.appear / bAp * 100 : 0).toFixed(1)}`
+      + `|grouped_l3_appear=${grouped.cL3.appear}|grouped_l4_appear=${grouped.cL4.appear}`
+      + `|grouped_l3_pct=${(gAp ? grouped.cL3.appear / gAp * 100 : 0).toFixed(1)}`);
   }
 }
 
@@ -858,13 +969,15 @@ if (require.main === module) {
     chainRealReport();
   } else if (process.env.SHOP === '1') {
     shopReport();
+  } else if (process.env.SHOP_CHAIN === '1') {
+    shopChainReport();
   } else {
     campaignReport();
   }
 }
 
 module.exports = {
-  simRun, derive, archForRound, campaignReport, shopReport,
+  simRun, derive, archForRound, campaignReport, shopReport, shopChainReport,
   isUnlocked, visiblePool, buySkill, simulateChain, chainReport, chainRealReport, chainRealRun,
   incomeTrace, depthReport, heroReport, heroWin, heroPicks, HERO_POLICY_SIGS, counterTalentReport, wardReport,
   SAMPLE_CHAIN, TALENT_SAMPLE, SLOT_ORDER,

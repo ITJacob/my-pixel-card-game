@@ -537,6 +537,88 @@ const SKILL_ASSETS = [
       + '耗能量 4、间隔 8 tick。L1 通用基础，常驻刷新池。',
     presentation: { fx: 'spikes' },
   },
+  // ── 通用 L1 铺量第一批（2026-12-16 主人拍板补到 6 张）：自举谓词，按需填空槽、可被后继覆盖 ──
+  // enemy_charging 读敌方蓄力预告（战场自举、情报轴），single + damage/gauge_shift(self) 组合全池唯一。
+  {
+    id: 'sk_l1_charge', displayName: '乘预告发',
+    dmg: 9, cd: 6, cost: 3, castTime: 0,
+    prerequisite: null,
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 1 },
+    shape: 'single',
+    effects: [
+      { type: 'damage' },
+      { type: 'gauge_shift', gauge: 4, target: { side: 'ally', area: { center: 'self', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+    ],
+    defaultPolicy: 'enemy_charging',
+    describe: '兑现档（读到敌方蓄力预告，即可乘势出手），批级取粘滞敌方单体 → 造成 9 点伤害；'
+      + '量表成员覆盖为自身 +4 量表；耗能量 3、间隔 6 tick。L1 通用基础，常驻刷新池。',
+    presentation: { fx: 'lightning' },
+  },
+  // phase_is 读当前相位（day），稳定周期自举；ring + damage/hex_zone 组合不与前五张重复。
+  {
+    id: 'sk_l1_phase', displayName: '正午烙印',
+    dmg: 8, cd: 7, cost: 4, castTime: 0,
+    prerequisite: null,
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'nearest', limit: 2 },
+    shape: 'ring', radius: 1,
+    effects: [
+      { type: 'damage' },
+      { type: 'hex_zone', radius: 1, ticks: 8 },
+    ],
+    defaultPolicy: 'phase_is',
+    describe: '兑现档（相位为正午 day），批级取粘滞目标 1 环内最近的至多 2 名敌方 → 8 点折价伤害，'
+      + '并在该处写 8 tick 格域；耗能量 4、间隔 7 tick。L1 通用基础，常驻刷新池。',
+    presentation: { fx: 'flame' },
+  },
+  // ── 通用 L1 铺量第二批（2026-12-16 主人拍板扩到上限 9 张）：补齐候选表剩余自举谓词 ──
+  // surrounded 读合围（目标六邻域 ≥2 己方），ring + damage/gauge_shift(enemy) 组合全池唯一。
+  {
+    id: 'sk_l1_siege', displayName: '合围压制',
+    dmg: 9, cd: 7, cost: 4, castTime: 0,
+    prerequisite: null,
+    target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'stable', limit: 2 },
+    shape: 'ring', radius: 1,
+    effects: [
+      { type: 'damage' },
+      { type: 'gauge_shift', gauge: -6, target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+    ],
+    defaultPolicy: 'surrounded',
+    describe: '兑现档（目标六邻域内 ≥2 名己方存活，即合围），批级取目标 1 环内至多 2 名敌方 → 9 点伤害；'
+      + '量表成员覆盖为粘滞敌方单体 −6 量表（只收窄）；耗能量 4、间隔 7 tick。L1 通用基础，常驻刷新池。',
+    presentation: { fx: 'spikes' },
+  },
+  // meter_compare 读目标量表 ≥40（战场自举），line + damage/gauge_shift(self) 组合全池唯一。
+  {
+    id: 'sk_l1_surge', displayName: '蓄势贯穿',
+    dmg: 9, cd: 6, cost: 3, castTime: 0,
+    prerequisite: null,
+    target: { side: 'enemy', area: { center: 'target', n: 3 }, pick: 'nearest', limit: 2 },
+    shape: 'line', axis: 'r', length: 3,
+    effects: [
+      { type: 'damage' },
+      { type: 'gauge_shift', gauge: 4, target: { side: 'ally', area: { center: 'self', n: 0 }, pick: 'stable', limit: 1 }, shape: 'single' },
+    ],
+    defaultPolicy: 'meter_compare',
+    describe: '兑现档（粘滞目标量表 ≥40），批级取目标 3 格内 r 主轴线长 3 格上最近的至多 2 名敌方 → 9 点伤害；'
+      + '量表成员覆盖为自身 +4 量表；耗能量 3、间隔 6 tick。L1 通用基础，常驻刷新池。',
+    presentation: { fx: 'bolt' },
+  },
+  // night_shadow 读 night + 影辉 ≥3（相位合取、战场自举），single + damage/hex_zone 组合全池唯一。
+  {
+    id: 'sk_l1_nightfall', displayName: '夜幕落印',
+    dmg: 8, cd: 7, cost: 3, castTime: 0,
+    prerequisite: null,
+    target: { side: 'enemy', area: { center: 'target', n: 0 }, pick: 'stable', limit: 1 },
+    shape: 'single',
+    effects: [
+      { type: 'damage' },
+      { type: 'hex_zone', radius: 1, ticks: 8 },
+    ],
+    defaultPolicy: 'night_shadow',
+    describe: '兑现档（相位为夜且本方影辉 ≥3），批级取粘滞敌方单体 → 8 点伤害并在该处写 8 tick 格域；'
+      + '耗能量 3、间隔 7 tick。L1 通用基础，常驻刷新池。',
+    presentation: { fx: 'flame' },
+  },
   // L2 四张天赋专属后继：t1 第二条验天赋多出边；t2 / t3 / t4 各一条验四链根可达。
   // 按 A 升级替换填入装配槽 1..3，天赋槽 0 不被消耗。predicate 全取注册域、战场自举，不依赖单槽状态供给。
   {
@@ -836,6 +918,41 @@ const SKILL_META = {
     consumes: ['hp_percent'],
     slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
   },
+  sk_l1_charge: {
+    faction: '通用基础', family: '家族·基础', signal: ['enemy_charging'],
+    mechanismSlots: ['band1', 'enemy_charging', 'single', 'damage', 'gauge_shift', 'self_cover'],
+    provides: ['gauge_shift'],
+    consumes: ['enemy_charging'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
+  },
+  sk_l1_phase: {
+    faction: '通用基础', family: '家族·基础', signal: ['phase_is'],
+    mechanismSlots: ['band1', 'phase_is', 'ring', 'hex_zone', 'damage', 'zone_write'],
+    provides: ['in_zone'],
+    consumes: ['phase_is'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
+  },
+  sk_l1_siege: {
+    faction: '通用基础', family: '家族·基础', signal: ['surrounded'],
+    mechanismSlots: ['band1', 'surrounded', 'ring', 'damage', 'gauge_shift', 'member_cover'],
+    provides: ['gauge_shift'],
+    consumes: ['surrounded'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
+  },
+  sk_l1_surge: {
+    faction: '通用基础', family: '家族·基础', signal: ['meter_compare'],
+    mechanismSlots: ['band1', 'meter_compare', 'line', 'axis', 'damage', 'gauge_shift', 'self_cover'],
+    provides: ['gauge_shift'],
+    consumes: ['meter_compare'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
+  },
+  sk_l1_nightfall: {
+    faction: '通用基础', family: '家族·基础', signal: ['night_shadow'],
+    mechanismSlots: ['band1', 'night_shadow', 'single', 'damage', 'hex_zone', 'zone_write'],
+    provides: ['in_zone'],
+    consumes: ['night_shadow'],
+    slotDependency: 1, crossSlotPartner: null, conditionChain: 1,
+  },
   sk_l2_t1_breaker: {
     faction: '天赋链·t1', family: '家族·天赋后继', signal: ['surrounded'],
     mechanismSlots: ['band2', 'surrounded', 'ring', 'damage', 'displace', 'member_cover'],
@@ -1037,7 +1154,36 @@ const STATUS_META = {
 // null = L1 基础常驻池，与 04 §五 / 07 §三 的缺省语义一致，不改任何既有评分输入。
 for (const def of SKILL_ASSETS) if (!Object.prototype.hasOwnProperty.call(def, 'prerequisite')) def.prerequisite = null;
 
+// ── 构筑链接入（2026-12-15 主人拍板：44 天赋全并 / 接受实测开销 / 接受旧卡稀释）──
+// 单一数据源：44 天赋根（hero-template）+ 264 后继（chain-template）由生成器产出，不在此写死字面量，
+// 避免两份数据漂移。天赋根只进 TALENT_IDS 端点表（随英雄发放、不进刷新池、不评分）；
+// 后继进 SKILL_ASSETS + SKILL_META。battle-probe 的 base 对局用独立 SHOP_SKILLS/LOADOUT，
+// SKILL_ASSETS 仅 SCORE 模式遍历（battle-probe L971），故接入不改四门槛 / 镜像基线。
+const GEN_FAMILIES = require('./hero-template.cjs').FAMILIES;
+const genChain = require('./chain-template.cjs');
+for (const f of GEN_FAMILIES) {
+  for (const slot of ['A', 'B']) {
+    const tid = 't' + String(f.no).padStart(2, '0') + slot;
+    if (!TALENT_IDS.includes(tid)) TALENT_IDS.push(tid);
+  }
+}
+// presentation.fx 是表现层占位注入（runtimeSkill 必读），按 effect 主类型派生；不进 SkillDef 字段集、不影响战斗逻辑。
+const GEN_FX = { damage: 'slash', displace: 'bolt', hex_zone: 'spikes', mark: 'guard', gauge_shift: 'lightning' };
+// 天赋根同样按此派生 fx，供 SCORE 整链装配还原槽 0；单一数据源跟随 hero-template，不在探针重复抄一份。
+const GEN_TALENT_BY_ID = new Map(require('./hero-template.cjs').buildCatalog().talents.map((t) => [t.id, t]));
+function runtimeTalent(id) {
+  const t = GEN_TALENT_BY_ID.get(id);
+  return t ? { ...t, fx: GEN_FX[t.effects[0] && t.effects[0].type] || 'bolt' } : null;
+}
+const genSkills = genChain.buildChain();
+const genMetas = genChain.buildMeta(genSkills);
+for (const s of genSkills) {
+  const fx = GEN_FX[s.effects[0] && s.effects[0].type] || 'bolt';
+  SKILL_ASSETS.push(Object.assign({}, s, { presentation: { fx } }));
+  SKILL_META[s.id] = genMetas[s.id];
+}
+
 // 运行时对象：把表现层 fx 注入给探针，SkillDef 字面量本身不被改写（内容期只读）。
 function runtimeSkill(def) { return { ...def, fx: def.presentation.fx }; }
 
-module.exports = { SKILL_ASSETS, SKILL_META, STATUS_ASSETS, STATUS_META, SHAPE_PARAMS, TALENT_IDS, COUNTER_TALENT, COUNTER_WARD_TALENT, runtimeSkill };
+module.exports = { SKILL_ASSETS, SKILL_META, STATUS_ASSETS, STATUS_META, SHAPE_PARAMS, TALENT_IDS, COUNTER_TALENT, COUNTER_WARD_TALENT, runtimeSkill, runtimeTalent };

@@ -6,7 +6,7 @@
 //       |band_equal|no_chain（装配槽归因，可叠加：VARIANT=band_equal|no_chain）
 // 装置：SIGNATURE=1 三族签名分布；SCORE=1 技能资产实测（机器可读，供 skill-score.cjs 消费）。
 // 纪律：事件流只记格坐标；本文件不 import 产品代码，只读同目录原型数据。
-const { SKILL_ASSETS, runtimeSkill } = require('./skill-defs.cjs');
+const { SKILL_ASSETS, runtimeSkill, runtimeTalent } = require('./skill-defs.cjs');
 
 const COLS = 9;
 const ROWS = 12;                  // 每方 6 行 × 9 列 = 54 格
@@ -48,7 +48,7 @@ const noSlots = VARIANT.includes('no_slots');
 const immediateEffects = VARIANT.includes('immediate_effects');
 // 纸面基线兼容：普攻重置天赋槽 CD（单技能时代的 CD 语义），可撤除做消融。
 const cdReset = !VARIANT.includes('no_cd_reset');
-// 装配槽归因：band_equal 撤掉四档分级，全归同档交给 slotOrder 破平。
+// 装配槽归因：band_equal 撤掉五档分级，全归同档交给 slotOrder 破平。
 const bandEqual = VARIANT.includes('band_equal');
 // 装配槽归因：no_chain 放行 night_shadow / in_zone / has_mark 三个条件谓词。
 const noChain = VARIANT.includes('no_chain');
@@ -80,7 +80,7 @@ const TALENTS = {
 
 // 装配槽 1..3：每条 SkillDef 占一个机制动词，damage 只是兑现通道，不抬总量。
 // 条件链：夜相位写格域 → 格域内 damage 兑现并留 mark → 带 mark 才轮到位移与量表改写。
-// band 由 policy 给出（night_shadow / in_zone / has_mark = 兑现 2），同档时 slotOrder 让天赋先。
+// band 由 policy 给出（night_shadow / in_zone / has_mark = 兑现 3），同档时 slotOrder 让天赋先。
 const SHOP_SKILLS = {
   zone: { id: 'zone', dmg: 8, cd: 6, cost: 3, castTime: 0, defaultPolicy: 'night_shadow', fx: 'flame',
     effects: [{ type: 'damage' }, { type: 'hex_zone', radius: 1, ticks: 10 }] },
@@ -159,6 +159,7 @@ function lcg(seed) {
 //   enemyPicks = 整备期公开的敌方情报（只给 Setup 装配轴，零抽样、不改 HeroDef 数值）。
 //   enemyWard = 敌方机制位「绝对护壁」：{ breachCategory } 激活时敌方免疫 damage，tick 边界读到该类别 mark 全队破防；缺省 null 逐位不变。
 //   playerTalents = 纸面层「换上场对策英雄」：按 idx 覆盖 team0 天赋 def；缺省走内核天赋逐位不变。
+//   enemyTalents = 同上覆盖 team1 天赋 def；仅在 SCORE 整链装配装置传入，缺省逐位不变（base 不受影响）。
 function createBattle(seed, picks, opts = {}) {
   const symmetric = opts.symmetric ?? mirrorSetup;
   const flip = opts.flip ?? orderFlip;
@@ -192,7 +193,9 @@ function createBattle(seed, picks, opts = {}) {
       const pick = team === 0 ? picks[i] : enemyPicks[i];
       // 4 槽 = 天赋 1 + 装配 3；Grant 与 Instance 一起进 Setup 冻结。
       // 槽 0 天赋 def：paper 层 playerTalents 覆盖 =「换上场对策英雄」；未给时走内核天赋，逐位不变。
-      const talentDef = (team === 0 && opts.playerTalents && opts.playerTalents[i]) ? opts.playerTalents[i] : TALENTS[def.talent];
+      const talentDef = (team === 0 && opts.playerTalents && opts.playerTalents[i]) ? opts.playerTalents[i]
+        : (team === 1 && opts.enemyTalents && opts.enemyTalents[i]) ? opts.enemyTalents[i]
+          : TALENTS[def.talent];
       const slots = [{ skill: talentDef, policy: resolvePolicy(talentDef, pick.policy) }];
       if (slotsOn) {
         teamLoadout.forEach((entry, k) => {
@@ -316,7 +319,7 @@ function moveAll(b, first) {
   }
 }
 
-// ── 策略：封闭谓词 + 四档 band + slotOrder 裁决 ──
+// ── 策略：封闭谓词 + 五档 band + slotOrder 裁决 ──
 function enemyCharging(b, u) {
   return b.units.some((o) => o.alive && o.team !== u.team && o.slots[0].policy === 'peril'
     && o.cd[0] === 0 && o.energy >= o.slots[0].skill.cost);
@@ -424,15 +427,17 @@ function whenPred(b, u, id) {
   return false;
 }
 function policyBand(id) {
-  if (bandEqual) return 1;               // 消融：分级全部撤掉，只留 slotOrder 破平
-  return id === 'peril' ? 0 : id === 'always' ? 1 : 2;
+  if (bandEqual) return 2;               // 消融：分级全部撤掉，全归生产档，只留 slotOrder 破平
+  // 五档（INV-07）：反制0 / 布设1（暂无策略占用，铺量期后继填入）/ 生产2 / 兑现3 / 基础4。
+  // 相对序与旧四档一致（peril<always<其他<普攻），仅整体平移，基线逐位不变。
+  return id === 'peril' ? 0 : id === 'always' ? 2 : 3;
 }
 
 function choose(b, u) {
   const t = byId(b, u.targetId);
   if (!t || !t.alive || hexDist(u, t) > u.def.range) return null;
-  // 候选：普攻（基础档 3，sink=null）+ 各槽技能；唯一稳定序 band → slotOrder → 分支定义序。
-  const out = [{ band: 3, slot: -1, order: 0, kind: 'basic', dmg: u.def.atk, fx: 'basic', cd: 0, cost: 0, skill: null, label: '普攻' }];
+  // 候选：普攻（基础档 4，sink=null）+ 各槽技能；唯一稳定序 band → slotOrder → 分支定义序。
+  const out = [{ band: 4, slot: -1, order: 0, kind: 'basic', dmg: u.def.atk, fx: 'basic', cd: 0, cost: 0, skill: null, label: '普攻' }];
   for (let s = 0; s < u.slots.length; s++) {
     const inst = u.slots[s];
     if (!inst || s === u.casting) continue;  // 吟唱中的槽不再进候选（03 §五）
@@ -878,7 +883,7 @@ console.log(`配置 COLS=${COLS} ROWS=${ROWS} GAUGE=${GAUGE} MAX_TICKS=${MAX_TIC
 console.log(`     几何=${oddR ? 'odd-r' : 'axial'} 射程=${rangeTight ? 'tight' : 'normal'} 破平=${noSym ? '绝对坐标' : '局部镜像'}`
   + ` 轮换=${noRotate ? '关' : '开'} 击杀=${killImmediate ? '立即' : 'tick边界'} 阵线=${lineBound ? '开' : '关'}`
   + ` 槽位=${noSlots ? '仅天赋' : '4 槽'} 效果写入=${immediateEffects ? '同 tick' : 'tick边界'}`
-  + ` 天赋CD重置=${cdReset ? '开' : '关'} 分级=${bandEqual ? '同档' : '四档'} 条件链=${noChain ? '放行' : '开'}`
+  + ` 天赋CD重置=${cdReset ? '开' : '关'} 分级=${bandEqual ? '同档' : '五档'} 条件链=${noChain ? '放行' : '开'}`
   + ` 变体=${VARIANT || 'base'}`);
 console.log('     基准对局 HP=300/184/168/340 | 目标局长 25-40 秒');
 console.log(`     字段契约 结算批=${BATCH_FIELDS.length} 成员覆盖=${EFFECT_OVERRIDE_FIELDS.length}`
@@ -964,19 +969,57 @@ if (process.env.SIGNATURE === '1') {
 
 if (process.env.SCORE === '1') {
   // 机器可读实测行：skill-score.cjs 只吃 ^SCORE| 行，其余输出不影响评分。
-  console.log('\n[技能资产实测] 30 种子 / 单槽装配 / 供评分器消费');
+  // 方法学（09 §二·2026-12-16 改）：L1 基础卡 prerequisite=null → 单槽装配；
+  // L2/L3/L4 后继 → 整链装配（天赋根占槽0 + L2/L3/L4 占槽1..3，双方同链）。
+  // 理由：后继契约是「读前置 effects 写出的信号」，单槽装配使谓词恒假、casts=0，
+  // 那是装配口径错误而非数值问题；整链才与 07 §三「4 槽恒定、链深靠同槽覆盖」一致。
+  console.log('\n[技能资产实测] 30 种子 / L1 单槽 · L2+ 整链装配 / 供评分器消费');
+  const assetById = new Map(SKILL_ASSETS.map((s) => [s.id, s]));
+  // 向上定位天赋根，再向下枚举同根分叉，取包含本卡的完整 L2→L3→L4 链还原满 4 槽。
+  // 只向上回溯不够：L2/L3 的上游不足 3 槽，必须补齐下游才叫整链装配。
+  const children = new Map();
+  for (const s of SKILL_ASSETS) if (s.prerequisite) {
+    if (!children.has(s.prerequisite)) children.set(s.prerequisite, []);
+    children.get(s.prerequisite).push(s);
+  }
+  const kids = (id) => children.get(id) || [];
+  function chainRig(def) {
+    if (!def.prerequisite) return null;
+    const seen = new Set();
+    let cur = def, rootId = null;
+    while (cur && cur.prerequisite && !seen.has(cur.id)) {
+      seen.add(cur.id);
+      if (runtimeTalent(cur.prerequisite)) { rootId = cur.prerequisite; break; }
+      cur = assetById.get(cur.prerequisite);
+    }
+    if (!rootId) return null;
+    for (const l2 of kids(rootId)) for (const l3 of kids(l2.id)) for (const l4 of kids(l3.id)) {
+      const chain = [l2, l3, l4];
+      const slot = chain.findIndex((s) => s.id === def.id) + 1;
+      if (!slot) continue;
+      return { loadout: chain.map(runtimeSkill), talents: [runtimeTalent(rootId), null, null, null], slot };
+    }
+    return null;
+  }
   const picks = BUILDS['2前2后 0110'];
   for (const def of SKILL_ASSETS) {
     const sk = runtimeSkill(def);
-    const r = aggregate(picks, { loadout: [sk] });
-    const sym = aggregate(picks, { loadout: [sk], symmetric: true });
+    const rig = chainRig(def);
+    const shared = rig
+      ? { loadout: rig.loadout, playerTalents: rig.talents, enemyTalents: rig.talents }
+      : { loadout: [sk] };
+    const r = aggregate(picks, shared);
+    const sym = aggregate(picks, { ...shared, symmetric: true });
     const perType = Object.entries(ENEMY_ARCHETYPES)
-      .map(([, ep]) => aggregate(picks, { loadout: [sk], enemyPicks: ep }).wins[0]);
+      .map(([, ep]) => aggregate(picks, { ...shared, enemyPicks: ep }).wins[0]);
+    // noSlots 基线也保留同一天赋根：对照的是「关掉 3 个装配槽」，不是「换英雄」。
+    const baseline = rig ? { playerTalents: rig.talents, enemyTalents: rig.talents, noSlots: true } : { noSlots: true };
     const typeDelta = Object.entries(ENEMY_ARCHETYPES)
-      .map(([, ep]) => aggregate(picks, { loadout: [sk], enemyPicks: ep }).wins[0]
-        - aggregate(picks, { enemyPicks: ep, noSlots: true }).wins[0]);
+      .map(([, ep]) => aggregate(picks, { ...shared, enemyPicks: ep }).wins[0]
+        - aggregate(picks, { ...baseline, enemyPicks: ep }).wins[0]);
     const intel = Math.max(...perType) - Math.min(...perType);
-    console.log(`SCORE|${def.id}|wins=${r.wins.join(':')}|tick=${r.tick}|casts=${r.slotCasts[1]}`
+    console.log(`SCORE|${def.id}|rig=${rig ? 'chain' : 'single'}|wins=${r.wins.join(':')}|tick=${r.tick}`
+      + `|casts=${r.slotCasts[rig ? rig.slot : 1]}`
       + `|hitRate=${r.hitRate}|covers=${r.overrideCount}|checks=${r.probeChecks}|hits=${r.probeHits}`
       + `|castStart=${r.castStarted}|castDone=${r.castDone}|castVoid=${r.castVoid}`
       + `|zoneHits=${r.zoneHits}|mirror=${sym.wins.join(':')}|intel=${intel}|typeWins=${perType.join(',')}`
