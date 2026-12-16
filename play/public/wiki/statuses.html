@@ -6,7 +6,9 @@
 <title>状态 · 玩家 Wiki v3</title>
 <meta name="description" content="状态是自治触发逻辑的持有者：九个字段定义持续、叠层与触发时点，效果只写命中什么；非伤害效果在 tick 边界落账、下一 tick 才进可见集。">
 <link rel="stylesheet" href="style.css">
+<script src="entities.js" defer></script>
 <script src="app.js" defer></script>
+<script src="codex.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">跳到正文</a>
@@ -56,6 +58,7 @@
           <li><a href="#fields">StatusDef 字段</a></li>
           <li><a href="#triggers">六个触发时点</a></li>
           <li><a href="#lifecycle">duration 与 stacks</a></li>
+          <li><a href="#status-codex">状态图鉴 · 20 个</a></li>
         </ol>
       </nav>
     </details>
@@ -111,6 +114,20 @@
         <aside class="pending-note">
           状态内容表 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>；<span class="mono">category</span> 12 枚举 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>；<span class="mono">dispelable</span> / <span class="mono">charges</span> / <span class="mono">disallowActions</span> 字段缺口 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>。均须与实测量联标，不写数值、不冒充已实现。
         </aside>
+      </section>
+
+      <section aria-labelledby="status-codex-title">
+        <h2 id="status-codex">状态图鉴 · 20 个</h2>
+        <p>当前定义池中的全部状态条目，逐条列出类别、持续、叠层上限、叠层策略、触发时点与产出技能。状态名按「产出技能·类别」命名，便于对应到<a href="skills.html#skill-codex">技能图鉴</a>。<span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待量</span> 数值为原型假设。数据取自 <span class="mono mono-field">play/proto/skill-defs.cjs</span>。</p>
+        <p class="scroll-hint">← 左右滑动查看完整表格</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="状态图鉴表，可横向滚动">
+          <table class="table--wide">
+            <caption>状态条目一览（20）</caption>
+            <thead><tr><th scope="col">状态</th><th scope="col">类别</th><th scope="col">持续</th><th scope="col">叠层上限</th><th scope="col">叠层策略</th><th scope="col">触发时点</th><th scope="col">产出技能</th><th scope="col">数值</th></tr></thead>
+            <tbody id="codex-statuses-body"></tbody>
+          </table>
+        </div>
+        <p class="codex-status" id="codex-statuses-status" role="status" aria-live="polite"></p>
       </section>
 
       <section class="related" aria-labelledby="related-title">

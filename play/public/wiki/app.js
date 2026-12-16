@@ -133,6 +133,24 @@ const SEARCH_INDEX = [
     skills: '技能', effects: '效果', statuses: '状态', glossary: '术语表'
   };
 
+  /* ---------- 实体索引：从 entities.js 动态并入（304 卡 + 20 状态 + 派系/家族） ---------- */
+  var ALL_INDEX = SEARCH_INDEX.slice();
+  var E = window.WIKI_ENTITIES;
+  if (E) {
+    (E.skills || []).forEach(function (s) {
+      ALL_INDEX.push({ title: s.name, page: 'skills', anchor: '#skill-' + s.id, keywords: [s.faction, s.family, s.policy].concat(s.effects || []) });
+    });
+    (E.statuses || []).forEach(function (s) {
+      ALL_INDEX.push({ title: s.name, page: 'statuses', anchor: '#status-codex', keywords: [s.category, s.producedBy, s.trigger] });
+    });
+    (E.factions || []).forEach(function (f) {
+      ALL_INDEX.push({ title: f.name, page: 'heroes', anchor: '#faction-codex', keywords: [f.thesis] });
+    });
+    (E.families || []).forEach(function (f) {
+      ALL_INDEX.push({ title: f.name, page: 'heroes', anchor: '#family-codex', keywords: [f.thesis] });
+    });
+  }
+
   /* ---------- 搜索 ---------- */
   var input = document.getElementById('site-search');
   var results = document.getElementById('search-results');
@@ -180,7 +198,7 @@ const SEARCH_INDEX = [
     if (query.length < 2) { hideResults(); return; }
 
     var lower = query.toLowerCase();
-    hits = SEARCH_INDEX.filter(function (item) {
+    hits = ALL_INDEX.filter(function (item) {
       if (item.title.toLowerCase().indexOf(lower) !== -1) return true;
       return item.keywords.some(function (k) { return k.toLowerCase().indexOf(lower) !== -1; });
     });

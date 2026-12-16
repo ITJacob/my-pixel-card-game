@@ -6,7 +6,9 @@
 <title>英雄 · 玩家 Wiki v3</title>
 <meta name="description" content="四名基准英雄的 HP、攻击、出手速率与天赋逐项列出，数值来自纸面原型基准实测；满编四人上场，买英雄只为针对敌方类型换人，不做人口扩张。">
 <link rel="stylesheet" href="style.css">
+<script src="entities.js" defer></script>
 <script src="app.js" defer></script>
+<script src="codex.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">跳到正文</a>
@@ -135,6 +137,18 @@
       <li>天赋数值锚点与技能装配 → <a href="skills.html#baseline-stats">技能页</a></li>
       <li>站位怎么影响谁先接战 → <a href="mechanics.html#hex-field">战场格盘</a></li>
     </ul>
+  </section>
+
+  <section aria-labelledby="faction-codex-title">
+    <h2 id="faction-codex">九大派系</h2>
+    <p>派系是风味与机制的分叉层：同一派系内的家族共享一组「共同信号」，但必须落在不同出手档才算合格分叉。下列 9 个派系取自 <span class="mono mono-field">ddd/08</span> §二，是设计定稿的命题与信号域。</p>
+    <div class="codex-grid codex-grid--lore" id="codex-factions"></div>
+  </section>
+
+  <section aria-labelledby="family-codex-title">
+    <h2 id="family-codex">二十二家族</h2>
+    <p>家族是派系内的机制位签名，回答「这个家族凭什么区别于同派系兄弟」。每行给出主机制位、命中动作、战前抉择与输面。命中动作标 ✱ 的动词属待定价层、实装前须定价。取自 <span class="mono mono-field">ddd/08</span> §三。</p>
+    <div class="codex-grid codex-grid--lore" id="codex-families"></div>
   </section>
 
   <section class="related" aria-labelledby="related-title">

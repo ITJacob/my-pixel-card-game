@@ -6,7 +6,9 @@
 <title>技能 · 玩家 Wiki v3</title>
 <meta name="description" content="一张技能自带效果、缺省出手策略与前置链：天赋槽不可替换，三个装配槽购买填入、后继升级覆盖前置；分数由 8 维评出，定价格与出现难度。">
 <link rel="stylesheet" href="style.css">
+<script src="entities.js" defer></script>
 <script src="app.js" defer></script>
+<script src="codex.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">跳到正文</a>
@@ -57,6 +59,7 @@
           <li><a href="#baseline-stats">基准数值锚点</a></li>
           <li><a href="#slots">4 槽与前置链</a></li>
           <li><a href="#rarity">稀有度与评分</a></li>
+          <li><a href="#skill-codex">技能图鉴 · 304 张</a></li>
         </ol>
       </nav>
     </details>
@@ -150,6 +153,15 @@
           <li>效果的写入规则 → <a href="effects.html">效果闭集</a></li>
           <li>状态如何定价 → <a href="statuses.html">状态机制</a></li>
         </ul>
+      </section>
+
+      <section aria-labelledby="skill-codex-title">
+        <h2 id="skill-codex">技能图鉴 · 304 张</h2>
+        <p>下列是当前定义池中的全部技能资产，逐张列出名称、所属派系/家族、共同信号、完整出手描述与效果。<strong>卡名与机制为定稿内容</strong>；<span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待量</span> 标记的伤害/冷却/能量数值为原型同档假设，未单独标定，可能调整。数据取自 <span class="mono mono-field">play/proto/skill-defs.cjs</span>。</p>
+        <div class="codex-controls" id="codex-skills-controls"></div>
+        <p class="codex-status" id="codex-skills-status" role="status" aria-live="polite"></p>
+        <div id="codex-skills"></div>
+        <p class="codex-more-wrap"><button type="button" class="btn-secondary" id="codex-skills-more">加载更多</button></p>
       </section>
 
       <section class="related" aria-labelledby="related-title">
