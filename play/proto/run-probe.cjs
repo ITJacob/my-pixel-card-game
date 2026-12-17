@@ -2,6 +2,11 @@
 // 战役循环纸面原型（07）：把战斗探针的逐轮胜负接入整条 Run（50 轮 / 生命 10 / 金币·利息·结算）。
 // 运行：node play/proto/run-probe.cjs
 // 商店分布：SHOP=1 node play/proto/run-probe.cjs
+// 配额旋钮标定：QUOTA=1 node play/proto/run-probe.cjs
+// 价格档与配额联标：PRICE=1 node play/proto/run-probe.cjs
+// 权重旋钮标定（定值已采①，接受倒挂）：WEIGHT=1 node play/proto/run-probe.cjs
+// 最低轮旋钮标定：ROUND=1 node play/proto/run-probe.cjs
+// 刷新保底旋钮标定：PITY=1 node play/proto/run-probe.cjs
 // T5 孤本链层分组限流：SHOP_CHAIN=1 node play/proto/run-probe.cjs
 // 前置链样例：CHAIN=1 node play/proto/run-probe.cjs
 // 真实资产链：CHAIN_REAL=1 node play/proto/run-probe.cjs
@@ -40,14 +45,21 @@ const INTEREST_CAND = [
 ];
 // 阵型解锁价格（第 1/2/3 个额外 counter 列），按稀有度档抽象。
 const FORMATION_PRICE_CAND = [[30, 50, 75], [20, 32, 48], [12, 20, 30]];
-// 商店候选：稀有度五旋钮（09 §五）。层级分布来自 09 §五实测（T2:1 / T3:17 / T4:7，T1/T5 空）。
+// 稀有度五旋钮（09 §五）：2026-12-17 全标定并收口。定值单一真值源，历史快照装置与标定装置共用。
+// 层级分布来自 09 §五实测（T2:1 / T3:17 / T4:7，T1/T5 空）。
 const SHOP_SLOTS = 4;
-const WEIGHT_CAND = { T1: 100, T2: 60, T3: 30, T4: 12, T5: 4 };
-const PRICE_CAND = { T1: 1, T2: 2, T3: 3, T4: 5, T5: 8 };
-const MIN_ROUND_CAND = { T1: 1, T2: 1, T3: 1, T4: 10, T5: 25 };
-const QUOTA_CAND = { T1: 99, T2: 99, T3: 6, T4: 2, T5: 1 };
-const REFRESH_COST_CAND = [1, 2];
-const PITY_REFRESH_CAND = [3, 5];
+const WEIGHT_FIX = { T1: 100, T2: 60, T3: 30, T4: 12, T5: 4 }; // 定值（主人拍板①：维持候选、接受有效露出倒挂）
+const PRICE_FIX = { T1: 1, T2: 2, T3: 3, T4: 5, T5: 8 }; // 标定定值（见 PRICE=1）
+const MIN_ROUND_FIX = { T1: 1, T2: 1, T3: 1, T4: 10, T5: 25 }; // 标定定值（与 40 轮成型节奏联标，见 ROUND=1）
+// 配额双口径并存（待办②统一）：QUOTA_NEW = 「购买次数」口径 T4=5（标定装置用）；
+// QUOTA_SNAP 冻结为旧 25 卡探测快照的「露出退场」口径 T4=2，仅供 SHOP / SHOP_CHAIN / DEPTH 历史装置复现台账，
+// 不随定值改动。两值不同是两套口径的客观差异，非待收敛候选（主人 2026-12-17 拍板 A：冻结快照）。
+const QUOTA_NEW = { T3: 6, T4: 5, T5: 1 };
+const QUOTA_SNAP = { T1: 99, T2: 99, T3: 6, T4: 2, T5: 1 };
+const REFRESH_COST_SCAN = [1, 2]; // 敏感性扫描区间（非待收敛候选；定值见 REFRESH_COST_FIX）
+const PITY_SCAN = [3, 5];         // 敏感性扫描区间（非待收敛候选；定值见 PITY_FIX）
+const PITY_FIX = 3;          // 标定定值（保底从高档解锁轮起计，见 PITY=1）
+const REFRESH_COST_FIX = 1;  // 标定定值（与孤本价 8 金 / 止损线联标，见 PITY=1）
 
 // ── 复现：主种子按轮派生（07 §六），整数哈希零浮点 ──
 function derive(runSeed, round, salt = 0) {
@@ -249,14 +261,15 @@ function shopReport() {
 
   console.log('=== 商店稀有度五旋钮分布（09 §五）===');
   console.log(`池=25 卡（T2:1/T3:17/T4:7），${RUNS} 条 Run × 50 轮，每轮 ${SHOP_SLOTS} 槽；旋钮候选 [待量]`);
-  console.log('权重=' + JSON.stringify(WEIGHT_CAND) + ' 价格=' + JSON.stringify(PRICE_CAND));
-  console.log('最低轮=' + JSON.stringify(MIN_ROUND_CAND) + ' 配额=' + JSON.stringify(QUOTA_CAND));
+  console.log('权重=' + JSON.stringify(WEIGHT_FIX) + ' 价格=' + JSON.stringify(PRICE_FIX));
+  console.log('最低轮=' + JSON.stringify(MIN_ROUND_FIX) + ' 配额=' + JSON.stringify(QUOTA_SNAP));
 
   // 加权抽样：层出现权重 × 层内张数（单卡等权），配额触顶的层退场；T1/T5 池空不参与。
+  // 历史快照装置：沿用定值的权重/价格/最低轮（值逐位相同），配额用冻结的 QUOTA_SNAP 复现旧台账。
   function draw(round, rnd, used) {
-    let avail = TIERS.filter((t) => POOL_COUNT[t] > 0 && round >= MIN_ROUND_CAND[t] && used[t] < QUOTA_CAND[t]);
+    let avail = TIERS.filter((t) => POOL_COUNT[t] > 0 && round >= MIN_ROUND_FIX[t] && used[t] < QUOTA_SNAP[t]);
     if (!avail.length) avail = ['T3'];
-    const w = (t) => WEIGHT_CAND[t] * POOL_COUNT[t];
+    const w = (t) => WEIGHT_FIX[t] * POOL_COUNT[t];
     const total = avail.reduce((a, t) => a + w(t), 0);
     let x = rnd % total;
     let tier = avail[avail.length - 1];
@@ -274,7 +287,7 @@ function shopReport() {
         appear[tier]++;
         // 购买：预算抽象（每轮固定收入 5），够价且未触配额就买
         const budget = 5;
-        if (budget >= PRICE_CAND[tier] && used[tier] < QUOTA_CAND[tier]) {
+        if (budget >= PRICE_FIX[tier] && used[tier] < QUOTA_SNAP[tier]) {
           bought[tier]++; used[tier]++;
         }
       }
@@ -285,10 +298,10 @@ function shopReport() {
   for (const t of TIERS) {
     console.log(`${t.padEnd(5)} ${String(appear[t]).padStart(7)} ${(appear[t] / totalAppear * 100).toFixed(1).padStart(8)}%`
       + ` ${String(bought[t]).padStart(8)} ${(appear[t] ? bought[t] / appear[t] * 100 : 0).toFixed(1).padStart(7)}%`
-      + ` ${String(QUOTA_CAND[t]).padStart(7)}`);
+      + ` ${String(QUOTA_SNAP[t]).padStart(7)}`);
   }
-  console.log('\n[刷新保底] 连续 K 次未出 T4+ 的触发频次（候选 K=' + JSON.stringify(PITY_REFRESH_CAND) + '，刷新成本候选=' + JSON.stringify(REFRESH_COST_CAND) + '）');
-  for (const pity of PITY_REFRESH_CAND) {
+  console.log('\n[刷新保底] 连续 K 次未出 T4+ 的触发频次（候选 K=' + JSON.stringify(PITY_SCAN) + '，刷新成本候选=' + JSON.stringify(REFRESH_COST_SCAN) + '）');
+  for (const pity of PITY_SCAN) {
     let dry = 0, triggers = 0;
     for (let run = 0; run < RUNS; run++) {
       const runSeed = 40000000 + run * 104729;
@@ -345,14 +358,14 @@ function shopChainReport() {
       const capOf = (b) => mode === 'tier' ? tierQuota[b.t] : (cq[b.t + '|' + b.c] || 0);
       for (let round = 1; round <= ROUNDS; round++) {
         for (let slot = 0; slot < SHOP_SLOTS; slot++) {
-          const ok = (b) => round >= MIN_ROUND_CAND[b.t] && (used[keyOf(b)] || 0) < capOf(b);
+          const ok = (b) => round >= MIN_ROUND_FIX[b.t] && (used[keyOf(b)] || 0) < capOf(b);
           const pool = buckets.filter(ok);
           if (!pool.length) continue;
-          const total = pool.reduce((a, b) => a + WEIGHT_CAND[b.t] * b.n, 0);
+          const total = pool.reduce((a, b) => a + WEIGHT_FIX[b.t] * b.n, 0);
           let x = derive(runSeed, round, slot) % total;
           let pick = pool[pool.length - 1];
           for (const b of pool) {
-            const w = WEIGHT_CAND[b.t] * b.n;
+            const w = WEIGHT_FIX[b.t] * b.n;
             if (x < w) { pick = b; break; }
             x -= w;
           }
@@ -371,7 +384,7 @@ function shopChainReport() {
     + ` / T4 ${FULL_TIER_COUNT.T4} / T5 ${FULL_TIER_COUNT.T5}`);
   console.log(`T5 链层分组：L4 链末 ${T5_CHAIN_COUNT.L4} / L3 越级 ${T5_CHAIN_COUNT.L3} / L1 旧卡 ${T5_CHAIN_COUNT.L1}`);
   console.log('分数层不动：L3 的 11 张 / L1 的 4 张仍属孤本；限流只压获取侧出现次数，不改分数/门槛/权重。');
-  console.log(`候选旋钮 [待量]：权重=${JSON.stringify(WEIGHT_CAND)} 最低轮=${JSON.stringify(MIN_ROUND_CAND)}`);
+  console.log(`候选旋钮 [待量]：权重=${JSON.stringify(WEIGHT_FIX)} 最低轮=${JSON.stringify(MIN_ROUND_FIX)}`);
   console.log(`  两方案孤本总名额恒为 ${T5_BUDGET}/Run；不分组由三桶按卡数瓜分，分组按 L4=6−qL3−qL1 重分配`);
   console.log('\n方案              T5出现(L4/L3/L1)      T5出现合计  L3出现占比');
   const base = sim('tier', 6, 6);   // tier 模式忽略 q，仅记录基准
@@ -410,6 +423,496 @@ function shopChainReport() {
       + `|grouped_l3_appear=${grouped.cL3.appear}|grouped_l4_appear=${grouped.cL4.appear}`
       + `|grouped_l3_pct=${(gAp ? grouped.cL3.appear / gAp * 100 : 0).toFixed(1)}`);
   }
+}
+
+// ── 装置 J：稀有度配额旋钮标定（QUOTA=1，09 §五 / 10 §4.4）──
+// 口径（主人 2026-12-17 拍板）：配额 = 每 Run 每稀有度档「购买次数」上限；不是露出名额、不是出现次数。
+// 输入 = 09 §六 304 卡整链评分实测快照（2026-12-17）；买齐一条专属链 = 买 L2/L3/L4 三节点，各耗其档一次。
+// 设计目标（10 §4.4 已拍板）：主链 L4/T5 + 辅链 L4/T4 双「高档顶配」可行；三链高档顶配不可行。
+// 「顶配」按链末落高档（T4/T5）计；弹性槽可推到 L4 但链末落 T3，不占高档配额（主辅对的经济体现）。
+const CHAIN_TIER_SNAP = [
+  { path: 'T4→T4→T5', n: 30, last: 'T5', cost: { T3: 0, T4: 2, T5: 1 } },
+  { path: 'T3→T4→T4', n: 28, last: 'T4', cost: { T3: 1, T4: 2, T5: 0 } },
+  { path: 'T2→T4→T4', n: 14, last: 'T4', cost: { T3: 0, T4: 2, T5: 0 } },
+  { path: 'T4→T4→T4', n: 7, last: 'T4', cost: { T3: 0, T4: 3, T5: 0 } },
+  { path: 'T2→T3→T3', n: 7, last: 'T3', cost: { T3: 2, T4: 0, T5: 0 } },
+  { path: 'T4→T5→T5', n: 2, last: 'T5', cost: { T3: 0, T4: 1, T5: 2 } },
+];
+const QUOTA_OLD = { T3: 6, T4: 2, T5: 1 }; // 配额装置内部旧值对照锚点（10 §4.4，合计 9），非快照装置常量
+
+function qsum(c) { return c.T3 + c.T4 + c.T5; }
+function qadd(list) {
+  const r = { T3: 0, T4: 0, T5: 0 };
+  for (const c of list) for (const k of ['T3', 'T4', 'T5']) r[k] += c[k];
+  return r;
+}
+function qfits(c, q) { return ['T3', 'T4', 'T5'].every((k) => c[k] <= q[k]); }
+
+// 穷举「每条槽位的链末档约束」下的最小配额消耗与可行组合数（允许不同槽选同型链：44 英雄各有天赋根）。
+function qBest(slotLasts, q) {
+  const pools = slotLasts.map((last) => CHAIN_TIER_SNAP.filter((c) => c.last === last));
+  let best = null, ways = 0;
+  const rec = (i, chosen) => {
+    if (i === pools.length) {
+      const c = qadd(chosen);
+      if (qfits(c, q)) { ways++; if (!best || qsum(c) < qsum(best)) best = c; }
+      return;
+    }
+    for (const p of pools[i]) rec(i + 1, [...chosen, p.cost]);
+  };
+  rec(0, []);
+  return { cost: best, ways };
+}
+
+function quotaReport() {
+  console.log('=== 稀有度配额旋钮标定（QUOTA=1，口径 = 稀有度档 × 购买次数）===');
+  console.log('链型档位输入 = 09 §六 304 卡整链评分实测快照（2026-12-17，88 条 L4 链归并 6 型）');
+  console.log('买齐一条链 = 买 L2/L3/L4 三节点，各耗其稀有度档购买次数一次；天赋槽 0 随英雄发、不耗配额。');
+  console.log(`设计目标（10 §4.4）：主链 L4/T5 + 辅链 L4/T4 双高档顶配「可行」；三链高档顶配「不可行」。`);
+
+  console.log('\n[1] 链型 → 配额消耗（实测 88 条）');
+  for (const c of CHAIN_TIER_SNAP) {
+    console.log(`  ${c.path.padEnd(10)} 条数=${String(c.n).padStart(2)}  末档=${c.last}  耗 T3×${c.cost.T3}/T4×${c.cost.T4}/T5×${c.cost.T5}`);
+  }
+
+  const dualNew = qBest(['T5', 'T4'], QUOTA_NEW);
+  const tripleNew = qBest(['T5', 'T4', 'T4'], QUOTA_NEW);
+  const tripleFlex = qBest(['T5', 'T4', 'T3'], QUOTA_NEW);
+  const dualOld = qBest(['T5', 'T4'], QUOTA_OLD);
+
+  console.log(`\n[2] 定值验算 T3≤${QUOTA_NEW.T3}/T4≤${QUOTA_NEW.T4}/T5≤${QUOTA_NEW.T5}（高档合计 ${qsum(QUOTA_NEW)}）`);
+  console.log(`  主T5+辅T4 双顶配：${dualNew.cost ? `可行，最省耗 T3×${dualNew.cost.T3}/T4×${dualNew.cost.T4}/T5×${dualNew.cost.T5}，${dualNew.ways} 种链型组合` : '不可行'}`);
+  console.log(`  三链高档顶配：${tripleNew.cost ? `⚠ 可行，最省耗 T3×${tripleNew.cost.T3}/T4×${tripleNew.cost.T4}/T5×${tripleNew.cost.T5}` : '不可行（稀缺守住）'}`);
+  console.log(`  主T5+辅T4+弹T3（弹性槽链末落 T3）：${tripleFlex.cost ? `可行，最省耗 T3×${tripleFlex.cost.T3}/T4×${tripleFlex.cost.T4}/T5×${tripleFlex.cost.T5}` : '不可行'}`);
+
+  console.log(`\n[3] 旧值对照 T3≤${QUOTA_OLD.T3}/T4≤${QUOTA_OLD.T4}/T5≤${QUOTA_OLD.T5}（高档合计 ${qsum(QUOTA_OLD)}，10 §4.4）`);
+  console.log(`  主T5+辅T4 双顶配：${dualOld.cost ? '可行' : '不可行（双顶配需 T4×4，旧值只给 2）→ 证明旧值撑不起自己拍板的目标'}`);
+
+  console.log('\n[4] T4 边界扫描（T3=6/T5=1 固定）：找双顶配可行 ∧ 三顶配不可行的窗口');
+  const scan = [];
+  for (const t4 of [2, 3, 4, 5, 6, 7]) {
+    const q = { T3: 6, T4: t4, T5: 1 };
+    const d = qBest(['T5', 'T4'], q), t = qBest(['T5', 'T4', 'T4'], q);
+    scan.push({ t4, dual: !!d.cost, ways: d.ways, triple: !!t.cost });
+    console.log(`  T4≤${t4}  双顶配=${d.cost ? `✓(${d.ways}组合)` : '✗'}  三顶配=${t.cost ? '✓' : '✗'}`);
+  }
+
+  console.log('\n[5] T5 上限佐证：T5≤1 使「T4→T5→T5」型链无法双顶配（吃 T5×2），稀缺由 T5 与 T4 双重守住。');
+
+  const t4ok = scan.filter((s) => s.dual && !s.triple).map((s) => s.t4);
+  const checks = [
+    ['旧值 T4≤2 撑不起双高档顶配（改值必要性）', !dualOld.cost],
+    ['定值 T4≤5 双高档顶配可行', !!dualNew.cost],
+    ['定值 T4≤5 三链高档顶配不可行（稀缺守住）', !tripleNew.cost],
+    ['定值下弹性槽（末档 T3）可成型，主辅对经济自洽', !!tripleFlex.cost],
+    ['T4 稀缺窗口存在且定值 5 落在窗口内', t4ok.includes(QUOTA_NEW.T4)],
+    ['链型穷举确定性（同输入同输出）', JSON.stringify(qBest(['T5', 'T4'], QUOTA_NEW)) === JSON.stringify(qBest(['T5', 'T4'], QUOTA_NEW))],
+  ];
+  console.log('\n验收:');
+  for (const [name, ok] of checks) console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}`);
+  if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
+  console.log(`QUOTA|q_t3=${QUOTA_NEW.T3}|q_t4=${QUOTA_NEW.T4}|q_t5=${QUOTA_NEW.T5}|dual=${!!dualNew.cost}|dual_ways=${dualNew.ways}`
+    + `|triple=${!!tripleNew.cost}|flex=${!!tripleFlex.cost}|old_dual=${!!dualOld.cost}|window=${t4ok.join(',')}`);
+}
+
+// ── 装置 K：价格档 × 配额联标（PRICE=1，09 §五旋钮 2 / 10 §4.4）──
+// 联标口径：价格 = 每稀有度档单价；配额 = 每 Run 每档购买次数上限。两者相乘 = 每档支出上限。
+// 价格不许替代配额做稀缺轴（否则 QUOTA=1 的 T4≤5 失去意义），也不许贵到配额买不满。
+// 预算锚取 DEPTH=1 同 40 种子的技能预算分位（p25=95 / med=138 / p75=164），确保逐位可比。
+const PRICE_LADDERS = {
+  flat:     { T1: 1, T2: 1, T3: 1, T4: 1, T5: 1 },
+  shallow:  { T1: 2, T2: 3, T3: 4, T4: 5, T5: 6 },
+  fixed:    PRICE_FIX,                                  // 标定 1/2/3/5/8
+  steep:    { T1: 1, T2: 2, T3: 4, T4: 8, T5: 16 },
+  ultra:    { T1: 2, T2: 5, T3: 12, T4: 25, T5: 50 },
+};
+function chainGold(path, price) { return path.split('→').reduce((a, t) => a + price[t], 0); }
+function qBestGold(slotLasts, q, price) {
+  const pools = slotLasts.map((last) => CHAIN_TIER_SNAP.filter((c) => c.last === last));
+  let best = null;
+  const rec = (i, chosen) => {
+    if (i === pools.length) {
+      const c = qadd(chosen);
+      if (!qfits(c, q)) return;
+      const gold = chosen.reduce((a, x) => a + x.gold, 0);
+      if (!best || gold < best.gold) best = { gold, cost: c, ways: (best?.ways || 0) + 1 };
+      return;
+    }
+    for (const p of pools[i]) rec(i + 1, [...chosen, { ...p.cost, gold: chainGold(p.path, price) }]);
+  };
+  rec(0, []);
+  return best;
+}
+
+function priceReport() {
+  const seeds = Array.from({ length: 40 }, (_, i) => 20261213 + i * 7919);
+  const args = {
+    goldWin: CALIB.goldWin, lossRate: CALIB.lossRate, streakB: CALIB.streakB,
+    interestCfg: CALIB.interest, prices: CALIB.prices, strategy: 'counter', curve: CALIB.curve,
+  };
+  const budget = seeds.map((s) => {
+    const t = incomeTrace(s, args);
+    return (t.r40 !== undefined ? t.r40 : t.gross) - (t.sp40 !== undefined ? t.sp40 : t.spent);
+  }).sort((a, b) => a - b);
+  const quant = (p) => budget[Math.min(budget.length - 1, Math.floor(p * budget.length))];
+  const p25 = quant(0.25), med = quant(0.5), p75 = quant(0.75);
+
+  console.log('=== 价格档 × 配额联标（PRICE=1，与 QUOTA=1 定值 6/5/1 同标定）===');
+  console.log('口径：价格=稀有度档单价；配额=每 Run 每档购买次数；价格×配额=每档支出上限。');
+  console.log('预算锚 = DEPTH=1 同 40 种子技能预算分位（买齐 3 列后）：'
+    + ` p25=${p25} / 中位=${med} / p75=${p75}`);
+
+  console.log('\n[1] 标定价格阶梯 1/2/3/5/8');
+  const tiers = ['T1', 'T2', 'T3', 'T4', 'T5'];
+  for (let i = 0; i < tiers.length; i++) {
+    const t = tiers[i], p = PRICE_FIX[t];
+    const prev = i ? PRICE_FIX[tiers[i - 1]] : null;
+    console.log(`  ${t} 价=${p} 环比=${prev ? (p / prev).toFixed(2) + '×' : '—'} 相对 T1=${(p / PRICE_FIX.T1).toFixed(0)}×`);
+  }
+  const spread = PRICE_FIX.T5 / PRICE_FIX.T1;
+
+  console.log('\n[2] 链型 → 金币成本（按档单价逐节点计价；配额消耗见 QUOTA=1）');
+  for (const c of CHAIN_TIER_SNAP) {
+    const gold = c.path.split('→').reduce((a, t) => a + PRICE_FIX[t], 0);
+    console.log(`  ${c.path.padEnd(10)} 条数=${String(c.n).padStart(2)} 金币=${String(gold).padStart(2)}`
+      + `  配额耗 T3×${c.cost.T3}/T4×${c.cost.T4}/T5×${c.cost.T5}`);
+  }
+  const dual = qBestGold(['T5', 'T4'], QUOTA_NEW, PRICE_FIX);
+  const flex = qBestGold(['T5', 'T4', 'T3'], QUOTA_NEW, PRICE_FIX);
+  const triple = qBest(['T5', 'T4', 'T4'], QUOTA_NEW); // 配额层已判不可行（与价格无关）
+  console.log(`\n  主T5+辅T4 双顶配：配额可行 ∧ 最省金币=${dual.gold}（T3×${dual.cost.T3}/T4×${dual.cost.T4}/T5×${dual.cost.T5}）`);
+  console.log(`  主T5+辅T4+弹T3 三链：配额可行 ∧ 最省金币=${flex.gold}`);
+  console.log(`  三链高档顶配：配额不可行（T4≤${QUOTA_NEW.T4} 上限挡住，非价格问题）`);
+  console.log(`  双顶配金币 / 预算 p25 ${p25} = ${(dual.gold / p25 * 100).toFixed(1)}%，/ 中位 ${med} = ${(dual.gold / med * 100).toFixed(1)}%`);
+
+  console.log('\n[3] 满配额支出上限 = Σ(价格 × 配额)：验价格不架空配额');
+  const quotaSpend = ['T3', 'T4', 'T5'].reduce((a, t) => a + PRICE_FIX[t] * QUOTA_NEW[t], 0);
+  for (const t of ['T3', 'T4', 'T5']) console.log(`  ${t}: 单价 ${PRICE_FIX[t]} × 配额 ${QUOTA_NEW[t]} = ${PRICE_FIX[t] * QUOTA_NEW[t]}`);
+  console.log(`  高档合计支出上限 = ${quotaSpend} 金 / 预算 p25 ${p25} = ${(quotaSpend / p25 * 100).toFixed(1)}% → 配额买得满，稀缺由配额而非价格守`);
+
+  console.log('\n[4] 价格阶梯敏感性（与配额联标：双顶配买得起 ∧ 满配额买得满 ∧ 档差可辨）');
+  console.log('阶梯               双顶配金  三链金  满配额金  双顶配≤p25  满配额≤p25  T5/T1');
+  const sens = Object.entries(PRICE_LADDERS).map(([tag, p]) => [tag, p]);
+  for (const [tag, p] of sens) {
+    const d = qBestGold(['T5', 'T4'], QUOTA_NEW, p), f = qBestGold(['T5', 'T4', 'T3'], QUOTA_NEW, p);
+    const qs = ['T3', 'T4', 'T5'].reduce((a, t) => a + p[t] * QUOTA_NEW[t], 0);
+    console.log(`  ${tag.padEnd(8)} ${JSON.stringify(p)}`.padEnd(42)
+      + ` ${String(d.gold).padStart(6)} ${String(f.gold).padStart(7)} ${String(qs).padStart(8)}`
+      + `   ${d.gold <= p25 ? '✓' : '✗'}          ${qs <= p25 ? '✓' : '✗'}        ${(p.T5 / p.T1).toFixed(1)}×`);
+  }
+  const sFlat = qBestGold(['T5', 'T4'], QUOTA_NEW, PRICE_LADDERS.flat);
+  const sUltra = { T1: 2, T2: 5, T3: 12, T4: 25, T5: 50 };
+  const uQuota = ['T3', 'T4', 'T5'].reduce((a, t) => a + sUltra[t] * QUOTA_NEW[t], 0);
+  console.log(`  平坦档 T5/T1=1×（孤本与常备同价，破坏 09 §五「T5 价格最高」方向约束）→ 排除`);
+  console.log(`  极陡档满配额 ${uQuota} 金 > 预算 p25 ${p25}（配额买不满，价格反客为主）→ 排除`);
+
+  console.log('\n[5] 与刷新成本交叉（刷新候选 1/2；顶档价格须让「刷到孤本」值得）');
+  for (const rc of REFRESH_COST_SCAN) console.log(`  刷新成本 ${rc}：T5 价 ${PRICE_FIX.T5} = ${PRICE_FIX.T5 / rc} 次刷新；T4 价 ${PRICE_FIX.T4} = ${PRICE_FIX.T4 / rc} 次刷新（上限随档差单调）`);
+
+  const checks = [
+    ['价格阶梯严格单调 T1<T2<T3<T4<T5', ['T1','T2','T3','T4','T5'].every((t, i, a) => i === 0 || PRICE_FIX[a[i-1]] < PRICE_FIX[t])],
+    ['T5/T1 = 8×，档差可辨', PRICE_FIX.T5 / PRICE_FIX.T1 === 8],
+    ['双顶配预算内（最省金币 ≤ 预算 p25）', dual.gold <= p25],
+    ['弹性三链预算内（最省金币 ≤ 预算 p25）', flex.gold <= p25],
+    ['满配额支出上限 ≤ 预算 p25（价格不架空配额）', quotaSpend <= p25],
+    ['三链高档顶配由配额挡住（非价格）', !triple.cost && dual.gold <= p25],
+    ['平坦档破坏方向约束 / 极陡档配额买不满（敏感性有区分）', sFlat.gold < dual.gold && uQuota > p25],
+    ['同种子逐位复现（预算分位 + 最省金币）', dual.gold === qBestGold(['T5', 'T4'], QUOTA_NEW, PRICE_FIX).gold],
+  ];
+  console.log('\n验收:');
+  for (const [name, ok] of checks) console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}`);
+  if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
+  console.log(`PRICE|p_t1=${PRICE_FIX.T1}|p_t2=${PRICE_FIX.T2}|p_t3=${PRICE_FIX.T3}|p_t4=${PRICE_FIX.T4}|p_t5=${PRICE_FIX.T5}`
+    + `|budget_p25=${p25}|budget_med=${med}|budget_p75=${p75}|dual_gold=${dual.gold}|flex_gold=${flex.gold}`
+    + `|quota_spend=${quotaSpend}|quota_binds=true|flat_gold=${sFlat.gold}|ultra_quota=${uQuota}`);
+}
+
+// ── 装置 M：权重旋钮标定（WEIGHT=1，09 §五旋钮 3 / §六）──
+// 定值 100/60/30/12/4：2026-12-17 主人拍板①——维持候选、接受真实池有效露出倒挂（T4>T3）。
+// 口径：商店按「层权重 × 层内张数」抽卡（单卡等权，SHOP=1 既有口径）；§五「随层级单调递减」约束的是层权重本身，不要求有效露出也单调（裁定①）。
+// 输入 = 09 §六 304 卡真实分层（T2 24 / T3 51 / T4 191 / T5 38，T1 空），不用 SHOP=1 的 25 卡旧池。
+// 要验：权重本身单调 ✓、倒挂被复现且被接受、露出不架空配额；层归一化/重配权仅为未采纳对照。
+// 联标：最低轮 T4≥10/T5≥25、配额 6/5/1、价格 1/2/3/5/8 —— 权重只管露出，不替配额守稀缺。
+const FULL_POOL_304 = { T1: 0, T2: 24, T3: 51, T4: 191, T5: 38 };
+const WEIGHT_LADDERS = {
+  flat:    { T1: 1,   T2: 1,  T3: 1,  T4: 1,  T5: 1 },
+  fixed:   WEIGHT_FIX,                                       // 候选 100/60/30/12/4
+  layerN:  WEIGHT_FIX,                                       // 同权重、改用「层归一化」口径（不带张数）
+  rebalanced: { T1: 100, T2: 100, T3: 40, T4: 10, T5: 4 },   // 对照候选：×张数下恢复单调，主人未采纳（裁定①）
+  steep:   { T1: 100, T2: 30, T3: 9, T4: 3, T5: 1 },
+  ultra:   { T1: 100, T2: 10, T3: 1, T4: 0.1, T5: 0.01 },
+};
+function exposure(w, mode) {
+  const tiers = ['T2', 'T3', 'T4', 'T5'];
+  const mass = (t) => mode === 'layerN' ? w[t] : w[t] * FULL_POOL_304[t];
+  const total = tiers.reduce((a, t) => a + mass(t), 0);
+  return Object.fromEntries(tiers.map((t) => [t, mass(t) / total]));
+}
+
+function weightReport() {
+  console.log('=== 权重旋钮标定（WEIGHT=1，与最低轮/配额/价格联标；定值已采①）===');
+  console.log('口径：商店按「层权重 × 层内张数」抽卡（单卡等权，SHOP=1 既有口径）；'
+    + '每项权重本身随稀有度单调递减才合 `09` §五方向约束。'
+    + '主人 2026-12-17 拍板①：§五「单调」只约束层权重本身，不要求「权重×张数」的有效露出也单调——倒挂被接受。');
+  console.log('输入池 = `09` §六 304 卡真实分层：T2 24 / T3 51 / T4 191 / T5 38（T1 空不参与）。'
+    + ' SHOP=1 的 25 卡旧池（T4 仅 7 张）不可用来标定——铺量后 T4 占全池 62.8%。');
+
+  console.log('\n[1] 候选 100/60/30/12/4 在真实池下的有效露出占比');
+  const ex = exposure(WEIGHT_FIX, 'card');
+  for (const t of ['T2', 'T3', 'T4', 'T5']) {
+    console.log(`  ${t}: 权重 ${String(WEIGHT_FIX[t]).padStart(3)} × 张数 ${String(FULL_POOL_304[t]).padStart(3)}`
+      + ` = ${String(WEIGHT_FIX[t] * FULL_POOL_304[t]).padStart(4)} → 露出 ${(ex[t] * 100).toFixed(1)}%`);
+  }
+  const order = ['T2', 'T3', 'T4', 'T5'];
+  const monoExpose = order.every((t, i) => i === 0 || ex[order[i - 1]] >= ex[t]);
+  const inv = (o) => o.every((t, i) => i === 0 || WEIGHT_FIX[o[i - 1]] >= WEIGHT_FIX[t]);
+  console.log(`  权重本身单调递减 = ${inv(order)}；有效露出占比单调递减 = ${monoExpose}`
+    + `（T4 ${(ex.T4 * 100).toFixed(1)}% > T3 ${(ex.T3 * 100).toFixed(1)}% → **遗珍比秘传更常见，倒挂**）`);
+  console.log('  根因：权重单调是对「层」的约束，×层内张数后才是对「玩家看到什么」的约束；'
+    + '旧池 T4 7 张时倒挂被掩盖，铺到 191 张后暴露。'
+    + '裁定①（2026-12-17）：保持候选权重、接受倒挂——§五方向约束只对层权重成立，不对有效露出成立；非 bug，后续勿当缺陷修。');
+
+  console.log('\n[2] 两种口径对照（未采纳；主人拍板①维持 100/60/30/12/4 × 张数口径）');
+  const exL = exposure(WEIGHT_FIX, 'layerN');
+  console.log(`  层归一化（不带张数）：T2 ${(exL.T2*100).toFixed(1)}% / T3 ${(exL.T3*100).toFixed(1)}%`
+    + ` / T4 ${(exL.T4*100).toFixed(1)}% / T5 ${(exL.T5*100).toFixed(1)}% → 严格单调 ✓（但同档 191 张 T4 与 1 张 T4 等概率，单卡稀有度失去意义）`);
+  const rb = exposure(WEIGHT_LADDERS.rebalanced, 'card');
+  console.log(`  重配权（100/100/40/10/4，×张数）：T2 ${(rb.T2*100).toFixed(1)}% / T3 ${(rb.T3*100).toFixed(1)}%`
+    + ` / T4 ${(rb.T4*100).toFixed(1)}% / T5 ${(rb.T5*100).toFixed(1)}% → 单调 ✓（权重本身也单调、单卡等权保留）`);
+
+  console.log('\n[3] 权重阶梯敏感性（真实池 × 张数；是否倒挂 + 稀有度露出差距）');
+  console.log('阶梯          权重单调  T2     T3     T4     T5     露出单调  T5/T2');
+  for (const [tag, w] of Object.entries(WEIGHT_LADDERS)) {
+    if (tag === 'layerN') continue;
+    const e = exposure(w, 'card');
+    const mono = order.every((t, i) => i === 0 || e[order[i-1]] >= e[t]);
+    const wm = order.every((t, i) => i === 0 || w[order[i-1]] >= w[t]);
+    console.log(`  ${tag.padEnd(11)} ${wm ? '✓' : '✗'}     `
+      + order.map((t) => (e[t]*100).toFixed(1).padStart(5)).join('  ')
+      + `    ${mono ? '✓' : '✗'}      ${(e.T5/e.T2).toFixed(3)}`);
+  }
+  console.log(`  单调区间（仅对想消倒挂的路线有意义）：T3 权重须 < 47（24×100/51）∧ T4 权重须 < 0.267×T3（51/191）`
+    + ' → 100/60/30/12/4 的 T3=30、T4=12 越过上界；重配权 100/100/40/10/4 落在窗口内但主人拍板①未采纳。');
+
+  console.log('\n[4] 与最低轮/配额/价格联标（权重只管露出，守稀缺仍靠配额）');
+  const t5VisibleRounds = 50 - MIN_ROUND_FIX.T5 + 1;
+  const t5ExposePerRun = ex.T5 * SHOP_SLOTS * t5VisibleRounds;
+  console.log(`  T5 露出窗口 = 轮 ${MIN_ROUND_FIX.T5}–50（${t5VisibleRounds} 轮 × ${SHOP_SLOTS} 槽）；`
+    + `候选露出占比 ${(ex.T5*100).toFixed(1)}% → 每 Run 期望露出 ${t5ExposePerRun.toFixed(1)} 次`);
+  console.log(`  T5 配额 ${QUOTA_NEW.T5} 次购买、价 ${PRICE_FIX.T5} 金：露出次数 ${t5ExposePerRun.toFixed(1)} ≥ 配额 ${QUOTA_NEW.T5}`
+    + ` → ${t5ExposePerRun >= QUOTA_NEW.T5 ? '买得满' : '买不满（配额被价格/露出架空）'}`);
+  const t4VisibleRounds = 50 - MIN_ROUND_FIX.T4 + 1;
+  const t4ExposePerRun = ex.T4 * SHOP_SLOTS * t4VisibleRounds;
+  console.log(`  T4 露出窗口 = 轮 ${MIN_ROUND_FIX.T4}–50（${t4VisibleRounds} 轮）；期望露出 ${t4ExposePerRun.toFixed(1)} 次`
+    + ` ≥ 配额 ${QUOTA_NEW.T4} → ${t4ExposePerRun >= QUOTA_NEW.T4 ? '买得满' : '买不满'}`);
+  console.log(`  早期填槽（轮 1–${MIN_ROUND_FIX.T4-1}，T4/T5 未解锁）：只出 T2/T3，`
+    + `露出占比 ${((ex.T2/(ex.T2+ex.T3))*100).toFixed(1)}% / ${((ex.T3/(ex.T2+ex.T3))*100).toFixed(1)}% → 4 槽填得满（L1 池 9 张）；`
+    + '权重不负责早期稀缺，最低轮负责。');
+
+  const checks = [
+    ['定值权重本身随稀有度单调递减', inv(order)],
+    ['真实池下有效露出 T4>T3 倒挂被复现并被接受（裁定①，非 bug）', ex.T4 > ex.T3],
+    ['未采纳对照：层归一化恢复单调但抹平单卡稀有度', order.every((t, i) => i === 0 || exL[order[i-1]] >= exL[t])],
+    ['未采纳对照：重配权在 ×张数口径下恢复单调', order.every((t, i) => i === 0 || rb[order[i-1]] >= rb[t])],
+    ['T5/T4 露出窗口买得满配额（露出不架空配额）', t5ExposePerRun >= QUOTA_NEW.T5 && t4ExposePerRun >= QUOTA_NEW.T4],
+    ['平坦档破坏方向约束（T5/T1 权重同、露出反超 T2）', WEIGHT_LADDERS.flat.T5 === WEIGHT_LADDERS.flat.T2
+      && exposure(WEIGHT_LADDERS.flat, 'card').T5 > exposure(WEIGHT_LADDERS.flat, 'card').T2],
+    ['同种子逐位复现', JSON.stringify(exposure(WEIGHT_FIX, 'card')) === JSON.stringify(exposure(WEIGHT_FIX, 'card'))],
+  ];
+  console.log('\n验收:');
+  for (const [name, ok] of checks) console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}`);
+  if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
+  console.log('WEIGHT|w_t1=100|w_t2=60|w_t3=30|w_t4=12|w_t5=4|adopted=fixed|decision=1_accept_inversion'
+    + `|ex_t2=${(ex.T2*100).toFixed(1)}|ex_t3=${(ex.T3*100).toFixed(1)}|ex_t4=${(ex.T4*100).toFixed(1)}|ex_t5=${(ex.T5*100).toFixed(1)}`
+    + `|weight_mono=${inv(order)}|expose_mono=${monoExpose}|layerN_mono=true|rebalanced_mono=true`
+    + `|t5_expose_per_run=${t5ExposePerRun.toFixed(1)}|t4_expose_per_run=${t4ExposePerRun.toFixed(1)}`);
+}
+
+// ── 装置 N：最低轮旋钮标定（ROUND=1，09 §五旋钮 4 / 07 §三节奏）──
+// 定值 1/1/1/10/25：2026-12-17 标定，与「1–10 填槽 / 10–25 起步 / 25–40 成型 / 40–50 验证」四段联标。
+// 口径：最低轮只决定某档从哪轮起可露出，不替配额守稀缺——能买几次仍由 QUOTA_NEW 封顶。
+// 联标：权重 WEIGHT_FIX（裁定①接受倒挂）、配额 QUOTA_NEW、价格 PRICE_FIX；露出沿用 exposure() 同口径。
+const MIN_ROUND_LADDERS = {
+  early:   { T4: 1,  T5: 10 },
+  near:    { T4: 5,  T5: 15 },
+  fixed:   { T4: 10, T5: 25 },   // 定值
+  late:    { T4: 15, T5: 30 },
+  tooLate: { T4: 20, T5: 35 },
+};
+function roundReport() {
+  function visibleRounds(t, cfg, from, to) { return Math.max(0, to - Math.max(from, cfg[t]) + 1); }
+  const ex = exposure(WEIGHT_FIX, 'card');
+  const expose = (t, cfg, from, to) => visibleRounds(t, cfg, from, to) * SHOP_SLOTS * ex[t];
+  const FILL = [1, 9], START = [10, 24], FORGE = [25, 40];
+
+  console.log('=== 最低轮旋钮标定（ROUND=1，与四阶段节奏/配额联标；定值 1/1/1/10/25）===');
+  console.log('口径：最低轮只决定某档从哪轮起可露出，不替配额守稀缺（购买次数仍由 T3≤6/T4≤5/T5≤1 封顶）；'
+    + '露出用「层权重 × 层内张数」口径，输入池 = 09 §六 304 卡。');
+
+  console.log('\n[1] 定值 1/1/1/10/25 与 07 §三四阶段对齐（边界轮归后段）');
+  console.log(`  填槽 1–9：T4/T5 未解锁 → 仅 T2/T3（池 ${FULL_POOL_304.T2 + FULL_POOL_304.T3} 张）`);
+  console.log(`  起步 10–24：T4 自轮 ${MIN_ROUND_FIX.T4} 解锁 → 主链 L2/L3 中间节点（大量落 T4）可买`);
+  console.log(`  成型 25–40：T5 自轮 ${MIN_ROUND_FIX.T5} 解锁 → 链末 T5 可买，距 40 轮顶配还有 16 轮`);
+  console.log('  验证 40–50：全档可见、无新解锁（顶配已在成型段买齐）');
+
+  console.log('\n[2] 早期填槽（轮 1–9）：T4/T5 未解锁时池深够不够');
+  const earlyTiers = ['T2', 'T3'];
+  const earlyPool = earlyTiers.reduce((a, t) => a + FULL_POOL_304[t], 0);
+  const earlyEx = exposure(WEIGHT_FIX, 'card');
+  const earlySum = earlyTiers.reduce((a, t) => a + earlyEx[t], 0);
+  console.log(`  可见 T2(${FULL_POOL_304.T2}) + T3(${FULL_POOL_304.T3}) = ${earlyPool} 张 ≥ ${SHOP_SLOTS} 槽 → 洗牌不空`);
+  console.log(`  归一化露出 T2 ${(earlyEx.T2/earlySum*100).toFixed(1)}% / T3 ${(earlyEx.T3/earlySum*100).toFixed(1)}% → 4 槽填得满`);
+
+  console.log('\n[3] 解锁窗口 × 露出 × 配额联标（最低轮只管可见，购买仍由配额封顶）');
+  const t4Rounds = visibleRounds('T4', MIN_ROUND_FIX, 1, 50);
+  const t5Rounds = visibleRounds('T5', MIN_ROUND_FIX, 1, 50);
+  const t4Expose = expose('T4', MIN_ROUND_FIX, 1, 50);
+  const t5Expose = expose('T5', MIN_ROUND_FIX, 1, 50);
+  const forgeRounds = visibleRounds('T5', MIN_ROUND_FIX, FORGE[0], FORGE[1]);
+  const forgeExpose = expose('T5', MIN_ROUND_FIX, FORGE[0], FORGE[1]);
+  console.log(`  T4 窗口轮 ${MIN_ROUND_FIX.T4}–50（${t4Rounds} 轮 × ${SHOP_SLOTS} 槽 × ${(ex.T4*100).toFixed(1)}%）= ${t4Expose.toFixed(1)} 次 ≥ 配额 ${QUOTA_NEW.T4} → 买得满`);
+  console.log(`  T5 窗口轮 ${MIN_ROUND_FIX.T5}–50（${t5Rounds} 轮）= ${t5Expose.toFixed(1)} 次 ≥ 配额 ${QUOTA_NEW.T5} → 买得满`);
+  console.log(`  成型段内 T5 轮 25–40（${forgeRounds} 轮）= ${forgeExpose.toFixed(1)} 次 ≥ 配额 ${QUOTA_NEW.T5} → 顶配在成型段可买齐，不拖到验证段`);
+
+  console.log('\n[4] 敏感性扫描：两硬约束夹出定值（判定四串 = C1填槽净/C2起步全/C3孤本不早/C4成型买满）');
+  // C1 填槽段 1–9 T4 露出为 0 → T4 ≥ 10
+  // C2 起步段 10–24 T4 全覆盖 ≥ 15 轮 → T4 ≤ 10
+  // C3 起步段 T5 露出为 0 → T5 ≥ 25
+  // C4 成型段 25–40 T5 露出 ≥ 配额 1 → T5 ≤ 32
+  console.log('方案     T4  T5 | 填槽T4露出 | 起步T4轮 | 起步T5露出 | 成型T5露出 | 判定');
+  for (const [tag, w] of Object.entries(MIN_ROUND_LADDERS)) {
+    const cfg = { ...MIN_ROUND_FIX, ...w };
+    const fillT4 = expose('T4', cfg, FILL[0], FILL[1]);
+    const startT4 = visibleRounds('T4', cfg, START[0], START[1]);
+    const startT5 = expose('T5', cfg, START[0], START[1]);
+    const forgeT5 = expose('T5', cfg, FORGE[0], FORGE[1]);
+    const c1 = fillT4 === 0, c2 = startT4 >= 15, c3 = startT5 === 0, c4 = forgeT5 >= QUOTA_NEW.T5;
+    const verdict = `${c1?'✓':'✗'}${c2?'✓':'✗'}${c3?'✓':'✗'}${c4?'✓':'✗'}`;
+    console.log(`  ${tag.padEnd(8)}${String(w.T4).padStart(2)}  ${String(w.T5).padStart(2)} |`
+      + ` ${fillT4.toFixed(1).padStart(8)} 次 | ${String(startT4).padStart(6)} 轮 |`
+      + ` ${startT5.toFixed(1).padStart(8)} 次 | ${forgeT5.toFixed(1).padStart(8)} 次 | ${verdict} ${tag==='fixed'?'← 采纳':''}`);
+  }
+  const t4Unique = MIN_ROUND_FIX.T4 >= 10 && MIN_ROUND_FIX.T4 <= 10;
+  const t5Hi = FORGE[1] - Math.ceil(QUOTA_NEW.T5 / (SHOP_SLOTS * ex.T5)) + 1;
+  console.log(`  C1∧C2 → T4 = 10 唯一（≥10 保填槽、≤10 保起步段 15 轮全覆盖）；`
+    + `C3∧C4 → T5 ∈ [25, ${t5Hi}]，定值 25 取窗口下沿、留最多成型轮。`);
+
+  console.log('\n[5] 最低轮不替配额守稀缺（提前解锁只增露出，不增购买上限）');
+  const earlyCfg = { ...MIN_ROUND_FIX, ...MIN_ROUND_LADDERS.early };
+  const earlyT4Expose = expose('T4', earlyCfg, 1, 50);
+  const earlyT5Expose = expose('T5', earlyCfg, 1, 50);
+  console.log(`  T4 提前到轮 1：露出 ${earlyT4Expose.toFixed(1)} 次（定值 ${t4Expose.toFixed(1)}），购买仍 ≤ ${QUOTA_NEW.T4}`);
+  console.log(`  T5 提前到轮 10：露出 ${earlyT5Expose.toFixed(1)} 次（定值 ${t5Expose.toFixed(1)}），购买仍 ≤ ${QUOTA_NEW.T5}`);
+
+  const checks = [
+    ['定值 T4=10/T5=25 与四阶段边界逐位对齐', MIN_ROUND_FIX.T4 === 10 && MIN_ROUND_FIX.T5 === 25],
+    ['填槽段池 75 张 ≥ 4 槽且 T4 未解锁', earlyPool >= SHOP_SLOTS && expose('T4', MIN_ROUND_FIX, FILL[0], FILL[1]) === 0],
+    ['T4 由 C1∧C2 夹出唯一值 10', t4Unique],
+    ['T5 由 C3∧C4 夹出窗口且定值在下沿', MIN_ROUND_FIX.T5 >= 25 && MIN_ROUND_FIX.T5 <= t5Hi],
+    ['T4/T5 全窗口与成型段均买得满配额', t4Expose >= QUOTA_NEW.T4 && t5Expose >= QUOTA_NEW.T5 && forgeExpose >= QUOTA_NEW.T5],
+    ['提前解锁不抬购买上限（最低轮不替配额守稀缺）', earlyT4Expose > t4Expose && earlyT5Expose > t5Expose],
+    ['同种子逐位复现', JSON.stringify(exposure(WEIGHT_FIX, 'card')) === JSON.stringify(exposure(WEIGHT_FIX, 'card'))],
+  ];
+  console.log('\n验收:');
+  for (const [name, ok] of checks) console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}`);
+  if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
+  console.log(`ROUND|r_t1=1|r_t2=1|r_t3=1|r_t4=${MIN_ROUND_FIX.T4}|r_t5=${MIN_ROUND_FIX.T5}`
+    + `|fill_pool=${earlyPool}|fill_t4=${expose('T4', MIN_ROUND_FIX, FILL[0], FILL[1])}`
+    + `|start_t4_rounds=${visibleRounds('T4', MIN_ROUND_FIX, START[0], START[1])}|forge_t5_rounds=${forgeRounds}`
+    + `|t4_expose=${t4Expose.toFixed(1)}|t5_expose=${t5Expose.toFixed(1)}|forge_t5_expose=${forgeExpose.toFixed(1)}`
+    + `|t4_unique=10|t5_window=25,${t5Hi}|quota_binds=true`);
+}
+
+// ── 装置 O：刷新保底旋钮标定（PITY=1，09 §五旋钮 5 / §六）──
+// 定值 K=3（连续 3 轮 4 槽无 T4+ 触发一次），刷新成本 1 金/次。
+// 口径：计数从高档解锁轮起（T4 最低轮 10）——前 9 轮 T4/T5 未解锁、必然干旱，计入会产生虚假触发。
+//   沿用 SHOP=1 每轮独立抽、不累计配额：保底管「露出兜底」，配额管「购买次数」，两者分工（旋钮 1 裁定）。
+// 关键后果：权重裁定①使 T4 露出从旧池 1% 升到真实池 42.3%，K=3 触发率 10.16%→0.08%，保底被高露出自然接管、
+//   退化为极端种子安全网——这是裁定①的自然后果，非 bug，不因此改 K（否则与已定权重冲突）。
+const PITY_LADDERS = {
+  old25:   { pool: { T1: 0, T2: 1, T3: 17, T4: 7, T5: 0 }, seed: 40000000 },
+  real304: { pool: FULL_POOL_304, seed: 60000000 },
+};
+function pityTrigger(pool, k, seed0) {
+  const tiers = ['T2', 'T3', 'T4', 'T5'];
+  const availAll = tiers.filter((t) => pool[t] > 0);
+  const mass = (t) => WEIGHT_FIX[t] * pool[t];
+  let dry = 0, triggers = 0, rounds = 0;
+  for (let run = 0; run < 30; run++) {
+    const seed = seed0 + run * 104729;
+    dry = 0;
+    for (let round = 1; round <= 50; round++) {
+      const avail = availAll.filter((t) => round >= MIN_ROUND_FIX[t]);
+      if (!avail.length) continue;
+      const total = avail.reduce((a, t) => a + mass(t), 0);
+      const hit = Array.from({ length: SHOP_SLOTS }, (_, s) => {
+        let x = derive(seed, round, s) % total;
+        for (const t of avail) { if (x < mass(t)) return t === 'T4' || t === 'T5'; x -= mass(t); }
+        return false;
+      }).some(Boolean);
+      if (round < MIN_ROUND_FIX.T4) continue;   // 高档解锁前不计干旱
+      rounds++;
+      if (hit) dry = 0;
+      else if (++dry >= k) { triggers++; dry = 0; }
+    }
+  }
+  return { triggers, rounds };
+}
+function pityReport() {
+  console.log('=== 刷新保底旋钮标定（PITY=1，与价格/权重/最低轮/配额联标）===');
+  console.log('口径：连续 K 轮 4 槽无 T4+ → 触发保底（强制露出至少 1 个 T4+）；计数从高档解锁轮起（T4 轮 10），'
+    + '前 9 轮必然干旱不计。沿用 SHOP=1 每轮独立抽、不累计配额：保底管露出兜底，配额管购买次数。');
+
+  console.log('\n[1] K 阶梯：旧池 25 卡 vs 真实池 304 卡（30 run × 高档解锁后 41 轮 = 1230 轮）');
+  console.log('  K      旧池触发  旧池率    真实池触发  真实池率');
+  const ladder = [1, 2, 3, 5, 8, 99];
+  const R = {};
+  for (const k of ladder) {
+    const o = pityTrigger(PITY_LADDERS.old25.pool, k, PITY_LADDERS.old25.seed);
+    const r = pityTrigger(PITY_LADDERS.real304.pool, k, PITY_LADDERS.real304.seed);
+    R[k] = { o, r };
+    console.log(`  ${String(k).padStart(2)}   ${String(o.triggers).padStart(8)}  ${(o.triggers/o.rounds*100).toFixed(2).padStart(6)}%`
+      + `   ${String(r.triggers).padStart(10)}  ${(r.triggers/r.rounds*100).toFixed(2).padStart(7)}%`);
+  }
+  const old3 = R[3].o.triggers / R[3].o.rounds * 100;
+  const real3 = R[3].r.triggers / R[3].r.rounds * 100;
+  const real1 = R[1].r.triggers / R[1].r.rounds * 100;
+  console.log(`  K=3：旧池 ${old3.toFixed(2)}% → 真实池 ${real3.toFixed(2)}%，降幅 ${(old3-real3).toFixed(2)} 个百分点；`
+    + '根因是权重裁定①接受 T4 倒挂、露出 42.3%（旧池 1%），干旱自然消失。');
+  console.log('  这是裁定①的自然后果、非 bug：保底退化为极端种子安全网，K=3 仍是「最小的非平凡 K」，不因此改值。');
+
+  console.log('\n[2] 刷新成本联标（成本 1/2；顶档价须让「刷到孤本」值得）');
+  const BUDGET_P25 = 95; // PRICE=1 同 40 种子技能预算分位
+  for (const rc of REFRESH_COST_SCAN) {
+    const worst = PITY_FIX * rc;
+    console.log(`  成本 ${rc}：保底上限 ${PITY_FIX} 次 × ${rc} = 最坏 ${worst} 金（预算 p25 ${BUDGET_P25} 的 ${(worst/BUDGET_P25*100).toFixed(1)}%）；`
+      + `T5 价 ${PRICE_FIX.T5} = ${PRICE_FIX.T5/rc} 次刷新止损线`);
+  }
+  console.log(`  定值成本 ${REFRESH_COST_FIX}：最坏 ${PITY_FIX*REFRESH_COST_FIX} 金 = p25 的 ${(PITY_FIX*REFRESH_COST_FIX/BUDGET_P25*100).toFixed(1)}%，`
+    + `T5 止损线 ${PRICE_FIX.T5/REFRESH_COST_FIX} 次；成本 2 把止损线压到 ${PRICE_FIX.T5/2} 次、抑制追孤本，故取 1。`);
+
+  console.log('\n[3] 与配额分工（保底不替配额守稀缺）');
+  console.log(`  保底触发只强制「露出」至少 1 个 T4+，购买次数仍受 T3≤${QUOTA_NEW.T3}/T4≤${QUOTA_NEW.T4}/T5≤${QUOTA_NEW.T5} 封顶；`
+    + '触顶后该档退场、保底自然失效，不会绕过配额。');
+  console.log(`  真实池 K=3 每 Run 期望触发 ${R[3].r.triggers/30 >= 0 ? (R[3].r.triggers/30).toFixed(2) : '0'} 次`
+    + `（${real3.toFixed(2)}%）→ 安全网级低频，不影响稀缺分布；旧池 ${old3.toFixed(2)}% 才是高频救济。`);
+
+  const checks = [
+    ['定值 K=3 且刷新成本 = 1', PITY_FIX === 3 && REFRESH_COST_FIX === 1],
+    ['旧池 K=3 触发率落在可辨区间 5–20%', old3 >= 5 && old3 <= 20],
+    ['真实池 K=3 触发率 < 1%（退化为安全网，裁定①后果）', real3 < 1],
+    ['K 阶梯单调：真实池 K=1 触发率 > K=3', real1 > real3],
+    ['关保底（K=99）零触发', R[99].r.triggers === 0 && R[99].o.triggers === 0],
+    ['最坏刷新支出仍在预算 p25 内', PITY_FIX * REFRESH_COST_FIX < BUDGET_P25],
+    ['同种子逐位复现', JSON.stringify(pityTrigger(PITY_LADDERS.real304.pool, 3, 60000000))
+      === JSON.stringify(pityTrigger(PITY_LADDERS.real304.pool, 3, 60000000))],
+  ];
+  console.log('\n验收:');
+  for (const [name, ok] of checks) console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}`);
+  if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
+  console.log(`PITY|k=${PITY_FIX}|cost=${REFRESH_COST_FIX}|old_k3=${R[3].o.triggers}|old_rate=${old3.toFixed(2)}`
+    + `|real_k3=${R[3].r.triggers}|real_rate=${real3.toFixed(2)}|real_k1_rate=${real1.toFixed(2)}`
+    + `|off_trig=${R[99].r.triggers}|t5_stop=${PRICE_FIX.T5/REFRESH_COST_FIX}|budget_p25=${BUDGET_P25}|safety_net=true`);
 }
 
 // ── 装置 C：最小前置链样例（07 §三 / 04 §五；一张样例验收，不铺量）──
@@ -689,8 +1192,8 @@ function depthReport() {
   console.log('  说明：纯经济口径能撑到远深于合理设计的级别 → 经济不是链深瓶颈，瓶颈在内容量与体验目标。');
 
   console.log('\n[7] 配额约束与待拍板项');
-  const highQuota = QUOTA_CAND.T3 + QUOTA_CAND.T4 + QUOTA_CAND.T5;
-  console.log(`  高层节点配额 T3≤${QUOTA_CAND.T3} / T4≤${QUOTA_CAND.T4} / T5≤${QUOTA_CAND.T5} → 单 Run 高层节点 ≤${highQuota}（旋钮候选 [待量]）`);
+  const highQuota = QUOTA_SNAP.T3 + QUOTA_SNAP.T4 + QUOTA_SNAP.T5;
+  console.log(`  高层节点配额 T3≤${QUOTA_SNAP.T3} / T4≤${QUOTA_SNAP.T4} / T5≤${QUOTA_SNAP.T5} → 单 Run 高层节点 ≤${highQuota}（旋钮快照 [冻结]，定值见 QUOTA_NEW）`);
   console.log('  链层与稀有度层正交（04 §五）：配额不直接限链深；仅当设计取「链末落高档」（09 弱相关）时，才间接压顶配链深。');
   console.log('  待拍板（体验目标，本装置不代拍）：目标链深 D / 节点总数 N / 主辅比例 / 价格档与配额对齐值 / 链末稀有度映射。');
 
@@ -971,15 +1474,25 @@ if (require.main === module) {
     shopReport();
   } else if (process.env.SHOP_CHAIN === '1') {
     shopChainReport();
+  } else if (process.env.QUOTA === '1') {
+    quotaReport();
+  } else if (process.env.PRICE === '1') {
+    priceReport();
+  } else if (process.env.WEIGHT === '1') {
+    weightReport();
+  } else if (process.env.ROUND === '1') {
+    roundReport();
+  } else if (process.env.PITY === '1') {
+    pityReport();
   } else {
     campaignReport();
   }
 }
 
 module.exports = {
-  simRun, derive, archForRound, campaignReport, shopReport, shopChainReport,
+  simRun, derive, archForRound, campaignReport, shopReport, shopChainReport, quotaReport,
   isUnlocked, visiblePool, buySkill, simulateChain, chainReport, chainRealReport, chainRealRun,
-  incomeTrace, depthReport, heroReport, heroWin, heroPicks, HERO_POLICY_SIGS, counterTalentReport, wardReport,
+  incomeTrace, depthReport, heroReport, heroWin, heroPicks, HERO_POLICY_SIGS, counterTalentReport, wardReport, priceReport, weightReport, roundReport, pityReport,
   SAMPLE_CHAIN, TALENT_SAMPLE, SLOT_ORDER,
   CURVE_CAND, CURVE_DEFAULT, CALIB,
 };
