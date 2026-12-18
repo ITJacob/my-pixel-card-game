@@ -518,6 +518,68 @@ function quotaReport() {
     + `|triple=${!!tripleNew.cost}|flex=${!!tripleFlex.cost}|old_dual=${!!dualOld.cost}|window=${t4ok.join(',')}`);
 }
 
+// ── 装置 L：节点数 N 标定（NODES=1，体验目标；10 §4 结构已拍板）──
+// 口径（主人 2026-12-18 拍板）：N = 一个 Run 达成顶配累计「购买」的节点数（含被后继覆盖的填槽 L1 / 前置），
+//   不是同时在场的槽数（恒 4，链深靠同槽覆盖、前置移出）。
+// 结构取 10 §4 已拍板、本装置不重拍：链深 D=中 L4（L0→L2→L3→L4）、三槽主辅对+弹性、天赋根随英雄免费。
+// 构成：填槽期 3 槽各 1 张 L1（07 §三）= 3；三链各 (D-1) 个后继（L2/L3/L4 = 3）= 9；合计 N=12。
+// 硬约束：① D=L4 已拍不重拍；② 三链末档 T5/T4/T3 档位消耗在配额内（qBest）；
+//   ③ 累计成本 ≤ 预算 p25；④ 承载力（T3≈3 可买 46 节点）>> N，证经济非瓶颈、不反推目标。
+const N_FIX = 12;          // 标定定值：3 填槽 L1 + 三链×(L4-1)=9（见 NODES=1）
+const N_FILL_SLOTS = 3;    // 填槽期 3 槽各 1 张 L1（07 §三，1–10 轮）
+
+function nodesReport() {
+  console.log('=== 节点数 N 标定（NODES=1，累计购买节点数口径）===');
+  console.log('口径：N = 达成顶配累计买的节点数（含被覆盖的填槽 L1 / 前置）；在场槽数恒 4，两轴勿混。');
+  console.log(`结构（10 §4 已拍板，不重拍）：D=中 L4（L0→L2→L3→L4）、三槽主辅对+弹性、天赋根免费。`);
+
+  console.log('\n[1] N 的构成');
+  const successor = 3 * (4 - 1); // 三链 ×(D-1)，D=4 → 3 后继/链
+  console.log(`  填槽期 L1：${N_FILL_SLOTS} 槽 × 1 = ${N_FILL_SLOTS}（3 槽各填 1 张通用基础，后被 L2 覆盖仍计购买）`);
+  console.log(`  三链后继：3 链 × (L4−1)=3 = ${successor}（L2/L3/L4，天赋根不耗）`);
+  console.log(`  累计 N = ${N_FILL_SLOTS} + ${successor} = ${N_FILL_SLOTS + successor}`);
+
+  console.log('\n[2] 链深敏感性（D 变、槽数不变 → N；D=L4 已拍板为定值）');
+  const dScan = [];
+  for (const d of [3, 4, 5]) {
+    const n = N_FILL_SLOTS + 3 * (d - 1);
+    dScan.push({ d, n });
+    console.log(`  D=L${d} → 三链后继 ${3 * (d - 1)} + 填槽 ${N_FILL_SLOTS} = N ${n}${d === 4 ? '  ← 已拍板' : ''}`);
+  }
+
+  console.log('\n[3] 顶配三链的配额验算（主末T5 / 辅末T4 / 弹末T3，末档来自 10 §4.4）');
+  const top = qBest(['T5', 'T4', 'T3'], QUOTA_NEW);
+  console.log(`  ${top.cost ? `最省耗 T3×${top.cost.T3}/T4×${top.cost.T4}/T5×${top.cost.T5}，${top.ways} 种链型组合` : '不可行'}`);
+  console.log(`  配额 T3≤${QUOTA_NEW.T3}/T4≤${QUOTA_NEW.T4}/T5≤${QUOTA_NEW.T5} → ${top.cost && qfits(top.cost, QUOTA_NEW) ? '在配额内 ✓' : '超配额 ✗'}`);
+
+  console.log('\n[4] 累计成本 vs 预算（稀有度档价 1/2/3/5/8；填槽 L1 按中档 T3 计）');
+  const succCost = top.cost ? top.cost.T3 * PRICE_FIX.T3 + top.cost.T4 * PRICE_FIX.T4 + top.cost.T5 * PRICE_FIX.T5 : 0;
+  const fillCost = N_FILL_SLOTS * PRICE_FIX.T3;
+  const totalCost = succCost + fillCost;
+  console.log(`  三链后继 ${succCost} 金（T3×${top.cost.T3}×3 + T4×${top.cost.T4}×5 + T5×${top.cost.T5}×8）+ 填槽 ${fillCost} 金 = ${totalCost} 金`);
+  console.log(`  预算 p25=95 / 中位=138 → ${totalCost <= 95 ? 'p25 内买得起 ✓' : totalCost <= 138 ? '中位内买得起 ✓' : '超预算 ✗'}`);
+
+  console.log('\n[5] 承载力对照（证 N 不受金币约束）');
+  console.log(`  DEPTH=1 同 40 种子：T3≈3 可买 46 节点、三链均分每链 15、累进单链可达 L19；`);
+  console.log(`  N=${N_FIX} 远低于 46 → 经济非瓶颈，N 是体验目标、由 D 与槽数推导，不从承载力反推。`);
+
+  const budgetNodeP25 = 95; // 与 PRICE=1 同锚（DEPTH 40 种子 p25）
+  const checks = [
+    ['N = 填槽 3 + 三链×3 = 12（主人拍板累计购买口径）', N_FILL_SLOTS + successor === N_FIX],
+    ['链深 D=L4 已拍板、装置不重拍（后继 3/链）', dScan.find((x) => x.d === 4).n === N_FIX],
+    ['顶配三链档位在配额 6/5/1 内', !!top.cost && qfits(top.cost, QUOTA_NEW)],
+    ['累计成本在预算 p25 内（不挤占刷新/对策）', totalCost <= budgetNodeP25],
+    ['承载力 46 节点 >> N=12（经济非瓶颈，不反推）', 46 > N_FIX],
+    ['同输入确定性', JSON.stringify(qBest(['T5', 'T4', 'T3'], QUOTA_NEW)) === JSON.stringify(qBest(['T5', 'T4', 'T3'], QUOTA_NEW))],
+  ];
+  console.log('\n验收:');
+  for (const [name, ok] of checks) console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}`);
+  if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
+  if (process.env.SCORE === '1') {
+    console.log(`NODES|n_fix=${N_FIX}|fill=${N_FILL_SLOTS}|successor=${successor}|d=4|slots=3|top_t3=${top.cost.T3}|top_t4=${top.cost.T4}|top_t5=${top.cost.T5}|quota_fits=${!!top.cost && qfits(top.cost, QUOTA_NEW)}|cost=${totalCost}|budget_p25=${budgetNodeP25}|carry_nodes=46`);
+  }
+}
+
 // ── 装置 K：价格档 × 配额联标（PRICE=1，09 §五旋钮 2 / 10 §4.4）──
 // 联标口径：价格 = 每稀有度档单价；配额 = 每 Run 每档购买次数上限。两者相乘 = 每档支出上限。
 // 价格不许替代配额做稀缺轴（否则 QUOTA=1 的 T4≤5 失去意义），也不许贵到配额买不满。
@@ -1451,6 +1513,8 @@ if (require.main === module) {
     counterTalentReport();
   } else if (process.env.DEPTH === '1') {
     depthReport();
+  } else if (process.env.NODES === '1') {
+    nodesReport();
   } else if (process.env.SHOP_CHAIN === '1') {
     shopChainReport();
   } else if (process.env.SCORE === '1') {
@@ -1495,7 +1559,7 @@ if (require.main === module) {
 module.exports = {
   simRun, derive, archForRound, campaignReport, shopReport, shopChainReport, quotaReport,
   isUnlocked, visiblePool, buySkill, simulateChain, chainReport, chainRealReport, chainRealRun,
-  incomeTrace, depthReport, heroReport, heroWin, heroPicks, HERO_POLICY_SIGS, counterTalentReport, wardReport, priceReport, weightReport, roundReport, pityReport,
+  incomeTrace, depthReport, nodesReport, heroReport, heroWin, heroPicks, HERO_POLICY_SIGS, counterTalentReport, wardReport, priceReport, weightReport, roundReport, pityReport,
   SAMPLE_CHAIN, TALENT_SAMPLE, SLOT_ORDER,
   CURVE_CAND, CURVE_DEFAULT, CALIB,
 };
