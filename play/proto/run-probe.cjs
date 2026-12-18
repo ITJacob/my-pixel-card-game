@@ -51,11 +51,11 @@ const SHOP_SLOTS = 4;
 const WEIGHT_FIX = { T1: 100, T2: 60, T3: 30, T4: 12, T5: 4 }; // 定值（主人拍板①：维持候选、接受有效露出倒挂）
 const PRICE_FIX = { T1: 1, T2: 2, T3: 3, T4: 5, T5: 8 }; // 标定定值（见 PRICE=1）
 const MIN_ROUND_FIX = { T1: 1, T2: 1, T3: 1, T4: 10, T5: 25 }; // 标定定值（与 40 轮成型节奏联标，见 ROUND=1）
-// 配额双口径并存（待办②统一）：QUOTA_NEW = 「购买次数」口径 T4=5（标定装置用）；
-// QUOTA_SNAP 冻结为旧 25 卡探测快照的「露出退场」口径 T4=2，仅供 SHOP / SHOP_CHAIN / DEPTH 历史装置复现台账，
-// 不随定值改动。两值不同是两套口径的客观差异，非待收敛候选（主人 2026-12-17 拍板 A：冻结快照）。
-const QUOTA_NEW = { T3: 6, T4: 5, T5: 1 };
-const QUOTA_SNAP = { T1: 99, T2: 99, T3: 6, T4: 2, T5: 1 };
+// 配额单一口径（待办②统一，主人 2026-12-18 拍板「购买次数单一口径」）：全系统只有「每 Run 每档购买次数」一个口径。
+// T3≤6/T4≤5/T5≤1 为标定定值；T1/T2 常驻基础不设上限（99）。旧的「露出退场」口径 QUOTA_SNAP（T4=2）与
+// SHOP_CHAIN 的「露出名额」T5=6 已删除——露出是购买的副产物，稀缺由购买次数一个轴守，不再两处计价。
+// 快照装置（SHOP / DEPTH）改读本常量后台账数字随之更新（T4 2→5），见 09/07 重记。
+const QUOTA_NEW = { T1: 99, T2: 99, T3: 6, T4: 5, T5: 1 };
 const REFRESH_COST_SCAN = [1, 2]; // 敏感性扫描区间（非待收敛候选；定值见 REFRESH_COST_FIX）
 const PITY_SCAN = [3, 5];         // 敏感性扫描区间（非待收敛候选；定值见 PITY_FIX）
 const PITY_FIX = 3;          // 标定定值（保底从高档解锁轮起计，见 PITY=1）
@@ -262,12 +262,12 @@ function shopReport() {
   console.log('=== 商店稀有度五旋钮分布（09 §五）===');
   console.log(`池=25 卡（T2:1/T3:17/T4:7），${RUNS} 条 Run × 50 轮，每轮 ${SHOP_SLOTS} 槽；旋钮候选 [待量]`);
   console.log('权重=' + JSON.stringify(WEIGHT_FIX) + ' 价格=' + JSON.stringify(PRICE_FIX));
-  console.log('最低轮=' + JSON.stringify(MIN_ROUND_FIX) + ' 配额=' + JSON.stringify(QUOTA_SNAP));
+  console.log('最低轮=' + JSON.stringify(MIN_ROUND_FIX) + ' 配额=' + JSON.stringify(QUOTA_NEW));
 
   // 加权抽样：层出现权重 × 层内张数（单卡等权），配额触顶的层退场；T1/T5 池空不参与。
-  // 历史快照装置：沿用定值的权重/价格/最低轮（值逐位相同），配额用冻结的 QUOTA_SNAP 复现旧台账。
+  // 统一口径（待办②）：配额一律读 QUOTA_NEW（购买次数），不再有冻结快照口径。
   function draw(round, rnd, used) {
-    let avail = TIERS.filter((t) => POOL_COUNT[t] > 0 && round >= MIN_ROUND_FIX[t] && used[t] < QUOTA_SNAP[t]);
+    let avail = TIERS.filter((t) => POOL_COUNT[t] > 0 && round >= MIN_ROUND_FIX[t] && used[t] < QUOTA_NEW[t]);
     if (!avail.length) avail = ['T3'];
     const w = (t) => WEIGHT_FIX[t] * POOL_COUNT[t];
     const total = avail.reduce((a, t) => a + w(t), 0);
@@ -287,7 +287,7 @@ function shopReport() {
         appear[tier]++;
         // 购买：预算抽象（每轮固定收入 5），够价且未触配额就买
         const budget = 5;
-        if (budget >= PRICE_FIX[tier] && used[tier] < QUOTA_SNAP[tier]) {
+        if (budget >= PRICE_FIX[tier] && used[tier] < QUOTA_NEW[tier]) {
           bought[tier]++; used[tier]++;
         }
       }
@@ -298,7 +298,7 @@ function shopReport() {
   for (const t of TIERS) {
     console.log(`${t.padEnd(5)} ${String(appear[t]).padStart(7)} ${(appear[t] / totalAppear * 100).toFixed(1).padStart(8)}%`
       + ` ${String(bought[t]).padStart(8)} ${(appear[t] ? bought[t] / appear[t] * 100 : 0).toFixed(1).padStart(7)}%`
-      + ` ${String(QUOTA_SNAP[t]).padStart(7)}`);
+      + ` ${String(QUOTA_NEW[t]).padStart(7)}`);
   }
   console.log('\n[刷新保底] 连续 K 次未出 T4+ 的触发频次（候选 K=' + JSON.stringify(PITY_SCAN) + '，刷新成本候选=' + JSON.stringify(REFRESH_COST_SCAN) + '）');
   for (const pity of PITY_SCAN) {
@@ -316,17 +316,19 @@ function shopReport() {
 }
 
 // ── 装置 I：T5 孤本按链层分组限流（SHOP_CHAIN=1，09 §四/§五/§六）──
-// 主人拍板①：分数层不动（T5=58 下 L3 仍 11 张 / L1 仍 4 张属孤本），只在获取侧把稀有度配额
+// 主人拍板①：分数层不动（T5=58 下 L3 越级孤本、L1 满命中面旧卡仍属孤本），只在获取侧把配额
 //   按「稀有度档 × 链层」分组：T5 内链末 L4 保主配额，越级 L3 与旧卡 L1 压低配额。
 // 这是 09 §四「配额旋钮按链层分组记录」的落地；分层仍按分数，链层与稀有度在分层上正交。
-// 全池分布取 09 §六实测（299 卡 / T5 下界 58）；所有配额是候选 [待量]，只量机制方向。
-const FULL_TIER_COUNT = { T1: 0, T2: 23, T3: 51, T4: 180, T5: 45 };  // 09 §六 299 卡分层
-const T5_CHAIN_COUNT = { L4: 30, L3: 11, L2: 0, L1: 4 };              // 09 §六 T5 内链层分组
+// 待办②统一口径（主人 2026-12-18 拍板「购买次数单一口径」）：本装置从旧的「露出名额 T5=6」
+//   改为读 QUOTA_NEW.T5=1（购买次数），配额计数 = 买到的孤本数；露出只是购买的副产物。
+// 全池分布刷成 09 §六 304 卡真实实测（T5 下界 58）；不再用过时 299 卡（T4 180 / T5 45 / L3 11）。
+const FULL_TIER_COUNT = { T1: 0, T2: 24, T3: 51, T4: 191, T5: 38 };  // 09 §六 304 卡真实分层
+const T5_CHAIN_COUNT = { L4: 32, L3: 2, L2: 0, L1: 4 };             // 09 §六 304 卡 T5 内链层分组（实跑）
 
 // SHOP_CHAIN 开关：只在显式指定时运行， campaigns 默认路径逐位不变。
 
 function shopChainReport() {
-  const RUNS = 30;
+  const RUNS = 100; // 购买次数口径下每 Run 仅 1 次 T5 购买，加样本量让越级占比稳定可测
   // 桶 = 稀有度档 × 链层；T5 拆成 L4/L3/L1 三桶，其余档按稀有度单层（本装置只验 T5 限流）。
   const buckets = [
     { t: 'T2', c: 'L1', n: FULL_TIER_COUNT.T2 },
@@ -336,21 +338,22 @@ function shopChainReport() {
     { t: 'T5', c: 'L3', n: T5_CHAIN_COUNT.L3 },
     { t: 'T5', c: 'L1', n: T5_CHAIN_COUNT.L1 },
   ].filter((b) => b.n > 0);
-  const T5_BUDGET = 6; // 每条 Run 的孤本露出总名额，分组前后恒定 → 同预算对比
-  const tierQuota = { T1: 99, T2: 99, T3: 6, T4: 2, T5: T5_BUDGET }; // T5=6 候选 [待量]，够出分布
-  // 分组配额在 T5_BUDGET 内重分配：L4 = 6 − qL3 − qL1，L3/L1 越级孤本由 q 限流。
-  // 总名额不变，把「不分组时被 L3/L1 分走的名额」挪回链末，避免总量虚增造成假象。
-  const chainQuota = (qL3, qL1) => ({
-    'T5|L4': T5_BUDGET - qL3 - qL1, 'T5|L3': qL3, 'T5|L1': qL1,
+  // 单一口径（待办②）：全系统只有「每 Run 每档购买次数」QUOTA_NEW 一个轴。
+  // T5 每 Run 买 QUOTA_NEW.T5=1 次孤本（露出是购买的副产物，不再单列露出名额）；
+  // 分组规则把这一个购买名额在链层间重分配：L4 = 1 − qL3 − qL1，越级 L3 / 旧卡 L1 由 q 限流。
+  // 因总额=1，分组实质是「这一个孤本购买名额给不给越级层」——总量恒定，挪回链末不虚增。
+  const T5_BUY = QUOTA_NEW.T5;
+  const buyQuota = (qL3, qL1) => ({
+    'T5|L4': T5_BUY - qL3 - qL1, 'T5|L3': qL3, 'T5|L1': qL1,
   });
+  const tierQuota = { ...QUOTA_NEW }; // 不分组：T5 三桶共享 QUOTA_NEW.T5 次购买
 
-  // 只量「出现次数」：卡被抽进商店槽即计入，配额触顶后退场（本 Run 不再出现）。
-  // 不量购买：T5 候选价 8 高于任何合理周预算，买得起与否属五旋钮 [待量]，本装置不掺入。
-  // mode='tier'：配额按稀有度档，T5 内三桶按卡数比例抽（越级 L3 自然占 11/45）。
-  // mode='chain'：配额按档×链层，某链层触顶即从可抽池退场。
+  // 量「购买次数」：抽中即算买下（露出只是购买的副产物，不再单独计名额）。
+  // mode='tier'：配额按稀有度档，T5 内三桶按卡数比例共享购买名额（越级 L3 自然占 2/38）。
+  // mode='chain'：配额按档×链层，某链层买满即从可抽池退场（把名额挪回链末 L4）。
   function sim(mode, qL3, qL1) {
-    const cq = chainQuota(qL3, qL1);
-    const cL4 = { appear: 0 }, cL3 = { appear: 0 }, cL1 = { appear: 0 };
+    const cq = buyQuota(qL3, qL1);
+    const cL4 = { buy: 0 }, cL3 = { buy: 0 }, cL1 = { buy: 0 };
     for (let run = 0; run < RUNS; run++) {
       const runSeed = 50000000 + run * 104729;
       const used = {};
@@ -370,7 +373,7 @@ function shopChainReport() {
             x -= w;
           }
           if (pick.t === 'T5') {
-            (pick.c === 'L4' ? cL4 : pick.c === 'L3' ? cL3 : cL1).appear++;
+            (pick.c === 'L4' ? cL4 : pick.c === 'L3' ? cL3 : cL1).buy++;
           }
           used[keyOf(pick)] = (used[keyOf(pick)] || 0) + 1;
         }
@@ -379,49 +382,49 @@ function shopChainReport() {
     return { cL4, cL3, cL1 };
   }
 
-  console.log('=== T5 孤本按链层分组限流（SHOP_CHAIN=1，只在获取侧生效）===');
-  console.log(`池=299 卡分层（09 §六 / T5=58）：T2 ${FULL_TIER_COUNT.T2} / T3 ${FULL_TIER_COUNT.T3}`
+  console.log('=== T5 孤本按链层分组限流（SHOP_CHAIN=1，购买次数单一口径）===');
+  console.log(`池=304 卡分层（09 §六 / T5=58）：T2 ${FULL_TIER_COUNT.T2} / T3 ${FULL_TIER_COUNT.T3}`
     + ` / T4 ${FULL_TIER_COUNT.T4} / T5 ${FULL_TIER_COUNT.T5}`);
   console.log(`T5 链层分组：L4 链末 ${T5_CHAIN_COUNT.L4} / L3 越级 ${T5_CHAIN_COUNT.L3} / L1 旧卡 ${T5_CHAIN_COUNT.L1}`);
-  console.log('分数层不动：L3 的 11 张 / L1 的 4 张仍属孤本；限流只压获取侧出现次数，不改分数/门槛/权重。');
-  console.log(`候选旋钮 [待量]：权重=${JSON.stringify(WEIGHT_FIX)} 最低轮=${JSON.stringify(MIN_ROUND_FIX)}`);
-  console.log(`  两方案孤本总名额恒为 ${T5_BUDGET}/Run；不分组由三桶按卡数瓜分，分组按 L4=6−qL3−qL1 重分配`);
-  console.log('\n方案              T5出现(L4/L3/L1)      T5出现合计  L3出现占比');
-  const base = sim('tier', 6, 6);   // tier 模式忽略 q，仅记录基准
-  const grouped = sim('chain', 0, 1); // L3 全关，L1 留 1（旧卡满命中面，可再调）
+  console.log(`分数层不动：L3 ${T5_CHAIN_COUNT.L3} 张 / L1 ${T5_CHAIN_COUNT.L1} 张仍属孤本；限流只压购买名额分配，不改分数/门槛/权重。`);
+  console.log(`定值旋钮（单一口径）：权重=${JSON.stringify(WEIGHT_FIX)} 最低轮=${JSON.stringify(MIN_ROUND_FIX)} 配额(${JSON.stringify(QUOTA_NEW)})`);
+  console.log(`  两方案孤本购买名额恒为 ${T5_BUY}/Run；不分组由三桶按卡数瓜分，分组按 L4=${T5_BUY}−qL3−qL1 重分配`);
+  console.log('\n方案              T5购买(L4/L3/L1)      T5购买合计  L3占比');
+  const base = sim('tier', 0, 0);    // tier 模式忽略 q，三桶共享 QUOTA_NEW.T5 购买名额
+  const grouped = sim('chain', 0, 0); // L4 独占名额，L3/L1 越级孤本购买压到 0
   const row = (tag, r) => {
-    const ap = r.cL4.appear + r.cL3.appear + r.cL1.appear;
-    console.log(`${tag.padEnd(16)} ${String(r.cL4.appear).padStart(4)}/${String(r.cL3.appear).padStart(3)}/${String(r.cL1.appear).padStart(3)}`
-      + `           ${String(ap).padStart(6)}    ${(ap ? r.cL3.appear / ap * 100 : 0).toFixed(1).padStart(6)}%`);
+    const ap = r.cL4.buy + r.cL3.buy + r.cL1.buy;
+    console.log(`${tag.padEnd(16)} ${String(r.cL4.buy).padStart(4)}/${String(r.cL3.buy).padStart(3)}/${String(r.cL1.buy).padStart(3)}`
+      + `           ${String(ap).padStart(6)}    ${(ap ? r.cL3.buy / ap * 100 : 0).toFixed(1).padStart(6)}%`);
   };
   row('不分组(按档配额)', base);
-  row('分组(L3≤0,L1≤1)', grouped);
+  row('分组(L4独占)', grouped);
 
-  console.log('\n[L3 配额敏感性] 总名额恒 6、L1=1，扫 L3 上限 q（L4=6−q−1）：看越级孤本被压（候选值，不锁定）');
-  for (const q of [0, 1, 2, 4, 5]) {
-    const r = sim('chain', q, 1);
-    const ap = r.cL4.appear + r.cL3.appear + r.cL1.appear;
-    console.log(`  L3≤${String(q).padStart(2)} (L4≤${T5_BUDGET - q - 1})  L3出现=${String(r.cL3.appear).padStart(4)}`
-      + `  L4出现=${String(r.cL4.appear).padStart(4)}  L3占比=${(ap ? r.cL3.appear / ap * 100 : 0).toFixed(1).padStart(5)}%`);
+  console.log(`\n[L3 购买名额敏感性] 总名额恒 ${T5_BUY}、L1=0，扫 L3 上限 q（L4=${T5_BUY}−q）：看越级孤本被压（分组方向，不锁定）`);
+  for (const q of [0, 1]) {
+    const r = sim('chain', q, 0);
+    const ap = r.cL4.buy + r.cL3.buy + r.cL1.buy;
+    console.log(`  L3≤${q} (L4≤${T5_BUY - q})  L3购买=${String(r.cL3.buy).padStart(4)}`
+      + `  L4购买=${String(r.cL4.buy).padStart(4)}  L3占比=${(ap ? r.cL3.buy / ap * 100 : 0).toFixed(1).padStart(5)}%`);
   }
 
   const checks = [
-    ['不分组下 L3 越级孤本确有出现（证明越级发生）', base.cL3.appear > 0],
-    ['分组限流后 L3 出现被压低于不分组', grouped.cL3.appear < base.cL3.appear],
-    ['L3≤0 时限流彻底（L3 出现为 0）', sim('chain', 0, 1).cL3.appear === 0],
-    ['链末 L4 主配额保留（分组后 L4 出现 >0）', grouped.cL4.appear > 0],
-    ['同种子逐位复现', JSON.stringify(sim('chain', 0, 1)) === JSON.stringify(sim('chain', 0, 1))],
+    ['不分组下 L3 越级孤本确有购买（证明越级发生）', base.cL3.buy > 0],
+    ['分组限流后 L3 购买被压低于不分组', grouped.cL3.buy < base.cL3.buy],
+    ['L3≤0 时限流彻底（L3 购买为 0）', sim('chain', 0, 0).cL3.buy === 0],
+    ['链末 L4 主名额保留（分组后 L4 购买 >0）', grouped.cL4.buy > 0],
+    ['同种子逐位复现', JSON.stringify(sim('chain', 0, 0)) === JSON.stringify(sim('chain', 0, 0))],
   ];
   console.log('\n验收:');
   for (const [name, ok] of checks) console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}`);
   if (checks.some(([, ok]) => !ok)) process.exitCode = 1;
   if (process.env.SCORE === '1') {
-    const bAp = base.cL4.appear + base.cL3.appear + base.cL1.appear;
-    const gAp = grouped.cL4.appear + grouped.cL3.appear + grouped.cL1.appear;
-    console.log(`SHOPCHAIN|t5_pool=${FULL_TIER_COUNT.T5}|l4=${T5_CHAIN_COUNT.L4}|l3=${T5_CHAIN_COUNT.L3}|l1=${T5_CHAIN_COUNT.L1}`
-      + `|base_l3_appear=${base.cL3.appear}|base_l3_pct=${(bAp ? base.cL3.appear / bAp * 100 : 0).toFixed(1)}`
-      + `|grouped_l3_appear=${grouped.cL3.appear}|grouped_l4_appear=${grouped.cL4.appear}`
-      + `|grouped_l3_pct=${(gAp ? grouped.cL3.appear / gAp * 100 : 0).toFixed(1)}`);
+    const bAp = base.cL4.buy + base.cL3.buy + base.cL1.buy;
+    const gAp = grouped.cL4.buy + grouped.cL3.buy + grouped.cL1.buy;
+    console.log(`SHOPCHAIN|t5_pool=${FULL_TIER_COUNT.T5}|l4=${T5_CHAIN_COUNT.L4}|l3=${T5_CHAIN_COUNT.L3}|l1=${T5_CHAIN_COUNT.L1}|buy_cap=${T5_BUY}`
+      + `|base_l3_buy=${base.cL3.buy}|base_l3_pct=${(bAp ? base.cL3.buy / bAp * 100 : 0).toFixed(1)}`
+      + `|grouped_l3_buy=${grouped.cL3.buy}|grouped_l4_buy=${grouped.cL4.buy}`
+      + `|grouped_l3_pct=${(gAp ? grouped.cL3.buy / gAp * 100 : 0).toFixed(1)}`);
   }
 }
 
@@ -1192,8 +1195,8 @@ function depthReport() {
   console.log('  说明：纯经济口径能撑到远深于合理设计的级别 → 经济不是链深瓶颈，瓶颈在内容量与体验目标。');
 
   console.log('\n[7] 配额约束与待拍板项');
-  const highQuota = QUOTA_SNAP.T3 + QUOTA_SNAP.T4 + QUOTA_SNAP.T5;
-  console.log(`  高层节点配额 T3≤${QUOTA_SNAP.T3} / T4≤${QUOTA_SNAP.T4} / T5≤${QUOTA_SNAP.T5} → 单 Run 高层节点 ≤${highQuota}（旋钮快照 [冻结]，定值见 QUOTA_NEW）`);
+  const highQuota = QUOTA_NEW.T3 + QUOTA_NEW.T4 + QUOTA_NEW.T5;
+  console.log(`  高层节点配额 T3≤${QUOTA_NEW.T3} / T4≤${QUOTA_NEW.T4} / T5≤${QUOTA_NEW.T5} → 单 Run 高层节点 ≤${highQuota}（购买次数单一口径，待办②统一）`);
   console.log('  链层与稀有度层正交（04 §五）：配额不直接限链深；仅当设计取「链末落高档」（09 弱相关）时，才间接压顶配链深。');
   console.log('  待拍板（体验目标，本装置不代拍）：目标链深 D / 节点总数 N / 主辅比例 / 价格档与配额对齐值 / 链末稀有度映射。');
 
@@ -1448,6 +1451,8 @@ if (require.main === module) {
     counterTalentReport();
   } else if (process.env.DEPTH === '1') {
     depthReport();
+  } else if (process.env.SHOP_CHAIN === '1') {
+    shopChainReport();
   } else if (process.env.SCORE === '1') {
     // 机器可读：标定口径的战役轨迹汇总，供 rationale 引用（40 种子）
     const seeds = Array.from({ length: 40 }, (_, i) => 20261213 + i * 7919);
@@ -1472,8 +1477,6 @@ if (require.main === module) {
     chainRealReport();
   } else if (process.env.SHOP === '1') {
     shopReport();
-  } else if (process.env.SHOP_CHAIN === '1') {
-    shopChainReport();
   } else if (process.env.QUOTA === '1') {
     quotaReport();
   } else if (process.env.PRICE === '1') {
