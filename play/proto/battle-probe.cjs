@@ -69,7 +69,9 @@ const HEROES = [
 ].map((h) => ({ ...h, range: h.range[rangeTight ? 'tight' : 'normal'] }));
 
 // 天赋槽 0 随英雄自带、不可替换；数值与单技能基线逐项一致。
-// castTime 是 SkillDef 的释放代价轴（04 §六），数值 [待量]：当前全部 0，原型只登记字段、未承接吟唱结算。
+// castTime 是 SkillDef 的释放代价轴（04 §六）：封闭档 {0,1,2} tick（0 瞬发 / 1 短吟 / 2 长吟），
+// 起/成/废结算已承接（L691-718；SIGNATURE 探针 sig_vigil castTime=2 实测起 3.9/成 3.8/废 0.1 每局）。
+// 本表天赋与商店基线取 0 逐位兼容；铺量资产表 skill-defs.cjs 已用 0×294/1×7/2×3，非 [待量]。
 const TALENTS = {
   t1: { id: 't1', dmg: 22, cd: 5, cost: 3, castTime: 0, defaultPolicy: 'always', fx: 'slash', effects: [{ type: 'damage' }] },
   t2: { id: 't2', dmg: 19, cd: 4, cost: 3, castTime: 0, defaultPolicy: 'always', fx: 'bolt', effects: [{ type: 'damage' }] },
@@ -525,7 +527,9 @@ function narrowBatch(batch, e) {
   const shape = e.shape || batch.shape;
   return { ...batch, target, shape, radius: shape === 'ring' ? batch.radius : 0 };
 }
-// 折价按批级 shape 的最大命中数；系数 [待量]，ring r=1 沿用 02 §六 的 3。
+// 折价按批级 shape 的最大命中数封档：ring=3 / line=length / single=1，再与 target.limit 取 min。
+// 追认口径（04 §六、02 §六）：期望总伤与单体持平——per = round(dmg / min(byShape, limit))，
+// limit=1 时 per=dmg 全额，故 radius=3 的 ring 亦不超伤。系数非 [待量]。
 function maxHits(batch) {
   const byShape = batch.shape === 'ring' ? 3 : batch.shape === 'line' ? (batch.length || 3) : 1;
   return Math.max(1, Math.min(byShape, batch.target.limit || 1));
