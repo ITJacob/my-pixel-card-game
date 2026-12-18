@@ -333,10 +333,22 @@ const EVENT_WINDOW = 3;
 const DISTANCE_BAND = [2, 4];
 const SURROUND_MIN = 2;
 const DISPLACE_WINDOW = 3;
-// 派系·伍局面谓词的探针阈值：量表比较档，[待量]，不进规格数值台账。
-const METER_BAND = 40;
-// 派系·陆单位谓词阈值：血量比档（读可见集快照 hpSnapshot，整数交叉乘零浮点），[待量]。
-const HP_BAND = 50;
+// 阈值档位（P1-b，2026-12-18 主人拍板三档）：泛用/标准/稀有，对齐稀有度 T2/T3/T4 认知结构。
+// 命中率由 BAND=1 装置实跑 30 种子 × 21,289 目标读数校准（ratio 为实测占比，非 [待量]）。
+// meter_compare：gauge >= 档（GAUGE=75 满档）；hp_percent：可见集 hp% < 档（整数交叉乘零浮点）。
+// 默认谓词读「标准档」= METER_BAND/HP_BAND 现值，故落档不改逐位基线；泛用/稀有档供后续家族挂接。
+const METER_TIERS = {
+  common: { value: 30, hit: 61.17 },    // 泛用：填槽 / 常备构筑，~60% 可读
+  normal: { value: 40, hit: 47.09 },    // 标准：主链主力签名，~45% 可读（现值）
+  rare: { value: 55, hit: 26.57 },      // 稀有：counter 位 / 高回报签名，~28% 可读
+};
+const HP_TIERS = {
+  common: { value: 65, hit: 57.95 },    // 泛用（hp% < 65，命中率高 = 信号常见）
+  normal: { value: 50, hit: 43.72 },    // 标准（现值）
+  rare: { value: 35, hit: 29.70 },      // 稀有（hp% < 35，命中率低 = 信号稀有）
+};
+const METER_BAND = METER_TIERS.normal.value;  // 40，谓词默认口径
+const HP_BAND = HP_TIERS.normal.value;        // 50，谓词默认口径
 const PREDICATE_REGISTRY = {
   on_kill: (b, u) => u.lastKillTick > 0 && b.tick - u.lastKillTick <= EVENT_WINDOW,
   dead_count: (b, u) => b.units.some((o) => !o.alive && o.team === u.team),
@@ -954,6 +966,74 @@ if (process.env.COUNTER === '1') {
     const cells = Object.entries(COLUMN_BUILDS).map(([cn, picks]) =>
       `${cn.slice(0, 2)}=${aggregate(picks, { enemyPicks: ep }).wins[0]}`);
     console.log(`  ${name.padEnd(16)} ${cells.join('  ')}`);
+  }
+}
+if (process.env.BAND === '1') {
+  // 阈值档位取数（P1-b）：逐 tick 采样每个存活单位「粘滞目标」的 gauge 刻度与 hp 百分比，
+  // 量出 meter_compare(gauge>=档) / hp_percent(hp%<档) 在各候选档的命中率梯度，供主人定档。
+  // 只读采样、不改任何阈值常量、不改战斗逻辑，base 逐位不变。
+  console.log('\n[阈值档位取数] 30 种子 / 基准对局 2前2后 / 逐 tick 采样粘滞目标（只读，探针值非标定值）');
+  const METER_CANDS = [20, 30, 40, 50, 55, 60];   // gauge >= 档；GAUGE=75
+  const HP_CANDS = [30, 35, 40, 50, 60, 65, 70];   // hp% < 档（含三档定值 35/50/65）
+  const mHit = Object.fromEntries(METER_CANDS.map((x) => [x, 0]));
+  const hHit = Object.fromEntries(HP_CANDS.map((x) => [x, 0]));
+  let checks = 0;
+  const hist = { meter: {}, hp: {} };              // 原始取值直方图，辅助看分布形态
+  for (const seed of SEEDS) {
+    const b = createBattle(seed, BUILDS['2前2后 0110']);
+    while (!b.ended && b.tick < MAX_TICKS) {
+      step(b);
+      for (const u of b.units) {
+        if (!u.alive || !u.targetId) continue;
+        const t = u.targetId ? b.units.find((x) => x.id === u.targetId && x.alive) : null;
+        if (!t) continue;
+        checks++;
+        const gb = Math.floor(t.gauge / 10) * 10;
+        const hb = Math.floor(t.hpSnapshot * 100 / t.maxHp / 10) * 10;
+        hist.meter[gb] = (hist.meter[gb] || 0) + 1;
+        hist.hp[hb] = (hist.hp[hb] || 0) + 1;
+        for (const m of METER_CANDS) if (t.gauge >= m) mHit[m]++;
+        const hpPct = t.hpSnapshot * 100 / t.maxHp;
+        for (const h of HP_CANDS) if (hpPct < h) hHit[h]++;
+      }
+    }
+  }
+  const pct = (n) => (checks ? (n / checks * 100).toFixed(2) : '0.00');
+  console.log(`  采样目标读数 = ${checks} 次（30 种子 × 逐 tick × 存活单位粘滞目标）`);
+  console.log('  meter_compare 命中率（目标 gauge >= 档；GAUGE=75 满档）');
+  for (const m of METER_CANDS) {
+    console.log(`    >= ${String(m).padStart(2)} (${String(Math.round(m / GAUGE * 100)).padStart(2)}% 满档)  命中 ${String(pct(mHit[m])).padStart(6)}%${m === METER_BAND ? '  ← 现值' : ''}`);
+  }
+  console.log('  hp_percent 命中率（目标可见集 hp% < 档）');
+  for (const h of HP_CANDS) {
+    console.log(`    < ${String(h).padStart(2)}%  命中 ${String(pct(hHit[h])).padStart(6)}%${h === HP_BAND ? '  ← 现值' : ''}`);
+  }
+  console.log('  gauge 取值直方图（每 10 刻度桶，占比%）');
+  console.log('    ' + Object.keys(hist.meter).map(Number).sort((a, b) => a - b).map((k) => `${k}:${pct(hist.meter[k])}`).join('  '));
+  console.log('  hp% 取值直方图（每 10% 桶，占比%）');
+  console.log('    ' + Object.keys(hist.hp).map(Number).sort((a, b) => a - b).map((k) => `${k}:${pct(hist.hp[k])}`).join('  '));
+  // 验收：三档定值命中率落在各自目标窗口（泛用 55–65% / 标准 40–50% / 稀有 25–32%）
+  const mVal = (v) => +(pct(mHit[v]));
+  const hVal = (v) => +(pct(hHit[v]));
+  const inWindow = (v, lo, hi) => v >= lo && v <= hi;
+  const checksBand = [
+    ['meter 泛用档 30 命中率 55–65%（实测 ' + mVal(30) + '%）', inWindow(mVal(30), 55, 65)],
+    ['meter 标准档 40 命中率 40–50%（实测 ' + mVal(40) + '%）', inWindow(mVal(40), 40, 50)],
+    ['meter 稀有档 55 命中率 25–32%（实测 ' + mVal(55) + '%）', inWindow(mVal(55), 25, 32)],
+    ['hp 泛用档 65 命中率 55–65%（实测 ' + hVal(65) + '%）', inWindow(hVal(65), 55, 65)],
+    ['hp 标准档 50 命中率 40–50%（实测 ' + hVal(50) + '%）', inWindow(hVal(50), 40, 50)],
+    ['hp 稀有档 35 命中率 25–32%（实测 ' + hVal(35) + '%）', inWindow(hVal(35), 25, 32)],
+    ['谓词默认读标准档、基线常量未变（meter=40/hp=50）', METER_BAND === 40 && HP_BAND === 50],
+    ['命中率随档位单调（meter 递减 / hp 递增）',
+      mVal(30) > mVal(40) && mVal(40) > mVal(55) && hVal(35) < hVal(50) && hVal(50) < hVal(65)],
+  ];
+  console.log('\n验收:');
+  for (const [name, ok] of checksBand) console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}`);
+  if (checksBand.some(([, ok]) => !ok)) process.exitCode = 1;
+  if (process.env.SCORE === '1') {
+    console.log(`BAND|checks=${checks}|meter_cands=${METER_CANDS.join(',')}|meter_hits=${METER_CANDS.map((m) => pct(mHit[m])).join(',')}`
+      + `|meter_tiers=30/40/55|meter_now=${METER_BAND}|hp_cands=${HP_CANDS.join(',')}|hp_hits=${HP_CANDS.map((h) => pct(hHit[h])).join(',')}`
+      + `|hp_tiers=65/50/35|hp_now=${HP_BAND}|pass=${checksBand.every(([, ok]) => ok)}`);
   }
 }
 
