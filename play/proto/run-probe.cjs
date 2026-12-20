@@ -1272,7 +1272,7 @@ function depthReport() {
 // 结构事实：内核 HEROES 固定 4 人、天赋 t1..t4 全 always；对策在现有内核只能挂两条轴——
 //   ① 站位轴 COLUMN_BUILDS（row/col）② 天赋策略轴 picks.policy（resolvePolicy 覆盖缺省，battle-probe L192）。
 // 「换上场英雄」在纸面层 = 选一条 {站位, 天赋策略} 组合，不新增 HeroDef 字段、不写数值。
-// 只验 counter 方向是否成立（机制位含量），不标定英雄名册规模 / 价格 / 谁强，那些 [待量]。
+// 只验 counter 方向是否成立（机制位含量），不标定英雄名册规模 / 谁强（仍 [待量]）；英雄价格已于 2026-12-18 按结构等价追认为阵型解锁价 [30,50,75]（00 §五），本装置不改。
 // 策略签名样例：不写「谁破谁」的假设，先量支配性与 counter 含量，据实 interpret。
 // P_MIX 是既有 counter 台账用的混合策略 ['always','night_shadow','peril','always']。
 const HERO_POLICY_SIGS = ['always', 'night_shadow', 'peril', 'P_MIX'];
