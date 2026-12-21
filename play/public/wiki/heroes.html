@@ -17,10 +17,14 @@
     <a class="brand" href="index.html">玩家 Wiki v3</a>
     <nav class="nav-links" aria-label="主导航">
       <a href="index.html">首页</a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <span class="nav-group-label">读懂设计</span>
       <a href="gameplay.html">玩法</a>
       <a href="mechanics.html">机制</a>
-      <a href="heroes.html" aria-current="page">英雄</a>
       <a href="skills.html">技能</a>
+      <a href="heroes.html" aria-current="page">英雄</a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <span class="nav-group-label">随时查</span>
       <a href="effects.html">效果</a>
       <a href="statuses.html">状态</a>
       <a href="glossary.html">术语</a>
@@ -34,20 +38,22 @@
       <summary class="hamburger" aria-label="展开导航菜单"><span></span><span></span><span></span></summary>
       <nav class="nav-menu-panel" aria-label="移动端导航">
         <a href="index.html">首页</a>
-        <a href="gameplay.html">玩法</a>
-        <a href="mechanics.html">机制</a>
-        <a href="heroes.html">英雄</a>
-        <a href="skills.html">技能</a>
-        <a href="effects.html">效果</a>
-        <a href="statuses.html">状态</a>
-        <a href="glossary.html">术语</a>
+        <span class="nav-menu-group">读懂设计</span>
+        <a href="gameplay.html" class="is-sub">玩法</a>
+        <a href="mechanics.html" class="is-sub">机制</a>
+        <a href="skills.html" class="is-sub">技能</a>
+        <a href="heroes.html" class="is-sub" aria-current="page">英雄</a>
+        <span class="nav-menu-group">随时查</span>
+        <a href="effects.html" class="is-sub">效果</a>
+        <a href="statuses.html" class="is-sub">状态</a>
+        <a href="glossary.html" class="is-sub">术语</a>
       </nav>
     </details>
   </div>
 </header>
 
 <main id="main" class="container">
-  <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">英雄</span></nav>
+  <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span>读懂设计</span><span class="sep" aria-hidden="true">›</span><span aria-current="page">英雄</span></nav>
 
   <h1>四名基准英雄，满编四人上场</h1>
 
@@ -61,8 +67,18 @@
     </aside>
   </section>
 
+  <section id="mvp-heroes" aria-labelledby="mvp-heroes-title">
+    <h2 id="mvp-heroes-title">首版去壳 MVP 英雄（3 派系 × 2 家族 = 6 名）</h2>
+    <p>来自 <span class="mono mono-field">play/proto/mvp-slice.cjs</span>：差异化白板轮廓、真实推/拉/换位、多状态独立叠层与自治触发（到期 / 每拍 / 受击），以及各自不同的 <span class="mono">L0 → L2 → L4</span> 派系基因链（30 种子镜像全 <span class="mono">0:0:30</span>、确定性复现通过）。<cite class="source">mvp-slice.cjs</cite></p>
+    <div id="codex-mvp-heroes"></div>
+    <aside class="note note--info">
+      <span class="note-icon" aria-hidden="true">i</span>
+      <div><strong>调优提示</strong>　派系·柒双奶在原型测试中续航偏强（镜像打满 60 秒），迁入正式客户端时会回调治疗量；其余 6 个派系将按同一真机制标准逐个扩充。</div>
+    </aside>
+  </section>
+
   <section id="hero-cards" aria-labelledby="hero-cards-title">
-    <h2 id="hero-cards-title">四张英雄卡</h2>
+    <h2 id="hero-cards-title">四张基准验证英雄</h2>
     <div class="hero-grid">
       <article class="hero-card" id="hero-1">
         <h3>英雄·壹</h3>
@@ -126,7 +142,7 @@
     <p>四名基准英雄的天赋缺省策略均为「常击（恒真）」，命中即写一条伤害；槽 0 不被后继替换。<cite class="source">battle-probe.cjs TALENTS · ddd/03 §四 · ddd/07 §三</cite> 天赋的伤害 / 冷却 / 能量数值作为「基准数值锚点」放在 <a href="skills.html#baseline-stats">技能页</a>，本页不重复。</p>
 
     <aside class="pending-note">
-      完整英雄名册规模 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>；英雄价格 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>。均为待定项，须与实测量联标，不写数值、不作为决策依据。
+      英雄价格已追认结构等价复用阵型解锁价 <strong>[30, 50, 75]</strong>；完整英雄名册规模与强弱梯度仍 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>。<cite class="source">ddd/00 §五</cite>
     </aside>
   </section>
 
@@ -160,26 +176,26 @@
 <footer class="site-footer">
   <div class="container container--wide">
     <div class="footer-grid">
-      <section aria-label="全站导航">
-        <h2>全站导航</h2>
+      <section aria-label="读懂设计">
+        <h2>读懂设计</h2>
         <ul>
           <li><a href="index.html">首页</a></li>
           <li><a href="gameplay.html">玩法总览</a></li>
           <li><a href="mechanics.html">战斗机制</a></li>
+          <li><a href="skills.html">技能</a></li>
           <li><a href="heroes.html">英雄</a></li>
         </ul>
       </section>
-      <section aria-label="图鉴与速查">
-        <h2>图鉴与速查</h2>
+      <section aria-label="随时查">
+        <h2>随时查</h2>
         <ul>
-          <li><a href="skills.html">技能</a></li>
           <li><a href="effects.html">效果</a></li>
           <li><a href="statuses.html">状态</a></li>
           <li><a href="glossary.html">术语表</a></li>
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 仅收录定稿内容 · 本地静态版，双击即可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-21 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

@@ -48,6 +48,7 @@ const SEARCH_INDEX = [
   { title: "可见集与意图预告", page: "mechanics", anchor: "#visible", keywords: ["Visible", "可见集", "意图预告", "移动目标格", "战报归因", "INV-08"] },
 
   /* ---- heroes ---- */
+  { title: "首版去壳 MVP 英雄（6 名）", page: "heroes", anchor: "#mvp-heroes", keywords: ["MVP", "去壳", "派系贰", "派系柒", "派系玖", "真机制", "基因链"] },
   { title: "四名基准英雄，满编四人上场", page: "heroes", anchor: "#main", keywords: ["英雄图鉴", "基准实测", "满编四人"] },
   { title: "先说口径", page: "heroes", anchor: "#baseline", keywords: ["基准实测", "字段读法", "battle-probe.cjs", "L65-68"] },
   { title: "英雄·壹", page: "heroes", anchor: "#hero-1", keywords: ["英雄一", "壹", "300", "atk 13", "射程 1", "t1"] },
@@ -122,6 +123,10 @@ const SEARCH_INDEX = [
   { title: "可见集 Visible", page: "glossary", anchor: "#visible-set", keywords: ["visible", "快照上界", "不含隐藏状态", "不含插值"] },
   { title: "意图预告", page: "glossary", anchor: "#intent", keywords: ["下一机会", "条件理由", "移动目标格", "不是特效预播放"] },
   { title: "战报归因", page: "glossary", anchor: "#battle-report", keywords: ["事件流", "哪条条件决定胜负", "不是伤害统计表"] },
+  { title: "折价伤害", page: "glossary", anchor: "#discounted-damage", keywords: ["折价", "群伤", "ring", "line", "期望总伤"] },
+  { title: "夜相位", page: "glossary", anchor: "#night-phase", keywords: ["夜相位", "昼夜", "60 tick", "phase_is"] },
+  { title: "影辉", page: "glossary", anchor: "#shadow-glow", keywords: ["影辉", "shadow", "12 tick", "上限 9"] },
+  { title: "时间步 tick", page: "glossary", anchor: "#tick", keywords: ["tick", "一拍", "200ms", "最小时间步"] },
   { title: "不变量摘要", page: "glossary", anchor: "#invariants", keywords: ["INV-01", "INV-14", "不变量", "门槛"] }
 ];
 
@@ -132,16 +137,24 @@ const SEARCH_INDEX = [
     index: '首页', gameplay: '玩法总览', mechanics: '战斗机制', heroes: '英雄',
     skills: '技能', effects: '效果', statuses: '状态', glossary: '术语表'
   };
+  var PAGE_GROUP = {
+    index: '入口',
+    gameplay: '读懂设计', mechanics: '读懂设计', skills: '读懂设计', heroes: '读懂设计',
+    effects: '随时查', statuses: '随时查', glossary: '随时查'
+  };
 
-  /* ---------- 实体索引：从 entities.js 动态并入（304 卡 + 20 状态 + 派系/家族） ---------- */
+  /* ---------- 实体索引：从 entities.js 动态并入（40 真卡 + 6 MVP 英雄 + 20 状态 + 派系/家族） ---------- */
   var ALL_INDEX = SEARCH_INDEX.slice();
   var E = window.WIKI_ENTITIES;
   if (E) {
     (E.skills || []).forEach(function (s) {
-      ALL_INDEX.push({ title: s.name, page: 'skills', anchor: '#skill-' + s.id, keywords: [s.faction, s.family, s.policy].concat(s.effects || []) });
+      ALL_INDEX.push({ title: s.name, page: 'skills', anchor: '#skill-' + s.id, keywords: [s.faction, s.family, s.policy, s.playerDesc || ''].concat(s.effects || []) });
+    });
+    (E.mvpHeroes || []).forEach(function (h) {
+      ALL_INDEX.push({ title: h.name, page: 'heroes', anchor: '#mvp-hero-' + h.id, keywords: [h.faction, h.line, h.summary, h.talent.name] });
     });
     (E.statuses || []).forEach(function (s) {
-      ALL_INDEX.push({ title: s.name, page: 'statuses', anchor: '#status-codex', keywords: [s.category, s.producedBy, s.trigger] });
+      ALL_INDEX.push({ title: s.name, page: 'statuses', anchor: '#status-codex', keywords: [s.category, s.producedBy, s.trigger, s.triggerLabel || ''] });
     });
     (E.factions || []).forEach(function (f) {
       ALL_INDEX.push({ title: f.name, page: 'heroes', anchor: '#faction-codex', keywords: [f.thesis] });
@@ -228,7 +241,8 @@ const SEARCH_INDEX = [
         appendHighlight(title, item.title, query);
         var meta = document.createElement('div');
         meta.className = 'result-meta';
-        meta.textContent = (PAGE_LABEL[item.page] || item.page) + ' · ' + item.anchor;
+        meta.textContent = (PAGE_GROUP[item.page] ? PAGE_GROUP[item.page] + ' · ' : '')
+          + (PAGE_LABEL[item.page] || item.page) + ' · ' + item.anchor;
         li.appendChild(title);
         li.appendChild(meta);
         li.addEventListener('click', function () {

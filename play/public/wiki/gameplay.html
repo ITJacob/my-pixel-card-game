@@ -16,10 +16,14 @@
     <a class="brand" href="index.html">玩家 Wiki v3</a>
     <nav class="nav-links" aria-label="主导航">
       <a href="index.html">首页</a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <span class="nav-group-label">读懂设计</span>
       <a href="gameplay.html" aria-current="page">玩法</a>
       <a href="mechanics.html">机制</a>
-      <a href="heroes.html">英雄</a>
       <a href="skills.html">技能</a>
+      <a href="heroes.html">英雄</a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <span class="nav-group-label">随时查</span>
       <a href="effects.html">效果</a>
       <a href="statuses.html">状态</a>
       <a href="glossary.html">术语</a>
@@ -33,20 +37,22 @@
       <summary class="hamburger" aria-label="展开导航菜单"><span></span><span></span><span></span></summary>
       <nav class="nav-menu-panel" aria-label="移动端导航">
         <a href="index.html">首页</a>
-        <a href="gameplay.html">玩法</a>
-        <a href="mechanics.html">机制</a>
-        <a href="heroes.html">英雄</a>
-        <a href="skills.html">技能</a>
-        <a href="effects.html">效果</a>
-        <a href="statuses.html">状态</a>
-        <a href="glossary.html">术语</a>
+        <span class="nav-menu-group">读懂设计</span>
+        <a href="gameplay.html" class="is-sub" aria-current="page">玩法</a>
+        <a href="mechanics.html" class="is-sub">机制</a>
+        <a href="skills.html" class="is-sub">技能</a>
+        <a href="heroes.html" class="is-sub">英雄</a>
+        <span class="nav-menu-group">随时查</span>
+        <a href="effects.html" class="is-sub">效果</a>
+        <a href="statuses.html" class="is-sub">状态</a>
+        <a href="glossary.html" class="is-sub">术语</a>
       </nav>
     </details>
   </div>
 </header>
 
 <main id="main" class="container">
-  <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">玩法总览</span></nav>
+  <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span>读懂设计</span><span class="sep" aria-hidden="true">›</span><span aria-current="page">玩法总览</span></nav>
 
   <h1>一轮游戏是怎么走完的</h1>
   <aside class="note note--info" aria-label="关键前提">
@@ -70,7 +76,7 @@
         <caption>战役循环五步（每步的定稿规则与出处）</caption>
         <thead><tr><th scope="col">步骤</th><th scope="col">发生什么</th><th scope="col">定稿数值与出处</th></tr></thead>
         <tbody>
-          <tr><th scope="row">① 开局</th><td>随机三选一，你选一个英雄，<a href="glossary.html#life">生命</a>置 10。</td><td>生命 10 <cite class="source">ddd/00 §五</cite></td></tr>
+          <tr><th scope="row">① 开局</th><td>随机三选一，你<strong>免费</strong>选一个英雄（零金币），<a href="glossary.html#life">生命</a>置 10。</td><td>免费 · 生命 10 <cite class="source">ddd/00 §五</cite></td></tr>
           <tr><th scope="row">② 对局</th><td>编队冻结后纯观战，零决策输入。</td><td><a href="glossary.html#battle">对局</a>内不接输入 <cite class="source">ddd/01 §一</cite></td></tr>
           <tr><th scope="row">③ 结算</th><td>胜 +3 金、败 +0 金，连胜或连败额外 +1，再按 <span class="mono">floor(金币×0.1)</span> 结算利息；败一次生命 −1。</td><td>3 / 0 / 1；利息上限 5 <cite class="source">ddd/07 §五</cite></td></tr>
           <tr><th scope="row">④ 整备</th><td>先看下一轮敌方情报，再买英雄、买技能、调站位、按需刷新。</td><td>情报先于购买与站位公开 <cite class="source">ddd/07 §一</cite></td></tr>
@@ -95,14 +101,14 @@
         <tbody>
           <tr><th scope="row">编队</th><td>从名册选上场 4 人</td><td>队伍构成、出手链长度 <cite class="source">ddd/04 §二</cite></td></tr>
           <tr><th scope="row">格位</th><td>逐单位指定六边形格的行与列</td><td>谁先被索敌、接战时序 <cite class="source">ddd/02 §二</cite></td></tr>
-          <tr><th scope="row">技能装配</th><td>每槽装一张技能，策略四选一或沿用缺省</td><td>出手条件、档位与分支 <cite class="source">ddd/03 §一</cite></td></tr>
+          <tr><th scope="row">技能装配</th><td>每槽装一张技能，四条缺省策略（常击 / 影辉兑现 / 危急反制 / 双相裁决）选一或沿用缺省</td><td>出手条件、档位与分支 <cite class="source">ddd/03 §一、§四</cite></td></tr>
           <tr><th scope="row">技能升级</th><td>买后继覆盖前置所在的装配槽</td><td>链前进一格，槽数不变 <cite class="source">ddd/07 §三</cite></td></tr>
           <tr><th scope="row">槽位序</th><td>确定同档破平顺序，天赋槽 0 恒最先</td><td>裁决链稳定序 <cite class="source">ddd/03 §二</cite></td></tr>
           <tr><th scope="row">种子</th><td>本轮 <span class="mono">roundSeed</span></td><td>起始相位抖动、敌方布阵与策略 <cite class="source">ddd/04 §二</cite></td></tr>
         </tbody>
       </table>
     </div>
-    <p class="small">英雄价格、刷新成本：<span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>，须与实测量联标，此处不填数值。</p>
+    <p class="small">刷新成本已标定为 <strong>1 金 / 次</strong>；英雄价格按结构等价复用阵型解锁价 <strong>[30, 50, 75]</strong>；完整英雄名册规模：<span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>。<cite class="source">ddd/00 §五 · ddd/07 §五</cite></p>
   </section>
 
   <section id="spectate" aria-labelledby="spectate-title">
@@ -147,26 +153,26 @@
 <footer class="site-footer">
   <div class="container container--wide">
     <div class="footer-grid">
-      <section aria-label="全站导航">
-        <h2>全站导航</h2>
+      <section aria-label="读懂设计">
+        <h2>读懂设计</h2>
         <ul>
           <li><a href="index.html">首页</a></li>
           <li><a href="gameplay.html">玩法总览</a></li>
           <li><a href="mechanics.html">战斗机制</a></li>
+          <li><a href="skills.html">技能</a></li>
           <li><a href="heroes.html">英雄</a></li>
         </ul>
       </section>
-      <section aria-label="图鉴与速查">
-        <h2>图鉴与速查</h2>
+      <section aria-label="随时查">
+        <h2>随时查</h2>
         <ul>
-          <li><a href="skills.html">技能</a></li>
           <li><a href="effects.html">效果</a></li>
           <li><a href="statuses.html">状态</a></li>
           <li><a href="glossary.html">术语表</a></li>
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 仅收录定稿内容 · 本地静态版，双击即可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-21 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

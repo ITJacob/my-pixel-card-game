@@ -16,10 +16,14 @@
     <a class="brand" href="index.html">玩家 Wiki v3</a>
     <nav class="nav-links" aria-label="主导航">
       <a href="index.html" aria-current="page">首页</a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <span class="nav-group-label">读懂设计</span>
       <a href="gameplay.html">玩法</a>
       <a href="mechanics.html">机制</a>
-      <a href="heroes.html">英雄</a>
       <a href="skills.html">技能</a>
+      <a href="heroes.html">英雄</a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <span class="nav-group-label">随时查</span>
       <a href="effects.html">效果</a>
       <a href="statuses.html">状态</a>
       <a href="glossary.html">术语</a>
@@ -32,14 +36,16 @@
     <details class="nav-menu">
       <summary class="hamburger" aria-label="展开导航菜单"><span></span><span></span><span></span></summary>
       <nav class="nav-menu-panel" aria-label="移动端导航">
-        <a href="index.html">首页</a>
-        <a href="gameplay.html">玩法</a>
-        <a href="mechanics.html">机制</a>
-        <a href="heroes.html">英雄</a>
-        <a href="skills.html">技能</a>
-        <a href="effects.html">效果</a>
-        <a href="statuses.html">状态</a>
-        <a href="glossary.html">术语</a>
+        <a href="index.html" aria-current="page">首页</a>
+        <span class="nav-menu-group">读懂设计</span>
+        <a href="gameplay.html" class="is-sub">玩法</a>
+        <a href="mechanics.html" class="is-sub">机制</a>
+        <a href="skills.html" class="is-sub">技能</a>
+        <a href="heroes.html" class="is-sub">英雄</a>
+        <span class="nav-menu-group">随时查</span>
+        <a href="effects.html" class="is-sub">效果</a>
+        <a href="statuses.html" class="is-sub">状态</a>
+        <a href="glossary.html" class="is-sub">术语</a>
       </nav>
     </details>
   </div>
@@ -53,14 +59,15 @@
   <p><a class="btn-primary" href="gameplay.html">开始看懂玩法 →</a></p>
   <div class="trust-bar" aria-label="定稿规模">
     <span class="tag">5 条地基</span>
-    <span class="tag">4 名基准英雄</span>
+    <span class="tag">40 张真技能</span>
+    <span class="tag">6 名 MVP 原型英雄</span>
     <span class="tag">9×12 格盘</span>
     <span class="tag">种子可复现</span>
   </div>
 
   <aside class="note note--success" aria-label="定稿声明">
     <span class="note-icon" aria-hidden="true">✓</span>
-    <div><strong>定稿声明</strong>　本站只收录已定稿内容。未定稿项统一以 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span> 标注，不写数值、不作为决策依据。</div>
+    <div><strong>同步声明（2026-12-21）</strong>　本站已移除旧 264 张套壳后继与 44 个白板克隆英雄，仅保留 40 张手工/样例真卡与首版 6 名真去壳 MVP 英雄原型。未定稿项统一以 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span> 标注。</div>
   </aside>
 
   <section id="start" aria-labelledby="start-title">
@@ -78,11 +85,11 @@
         <p>格盘怎么算距离、单位凭什么出手、结果为什么每次都一样。</p>
         <span class="action">看战斗机制 →</span>
       </a>
-      <a class="entry-card" href="heroes.html">
+      <a class="entry-card" href="skills.html">
         <span class="badge" aria-hidden="true">3</span>
-        <h3>英雄与技能</h3>
-        <p>4 名基准英雄的属性与天赋，技能怎么装配、效果与状态是什么。</p>
-        <span class="action">查英雄与技能 →</span>
+        <h3>技能与英雄</h3>
+        <p>40 张保留真技能卡、6 名去壳 MVP 原型英雄（含专属基因链）与 4 名基准英雄。</p>
+        <span class="action">查技能与英雄 →</span>
       </a>
     </div>
   </section>
@@ -122,26 +129,26 @@
 <footer class="site-footer">
   <div class="container container--wide">
     <div class="footer-grid">
-      <section aria-label="全站导航">
-        <h2>全站导航</h2>
+      <section aria-label="读懂设计">
+        <h2>读懂设计</h2>
         <ul>
           <li><a href="index.html">首页</a></li>
           <li><a href="gameplay.html">玩法总览</a></li>
           <li><a href="mechanics.html">战斗机制</a></li>
+          <li><a href="skills.html">技能</a></li>
           <li><a href="heroes.html">英雄</a></li>
         </ul>
       </section>
-      <section aria-label="图鉴与速查">
-        <h2>图鉴与速查</h2>
+      <section aria-label="随时查">
+        <h2>随时查</h2>
         <ul>
-          <li><a href="skills.html">技能</a></li>
           <li><a href="effects.html">效果</a></li>
           <li><a href="statuses.html">状态</a></li>
           <li><a href="glossary.html">术语表</a></li>
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 仅收录定稿内容 · 本地静态版，双击即可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-21 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

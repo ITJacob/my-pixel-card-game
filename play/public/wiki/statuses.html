@@ -17,10 +17,14 @@
     <a class="brand" href="index.html">玩家 Wiki v3</a>
     <nav class="nav-links" aria-label="主导航">
       <a href="index.html">首页</a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <span class="nav-group-label">读懂设计</span>
       <a href="gameplay.html">玩法</a>
       <a href="mechanics.html">机制</a>
-      <a href="heroes.html">英雄</a>
       <a href="skills.html">技能</a>
+      <a href="heroes.html">英雄</a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <span class="nav-group-label">随时查</span>
       <a href="effects.html">效果</a>
       <a href="statuses.html" aria-current="page">状态</a>
       <a href="glossary.html">术语</a>
@@ -34,20 +38,22 @@
       <summary class="hamburger" aria-label="展开导航菜单"><span></span><span></span><span></span></summary>
       <nav class="nav-menu-panel" aria-label="移动端导航">
         <a href="index.html">首页</a>
-        <a href="gameplay.html">玩法</a>
-        <a href="mechanics.html">机制</a>
-        <a href="heroes.html">英雄</a>
-        <a href="skills.html">技能</a>
-        <a href="effects.html">效果</a>
-        <a href="statuses.html">状态</a>
-        <a href="glossary.html">术语</a>
+        <span class="nav-menu-group">读懂设计</span>
+        <a href="gameplay.html" class="is-sub">玩法</a>
+        <a href="mechanics.html" class="is-sub">机制</a>
+        <a href="skills.html" class="is-sub">技能</a>
+        <a href="heroes.html" class="is-sub">英雄</a>
+        <span class="nav-menu-group">随时查</span>
+        <a href="effects.html" class="is-sub">效果</a>
+        <a href="statuses.html" class="is-sub" aria-current="page">状态</a>
+        <a href="glossary.html" class="is-sub">术语</a>
       </nav>
     </details>
   </div>
 </header>
 
 <main id="main" class="container container--wide">
-  <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">状态</span></nav>
+  <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span>随时查</span><span class="sep" aria-hidden="true">›</span><span aria-current="page">状态</span></nav>
 
   <div class="doc-layout">
     <details class="toc" open>
@@ -118,15 +124,16 @@
 
       <section aria-labelledby="status-codex-title">
         <h2 id="status-codex">状态图鉴 · 20 个</h2>
-        <p>当前定义池中的全部状态条目，逐条列出类别、持续、叠层上限、叠层策略、触发时点与产出技能。状态名按「产出技能·类别」命名，便于对应到<a href="skills.html#skill-codex">技能图鉴</a>。<span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待量</span> 数值为原型假设。数据取自 <span class="mono mono-field">play/proto/skill-defs.cjs</span>。</p>
-        <p class="scroll-hint">← 左右滑动查看完整表格</p>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="状态图鉴表，可横向滚动">
+        <p>当前定义池中的 20 个状态条目：其中 <strong>5 个已在 <span class="mono">mvp-slice.cjs</span> 原型中实装真实非空触发</strong>（标记为「MVP 已实装」），其余 15 个仍为供给型待定价条目。手机端自动切换为卡片列表，桌面端显示完整表格。</p>
+        <p class="scroll-hint status-scroll-hint">← 左右滑动查看完整表格</p>
+        <div class="table-scroll status-table-wrap" tabindex="0" role="region" aria-label="状态图鉴表，可横向滚动">
           <table class="table--wide">
             <caption>状态条目一览（20）</caption>
-            <thead><tr><th scope="col">状态</th><th scope="col">类别</th><th scope="col">持续</th><th scope="col">叠层上限</th><th scope="col">叠层策略</th><th scope="col">触发时点</th><th scope="col">产出技能</th><th scope="col">数值</th></tr></thead>
+            <thead><tr><th scope="col">状态</th><th scope="col">类别</th><th scope="col">持续</th><th scope="col">叠层上限</th><th scope="col">叠层策略</th><th scope="col">触发时点</th><th scope="col">产出技能</th><th scope="col">状态</th></tr></thead>
             <tbody id="codex-statuses-body"></tbody>
           </table>
         </div>
+        <div class="status-cards" id="codex-statuses-cards"></div>
         <p class="codex-status" id="codex-statuses-status" role="status" aria-live="polite"></p>
       </section>
 
@@ -141,26 +148,26 @@
 <footer class="site-footer">
   <div class="container container--wide">
     <div class="footer-grid">
-      <section aria-label="全站导航">
-        <h2>全站导航</h2>
+      <section aria-label="读懂设计">
+        <h2>读懂设计</h2>
         <ul>
           <li><a href="index.html">首页</a></li>
           <li><a href="gameplay.html">玩法总览</a></li>
           <li><a href="mechanics.html">战斗机制</a></li>
+          <li><a href="skills.html">技能</a></li>
           <li><a href="heroes.html">英雄</a></li>
         </ul>
       </section>
-      <section aria-label="图鉴与速查">
-        <h2>图鉴与速查</h2>
+      <section aria-label="随时查">
+        <h2>随时查</h2>
         <ul>
-          <li><a href="skills.html">技能</a></li>
           <li><a href="effects.html">效果</a></li>
           <li><a href="statuses.html">状态</a></li>
           <li><a href="glossary.html">术语表</a></li>
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 仅收录定稿内容 · 本地静态版，双击即可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-21 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

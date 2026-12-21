@@ -16,10 +16,14 @@
     <a class="brand" href="index.html">玩家 Wiki v3</a>
     <nav class="nav-links" aria-label="主导航">
       <a href="index.html">首页</a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <span class="nav-group-label">读懂设计</span>
       <a href="gameplay.html">玩法</a>
       <a href="mechanics.html" aria-current="page">机制</a>
-      <a href="heroes.html">英雄</a>
       <a href="skills.html">技能</a>
+      <a href="heroes.html">英雄</a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <span class="nav-group-label">随时查</span>
       <a href="effects.html">效果</a>
       <a href="statuses.html">状态</a>
       <a href="glossary.html">术语</a>
@@ -33,20 +37,22 @@
       <summary class="hamburger" aria-label="展开导航菜单"><span></span><span></span><span></span></summary>
       <nav class="nav-menu-panel" aria-label="移动端导航">
         <a href="index.html">首页</a>
-        <a href="gameplay.html">玩法</a>
-        <a href="mechanics.html">机制</a>
-        <a href="heroes.html">英雄</a>
-        <a href="skills.html">技能</a>
-        <a href="effects.html">效果</a>
-        <a href="statuses.html">状态</a>
-        <a href="glossary.html">术语</a>
+        <span class="nav-menu-group">读懂设计</span>
+        <a href="gameplay.html" class="is-sub">玩法</a>
+        <a href="mechanics.html" class="is-sub" aria-current="page">机制</a>
+        <a href="skills.html" class="is-sub">技能</a>
+        <a href="heroes.html" class="is-sub">英雄</a>
+        <span class="nav-menu-group">随时查</span>
+        <a href="effects.html" class="is-sub">效果</a>
+        <a href="statuses.html" class="is-sub">状态</a>
+        <a href="glossary.html" class="is-sub">术语</a>
       </nav>
     </details>
   </div>
 </header>
 
 <main id="main" class="container container--wide">
-  <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span aria-current="page">战斗机制</span></nav>
+  <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span>读懂设计</span><span class="sep" aria-hidden="true">›</span><span aria-current="page">战斗机制</span></nav>
 
   <div class="doc-layout">
     <details class="toc" open>
@@ -212,26 +218,26 @@
 <footer class="site-footer">
   <div class="container container--wide">
     <div class="footer-grid">
-      <section aria-label="全站导航">
-        <h2>全站导航</h2>
+      <section aria-label="读懂设计">
+        <h2>读懂设计</h2>
         <ul>
           <li><a href="index.html">首页</a></li>
           <li><a href="gameplay.html">玩法总览</a></li>
           <li><a href="mechanics.html">战斗机制</a></li>
+          <li><a href="skills.html">技能</a></li>
           <li><a href="heroes.html">英雄</a></li>
         </ul>
       </section>
-      <section aria-label="图鉴与速查">
-        <h2>图鉴与速查</h2>
+      <section aria-label="随时查">
+        <h2>随时查</h2>
         <ul>
-          <li><a href="skills.html">技能</a></li>
           <li><a href="effects.html">效果</a></li>
           <li><a href="statuses.html">状态</a></li>
           <li><a href="glossary.html">术语表</a></li>
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 仅收录定稿内容 · 本地静态版，双击即可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-21 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>
