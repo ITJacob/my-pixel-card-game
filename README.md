@@ -16,8 +16,8 @@ play/                      游戏实现与站点源（唯一发布源）
 ├─ public/wiki/             设计资料库的冻结静态快照（/wiki/）
 ├─ package.json / vite.config.ts / tsconfig.json / package-lock.json
 └─ src/                    游戏实现
-docs/                      玩法 DDD 规格（总览 + 8 册 + assets 配图）
-.github/workflows/pages.yml Pages 发布链：npm ci → npm run build → play/dist
+docs/                      玩法 DDD 规格（总览 + 12 册 + 备选区 + assets 配图）
+.github/workflows/pages.yml Pages 发布链（当前临时只发布 /wiki/ 快照；重建 src/ 后恢复 npm ci → npm run build）
 ```
 
 ## 快速开始
@@ -38,7 +38,7 @@ npm run preview   # http://127.0.0.1:4173/
 
 ## 部署
 
-push main 触发 `Deploy Game Pages`：构建 `play/dist/` 并整包上传。仓库 Settings → Pages → Source 需为 `GitHub Actions`。**push 需主人明确要求**。
+push main 触发 `Deploy Game Pages`：当前 `play/src/` 为空，工作流临时仅同步 `play/public/wiki` → `play/dist/wiki` 发布 `/wiki/`；重建 `src/` 与 `index.html` 后恢复完整 Vite 构建整包上传。仓库 Settings → Pages → Source 需为 `GitHub Actions`。**push 需主人明确要求**。
 
 ## 纪律
 

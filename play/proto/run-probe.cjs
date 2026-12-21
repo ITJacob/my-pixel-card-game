@@ -15,7 +15,7 @@
 // 对策天赋槽 0 样例：CTALENT=1 node play/proto/run-probe.cjs
 // 敌方机制位「绝对护壁」+ 单对策单位破防：WARD=1 node play/proto/run-probe.cjs
 // 纪律：本文件不 import 产品代码，只读同目录 battle-probe.cjs 的受保护导出；CHAIN_REAL / CTALENT / WARD 另读同目录 skill-defs.cjs 资产。
-// 战斗层经济旋钮已按主人拍板工况标定（见 CALIB 与 00 §五台账）；商店稀有度五旋钮仍 [待量]。
+// 战斗层经济旋钮与商店稀有度五旋钮均已标定收口（见 CALIB / WEIGHT_FIX / PRICE_FIX / MIN_ROUND_FIX / QUOTA_NEW / PITY_FIX 与 00 §五台账）。
 const pb = require('./battle-probe.cjs');
 
 // ── 战役结构锚（07 §八已裁定，非待量）──
@@ -69,7 +69,7 @@ function derive(runSeed, round, salt = 0) {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
-// ── 强度曲线 [待量]：敌方类型随轮次从「易 counter」到「需特定 counter」──
+// ── 强度曲线（已标定，见 CALIB.curve 与 00 §五）：敌方类型随轮次从「易 counter」到「需特定 counter」──
 // 机制位难度，不是数值倍率（04 §四红线）。反制蓄力四列全 0 是已知探针失衡（02 §八），排除。
 const ARCH_EASY = '密集前压';   // 居中 2345 可破 30
 const ARCH_MID = '分散后排';    // 左压 0123 可破 16
@@ -260,7 +260,7 @@ function shopReport() {
   const bought = Object.fromEntries(TIERS.map((t) => [t, 0]));
 
   console.log('=== 商店稀有度五旋钮分布（09 §五）===');
-  console.log(`池=25 卡（T2:1/T3:17/T4:7），${RUNS} 条 Run × 50 轮，每轮 ${SHOP_SLOTS} 槽；旋钮候选 [待量]`);
+  console.log(`池=25 卡（历史探测快照，T2:1/T3:17/T4:7），${RUNS} 条 Run × 50 轮，每轮 ${SHOP_SLOTS} 槽；旋钮共用已标定定值`);
   console.log('权重=' + JSON.stringify(WEIGHT_FIX) + ' 价格=' + JSON.stringify(PRICE_FIX));
   console.log('最低轮=' + JSON.stringify(MIN_ROUND_FIX) + ' 配额=' + JSON.stringify(QUOTA_NEW));
 

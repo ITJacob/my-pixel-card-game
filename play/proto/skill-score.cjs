@@ -8,7 +8,6 @@
 const { execFileSync } = require('child_process');
 const path = require('path');
 const { SKILL_ASSETS, SKILL_META, STATUS_ASSETS, STATUS_META, TALENT_IDS } = require('./skill-defs.cjs');
-const { buildCatalog } = require('./hero-template.cjs');
 
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const clampScore = (x) => Math.max(0, Math.min(100, x));
@@ -53,15 +52,16 @@ const D3_CHAIN_READ_CAP = 1600;
 const D6_RELIEF = 0.35;
 
 // 稀有度只作用于整备期获取侧，不改写战斗内强度杠杆（09 §五）。
-// 门槛 2026-12-16 联标：T4 55→47 / T5 70→55（链末主体落遗珍）→ T5 再 55→58（主人拍板，让链末独占孤本、L3 退回遗珍）。
+// 门槛 2026-12-16 联标：T4 55→47 / T5 70→55（链末主体落遗珍）→ T5 再 55→58（主人拍板，让链末成为孤本主体，L3/L1 越级改走链层分组限流）。
 // 判定按 lo（tierOf 从高到低取 score ≥ lo），改 lo 即改实际分层，hi 只用于展示与向下裕度。
-// 五旋钮（价格/权重/最低轮/保底/配额）仍 [待量]，本区间不是锁定值，须与获取侧分布联标。
+// 获取侧五旋钮已于 2026-12-17/18 全部标定并收口（与 run-probe.cjs 的 WEIGHT_FIX/PRICE_FIX/MIN_ROUND_FIX/QUOTA_NEW/PITY_FIX 同源）。
+// T1 空层已于 2026-12-18 锁定（主人拍板③，不硬填）。
 const TIERS = [
-  { tier: 'T1', name: '常备', lo: 0, hi: 24, price: '[待量]', round: '[待量]', quota: '[待量]' },
-  { tier: 'T2', name: '精制', lo: 25, hi: 39, price: '[待量]', round: '[待量]', quota: '[待量]' },
-  { tier: 'T3', name: '秘传', lo: 40, hi: 46, price: '[待量]', round: '[待量]', quota: '[待量]' },
-  { tier: 'T4', name: '遗珍', lo: 47, hi: 57, price: '[待量]', round: '[待量]', quota: '[待量]' },
-  { tier: 'T5', name: '孤本', lo: 58, hi: 100, price: '[待量]', round: '[待量]', quota: '[待量]' },
+  { tier: 'T1', name: '常备', lo: 0, hi: 24, price: '1', round: '轮1', quota: '不限(99)' },
+  { tier: 'T2', name: '精制', lo: 25, hi: 39, price: '2', round: '轮1', quota: '不限(99)' },
+  { tier: 'T3', name: '秘传', lo: 40, hi: 46, price: '3', round: '轮1', quota: '≤6' },
+  { tier: 'T4', name: '遗珍', lo: 47, hi: 57, price: '5', round: '轮10', quota: '≤5' },
+  { tier: 'T5', name: '孤本', lo: 58, hi: 100, price: '8', round: '轮25', quota: '≤1' },
 ];
 
 function loadMeasured() {
@@ -189,7 +189,8 @@ function statusTotal(status, weights = STATUS_WEIGHTS) {
 }
 function d3Of(chain, S) { return clamp((1 - D3_STATUS_SHARE) * chain + D3_STATUS_SHARE * (S / 100)); }
 
-const TALENT_BY_ID = new Map(buildCatalog().talents.map((t) => [t.id, t]));
+// 原 hero-template.cjs 套壳生成器已于 2026-12-21 移除；当前仅保留 SKILL_ASSETS 中真实手工/样例卡（40 张）。
+const TALENT_BY_ID = new Map();
 const ASSET_BY_ID = new Map(SKILL_ASSETS.map((s) => [s.id, s]));
 
 // 链作用域：沿 prerequisite 上溯到天赋根（含本卡）。单卡无前置时只有自身，旧卡口径不变。
@@ -208,8 +209,8 @@ function chainScope(def) {
 }
 
 // D1 统一口径（2026-12-16 主人拍板）：旧 35 卡 mechanismSlots 逐细节手标 5–8 项，
-// 264 条后继按模板粗粒度固定 5 项，却共用分母 7 —— 同一把尺量了两种粒度。
-// 改为从 Def + Meta 对等派生封闭轴：档位 / 形态 / 效果动词 / 条件谓词 / 链结构 / 子机制。
+// 为防止与后续不同粒度资产混算，统一改为从 Def + Meta 对等派生封闭轴：
+// 档位 / 形态 / 效果动词 / 条件谓词 / 链结构 / 子机制。
 // 子机制把 meta 里无法由 Def 派生的剩余槽合并计 1，防旧卡按细节数刷宽；上界 7，分母不变。
 function mechWidth(def, meta) {
   const slots = meta.mechanismSlots || [];
@@ -338,11 +339,11 @@ for (const def of SKILL_ASSETS) {
 }
 console.log(`  未被消费的供给 ${unmatched.length ? unmatched.join(' ') : '无'}`);
 
-console.log('\n[稀有度 → 获取难度] 旋钮数值 [待量]，先量购买率与出现次数分布再写 rationale');
+console.log('\n[稀有度 → 获取难度] 五旋钮已于 2026-12-17/18 标定收口（09 §五）；本样本仅含 40 张保留卡');
 console.log('  层级  分数区间   价格档  商店权重  最低轮  刷新/保底  每 Run 配额  本样本数');
 for (const t of TIERS) {
   const n = results.filter((r) => r.tier.tier === t.tier).length;
-  console.log(`  ${t.tier}   ${String(t.lo).padStart(2)}-${String(t.hi).padEnd(3)}    ${t.price.padEnd(6)} 单调递减   ${t.round.padEnd(6)} ${'[待量]'.padEnd(9)} ${t.quota.padEnd(10)} ${n}`);
+  console.log(`  ${t.tier}   ${String(t.lo).padStart(2)}-${String(t.hi).padEnd(3)}    ${t.price.padEnd(6)} 单调递减   ${t.round.padEnd(6)} ${'K=3/1金'.padEnd(9)} ${t.quota.padEnd(10)} ${n}`);
 }
 
 console.log('\n[装配口径分组] L1 基础卡单槽 · L2-L4 后继整链（取本槽出手）');
@@ -407,7 +408,7 @@ const near = results.filter((r) => {
   return r.score - r.tier.lo <= 3 || (i < TIERS.length - 1 && TIERS[i + 1].lo - r.score <= 3);
 }).length;
 console.log(`  分层覆盖：${factions} 派系 / ${families} 家族 → ${[...covered].join(' ')}；空层 ${empty.length ? empty.join(' ') : '无'}`
-  + `；距层边界 ≤3 分 ${near}/${results.length} 张（边界与 D3 份额仍 [待量]，全量铺开后再标定，09 §五/§六）`);
+  + `；距层边界 ≤3 分 ${near}/${results.length} 张（五旋钮与 T1 空层已于 2026-12-17/18 标定锁定，09 §五）`);
 console.log('  红线检查：稀有度不改 HeroDef 数值 / 不改 slotOrder / 不设属性维度 → PASS');
 
 if (process.env.SENSITIVITY === '1') {

@@ -1154,34 +1154,12 @@ const STATUS_META = {
 // null = L1 基础常驻池，与 04 §五 / 07 §三 的缺省语义一致，不改任何既有评分输入。
 for (const def of SKILL_ASSETS) if (!Object.prototype.hasOwnProperty.call(def, 'prerequisite')) def.prerequisite = null;
 
-// ── 构筑链接入（2026-12-15 主人拍板：44 天赋全并 / 接受实测开销 / 接受旧卡稀释）──
-// 单一数据源：44 天赋根（hero-template）+ 264 后继（chain-template）由生成器产出，不在此写死字面量，
-// 避免两份数据漂移。天赋根只进 TALENT_IDS 端点表（随英雄发放、不进刷新池、不评分）；
-// 后继进 SKILL_ASSETS + SKILL_META。battle-probe 的 base 对局用独立 SHOP_SKILLS/LOADOUT，
-// SKILL_ASSETS 仅 SCORE 模式遍历（battle-probe L971），故接入不改四门槛 / 镜像基线。
-const GEN_FAMILIES = require('./hero-template.cjs').FAMILIES;
-const genChain = require('./chain-template.cjs');
-for (const f of GEN_FAMILIES) {
-  for (const slot of ['A', 'B']) {
-    const tid = 't' + String(f.no).padStart(2, '0') + slot;
-    if (!TALENT_IDS.includes(tid)) TALENT_IDS.push(tid);
-  }
-}
-// presentation.fx 是表现层占位注入（runtimeSkill 必读），按 effect 主类型派生；不进 SkillDef 字段集、不影响战斗逻辑。
-const GEN_FX = { damage: 'slash', displace: 'bolt', hex_zone: 'spikes', mark: 'guard', gauge_shift: 'lightning' };
-// 天赋根同样按此派生 fx，供 SCORE 整链装配还原槽 0；单一数据源跟随 hero-template，不在探针重复抄一份。
-const GEN_TALENT_BY_ID = new Map(require('./hero-template.cjs').buildCatalog().talents.map((t) => [t.id, t]));
-function runtimeTalent(id) {
-  const t = GEN_TALENT_BY_ID.get(id);
-  return t ? { ...t, fx: GEN_FX[t.effects[0] && t.effects[0].type] || 'bolt' } : null;
-}
-const genSkills = genChain.buildChain();
-const genMetas = genChain.buildMeta(genSkills);
-for (const s of genSkills) {
-  const fx = GEN_FX[s.effects[0] && s.effects[0].type] || 'bolt';
-  SKILL_ASSETS.push(Object.assign({}, s, { presentation: { fx } }));
-  SKILL_META[s.id] = genMetas[s.id];
-}
+// ── 已移除套壳批量生成器（2026-12-21）──
+// 原 hero-template.cjs（44 个 240/12/15/3 白板克隆英雄）与 chain-template.cjs（264 条统一 mark→hex_zone→damage 后继）
+// 经「去壳」审计确认为玩法同构套壳内容，已移除；保留本文件 40 张手工/独立设计卡 + 20 状态 + 2 对策天赋样例。
+// 真去壳的 3 派系 × 2 家族 = 6 个机制分化英雄原型见 play/proto/mvp-slice.cjs。
+// runtimeTalent 保留空实现以兼容 battle-probe.cjs 既有导出契约。
+function runtimeTalent(_id) { return null; }
 
 // 运行时对象：把表现层 fx 注入给探针，SkillDef 字面量本身不被改写（内容期只读）。
 function runtimeSkill(def) { return { ...def, fx: def.presentation.fx }; }
