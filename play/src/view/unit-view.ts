@@ -4,15 +4,18 @@ import { FACTION_COLORS, PALETTE } from './palette.js';
 
 export class UnitView {
   readonly container = new Container();
+  private readonly ring = new Graphics();
   private readonly body = new Graphics();
   private readonly bars = new Graphics();
   private readonly label: Text;
   private readonly hpText: Text;
+  private ringLife = 0;
   private currentX = 0;
   private currentY = 0;
 
   constructor(private unit: Unit) {
     const color = FACTION_COLORS[this.unit.idx % FACTION_COLORS.length];
+    this.ring.visible = false;
     this.body.ellipse(0, 16, 22, 8).fill({ color: PALETTE.ink, alpha: 0.18 });
     this.body.circle(0, -2, 19).fill(color).stroke({ color: PALETTE.ink, width: 3 });
     if (this.unit.def.line === 0) {
@@ -32,7 +35,7 @@ export class UnitView {
     this.hpText = new Text({ text: '', style: { fill: PALETTE.ink, fontSize: 10, fontFamily: 'monospace' } });
     this.hpText.anchor.set(0.5);
     this.hpText.y = -43;
-    this.container.addChild(this.body, this.bars, this.label, this.hpText);
+    this.container.addChild(this.ring, this.body, this.bars, this.label, this.hpText);
   }
 
   update(unit: Unit, castRemain: number): void {
@@ -52,6 +55,27 @@ export class UnitView {
       this.bars.roundRect(-25, -62, 50 * Math.min(1, castRemain / 2), 4, 2).fill(PALETTE.night);
     }
     this.hpText.text = `${Math.ceil(unit.hp)}${unit.statuses.length ? ' · ' + unit.statuses.map((status) => `${status.category}×${status.stacks}`).join(' ') : ''}`;
+  }
+
+  flashDisplace(dir: string): void {
+    const color = dir === 'swap' ? PALETTE.night : dir === 'pull' ? PALETTE.ally : PALETTE.gold;
+    this.ringLife = 1;
+    this.ring.clear();
+    this.ring.circle(0, 2, 31).stroke({ color, width: 3.5 });
+    this.ring.alpha = 0.9;
+    this.ring.visible = true;
+  }
+
+  tickFx(dtMs: number): void {
+    if (this.ringLife <= 0) return;
+    this.ringLife = Math.max(0, this.ringLife - Math.max(0, dtMs) / 650);
+    this.ring.alpha = this.ringLife * 0.9;
+    this.ring.visible = this.ringLife > 0;
+  }
+
+  clearFx(): void {
+    this.ringLife = 0;
+    this.ring.visible = false;
   }
 
   setVisual(x: number, y: number): void {

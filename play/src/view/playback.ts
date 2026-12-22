@@ -12,14 +12,14 @@ export class BattlePlayback {
   constructor(
     readonly battle: Battle,
     private readonly onStep: () => void,
-    private readonly onFrame: (alpha: number) => void,
+    private readonly onFrame: (dtMs: number) => void,
     private readonly onEnd: () => void,
   ) {}
 
   start(): void {
     this.previousTime = performance.now();
     const tick = (time: number) => {
-      const elapsed = Math.min(250, time - this.previousTime);
+      const elapsed = Math.min(250, Math.max(0, time - this.previousTime));
       this.previousTime = time;
       if (!this.paused && !this.battle.ended) {
         this.accumulator += elapsed * this.speed;
@@ -29,7 +29,7 @@ export class BattlePlayback {
           this.onStep();
         }
       }
-      this.onFrame(this.battle.ended ? 1 : this.accumulator / TICK_MS);
+      this.onFrame(elapsed);
       if (this.battle.ended) {
         this.onEnd();
         return;
@@ -51,7 +51,7 @@ export class BattlePlayback {
     cancelAnimationFrame(this.frame);
     runToEnd(this.battle);
     this.onStep();
-    this.onFrame(1);
+    this.onFrame(0);
     this.onEnd();
   }
 

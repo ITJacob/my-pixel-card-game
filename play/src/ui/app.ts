@@ -118,16 +118,18 @@ export class App {
     if (this.run.mode !== 'battle') return;
     this.run = settleBattle(this.run, summarize(battle));
     const settlement = this.run.lastSettlement;
+    const bar = node('div', 'settlement-bar');
     const summary = node('div', 'settlement-strip',
       `结算：金币 +${(settlement?.baseGold ?? 0) + (settlement?.streakGold ?? 0) + (settlement?.interestGold ?? 0)}（利息 ${settlement?.interestGold ?? 0}）· 生命 -${settlement?.lifeLost ?? 0}`);
-    host.append(summary);
-    host.append(button(this.run.ended ? '查看战役结果' : '进入整备期', () => {
+    bar.append(summary);
+    bar.append(button(this.run.ended ? '查看战役结果' : '进入整备期', () => {
       if (this.run.ended) this.renderRunEnd();
       else {
         this.run = advanceAfterSettlement(this.run);
         this.renderPreparation();
       }
     }));
+    host.append(bar);
   }
 
   private renderPreparation(): void {

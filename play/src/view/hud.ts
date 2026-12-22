@@ -5,10 +5,24 @@ export interface HudActions {
   pause: () => void;
   skip: () => void;
   surrender: () => void;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  resetView: () => void;
+}
+
+function controlButton(text: string, action: () => void, title: string, ariaLabel = title): HTMLButtonElement {
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.textContent = text;
+  element.title = title;
+  element.setAttribute('aria-label', ariaLabel);
+  element.onclick = action;
+  return element;
 }
 
 export class BattleHud {
   readonly element = document.createElement('div');
+  readonly cameraElement = document.createElement('div');
   private readonly summary = document.createElement('div');
   private readonly intents = document.createElement('div');
   private readonly speedButton = document.createElement('button');
@@ -19,19 +33,28 @@ export class BattleHud {
     const controls = document.createElement('div');
     controls.className = 'battle-controls';
     this.speedButton.textContent = '1×';
+    this.speedButton.type = 'button';
     this.speedButton.onclick = actions.speed;
     this.pauseButton.textContent = '暂停';
+    this.pauseButton.type = 'button';
     this.pauseButton.onclick = actions.pause;
-    const skip = document.createElement('button');
-    skip.textContent = '跳过';
-    skip.onclick = actions.skip;
-    const surrender = document.createElement('button');
-    surrender.textContent = '投降';
-    surrender.onclick = actions.surrender;
-    controls.append(this.speedButton, this.pauseButton, skip, surrender);
+    const skip = controlButton('跳过', actions.skip, '跳过观战直接结算');
+    const surrender = controlButton('投降', actions.surrender, '放弃观战');
+    const intentsToggle = controlButton('意图', () => {
+      const visible = getComputedStyle(this.intents).display !== 'none';
+      this.intents.classList.toggle('force-open', !visible);
+      this.intents.classList.toggle('force-closed', visible);
+    }, '展开或收起意图预告');
+    controls.append(this.speedButton, this.pauseButton, skip, surrender, intentsToggle);
     this.summary.className = 'battle-summary';
     this.intents.className = 'intent-list';
     this.element.append(this.summary, controls, this.intents);
+
+    this.cameraElement.className = 'battle-camera-controls';
+    const zoomOut = controlButton('－', actions.zoomOut, '缩小视野', '缩小视野');
+    const reset = controlButton('全图', actions.resetView, '复位并完整显示整个棋盘', '全图');
+    const zoomIn = controlButton('＋', actions.zoomIn, '放大视野（支持双指捏合或滚轮缩放）', '放大视野');
+    this.cameraElement.append(zoomOut, reset, zoomIn);
   }
 
   update(battle: Battle, speed: number, paused: boolean): void {

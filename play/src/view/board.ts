@@ -19,9 +19,12 @@ export class HexBoard {
         grid.stroke({ color: PALETTE.paperDark, width: 1.4 });
       }
     }
-    const left = hexToPixel({ col: 0, row: 5 });
-    const right = hexToPixel({ col: 8, row: 5 });
-    grid.moveTo(left.x - 32, left.y + 25).lineTo(right.x + 62, right.y + 25).stroke({ color: PALETTE.muted, width: 2 });
+    const left5 = hexToPixel({ col: 0, row: 5 });
+    const left6 = hexToPixel({ col: 0, row: 6 });
+    const right5 = hexToPixel({ col: 8, row: 5 });
+    const right6 = hexToPixel({ col: 8, row: 6 });
+    const midY = (left5.y + left6.y) / 2;
+    grid.moveTo(Math.min(left5.x, left6.x) - 34, midY).lineTo(Math.max(right5.x, right6.x) + 34, midY).stroke({ color: PALETTE.muted, width: 2 });
     this.container.addChild(grid, this.overlay);
     this.container.zIndex = 0;
   }

@@ -1,7 +1,15 @@
+import { COLS, ROWS } from '../sim/constants.js';
 import type { Cell } from '../sim/types.js';
 
 export const HEX_SIZE = 34;
 export const ORIGIN = { x: 74, y: 44 };
+
+export interface BoardBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 export function hexToPixel(cell: Cell): { x: number; y: number } {
   return {
@@ -17,4 +25,29 @@ export function hexPoints(x: number, y: number, size = HEX_SIZE - 2): number[] {
     points.push(x + size * Math.cos(angle), y + size * Math.sin(angle));
   }
   return points;
+}
+
+export function boardBounds(): BoardBounds {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      const point = hexToPixel({ col, row });
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
+    }
+  }
+  const padX = 38;
+  const padTop = 66;
+  const padBottom = 54;
+  return {
+    x: minX - padX,
+    y: minY - padTop,
+    width: maxX - minX + padX * 2,
+    height: maxY - minY + padTop + padBottom,
+  };
 }
