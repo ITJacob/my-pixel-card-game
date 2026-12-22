@@ -1,0 +1,17 @@
+export const COLS = 9;
+export const ROWS = 12;
+export const GAUGE = 75;
+export const MAX_TICKS = 300;
+export const TICK_MS = 200;
+export const ENERGY_START = 5;
+export const ENERGY_MAX = 10;
+export const SHADOW_MAX = 9;
+export const PHASE_TICKS = 60;
+export const EVENT_WINDOW = 3;
+export const DISTANCE_BAND = [2, 4] as const;
+export const SURROUND_MIN = 2;
+export const DISPLACE_WINDOW = 3;
+export const METER_BAND = 40;
+export const HP_BAND = 50;
+export const BASE_PATTERN = [0, 1, 1, 0, 0, 1, 1, 0] as const;
+export const SEEDS = Array.from({ length: 30 }, (_, i) => i * 7919 + 13);

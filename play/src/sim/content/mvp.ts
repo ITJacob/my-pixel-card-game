@@ -1,0 +1,862 @@
+export const MVP_HERO_DATA = {
+  "h04A": {
+    "id": "h04A",
+    "faction": "派系·贰",
+    "name": "灾祸快递·投递",
+    "line": 0,
+    "hp": 280,
+    "atk": 13,
+    "rate": 15,
+    "range": 1,
+    "talent": {
+      "id": "t04A",
+      "name": "重撞投递",
+      "band": 2,
+      "cd": 7,
+      "cost": 3,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "target_not_displaced",
+        "window": 12
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 18
+        },
+        {
+          "type": "displace",
+          "n": 1,
+          "dir": "push"
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_04A",
+        "name": "折返换位",
+        "band": 1,
+        "cd": 6,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "target_displaced",
+          "window": 12
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 16
+          },
+          {
+            "type": "displace",
+            "n": 1,
+            "dir": "swap"
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_04A",
+        "name": "界线崩塌",
+        "band": 3,
+        "cd": 8,
+        "cost": 4,
+        "shape": "ring",
+        "target": {
+          "side": "enemy",
+          "pick": "nearest",
+          "limit": 3
+        },
+        "when": {
+          "type": "distance_band",
+          "min": 1,
+          "max": 2
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 30
+          },
+          {
+            "type": "displace",
+            "n": 1,
+            "dir": "push"
+          }
+        ]
+      }
+    ]
+  },
+  "h05B": {
+    "id": "h05B",
+    "faction": "派系·贰",
+    "name": "围猎指挥部·收网",
+    "line": 1,
+    "hp": 205,
+    "atk": 11,
+    "rate": 16,
+    "range": 3,
+    "talent": {
+      "id": "t05B",
+      "name": "猎物标定",
+      "band": 1,
+      "cd": 7,
+      "cost": 3,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "lowest_hp_percent",
+        "limit": 1
+      },
+      "when": {
+        "type": "missing_category",
+        "category": "prey"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 12
+        },
+        {
+          "type": "mount_status",
+          "statusId": "st_prey"
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_05B",
+        "name": "合围绞索",
+        "band": 2,
+        "cd": 12,
+        "cost": 3,
+        "shape": "ring",
+        "target": {
+          "side": "enemy",
+          "pick": "lowest_hp_percent",
+          "limit": 2
+        },
+        "when": {
+          "type": "has_category",
+          "category": "prey"
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 18
+          },
+          {
+            "type": "displace",
+            "n": 1,
+            "dir": "pull"
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": -10
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_05B",
+        "name": "终幕围杀",
+        "band": 3,
+        "cd": 8,
+        "cost": 4,
+        "shape": "ring",
+        "target": {
+          "side": "enemy",
+          "pick": "lowest_hp_percent",
+          "limit": 3
+        },
+        "when": {
+          "type": "has_category",
+          "category": "prey"
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 34,
+            "bonusIfCategory": "prey",
+            "bonusDmg": 16
+          }
+        ]
+      }
+    ]
+  },
+  "h14A": {
+    "id": "h14A",
+    "faction": "派系·柒",
+    "name": "月圆药房·预服",
+    "line": 1,
+    "hp": 145,
+    "atk": 12,
+    "rate": 15,
+    "range": 4,
+    "talent": {
+      "id": "t14A",
+      "name": "预服药剂",
+      "band": 1,
+      "cd": 7,
+      "cost": 3,
+      "shape": "single",
+      "target": {
+        "side": "ally",
+        "pick": "lowest_hp_percent",
+        "limit": 1
+      },
+      "when": {
+        "type": "ally_missing_category",
+        "category": "dawn"
+      },
+      "effects": [
+        {
+          "type": "mount_status",
+          "statusId": "st_dawn"
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 6
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_14A",
+        "name": "催熟温剂",
+        "band": 0,
+        "cd": 12,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "ally",
+          "pick": "lowest_hp_percent",
+          "limit": 1
+        },
+        "when": {
+          "type": "ally_hp_below",
+          "pct": 45
+        },
+        "effects": [
+          {
+            "type": "heal",
+            "amount": 10
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 10
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_14A",
+        "name": "满月反哺",
+        "band": 3,
+        "cd": 5,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "has_ally_category",
+          "category": "dawn"
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 42
+          }
+        ]
+      }
+    ]
+  },
+  "h15A": {
+    "id": "h15A",
+    "faction": "派系·柒",
+    "name": "大地农会·留根",
+    "line": 0,
+    "hp": 340,
+    "atk": 9,
+    "rate": 13,
+    "range": 1,
+    "talent": {
+      "id": "t15A",
+      "name": "盘根固土",
+      "band": 1,
+      "cd": 6,
+      "cost": 3,
+      "shape": "single",
+      "target": {
+        "side": "self",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "self_category_below",
+        "category": "root",
+        "maxStacks": 2
+      },
+      "effects": [
+        {
+          "type": "mount_status",
+          "statusId": "st_root"
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_15A",
+        "name": "根须抽枝",
+        "band": 2,
+        "cd": 7,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "self_category_eq",
+          "category": "root",
+          "stacks": 1
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 18,
+            "perSelfStack": {
+              "category": "root",
+              "bonus": 6
+            }
+          },
+          {
+            "type": "mount_status",
+            "statusId": "st_root",
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_15A",
+        "name": "丰收绽放",
+        "band": 3,
+        "cd": 6,
+        "cost": 4,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "self_has_category",
+          "category": "root",
+          "minStacks": 2
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 30,
+            "perSelfStack": {
+              "category": "root",
+              "bonus": 12
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "h21A": {
+    "id": "h21A",
+    "faction": "派系·玖",
+    "name": "欲望污水厂·养仓",
+    "line": 1,
+    "hp": 255,
+    "atk": 10,
+    "rate": 15,
+    "range": 3,
+    "talent": {
+      "id": "t21A",
+      "name": "注入仓债",
+      "band": 1,
+      "cd": 5,
+      "cost": 3,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "category_below",
+        "category": "sewage",
+        "maxStacks": 1
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 10
+        },
+        {
+          "type": "mount_status",
+          "statusId": "st_sewage"
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_21A",
+        "name": "加压扩容",
+        "band": 1,
+        "cd": 5,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "category_eq",
+          "category": "sewage",
+          "stacks": 1
+        },
+        "effects": [
+          {
+            "type": "mount_status",
+            "statusId": "st_sewage"
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": -8
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_21A",
+        "name": "仓爆清算",
+        "band": 3,
+        "cd": 7,
+        "cost": 4,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "has_category",
+          "category": "sewage",
+          "minStacks": 2
+        },
+        "effects": [
+          {
+            "type": "detonate_category",
+            "category": "sewage",
+            "baseDmg": 18,
+            "perStackDmg": 16
+          }
+        ]
+      }
+    ]
+  },
+  "h22B": {
+    "id": "h22B",
+    "faction": "派系·玖",
+    "name": "苦难银行·反照",
+    "line": 0,
+    "hp": 325,
+    "atk": 10,
+    "rate": 14,
+    "range": 1,
+    "talent": {
+      "id": "t22B",
+      "name": "挂牌承苦",
+      "band": 1,
+      "cd": 6,
+      "cost": 3,
+      "shape": "single",
+      "target": {
+        "side": "self",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "self_category_below",
+        "category": "affliction",
+        "maxStacks": 2
+      },
+      "effects": [
+        {
+          "type": "mount_status",
+          "statusId": "st_affliction"
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_22B",
+        "name": "复利挂账",
+        "band": 0,
+        "cd": 6,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "self",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "self_hp_below",
+          "pct": 80
+        },
+        "effects": [
+          {
+            "type": "mount_status",
+            "statusId": "st_affliction"
+          },
+          {
+            "type": "heal",
+            "amount": 14
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_22B",
+        "name": "本息反照",
+        "band": 3,
+        "cd": 8,
+        "cost": 4,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "self_has_category",
+          "category": "affliction",
+          "minStacks": 1
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 20,
+            "perSelfStack": {
+              "category": "affliction",
+              "bonus": 9
+            }
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": -12
+          }
+        ]
+      }
+    ]
+  }
+} as const;
+export const MVP_STATUS_DATA = {
+  "st_prey": {
+    "id": "st_prey",
+    "category": "prey",
+    "duration": 9,
+    "maxStacks": 1,
+    "stackPolicy": "refresh",
+    "trigger": "on_opportunity",
+    "effects": []
+  },
+  "st_dawn": {
+    "id": "st_dawn",
+    "category": "dawn",
+    "duration": 8,
+    "maxStacks": 2,
+    "stackPolicy": "refresh",
+    "trigger": "on_expire",
+    "effects": [
+      {
+        "type": "gauge_shift",
+        "gauge": 14
+      },
+      {
+        "type": "heal",
+        "amount": 8
+      }
+    ]
+  },
+  "st_root": {
+    "id": "st_root",
+    "category": "root",
+    "duration": 12,
+    "maxStacks": 3,
+    "stackPolicy": "independent",
+    "trigger": "on_tick",
+    "interval": 4,
+    "effects": [
+      {
+        "type": "heal",
+        "amount": 2
+      }
+    ]
+  },
+  "st_sewage": {
+    "id": "st_sewage",
+    "category": "sewage",
+    "duration": 14,
+    "maxStacks": 3,
+    "stackPolicy": "independent",
+    "trigger": "on_opportunity",
+    "effects": []
+  },
+  "st_affliction": {
+    "id": "st_affliction",
+    "category": "affliction",
+    "duration": 12,
+    "maxStacks": 3,
+    "stackPolicy": "refresh",
+    "trigger": "on_damaged",
+    "effects": [
+      {
+        "type": "gauge_shift",
+        "gauge": -7,
+        "onAttacker": true
+      },
+      {
+        "type": "reflect_dmg",
+        "amount": 5,
+        "onAttacker": true
+      }
+    ]
+  },
+  "st_breach": {
+    "id": "st_breach",
+    "category": "breach",
+    "duration": 10,
+    "maxStacks": 1,
+    "stackPolicy": "refresh",
+    "trigger": "on_opportunity",
+    "effects": []
+  }
+} as const;
+export const COUNTER_BREACH_DATA = {
+  "id": "h_breach",
+  "faction": "对策样例",
+  "name": "破壁斥候",
+  "line": 0,
+  "hp": 280,
+  "atk": 13,
+  "rate": 15,
+  "range": 1,
+  "talent": {
+    "id": "t_breach",
+    "name": "破壁撞击",
+    "band": 1,
+    "cd": 7,
+    "cost": 3,
+    "shape": "single",
+    "target": {
+      "side": "enemy",
+      "pick": "stable",
+      "limit": 1
+    },
+    "when": {
+      "type": "missing_category",
+      "category": "breach"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dmg": 18
+      },
+      {
+        "type": "displace",
+        "n": 1,
+        "dir": "push"
+      },
+      {
+        "type": "mount_status",
+        "statusId": "st_breach"
+      }
+    ]
+  },
+  "chain": [
+    {
+      "id": "sk_l2_04A",
+      "name": "折返换位",
+      "band": 1,
+      "cd": 6,
+      "cost": 3,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "target_displaced",
+        "window": 12
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 16
+        },
+        {
+          "type": "displace",
+          "n": 1,
+          "dir": "swap"
+        }
+      ]
+    },
+    {
+      "id": "sk_l4_04A",
+      "name": "界线崩塌",
+      "band": 3,
+      "cd": 8,
+      "cost": 4,
+      "shape": "ring",
+      "target": {
+        "side": "enemy",
+        "pick": "nearest",
+        "limit": 3
+      },
+      "when": {
+        "type": "distance_band",
+        "min": 1,
+        "max": 2
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 30
+        },
+        {
+          "type": "displace",
+          "n": 1,
+          "dir": "push"
+        }
+      ]
+    }
+  ]
+} as const;
+export const NO_BREACH_CTRL_DATA = {
+  "id": "h_nobreach_ctrl",
+  "faction": "对策样例",
+  "name": "无破壁对照",
+  "line": 0,
+  "hp": 280,
+  "atk": 13,
+  "rate": 15,
+  "range": 1,
+  "talent": {
+    "id": "t_nobreach_ctrl",
+    "name": "破壁撞击",
+    "band": 1,
+    "cd": 7,
+    "cost": 3,
+    "shape": "single",
+    "target": {
+      "side": "enemy",
+      "pick": "stable",
+      "limit": 1
+    },
+    "when": {
+      "type": "target_not_displaced",
+      "window": 12
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dmg": 18
+      },
+      {
+        "type": "displace",
+        "n": 1,
+        "dir": "push"
+      }
+    ]
+  },
+  "chain": [
+    {
+      "id": "sk_l2_04A",
+      "name": "折返换位",
+      "band": 1,
+      "cd": 6,
+      "cost": 3,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "target_displaced",
+        "window": 12
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 16
+        },
+        {
+          "type": "displace",
+          "n": 1,
+          "dir": "swap"
+        }
+      ]
+    },
+    {
+      "id": "sk_l4_04A",
+      "name": "界线崩塌",
+      "band": 3,
+      "cd": 8,
+      "cost": 4,
+      "shape": "ring",
+      "target": {
+        "side": "enemy",
+        "pick": "nearest",
+        "limit": 3
+      },
+      "when": {
+        "type": "distance_band",
+        "min": 1,
+        "max": 2
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 30
+        },
+        {
+          "type": "displace",
+          "n": 1,
+          "dir": "push"
+        }
+      ]
+    }
+  ]
+} as const;
+export const MIX_A_DATA = [
+  "h04A",
+  "h05B",
+  "h14A",
+  "h21A"
+] as const;
+export const MIX_B_DATA = [
+  "h15A",
+  "h22B",
+  "h05B",
+  "h14A"
+] as const;

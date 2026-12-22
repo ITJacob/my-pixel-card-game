@@ -1,0 +1,110 @@
+import type { BattleSetup, BattleSummary, Line, Rarity, SkillDef } from '../sim/types.js';
+
+export type RunMode = 'opening' | 'battle' | 'settlement' | 'preparation' | 'ended';
+
+export interface HeroRunState {
+  heroId: string;
+  col: number;
+  row: number;
+  line: Line;
+  slots: [string, string | null, string | null, string | null];
+}
+
+export interface CatalogEntry {
+  skill: SkillDef;
+  chainLevel: 'L1' | 'L2' | 'L3' | 'L4';
+  rarity: Rarity | null;
+}
+
+export interface ShopOffer {
+  id: string;
+  skillId: string;
+  rarity: Rarity | null;
+  price: number;
+}
+
+export interface EnemyUnitIntel {
+  heroId: string;
+  col: number;
+  row: number;
+  line: Line;
+  skillIds: string[];
+}
+
+export interface EnemyIntel {
+  type: string;
+  name: string;
+  boss: boolean;
+  units: EnemyUnitIntel[];
+}
+
+export interface Settlement {
+  round: number;
+  winner: number;
+  reason: string;
+  baseGold: number;
+  streakGold: number;
+  interestGold: number;
+  lifeLost: number;
+}
+
+export interface RunStats {
+  skillPurchases: number;
+  heroPurchases: number;
+  refreshes: number;
+  pityTriggers: number;
+  filledSlotsRound: number | null;
+  firstL2Round: number | null;
+  firstL4Round: number | null;
+  allHeroesRound: number | null;
+}
+
+export interface RunHistoryEntry {
+  round: number;
+  enemyType: string;
+  team: string[];
+  winner: number;
+  tick: number;
+  goldAfter: number;
+  lifeAfter: number;
+  signature: string;
+}
+
+export interface RunState {
+  runSeed: number;
+  mode: RunMode;
+  round: number;
+  life: number;
+  gold: number;
+  opening: string[];
+  roster: Record<string, HeroRunState>;
+  team: string[];
+  policies: Record<string, Array<string | null>>;
+  heroShop: string[];
+  shop: ShopOffer[];
+  enemy: EnemyIntel | null;
+  quotaUsed: Record<Rarity, number>;
+  purchasedHeroes: number;
+  refreshIndex: number;
+  pityDry: number;
+  streakWin: number;
+  streakLoss: number;
+  history: RunHistoryEntry[];
+  lastSettlement: Settlement | null;
+  stats: RunStats;
+  ended: { outcome: 'victory' | 'defeat'; reason: string } | null;
+}
+
+export interface CommandResult {
+  ok: boolean;
+  state: RunState;
+  reason?: string;
+}
+
+export interface RoundBattle {
+  state: RunState;
+  setup: BattleSetup;
+  seed: number;
+}
+
+export type { BattleSummary };

@@ -2,7 +2,7 @@
 
 简笔画风格的**单人 PVE 网页自动战斗构筑游戏**：开局 3 选 1 选英雄 → 对局纯观战 → 金币与利息结算 → 整备期买英雄 / 买技能 / 调站位 → 下一轮，直到生命归零或通关第 50 轮 Boss。
 
-- 玩法：局内零决策输入；优先级与条件规则是技能自带维度；4 槽装配（天赋 1 + 装配 3）、固定上场 4 人；战场逻辑层是六边形格盘（格坐标 / 格步距离 / 格数射程），表现层 2.5D 连续插值。
+- 玩法：局内零决策输入；优先级与条件规则是技能自带维度；4 槽装配（天赋 1 + 装配 3）、上场 1–4 人（上限 4）；战场逻辑层是六边形格盘（格坐标 / 格步距离 / 格数射程），表现层 2.5D 连续插值。
 - 技术：PixiJS 8 + TypeScript + Vite，纯静态，零图片资产；确定性固定 tick 模拟层与表现层严格分离。
 - 风格：米黄纸底 / 扁平色块 / 粗墨描边 / 有限色板 / 几何化手绘轮廓，不是像素风，也不是字面线条画法。
 - IP 占位符期：派系「派系·壹…玖」、英雄「英雄·壹…肆」。
@@ -17,18 +17,18 @@ play/                      游戏实现与站点源（唯一发布源）
 ├─ package.json / vite.config.ts / tsconfig.json / package-lock.json
 └─ src/                    游戏实现
 docs/                      玩法 DDD 规格（总览 + 12 册 + 备选区 + assets 配图）
-.github/workflows/pages.yml Pages 发布链（当前临时只发布 /wiki/ 快照；重建 src/ 后恢复 npm ci → npm run build）
+.github/workflows/pages.yml Pages 发布链（npm ci → npm run build，首页游戏与 /wiki/ 快照整包发布）
 ```
 
 ## 快速开始
 
-`play/src/` 目前为空，`npm run dev / build` 会失败；纸面验收四条全过，实现待重建。线上 Pages 是上一次部署的产物。
+`play/src/` 包含确定性模拟、战役循环、Pixi 观战与整备 UI；`npm run dev / build` 已可用。纸面原型保留在 `play/proto/` 供对照复核。
 
 ```bash
 cd play
 npm ci
+npm test             # sim + run 自动化验证
 node proto/battle-probe.cjs        # 格盘纸面原型（无需构建）
-# 重建 src/ 与 index.html 后：
 npm run dev       # http://127.0.0.1:5173/
 npm run build     # tsc --noEmit + vite build → play/dist/
 npm run preview   # http://127.0.0.1:4173/
@@ -38,7 +38,7 @@ npm run preview   # http://127.0.0.1:4173/
 
 ## 部署
 
-push main 触发 `Deploy Game Pages`：当前 `play/src/` 为空，工作流临时仅同步 `play/public/wiki` → `play/dist/wiki` 发布 `/wiki/`；重建 `src/` 与 `index.html` 后恢复完整 Vite 构建整包上传。仓库 Settings → Pages → Source 需为 `GitHub Actions`。**push 需主人明确要求**。
+push main 触发 `Deploy Game Pages`：工作流在 `play/` 执行 `npm ci` 与 `npm run build`，Vite 将游戏首页和 `play/public/wiki` 快照共同写入 `play/dist` 后整包发布 `/` 与 `/wiki/`。仓库 Settings → Pages → Source 需为 `GitHub Actions`。**push 需主人明确要求**。
 
 ## 纪律
 

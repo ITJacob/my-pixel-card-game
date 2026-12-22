@@ -1,0 +1,86 @@
+:root {
+  font-family: "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  color: #282720;
+  background: #f3ead5;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, input, select { font: inherit; }
+button {
+  border: 2px solid #282720;
+  border-radius: 4px;
+  background: #fffaf0;
+  color: #282720;
+  padding: .45rem .75rem;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #282720;
+}
+button:hover { background: #ead9b9; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+input, select { border: 2px solid #282720; background: #fffaf0; padding: .35rem; }
+main { width: min(1400px, 100%); margin: auto; padding: 1rem; }
+h1, h2, h3, p { margin-top: 0; }
+h1 { font-size: clamp(1.5rem, 4vw, 2.4rem); }
+h2 { font-size: 1.05rem; }
+h3 { font-size: 1rem; margin-bottom: .4rem; }
+.lede { max-width: 720px; line-height: 1.7; }
+.hint, .tag { color: #766f61; font-size: .85rem; }
+.app-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.run-stats, .settlement-strip, .notice { padding: .6rem .8rem; border: 2px solid #282720; background: #fffaf0; }
+.notice { border-color: #a44b3f; color: #a44b3f; margin-bottom: 1rem; }
+.hero-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.5rem; }
+.hero-card, .panel, .skill-offer, .report-panel {
+  border: 3px solid #282720;
+  border-radius: 5px;
+  background: #fffaf0;
+  padding: 1rem;
+  box-shadow: 4px 4px 0 #282720;
+}
+.seed-input { display: flex; gap: .6rem; align-items: center; }
+.prep-columns { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(340px, .8fr); gap: 1rem; }
+.prep-main, .prep-side { display: grid; gap: 1rem; align-content: start; }
+.panel { margin-bottom: 1rem; }
+.enemy-list { display: flex; gap: .5rem; flex-wrap: wrap; }
+.enemy-unit { background: #ead9c5; padding: .45rem; border: 1px solid #766f61; }
+.roster-list, .slot-list, .shop-title, .buy-controls { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.roster-row { display: inline-flex; gap: .3rem; margin: .2rem; }
+.roster-row.active > button:first-child { background: #c6dbcc; }
+.roster-row.selected > button:first-child { outline: 3px solid #d49a37; }
+.formation-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; }
+.formation-grid button { padding: .35rem .05rem; font-size: .7rem; box-shadow: none; border-width: 1px; }
+.formation-grid button.occupied { background: #c6dbcc; }
+.loadout-row { border-top: 1px dashed #766f61; padding: .7rem 0; }
+.slot { padding: .35rem; border: 1px solid #766f61; font-size: .8rem; }
+.slot-0 { background: #ead9b9; }
+.shop-row { display: flex; align-items: center; justify-content: space-between; padding: .35rem 0; }
+.shop-title { justify-content: space-between; }
+.skill-offer { box-shadow: none; border-width: 2px; margin: .6rem 0; padding: .7rem; }
+.skill-desc { font-size: .78rem; line-height: 1.55; max-height: 6.2em; overflow: auto; }
+.buy-controls select { max-width: 120px; }
+.battle-host { position: relative; min-height: 650px; border: 3px solid #282720; overflow: hidden; background: #f3ead5; }
+.battle-view canvas { display: block; width: 100%; height: 650px; }
+.battle-hud { position: absolute; inset: .6rem .6rem auto .6rem; display: grid; gap: .4rem; pointer-events: none; }
+.battle-summary, .battle-controls, .intent-list { background: rgba(255,250,240,.92); border: 2px solid #282720; padding: .4rem; width: fit-content; max-width: 95%; }
+.battle-controls { display: flex; gap: .4rem; pointer-events: auto; }
+.intent-list { font-size: .7rem; max-height: 105px; overflow: auto; }
+.report-panel { position: absolute; right: 1rem; top: 10rem; width: min(390px, 90%); max-height: 390px; overflow: auto; z-index: 5; }
+.report-events { font-size: .8rem; }
+.settlement-strip { position: absolute; left: 1rem; bottom: 1rem; }
+.battle-host > button { position: absolute; right: 1rem; bottom: 1rem; }
+.history-list { max-height: 55vh; overflow: auto; border-block: 1px solid #766f61; margin: 1rem 0; }
+.history-list div { padding: .35rem; border-bottom: 1px dotted #c2b296; }
+
+@media (max-width: 900px) {
+  .hero-grid, .prep-columns { grid-template-columns: 1fr; }
+  .battle-host, .battle-view canvas { min-height: 580px; height: 580px; }
+  .report-panel { top: 12rem; }
+}
+
+@media (max-width: 520px) {
+  main { padding: .55rem; }
+  .formation-grid button { font-size: .55rem; }
+  .battle-host, .battle-view canvas { min-height: 520px; height: 520px; }
+  .intent-list { display: none; }
+}

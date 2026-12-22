@@ -1,0 +1,45 @@
+import type { Battle, Team } from './types.js';
+
+export interface BattleReport {
+  winner: number;
+  reason: string;
+  tick: number;
+  totalDamage: [number, number];
+  totalActions: number;
+  phase: string;
+  shadow: [number, number];
+  topDamage: Array<{ unitId: string; team: Team; damage: number; representative: unknown }>;
+  conditions: Array<{ tick: number; unitId: string; skillId?: string; reason?: string; damage: number }>;
+  keyEvents: unknown[];
+}
+
+export function buildReport(battle: Battle): BattleReport {
+  const damage = new Map<string, { unitId: string; team: Team; damage: number }>();
+  for (const event of battle.log) {
+    if (event.type !== 'DamageApplied' || !event.unitId || event.team === undefined) continue;
+    const row = damage.get(event.unitId) ?? { unitId: event.unitId, team: event.team, damage: 0 };
+    row.damage += event.value ?? 0;
+    damage.set(event.unitId, row);
+  }
+  const actions = battle.log.filter((event) => event.type === 'ActionResolved');
+  const topDamage = [...damage.values()].sort((a, b) => b.damage - a.damage || a.unitId.localeCompare(b.unitId))
+    .slice(0, 3).map((row) => ({
+      ...row,
+      representative: actions.find((event) => event.unitId === row.unitId && (event.value ?? 0) > 0) ?? null,
+    }));
+  return {
+    winner: battle.ended?.winner ?? 2,
+    reason: battle.ended?.reason ?? 'none',
+    tick: battle.tick,
+    totalDamage: [battle.metrics[0].damage, battle.metrics[1].damage],
+    totalActions: actions.length,
+    phase: battle.phase,
+    shadow: [...battle.shadow],
+    topDamage,
+    conditions: actions.filter((event) => (event.value ?? 0) > 0).slice(-30).map((event) => ({
+      tick: event.tick, unitId: event.unitId ?? '', skillId: event.skillId,
+      reason: event.reason, damage: event.value ?? 0,
+    })),
+    keyEvents: battle.log.filter((event) => ['WardBroken', 'UnitDisplaced', 'StatusTriggered', 'CastVoided'].includes(event.type)).slice(-30),
+  };
+}
