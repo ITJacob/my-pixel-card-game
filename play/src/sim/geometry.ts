@@ -11,20 +11,30 @@ export const lrow = (team: Team, row: number): number => team === 0 ? row : ROWS
 export const lcol = (team: Team, col: number): number => team === 0 ? col : COLS - 1 - col;
 export const mirrorCell = (cell: Cell): Cell => ({ col: COLS - 1 - cell.col, row: ROWS - 1 - cell.row });
 
+function fromAxial(q: number, r: number): Cell {
+  return { col: q + Math.floor((r + 1) / 2), row: r };
+}
+
 export function toCube(cell: Cell): { q: number; r: number; s: number } {
-  return { q: cell.col, r: cell.row, s: -cell.col - cell.row };
+  const q = cell.col - Math.floor((cell.row + 1) / 2);
+  const r = cell.row;
+  return { q, r, s: -q - r };
 }
 
 export function hexDist(a: Cell, b: Cell): number {
-  const dq = a.col - b.col;
-  const dr = a.row - b.row;
+  const ca = toCube(a);
+  const cb = toCube(b);
+  const dq = ca.q - cb.q;
+  const dr = ca.r - cb.r;
   return (Math.abs(dq) + Math.abs(dr) + Math.abs(-dq - dr)) / 2;
 }
 
 export function neighbors(col: number, row: number): Cell[] {
+  const origin = toCube({ col, row });
   const out: Cell[] = [];
   for (const [dq, dr] of DIRS) {
-    if (inBounds(col + dq, row + dr)) out.push({ col: col + dq, row: row + dr });
+    const cell = fromAxial(origin.q + dq, origin.r + dr);
+    if (inBounds(cell.col, cell.row)) out.push(cell);
   }
   return out;
 }

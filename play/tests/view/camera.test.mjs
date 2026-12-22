@@ -30,7 +30,7 @@ function assertNoViewportGaps(transform, view, insets) {
   assert.ok(bottom >= view.height - insets.bottom - 1e-6, `bottom gap ${bottom} < ${view.height - insets.bottom}`);
 }
 
-test('hexToPixel maps every axial neighbor to an exact adjacent hex and keeps mirror symmetry', () => {
+test('hexToPixel maps every logical neighbor to an exact adjacent hex and keeps mirror symmetry', () => {
   const pitch = HEX_SIZE * Math.sqrt(3);
   const originCenter = hexToPixel({ col: 0, row: 0 });
   const farCenter = hexToPixel({ col: 8, row: 11 });

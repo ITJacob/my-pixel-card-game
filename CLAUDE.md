@@ -6,7 +6,7 @@
 
 1. **CardGame 仓库（`D:/Projects/CardGame`）是只读参考源**：取数对照可以，绝不写入。
 2. **IP 占位符期**：派系「派系·壹…玖」、英雄「英雄·壹…肆」、技能与状态用 code name；全库禁出现旧 IP 专名。
-3. **逻辑层是六边形格盘**：事件流只记 axial 格坐标 `(q,r)`，距离按格步数、攻击距离按格数；像素位置由格中心派生，不写回 `Battle`、不进事件流。`sim` 不得 import 任何 Pixi 模块；概率只在整备期与 `createBattle`（Setup 期）抽样。**整数化不等于格子**。
+3. **逻辑层是六边形格盘**：事件流记 offset 格坐标 `(col,row)`（`col∈0..8`，奇数行左错半格，内部按 `q = col − floor((row+1)/2)`、`r = row` 换算 axial/cube 计距与邻接），距离按格步数、攻击距离按格数；像素位置由格中心派生，不写回 `Battle`、不进事件流。`sim` 不得 import 任何 Pixi 模块；概率只在整备期与 `createBattle`（Setup 期）抽样。**整数化不等于格子**。
 4. 格盘规格：`9 列 × 12 行`、每方 `6×9` 格；射程封闭档 `{1,3,4}`；破平一律投影到阵营局部坐标；每 tick 轮换先手起点、击杀在 tick 边界失活；`line=1` 后排不越中线、够不到目标时压到本方半区边界（INV-14）。
 5. 数值锚点必须写 rationale 并登记 `docs/ddd/00-上下文地图.md` §五；**没有 rationale 的数不填**。
 6. 技能 `describe` 必须含触发条件 + 档位 + 效果数值，与 `policy` / `effects` / `triggers` 对齐；`effects[]` 成员覆盖批级 `target` / `shape` 时须逐成员写清命中口径，不一致按真实 bug 处理。

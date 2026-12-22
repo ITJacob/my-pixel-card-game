@@ -1,13 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hexDist, neighbors, mirrorCell, ringCells, lineCells } from '../../.test-dist/sim/index.js';
+import { hexDist, neighbors, mirrorCell, ringCells, lineCells, toCube, inBounds } from '../../.test-dist/sim/index.js';
 
-test('axial distance, bounds and six-neighbor geometry', () => {
+test('offset hex grid distance, bounds and six-neighbor geometry', () => {
   assert.equal(hexDist({ col: 2, row: 6 }, { col: 3, row: 6 }), 1);
   assert.equal(hexDist({ col: 0, row: 0 }, { col: 3, row: 0 }), 3);
   assert.equal(neighbors(3, 3).length, 6);
-  assert.equal(neighbors(0, 0).length, 2);
+  assert.equal(neighbors(0, 0).length, 3);
+  assert.equal(neighbors(8, 0).length, 2);
+  assert.equal(neighbors(0, 11).length, 2);
+  assert.equal(neighbors(8, 11).length, 3);
   for (const cell of neighbors(4, 6)) assert.equal(hexDist(cell, { col: 4, row: 6 }), 1);
+});
+
+test('staggered offset grid keeps axial conversion exact and adjacency symmetric on all 108 cells', () => {
+  const keys = new Set();
+  for (let row = 0; row < 12; row++) {
+    for (let col = 0; col < 9; col++) {
+      keys.add(`${col},${row}`);
+      const cube = toCube({ col, row });
+      assert.equal(cube.q, col - Math.floor((row + 1) / 2));
+      assert.equal(cube.q + cube.r + cube.s, 0);
+      const ns = neighbors(col, row);
+      for (const n of ns) {
+        assert.ok(inBounds(n.col, n.row));
+        assert.equal(hexDist({ col, row }, n), 1);
+        assert.ok(neighbors(n.col, n.row).some((back) => back.col === col && back.row === row));
+      }
+      const mirrored = mirrorCell({ col, row });
+      assert.equal(hexDist({ col, row }, mirrored), hexDist(mirrorCell({ col, row }), { col, row }));
+    }
+  }
+  assert.equal(keys.size, 108);
 });
 
 test('mirror is an isometry and shapes stay on the logical grid', () => {

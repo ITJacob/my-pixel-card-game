@@ -13,7 +13,7 @@ export interface BoardBounds {
 
 export function hexToPixel(cell: Cell): { x: number; y: number } {
   return {
-    x: ORIGIN.x + HEX_SIZE * Math.sqrt(3) * (cell.col + cell.row / 2),
+    x: ORIGIN.x + HEX_SIZE * Math.sqrt(3) * (cell.col - (cell.row % 2) * 0.5),
     y: ORIGIN.y + HEX_SIZE * 1.5 * cell.row,
   };
 }
