@@ -7,6 +7,7 @@ import {
 } from '../run/index.js';
 import type { CommandResult, RunState } from '../run/types.js';
 import type { Battle } from '../sim/types.js';
+import { installMode, onInstallAvailabilityChange, requestAppInstall, type AppInstallMode } from '../pwa.js';
 
 function node(tag: string, className = '', text = ''): HTMLElement {
   const element = document.createElement(tag);
@@ -34,12 +35,17 @@ export class App {
   private run: RunState;
   private battleView: BattleView | null = null;
   private notice = '';
+  private installHint = '';
+  private installHintEl: HTMLElement | null = null;
 
   constructor(private readonly root: HTMLElement, seed = 20261222) {
     this.run = createRun(seed);
   }
 
   start(): void {
+    onInstallAvailabilityChange(() => {
+      if (this.root.querySelector('.opening-screen')) this.renderOpening();
+    });
     this.renderOpening();
   }
 
@@ -52,6 +58,7 @@ export class App {
   private clearView(): void {
     this.battleView?.destroy();
     this.battleView = null;
+    this.installHintEl = null;
     this.root.replaceChildren();
   }
 
@@ -97,7 +104,42 @@ export class App {
       cards.append(card);
     }
     screen.append(cards);
+    const mode = installMode();
+    if (mode || this.installHint) {
+      const installRow = node('div', 'install-row');
+      if (mode) {
+        installRow.append(button(mode === 'prompt' ? '安装到手机桌面' : '安装为独立 App', () => {
+          void this.handleInstall(mode);
+        }));
+      }
+      this.installHintEl = node('p', 'install-hint', this.installHint);
+      this.installHintEl.hidden = !this.installHint;
+      installRow.append(this.installHintEl);
+      screen.append(installRow);
+    }
     this.root.append(screen);
+  }
+
+  private showInstallHint(): void {
+    if (this.installHintEl?.isConnected) {
+      this.installHintEl.textContent = this.installHint;
+      this.installHintEl.hidden = !this.installHint;
+    }
+  }
+
+  private async handleInstall(mode: AppInstallMode): Promise<void> {
+    if (mode !== 'prompt') {
+      this.installHint = '在 Safari 中点底部「分享」图标 → 下滑选择「添加到主屏幕」，即可像 App 一样独立打开。';
+      this.showInstallHint();
+      return;
+    }
+    this.installHint = '正在打开系统安装面板…';
+    this.showInstallHint();
+    const outcome = await requestAppInstall();
+    this.installHint = outcome === 'accepted'
+      ? '已添加到主屏幕，之后可直接从桌面图标启动。'
+      : '已取消安装；也可在浏览器菜单中选择「安装应用」或「添加到主屏幕」。';
+    this.showInstallHint();
   }
 
   private async startBattle(): Promise<void> {

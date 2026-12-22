@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="简笔画自走棋图标">
+  <rect x="12" y="12" width="488" height="488" rx="96" fill="#f3ead5" stroke="#282720" stroke-width="16"/>
+  <polygon points="163,106 163,158 118,184 73,158 73,106 118,80" fill="#eadbc7" stroke="#282720" stroke-width="9" stroke-linejoin="round"/>
+  <polygon points="439,354 439,406 394,432 349,406 349,354 394,328" fill="#eadbc7" stroke="#282720" stroke-width="9" stroke-linejoin="round"/>
+  <polygon points="360,206 360,326 256,386 152,326 152,206 256,146" fill="#fffaf0" stroke="#282720" stroke-width="15" stroke-linejoin="round"/>
+  <rect x="188" y="104" width="136" height="24" rx="12" fill="#356d63" stroke="#282720" stroke-width="7"/>
+  <circle cx="256" cy="266" r="78" fill="#4f7f75" stroke="#282720" stroke-width="14"/>
+  <polyline points="216,286 256,210 296,286" fill="none" stroke="#282720" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="236" cy="260" r="8.5" fill="#282720"/>
+  <circle cx="276" cy="260" r="8.5" fill="#282720"/>
+  <line x1="240" y1="292" x2="272" y2="292" stroke="#282720" stroke-width="10" stroke-linecap="round"/>
+</svg>

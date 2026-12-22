@@ -2,11 +2,39 @@
   font-family: "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
   color: #282720;
   background: #f3ead5;
+  color-scheme: light;
   font-synthesis: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
-* { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; }
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+html, body {
+  overscroll-behavior: none;
+  overscroll-behavior-y: none;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #f3ead5;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+input, textarea {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+button, select { touch-action: manipulation; }
 button, input, select { font: inherit; }
 button {
   border: 2px solid #282720;
@@ -39,6 +67,17 @@ h3 { font-size: 1rem; margin-bottom: .4rem; }
   box-shadow: 4px 4px 0 #282720;
 }
 .seed-input { display: flex; gap: .6rem; align-items: center; }
+.install-row { margin-top: 1rem; display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
+.install-hint {
+  margin: 0;
+  max-width: 480px;
+  padding: .5rem .7rem;
+  border: 2px solid #282720;
+  background: #fffaf0;
+  color: #766f61;
+  font-size: .85rem;
+  line-height: 1.5;
+}
 .prep-columns { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(340px, .8fr); gap: 1rem; }
 .prep-main, .prep-side { display: grid; gap: 1rem; align-content: start; }
 .panel { margin-bottom: 1rem; }
@@ -139,8 +178,8 @@ h3 { font-size: 1rem; margin-bottom: .4rem; }
 @media (max-width: 900px) {
   .hero-grid, .prep-columns { grid-template-columns: 1fr; }
   .battle-host {
-    height: calc(100vh - 150px);
-    height: calc(100dvh - 150px);
+    height: calc(100vh - 150px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    height: calc(100dvh - 150px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     min-height: 400px;
     max-height: 760px;
   }
@@ -168,8 +207,8 @@ h3 { font-size: 1rem; margin-bottom: .4rem; }
   .run-stats { width: 100%; padding: .4rem .55rem; font-size: .8rem; }
   .formation-grid button { font-size: .55rem; }
   .battle-host {
-    height: calc(100vh - 126px);
-    height: calc(100dvh - 126px);
+    height: calc(100vh - 126px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    height: calc(100dvh - 126px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     min-height: 380px;
     max-height: 760px;
   }
@@ -183,8 +222,8 @@ h3 { font-size: 1rem; margin-bottom: .4rem; }
   .battle-screen .app-header h1 { font-size: 1rem; margin: 0; white-space: nowrap; }
   .battle-screen .run-stats { width: auto; padding: .25rem .45rem; font-size: .75rem; line-height: 1.25; }
   .battle-host {
-    height: calc(100vh - 68px);
-    height: calc(100dvh - 68px);
+    height: calc(100vh - 68px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    height: calc(100dvh - 68px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     min-height: 250px;
     max-height: none;
   }
