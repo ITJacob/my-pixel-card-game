@@ -51,7 +51,7 @@ play/proto/skill-score.cjs        评价打分器（8 维 + 状态子评分，�
 ## 站点发布契约
 
 - **当前发布链路**：`.github/workflows/pages.yml` 执行 `npm ci && npm run build`，将首页游戏与 `play/public/wiki` 复制出的 `/wiki/` 快照整包发布。
-- 首页 `/` 是游戏，`/wiki/` 是设计资料库冻结快照（相对链接，整目录替换）。`Vite base: './'` 保证项目子路径可用。
+- 首页 `/` 是游戏，`/wiki/` 是设计资料库冻结快照（相对链接，整目录替换）。`Vite base: './'` 保证项目子路径可用。Wiki 页面的「返回游戏」按钮由 `play/vite.config.ts` 在构建写盘与 dev 服务时注入（逻辑在 `play/src/wiki-back-link.ts`），不改冻结快照源文件。
 - `play/dist/` 是生成产物，不入库、禁止手改。
 - 改 `play/src/**` 后跑 `npm run build`（内含 `tsc --noEmit`）；改模拟层后另跑同种子复现与 30 组种子分布验证。
 - `play/src/` 已实现模拟、战役、观战与整备框架；改 `play/src/**` 后跑 `npm test` 与 `npm run build`（内含 `tsc --noEmit`）。改模拟层后另跑同种子复现与 30 组种子分布验证。
