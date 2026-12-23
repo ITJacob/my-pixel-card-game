@@ -1,6 +1,7 @@
-import { Application, Container } from 'pixi.js';
+import { Application, Container, Graphics, Text } from 'pixi.js';
 import { TICK_MS } from '../sim/constants.js';
-import type { Battle } from '../sim/types.js';
+import { skillById } from '../sim/content/index.js';
+import type { Battle, BattleEvent } from '../sim/types.js';
 import {
   clampCamera, fitCamera, fitScale, panCamera, zoomCamera,
   type CameraTransform, type Insets, type Point, type Size,
@@ -18,7 +19,11 @@ import { UnitView } from './unit-view.js';
 export class BattleView {
   private readonly app = new Application();
   private readonly world = new Container();
+  private readonly fxLayer = new Container();
   private readonly board = new HexBoard();
+  private readonly floats: Array<{ text: Text; life: number; maxLife: number }> = [];
+  private readonly skillEffects: Array<{ graphics: Graphics; life: number; maxLife: number }> = [];
+  private reportPanel: ReportPanel | null = null;
   private readonly views = new Map<string, UnitView>();
   private readonly motions = new Map<string, PathMotion>();
   private readonly bounds = boardBounds();
@@ -53,8 +58,11 @@ export class BattleView {
       },
       skip: () => this.playback.skip(),
       surrender: () => {
-        this.abandoned = true;
-        this.playback.skip();
+        if (this.abandoned || this.finished) return;
+        if (window.confirm('确认弃局？将放弃观战，并按推进至真实终局的结果结算。')) {
+          this.abandoned = true;
+          this.playback.skip();
+        }
       },
       zoomIn: () => this.zoomBy(1.35),
       zoomOut: () => this.zoomBy(1 / 1.35),
@@ -76,7 +84,8 @@ export class BattleView {
     this.app.canvas.setAttribute('aria-label', '对战格盘：单指或鼠标拖拽平移，双指捏合或滚轮缩放');
     this.host.append(this.app.canvas, this.hud.element, this.hud.cameraElement);
     this.world.sortableChildren = true;
-    this.world.addChild(this.board.container);
+    this.fxLayer.zIndex = 100000;
+    this.world.addChild(this.board.container, this.fxLayer);
     this.app.stage.addChild(this.world);
     for (const unit of this.battle.units) {
       const view = new UnitView(unit);
@@ -237,11 +246,82 @@ export class BattleView {
       }
       const dir = displaced.get(unit.id);
       if (dir) view.flashDisplace(dir);
-      const cast = this.battle.casts.find((item) => item.unitId === unit.id);
-      view.update(unit, cast?.remain ?? 0);
+      const casts = this.battle.casts.filter((item) => item.unitId === unit.id).sort((a, b) => a.remain - b.remain);
+      view.update(unit, casts[0]?.remain ?? 0, casts[0]?.choice.slot ?? -1);
     }
+    for (const event of events) this.consumeVisualEvent(event);
     this.board.update(this.battle);
     this.hud.update(this.battle, this.playback.speed, this.playback.paused);
+  }
+
+  private consumeVisualEvent(event: BattleEvent): void {
+    if (event.type === 'DamageApplied' && (event.value ?? 0) > 0) {
+      const view = event.targetId ? this.views.get(event.targetId) : undefined;
+      if (view) {
+        this.spawnFloat(view.x, view.y - 30, `-${event.value}`, PALETTE.enemy);
+        view.flashHit();
+      }
+    } else if (event.type === 'HealApplied' && (event.value ?? 0) > 0) {
+      const view = event.targetId ? this.views.get(event.targetId) : undefined;
+      if (view) this.spawnFloat(view.x, view.y - 30, `+${event.value}`, PALETTE.heal);
+    } else if (event.type === 'CastCompleted' || event.type === 'CastVoided') {
+      const view = event.unitId ? this.views.get(event.unitId) : undefined;
+      if (view) {
+        const done = event.type === 'CastCompleted';
+        view.flashCast(done ? 'done' : 'void');
+        this.spawnFloat(view.x, view.y - 62, done ? '吟唱完成' : '吟唱作废', done ? PALETTE.ally : PALETTE.enemy);
+      }
+    } else if (event.type === 'ActionResolved' && event.from && event.to) {
+      let fx = 'slash';
+      if (event.skillId) {
+        try {
+          const skill = skillById(event.skillId);
+          fx = skill.fx ?? skill.presentation?.fx ?? 'bolt';
+        } catch {}
+      }
+      this.spawnSkillFx(fx, hexToPixel(event.from), hexToPixel(event.to));
+    }
+  }
+
+  private spawnFloat(x: number, y: number, text: string, color: number): void {
+    const label = new Text({
+      text,
+      style: { fill: color, fontSize: 15, fontFamily: 'sans-serif', fontWeight: 'bold', stroke: { color: PALETTE.paper, width: 3 } },
+    });
+    label.anchor.set(0.5);
+    label.position.set(x, y);
+    label.zIndex = 100001;
+    this.fxLayer.addChild(label);
+    this.floats.push({ text: label, life: 1, maxLife: 760 });
+  }
+
+  private spawnSkillFx(kind: string, from: Point, to: Point): void {
+    const graphics = new Graphics();
+    const color = kind === 'flame' ? PALETTE.enemy : kind === 'guard' ? PALETTE.ally : kind === 'bolt' || kind === 'lightning' ? PALETTE.gold : PALETTE.ink;
+    if (kind === 'lightning') {
+      graphics.moveTo(from.x, from.y);
+      for (let i = 1; i < 5; i++) {
+        const t = i / 5;
+        const offset = i % 2 ? 12 : -12;
+        graphics.lineTo(from.x + (to.x - from.x) * t + offset, from.y + (to.y - from.y) * t - offset);
+      }
+      graphics.lineTo(to.x, to.y).stroke({ color, width: 3 });
+    } else if (kind === 'slash') {
+      graphics.moveTo(to.x - 20, to.y + 16).lineTo(to.x + 20, to.y - 16).stroke({ color, width: 4 });
+    } else if (kind === 'flame' || kind === 'spikes') {
+      for (let i = 0; i < 5; i++) {
+        const angle = (Math.PI * 2 * i) / 5;
+        const x = to.x + Math.cos(angle) * 16;
+        const y = to.y + Math.sin(angle) * 12;
+        graphics.circle(x, y, kind === 'flame' ? 6 : 4).fill({ color, alpha: 0.75 }).stroke({ color: PALETTE.ink, width: 1.5 });
+      }
+    } else {
+      graphics.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ color, alpha: 0.65, width: 2 });
+      graphics.circle(to.x, to.y, 18).stroke({ color, width: 3 });
+    }
+    graphics.circle(from.x, from.y, 7).stroke({ color, width: 2 });
+    this.fxLayer.addChild(graphics);
+    this.skillEffects.push({ graphics, life: 1, maxLife: 420 });
   }
 
   private stepMotion(dtMs: number): void {
@@ -250,19 +330,50 @@ export class BattleView {
       this.views.get(id)?.setVisual(point.x, point.y);
     }
     for (const view of this.views.values()) view.tickFx(dtMs);
+    for (let i = this.floats.length - 1; i >= 0; i--) {
+      const item = this.floats[i];
+      item.life -= Math.max(0, dtMs) / item.maxLife;
+      item.text.y -= Math.max(0, dtMs) * 0.035;
+      item.text.alpha = Math.max(0, item.life);
+      if (item.life <= 0) {
+        item.text.destroy();
+        this.floats.splice(i, 1);
+      }
+    }
+    for (let i = this.skillEffects.length - 1; i >= 0; i--) {
+      const item = this.skillEffects[i];
+      item.life -= Math.max(0, dtMs) / item.maxLife;
+      item.graphics.alpha = Math.max(0, item.life);
+      if (item.life <= 0) {
+        item.graphics.destroy();
+        this.skillEffects.splice(i, 1);
+      }
+    }
+  }
+
+  private clearTransientFx(): void {
+    for (const item of this.floats) item.text.destroy();
+    this.floats.length = 0;
+    for (const item of this.skillEffects) item.graphics.destroy();
+    this.skillEffects.length = 0;
   }
 
   private finish(): void {
     if (this.finished) return;
     this.finished = true;
+    this.playback.destroy();
     this.sync();
     for (const unit of this.battle.units) {
       const point = hexToPixel(unit);
       this.motions.get(unit.id)?.snapTo(point);
-      this.views.get(unit.id)?.setVisual(point.x, point.y);
-      this.views.get(unit.id)?.clearFx();
+      const view = this.views.get(unit.id);
+      view?.setVisual(point.x, point.y);
+      view?.clearFx(true);
     }
-    this.host.append(new ReportPanel(this.battle, this.abandoned).element);
+    this.clearTransientFx();
+    this.reportPanel?.destroy();
+    this.reportPanel = new ReportPanel(this.battle, this.abandoned);
+    this.host.append(this.reportPanel.element);
     this.onEnd(this.battle);
     this.insets = this.measureInsets();
     this.camera = clampCamera(this.camera, this.view, this.bounds, this.insets);
@@ -275,6 +386,9 @@ export class BattleView {
     this.listenerAbort.abort();
     this.pointers.clear();
     this.playback.destroy();
+    this.reportPanel?.destroy();
+    this.reportPanel = null;
+    this.clearTransientFx();
     this.hud.element.remove();
     this.hud.cameraElement.remove();
     if (this.initialized) {

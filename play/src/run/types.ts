@@ -14,6 +14,9 @@ export interface CatalogEntry {
   skill: SkillDef;
   chainLevel: 'L1' | 'L2' | 'L3' | 'L4';
   rarity: Rarity | null;
+  shopPool?: boolean;
+  contentVersion?: string;
+  chainRoot?: string | null;
 }
 
 export interface ShopOffer {
@@ -29,6 +32,7 @@ export interface EnemyUnitIntel {
   row: number;
   line: Line;
   skillIds: string[];
+  policies?: Array<string | null>;
 }
 
 export interface EnemyIntel {

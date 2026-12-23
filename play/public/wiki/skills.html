@@ -65,7 +65,7 @@
           <li><a href="#baseline-stats">基准数值锚点</a></li>
           <li><a href="#slots">4 槽与前置链</a></li>
           <li><a href="#rarity">稀有度与评分</a></li>
-          <li><a href="#skill-codex">技能图鉴 · 40 张</a></li>
+          <li><a href="#skill-codex">技能图鉴 · 52 张资产（46 在售）</a></li>
         </ol>
       </nav>
     </details>
@@ -74,7 +74,7 @@
       <h1>一张技能就是一套出手声明</h1>
       <aside class="note note--info">
         <span class="note-icon" aria-hidden="true">i</span>
-        <div><strong>先分清三个概念</strong>　技能是资产（装进 4 槽），<a href="effects.html">效果</a>是命中后写入什么（闭集 5 类），<a href="statuses.html">状态</a>持有触发时点。触发时点由 <span class="mono">StatusDef.trigger</span> 持有，<strong>不写在技能上</strong>。</div>
+        <div><strong>先分清三个概念</strong>　技能是资产（装进 4 槽），<a href="effects.html">效果</a>是命中后写入什么（已实装 9 类效果动词），<a href="statuses.html">状态</a>持有触发时点。触发时点由 <span class="mono">StatusDef.trigger</span> 持有，<strong>不写在技能上</strong>。</div>
       </aside>
 
       <section aria-labelledby="what-is-skill">
@@ -105,21 +105,21 @@
 
       <section aria-labelledby="baseline-stats">
         <h2 id="baseline-stats">基准数值锚点</h2>
-        <p>下表是 t1–t4 四名基准英雄天赋的技能侧数值，来自 <span class="mono">ddd/00</span> §五同批台账（逐项见 <span class="mono mono-field">play/proto/battle-probe.cjs L74–78</span> 的 <span class="mono">TALENTS</span>），有 rationale、可呈现。这一组是<strong>联合可行点</strong>，不是逐项最优值。</p>
+        <p>下表是 t1–t4 四名基准英雄天赋在正式客户端 <span class="mono">play/src/sim/content/legacy.ts</span> 中的技能侧标称 dmg 数值，与 <span class="mono">docs/ddd/00</span> §五台账一致。这一组是<strong>联合可行点</strong>，不是逐项最优值。这一组是<strong>联合可行点</strong>，不是逐项最优值。</p>
         <p class="scroll-hint">← 左右滑动查看完整表格</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="基准天赋数值锚点表，可横向滚动">
           <table>
             <caption>t1–t4 天赋技能侧数值（基准实测）</caption>
-            <thead><tr><th scope="col">天赋</th><th scope="col">伤害 dmg</th><th scope="col">冷却 cd</th><th scope="col">能量 cost</th><th scope="col">出处</th></tr></thead>
+            <thead><tr><th scope="col">天赋</th><th scope="col">标称伤害 dmg</th><th scope="col">冷却 cd</th><th scope="col">能量 cost</th><th scope="col">出处</th></tr></thead>
             <tbody>
-              <tr><th scope="row"><span class="mono">t1</span></th><td class="num">22</td><td class="num">5</td><td class="num">3</td><td><cite class="source">ddd/00 §五 · battle-probe.cjs L74–78</cite></td></tr>
-              <tr><th scope="row"><span class="mono">t2</span></th><td class="num">19</td><td class="num">4</td><td class="num">3</td><td><cite class="source">ddd/00 §五 · battle-probe.cjs L74–78</cite></td></tr>
-              <tr><th scope="row"><span class="mono">t3</span></th><td class="num">30</td><td class="num">7</td><td class="num">4</td><td><cite class="source">ddd/00 §五 · battle-probe.cjs L74–78</cite></td></tr>
-              <tr><th scope="row"><span class="mono">t4</span></th><td class="num">18</td><td class="num">6</td><td class="num">3</td><td><cite class="source">ddd/00 §五 · battle-probe.cjs L74–78</cite></td></tr>
+              <tr><th scope="row"><span class="mono">t1</span></th><td class="num">22</td><td class="num">5</td><td class="num">3</td><td><cite class="source">ddd/00 §五 · play/src/sim/content/legacy.ts</cite></td></tr>
+              <tr><th scope="row"><span class="mono">t2</span></th><td class="num">19</td><td class="num">4</td><td class="num">3</td><td><cite class="source">ddd/00 §五 · play/src/sim/content/legacy.ts</cite></td></tr>
+              <tr><th scope="row"><span class="mono">t3</span></th><td class="num">30</td><td class="num">7</td><td class="num">4</td><td><cite class="source">ddd/00 §五 · play/src/sim/content/legacy.ts</cite></td></tr>
+              <tr><th scope="row"><span class="mono">t4</span></th><td class="num">18</td><td class="num">6</td><td class="num">3</td><td><cite class="source">ddd/00 §五 · play/src/sim/content/legacy.ts</cite></td></tr>
             </tbody>
           </table>
         </div>
-        <p>能量初 5 / 上限 10 / 每 tick +1，技能 cost 3–4，实测能量不足率 0%——能量不是瓶颈，CD 才是技能频率的真实节流阀。<cite class="source">ddd/00 §五</cite> <span class="mono">castTime</span> 已追认封档 <span class="mono">{0, 1, 2}</span> tick，结算批折价已统一为 <span class="mono">round(dmg / min(byShape, limit))</span>。</p>
+        <p>能量初 5 / 上限 10 / 每 tick +1，冷却 CD 是技能频率的真实节流阀；吟唱技能在<strong>起吟时</strong>校验并扣除能量与设置冷却，不会在吟唱完成时二次扣费导致能量为负。<cite class="source">ddd/00 §五 · play/src/sim/battle.ts</cite> <span class="mono">castTime</span> 封档 <span class="mono">{0, 1, 2}</span> 拍，<span class="mono">castTime=1</span> 在次拍边界结算。注意 t4 的 <span class="mono">aoe</span> 环技标称 dmg=18，按 3 命中上限折价后<strong>每名命中目标实际受到 6 点</strong>。</p>
       </section>
 
       <section aria-labelledby="slots">
@@ -159,8 +159,8 @@
       </section>
 
       <section aria-labelledby="skill-codex">
-        <h2 id="skill-codex">技能图鉴 · 40 张</h2>
-        <p>已移除旧 264 张同构套壳后继，以下为保留的 <strong>40 张手工/样例真卡</strong>（25 张派系代表卡 + 9 张通用基础 L1 + 5 张 L2 + 1 张 L3）。每张卡主描述按「触发 → 动作 → 目标 → 数值」转译为玩家语言，原文与字段收在卡底「原文与字段」折叠内。6 名去壳 MVP 英雄的专属基因链见<a href="heroes.html#mvp-heroes">英雄页</a>。</p>
+        <h2 id="skill-codex">技能图鉴 · 52 张资产（商店池 46 张）</h2>
+        <p>图鉴数据直接由 <span class="mono">play/src/sim/content/</span> 与 <span class="mono">labels.ts</span> 生成：收录 <strong>40 张旧保留卡 + 12 张 MVP 专属链卡 = 52 张资产</strong>。其中 <strong>12 张 MVP 链卡全部进入商店</strong>，与 34 张前置可达的旧卡合计 <strong>46 张商店池卡</strong>；另 6 张前置为旧 <span class="mono">t1–t4</span> 的专属后继在当前 6 名 MVP 英雄池下永远无法解锁，已隔离在商店外（卡上标「商店外」）。当前商店池卡稀有度全部为<strong>未定档</strong>，统一 <strong>3 金</strong>等权刷新；五旋钮稀有度定档属于后续标定工作。<strong>链层标签（L1 / L2 / L4）与职能档位（反制 0 / 布设 1 / 生产 2 / 兑现 3 / 基础 4）分开展示</strong>：例如 9 张 <span class="mono">sk_l1_*</span> 链层是 L1，但实算职能档位为兑现档（band=3），不再误标「基础档」。卡面数值直接按运行时公式给出每目标折后伤害。</p>
         <div class="codex-controls" id="codex-skills-controls"></div>
         <p class="codex-status" id="codex-skills-status" role="status" aria-live="polite"></p>
         <div id="codex-skills"></div>
@@ -197,7 +197,7 @@
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 2026-12-21 同步更新 · 纯静态版，手机/本地均可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-23 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

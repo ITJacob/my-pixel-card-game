@@ -15,5 +15,6 @@ test('sim and run stay free of Pixi, DOM, wall time and ambient randomness', () 
   for (const file of files) {
     const text = readFileSync(file, 'utf8');
     assert.doesNotMatch(text, /from ['"]pixi\.js|Math\.random\(|Date\.now\(|document\.|window\./, file);
+    assert.doesNotMatch(text, /hp[^\n;]*[<>]=?\s*0\.\d+/i, `floating-point HP comparison in ${file}`);
   }
 });

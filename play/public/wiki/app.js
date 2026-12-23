@@ -22,7 +22,7 @@ const SEARCH_INDEX = [
   { title: "开局三选一", page: "gameplay", anchor: "#loop", keywords: ["三选一", "选英雄", "生命 10"] },
   { title: "结算与利息", page: "gameplay", anchor: "#loop", keywords: ["金币", "floor", "利息", "上限 5", "胜 3", "连胜"] },
   { title: "准备阶段六决策轴", page: "gameplay", anchor: "#setup-axes", keywords: ["准备阶段", "Setup", "决策轴", "编队", "格位"] },
-  { title: "编队与格位", page: "gameplay", anchor: "#setup-axes", keywords: ["上场 4 人", "站位", "六边形格", "行与列"] },
+  { title: "编队与格位", page: "gameplay", anchor: "#setup-axes", keywords: ["开局 1 人", "上场 1..4 人", "上限 4", "站位", "六边形格", "行与列"] },
   { title: "技能装配与升级", page: "gameplay", anchor: "#setup-axes", keywords: ["装配槽", "后继", "覆盖", "升级替换"] },
   { title: "观战阶段与四控件", page: "gameplay", anchor: "#spectate", keywords: ["倍速", "暂停", "跳过", "投降", "观战控件"] },
   { title: "意图预告与战报归因", page: "gameplay", anchor: "#spectate", keywords: ["下一手", "条件理由", "胜负手", "归因"] },
@@ -31,7 +31,7 @@ const SEARCH_INDEX = [
   /* ---- mechanics ---- */
   { title: "一套机制，讲清战场、出手与确定性", page: "mechanics", anchor: "#main", keywords: ["战斗机制", "自动战斗机制"] },
   { title: "战场格盘", page: "mechanics", anchor: "#hex-field", keywords: ["格盘", "hex field", "九列十二行", "9×12", "54 格"] },
-  { title: "两层分离", page: "mechanics", anchor: "#hex-field", keywords: ["逻辑层", "表现层", "axial", "cube", "插值"] },
+  { title: "两层分离", page: "mechanics", anchor: "#hex-field", keywords: ["逻辑层", "表现层", "even-r", "offset", "col row", "axial", "cube", "插值"] },
   { title: "格距", page: "mechanics", anchor: "#hex-field", keywords: ["HexDistance", "cube 距离", "格步数", "不是欧氏距离", "abs Δq"] },
   { title: "攻击距离", page: "mechanics", anchor: "#hex-field", keywords: ["Range", "射程", "封闭档", "1 3 4", "格数"] },
   { title: "阵线", page: "mechanics", anchor: "#hex-field", keywords: ["Line", "前排", "后排", "line=0", "line=1"] },
@@ -42,21 +42,21 @@ const SEARCH_INDEX = [
   { title: "五档职能", page: "mechanics", anchor: "#band-five", keywords: ["band", "反制", "布设", "生产", "兑现", "基础", "优先级"] },
   { title: "裁决链", page: "mechanics", anchor: "#band-five", keywords: ["slotOrder", "分支定义序", "同 sink 互斥", "稳定序", "INV-06", "INV-09"] },
   { title: "机会授予", page: "mechanics", anchor: "#band-five", keywords: ["Opportunity", "机会", "量表", "tick 执行序", "rate"] },
-  { title: "条件谓词", page: "mechanics", anchor: "#band-five", keywords: ["phase_is", "meter_compare", "in_zone", "has_status", "条件树", "chance 禁用"] },
+  { title: "条件谓词", page: "mechanics", anchor: "#band-five", keywords: ["phase_is", "meter_compare", "shadow_compare", "in_zone", "has_status", "target_selectable", "target_not_displaced", "ally_hp_below", "twin", "条件树", "chance 恒假"] },
   { title: "随机与确定性", page: "mechanics", anchor: "#determinism", keywords: ["确定性", "随机性", "seed", "种子", "可复现", "runSeed", "roundSeed"] },
   { title: "相位时钟", page: "mechanics", anchor: "#determinism", keywords: ["相位", "昼夜", "60 tick", "影辉", "12 tick", "上限 9"] },
   { title: "可见集与意图预告", page: "mechanics", anchor: "#visible", keywords: ["Visible", "可见集", "意图预告", "移动目标格", "战报归因", "INV-08"] },
 
   /* ---- heroes ---- */
   { title: "首版去壳 MVP 英雄（6 名）", page: "heroes", anchor: "#mvp-heroes", keywords: ["MVP", "去壳", "派系贰", "派系柒", "派系玖", "真机制", "基因链"] },
-  { title: "四名基准英雄，满编四人上场", page: "heroes", anchor: "#main", keywords: ["英雄图鉴", "基准实测", "满编四人"] },
-  { title: "先说口径", page: "heroes", anchor: "#baseline", keywords: ["基准实测", "字段读法", "battle-probe.cjs", "L65-68"] },
+  { title: "英雄名册：开局 1 人、上场 1..4 人", page: "heroes", anchor: "#main", keywords: ["英雄图鉴", "基准实测", "开局 1 人", "1..4 人", "上限 4"] },
+  { title: "先说口径", page: "heroes", anchor: "#baseline", keywords: ["基准实测", "字段读法", "play/src/sim/content", "legacy.ts"] },
   { title: "英雄·壹", page: "heroes", anchor: "#hero-1", keywords: ["英雄一", "壹", "300", "atk 13", "射程 1", "t1"] },
   { title: "英雄·贰", page: "heroes", anchor: "#hero-2", keywords: ["英雄二", "贰", "184", "rate 18", "射程 4", "t2"] },
   { title: "英雄·叁", page: "heroes", anchor: "#hero-3", keywords: ["英雄三", "叁", "168", "atk 8", "射程 3", "t3"] },
   { title: "英雄·肆", page: "heroes", anchor: "#hero-4", keywords: ["英雄四", "肆", "340", "rate 13", "射程 1", "t4"] },
   { title: "四卡汇总数值表", page: "heroes", anchor: "#hero-cards", keywords: ["HP", "atk", "rate", "射程", "数值表", "出处"] },
-  { title: "阵容思想", page: "heroes", anchor: "#team", keywords: ["换人", "对策", "固定四人", "不为对策开第五槽"] },
+  { title: "阵容思想", page: "heroes", anchor: "#team", keywords: ["换人", "对策", "替补换人", "1..4 人", "不为对策开第五槽"] },
 
   /* ---- skills ---- */
   { title: "一张技能就是一套出手声明", page: "skills", anchor: "#main", keywords: ["技能系统", "SkillDef", "技能是什么"] },
@@ -72,8 +72,8 @@ const SEARCH_INDEX = [
   /* ---- effects ---- */
   { title: "命中之后，到底写入了什么", page: "effects", anchor: "#main", keywords: ["效果闭集", "效果类型", "写入"] },
   { title: "先定性：什么是闭集", page: "effects", anchor: "#closed-set", keywords: ["封闭枚举", "机制动词", "不抬倍率", "EffectSet"] },
-  { title: "五类效果逐条", page: "effects", anchor: "#five-types", keywords: ["damage", "displace", "hex_zone", "mark", "gauge_shift", "五类"] },
-  { title: "damage 伤害", page: "effects", anchor: "#damage", keywords: ["伤害", "敌方 HP", "结算期落账", "唯一改 HP", "tick 边界失活"] },
+  { title: "实装效果动词逐条", page: "effects", anchor: "#five-types", keywords: ["damage", "displace", "hex_zone", "mark", "mount_status", "gauge_shift", "heal", "reflect_dmg", "detonate_category", "swap", "九类"] },
+  { title: "damage 伤害", page: "effects", anchor: "#damage", keywords: ["伤害", "HP", "结算期落账", "折价", "tick 边界失活"] },
   { title: "displace 位移", page: "effects", anchor: "#displace", keywords: ["位移", "推拉", "目标格坐标", "六邻域", "格距", "下一 tick 移动阶段"] },
   { title: "hex_zone 格域", page: "effects", anchor: "#hex-zone", keywords: ["格域", "格集合", "剩余 tick", "不直接结算伤害", "in_zone"] },
   { title: "mark 标记", page: "effects", anchor: "#mark", keywords: ["标记", "状态标记", "未注册类别恒假", "has_category"] },
@@ -115,7 +115,7 @@ const SEARCH_INDEX = [
   { title: "档位 band", page: "glossary", anchor: "#band", keywords: ["band", "五档", "反制 布设 生产 兑现 基础"] },
   { title: "槽位序 slotOrder", page: "glossary", anchor: "#slot-order", keywords: ["slotorder", "破平序", "槽位号", "天赋槽 0 最先"] },
   { title: "格距 HexDistance", page: "glossary", anchor: "#hex-distance", keywords: ["hexdistance", "cube", "最少步数", "不是欧氏距离"] },
-  { title: "格位 Hex", page: "glossary", anchor: "#hex", keywords: ["hex", "axial", "q r", "逻辑地址", "不是像素坐标"] },
+  { title: "格位 Hex", page: "glossary", anchor: "#hex", keywords: ["hex", "offset", "col row", "even-r", "q r", "逻辑地址", "不是像素坐标"] },
   { title: "阵线 Line", page: "glossary", anchor: "#line", keywords: ["line", "前排后排", "Setup 冻结", "本方半区"] },
   { title: "攻击距离 Range", page: "glossary", anchor: "#range", keywords: ["range", "单位固有格数", "封闭档", "不是像素半径"] },
   { title: "占位 Occupied", page: "glossary", anchor: "#occupied", keywords: ["occupied", "一格一单位", "即时更新", "不是角度槽"] },
@@ -143,7 +143,7 @@ const SEARCH_INDEX = [
     effects: '随时查', statuses: '随时查', glossary: '随时查'
   };
 
-  /* ---------- 实体索引：从 entities.js 动态并入（40 真卡 + 6 MVP 英雄 + 20 状态 + 派系/家族） ---------- */
+  /* ---------- 实体索引：从 entities.js 动态并入（52 技能资产（46 在售）+ 6 MVP 英雄 + 26 状态 + 派系/家族） ---------- */
   var ALL_INDEX = SEARCH_INDEX.slice();
   var E = window.WIKI_ENTITIES;
   if (E) {
@@ -213,7 +213,7 @@ const SEARCH_INDEX = [
     var lower = query.toLowerCase();
     hits = ALL_INDEX.filter(function (item) {
       if (item.title.toLowerCase().indexOf(lower) !== -1) return true;
-      return item.keywords.some(function (k) { return k.toLowerCase().indexOf(lower) !== -1; });
+      return item.keywords.some(function (k) { return String(k || "").toLowerCase().indexOf(lower) !== -1; });
     });
 
     results.textContent = '';

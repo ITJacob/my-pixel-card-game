@@ -1,6 +1,9 @@
 import { DISPLACE_WINDOW } from '../sim/constants.js';
 import { skillById, statusById } from '../sim/content/index.js';
-import type { Effect, Predicate, SkillDef, TargetSpec } from '../sim/types.js';
+import { BAND_NAMES as SIM_BAND_NAMES, describeBranch, policyBandValue } from '../sim/describe.js';
+import { policyBranches } from '../sim/policy.js';
+import { maxHits, resolveBatch } from '../sim/targeting.js';
+import type { Effect, SkillDef, TargetSpec } from '../sim/types.js';
 
 export const BAND_NAMES = ['反制', '布设', '生产', '兑现', '基础'];
 
@@ -106,6 +109,9 @@ const STRING_WHEN_LABELS: Record<string, string> = {
   hp_percent: '目标血量低于阈值档',
   phase_is: '白昼相位',
   in_zone: '目标处于格域内',
+  target_selectable: '目标可被选取',
+  shadow_compare: '影辉达到阈值',
+  chance: '概率条件恒不触发',
 };
 
 const REASON_LABELS: Record<string, string> = {
@@ -144,7 +150,8 @@ const REASON_LABELS: Record<string, string> = {
 };
 
 export function bandLabel(skill: SkillDef): string {
-  return skill.band !== undefined ? `${BAND_NAMES[skill.band] ?? '基础'}档` : '';
+  const band = skill.band ?? policyBandValue(skill.defaultPolicy);
+  return `${SIM_BAND_NAMES[band]}档`;
 }
 
 const hasCjk = (text: string): boolean => /[\u3400-\u9fff]/.test(text);
@@ -242,6 +249,13 @@ export function predicateSummary(when: SkillDef['when']): string {
     case 'self_category_eq': return `自身「${cat}」恰好 ${when.stacks ?? 0} 层`;
     case 'has_ally_category': return `有友方带有「${cat}」`;
     case 'ally_missing_category': return `有友方缺少「${cat}」`;
+    case 'phase_is': return when.phase === 'night' || when.value === 'night' ? '当前为夜晚相位' : '当前为白昼相位';
+    case 'meter_compare': return `目标量表达到 ${when.value ?? (when.tier === 'common' ? 30 : when.tier === 'rare' ? 55 : 40)} 点阈值`;
+    case 'hp_percent': return `目标生命比例低于 ${when.pct ?? (when.tier === 'common' ? 65 : when.tier === 'rare' ? 35 : 50)}%`;
+    case 'shadow_compare': return `影辉至少 ${when.min ?? 3} 点`;
+    case 'target_selectable': return '目标可被选取';
+    case 'in_range': return '目标在攻击距离内';
+    case 'chance': return '概率条件不启用';
     default: return STRING_WHEN_LABELS[when.type] ?? '满足条件';
   }
 }
@@ -274,7 +288,9 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
   let text: string;
   switch (effect.type) {
     case 'damage': {
-      text = `伤害 ${effect.dmg ?? skill?.dmg ?? '基础'}`;
+      const raw = effect.dmg ?? skill?.dmg;
+      const per = skill && raw !== undefined ? (raw <= 0 ? 0 : Math.max(1, Math.round(raw / maxHits(resolveBatch(skill))))) : raw;
+      text = per === undefined ? '基础攻击伤害' : `每名命中目标受到 ${per} 点伤害`;
       const extras: string[] = [];
       if (effect.bonusIfCategory) extras.push(`目标带「${categoryLabel(effect.bonusIfCategory)}」时额外 +${effect.bonusDmg ?? 0}`);
       if (effect.perSelfStack) extras.push(`自身每层「${categoryLabel(effect.perSelfStack.category)}」额外 +${effect.perSelfStack.bonus}`);
@@ -379,10 +395,5 @@ export function localizeDescribe(text: string): string {
 }
 
 export function skillSummary(skill: SkillDef): string {
-  if (skill.describe && skill.describe.trim()) return localizeDescribe(skill.describe);
-  const cond = predicateSummary(skill.when) || reasonLabel(skill.defaultPolicy) || '恒真';
-  const head = `${bandLabel(skill) || '技能'}（${cond}${skill.castTime ? `，吟唱 ${skill.castTime} tick` : ''}）`;
-  const effects = skill.effects.map((effect) => skillEffectSummary(effect, skill)).join('、') || '执行技能效果';
-  const batchTarget = skill.target ? targetText(skill.target, skill.shape, skill.radius) : '当前目标';
-  return `${head}：${batchTarget} → ${effects}；冷却 ${skill.cd}、耗能量 ${skill.cost}。`;
+  return policyBranches(skill, null).map((branch) => describeBranch(branch, skill)).join(' / ');
 }

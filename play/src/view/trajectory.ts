@@ -35,6 +35,13 @@ export function consumeTickEvents(events: BattleEvent[]): TickMotionSummary {
           displaced.set(event.unitId, 'swap');
           displaced.set(event.targetId, 'swap');
         }
+      } else if (event.cells?.length) {
+        let prev = event.from;
+        for (const cell of event.cells) {
+          pushHop(event.targetId, prev, cell);
+          prev = cell;
+        }
+        if (event.targetId) displaced.set(event.targetId, dir);
       } else {
         pushHop(event.targetId, event.from, event.to);
         if (event.targetId) displaced.set(event.targetId, dir);

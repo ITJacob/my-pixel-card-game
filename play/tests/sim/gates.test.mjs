@@ -69,16 +69,26 @@ test('five MVP and mixed mirrors are all 0:0:30', () => {
 });
 
 test('WARD four controls prove the breach mechanism and determinism', () => {
-  const boss = F7;
+  const boss = F7.map((hero) => ({
+    ...hero,
+    atk: 0,
+    talent: { ...hero.talent, effects: [] },
+  }));
   const breachSquad = [COUNTER_BREACH_HERO, MVP_HEROES.h05B, MVP_HEROES.h04A, MVP_HEROES.h05B];
   const controlSquad = [NO_BREACH_CTRL_HERO, MVP_HEROES.h05B, MVP_HEROES.h04A, MVP_HEROES.h05B];
   const run = (squad, ward) => aggregateMvp(squad, boss, ward);
-  assert.equal(run(F2, false).wins[0], 30);
-  assert.equal(run(F2, true).wins[0], 0);
+  assert.equal(run(controlSquad, false).wins[0], 30);
+  const stopped = run(controlSquad, true);
+  assert.equal(stopped.wins[0], 0);
+  assert.ok(stopped.results.every((result) => result.ward?.brokenTick === null));
   const fixed = run(breachSquad, true);
   assert.equal(fixed.wins[0], 30);
   assert.ok(fixed.results.every((result) => result.ward?.brokenTick !== null));
   assert.equal(run(controlSquad, true).wins[0], 0);
+  assert.notDeepEqual(
+    fixed.results.map((result) => result.winner),
+    stopped.results.map((result) => result.winner),
+  );
   const a = runBattle(4242, mvpSetup(breachSquad, boss, true, true));
   const b = runBattle(4242, mvpSetup(breachSquad, boss, true, true));
   assert.equal(a.signature, b.signature);
@@ -115,6 +125,7 @@ test('SKIP_EQUIVALENT: mid-battle fast forward preserves log, summary and report
     runToEnd(b);
     assert.equal(canonicalSignature(b), canonicalSignature(a), `stop=${stop}`);
     assert.deepEqual(summarize(b), summarize(a), `stop=${stop}`);
+    assert.deepEqual(sim.getSnapshot(b), sim.getSnapshot(a), `snapshot stop=${stop}`);
   }
 });
 

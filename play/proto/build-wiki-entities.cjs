@@ -1,336 +1,110 @@
 'use strict';
-// 玩家 Wiki 数据生成器：直接从唯一真值源构建 play/public/wiki/entities.js，杜绝文档与 Wiki 漂移。
-// 数据源：
-//   1) play/proto/skill-defs.cjs    → 40 张保留真卡 + 20 个状态定义
-//   2) play/proto/mvp-slice.cjs     → 6 名真去壳 MVP 英雄（含差异化白板、L2→L4 派系基因链与 5 个非空触发状态）
-//   3) docs/ddd/08-派系与家族风味.md → 9 大派系 + 22 家族风味签名表
-// 运行：node play/proto/build-wiki-entities.cjs
 
 const fs = require('fs');
 const path = require('path');
-const { SKILL_ASSETS, SKILL_META, STATUS_ASSETS, STATUS_META } = require('./skill-defs.cjs');
-const { MVP_HEROES, STATUS_DEFS } = require('./mvp-slice.cjs');
+const Module = require('module');
 
 const ROOT = path.resolve(__dirname, '../..');
-const DOC_08 = path.join(ROOT, 'docs/ddd/08-派系与家族风味.md');
-const OUT_FILE = path.join(ROOT, 'play/public/wiki/entities.js');
+const PLAY_ROOT = path.join(ROOT, 'play');
+
+function loadRuntimeSources() {
+  const ts = require(path.join(PLAY_ROOT, 'node_modules/typescript'));
+  const oldTsLoader = require.extensions['.ts'];
+  const oldResolve = Module._resolveFilename;
+
+  require.extensions['.ts'] = (mod, filename) => {
+    const source = fs.readFileSync(filename, 'utf8');
+    const output = ts.transpileModule(source, {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        esModuleInterop: true,
+      },
+      fileName: filename,
+    }).outputText;
+    mod._compile(output, filename);
+  };
+  Module._resolveFilename = function resolveWithTs(request, ...args) {
+    try {
+      return oldResolve.call(this, request, ...args);
+    } catch (error) {
+      if (typeof request === 'string' && request.endsWith('.js')) {
+        return oldResolve.call(this, `${request.slice(0, -3)}.ts`, ...args);
+      }
+      throw error;
+    }
+  };
+
+  try {
+    const content = require(path.join(PLAY_ROOT, 'src/sim/content/index.ts'));
+    const mvpRaw = require(path.join(PLAY_ROOT, 'src/sim/content/mvp.ts'));
+    const labels = require(path.join(PLAY_ROOT, 'src/view/labels.ts'));
+    const policy = require(path.join(PLAY_ROOT, 'src/sim/policy.ts'));
+    const describe = require(path.join(PLAY_ROOT, 'src/sim/describe.ts'));
+    const statuses = require(path.join(PLAY_ROOT, 'src/sim/statuses.ts'));
+    const targeting = require(path.join(PLAY_ROOT, 'src/sim/targeting.ts'));
+    const runCatalog = require(path.join(PLAY_ROOT, 'src/run/catalog.ts'));
+    const runConfig = require(path.join(PLAY_ROOT, 'src/run/config.ts'));
+    return { content, mvpRaw, labels, policy, describe, statuses, targeting, runCatalog, runConfig };
+  } finally {
+    if (oldTsLoader) require.extensions['.ts'] = oldTsLoader;
+    else delete require.extensions['.ts'];
+    Module._resolveFilename = oldResolve;
+  }
+}
 
 const EFFECT_CN = {
-  damage: '伤害',
-  displace: '位移',
-  hex_zone: '格域',
-  mark: '标记',
-  gauge_shift: '量表',
+  damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态挂载',
+  gauge_shift: '量表', heal: '治疗', reflect_dmg: '反震', detonate_category: '类别引爆',
 };
 
 const STACK_POLICY_CN = {
-  refresh: '刷新',
-  independent: '独立叠层',
+  refresh: '刷新持续并叠层',
+  independent: '独立叠层、满额续期',
 };
 
 const TRIGGER_LABEL = {
   on_applied: '挂载时',
-  on_opportunity: '出手判定时',
+  on_opportunity: '出手机会',
   on_damaged: '受击时',
-  on_tick: '每拍边界',
+  on_tick: '周期计时',
   on_expire: '到期时',
   on_kill: '击杀时',
 };
 
-const CATEGORY_CN = {
-  mark: '标记',
-  zone: '格域',
+const POLICY_NAMES = {
+  always: '常击', night_shadow: '影辉兑现', peril: '危急反制', twin: '双相裁决',
 };
 
-const MVP_BAND_TAG = {
-  0: '反制·抢先手',
-  1: '布设·铺状态',
-  2: '生产·供源',
-  3: '兑现·收尾',
-  4: '基础·兜底',
+const POLICY_FAMILY = {
+  peril: '危急反制签名', night_shadow: '夜影兑现签名', in_zone: '格域联动签名', has_mark: '标记兑现签名',
+  distance_band: '距离带签名', on_kill: '击杀窗口签名', facing_is: '共线空间签名', surrounded: '合围空间签名',
+  enemy_charging: '蓄力反制签名', has_status: '状态持有签名', meter_compare: '量表阈值签名',
+  hp_percent: '血量阈值签名', phase_is: '相位条件签名', always: '常击签名',
 };
 
-// 5 个在 mvp-slice.cjs 中已实装非空自治触发 / 精确类别读取的对应状态映射
-const MVP_STATUS_MAP = {
-  st_quarry_mark: {
-    mvpNote: 'MVP 原型（st_prey）：精确类别标猎，围猎收网触发额外 +16 猎伤。',
-  },
-  st_dawn_mark: {
-    mvpNote: 'MVP 原型（st_dawn）：到期触发（on_expire），在拍末给持有者回条 +14 并治疗 +8 生命。',
-  },
-  st_root_mark: {
-    mvpNote: 'MVP 原型（st_root）：最多 3 层独立叠层，每 4 tick 边界每层治疗 +2 生命。',
-  },
-  st_appetite_mark: {
-    mvpNote: 'MVP 原型（st_sewage）：最多 3 层独立仓位，满 2 层后可被「仓爆清算」清空引爆。',
-  },
-  st_affliction_mark: {
-    mvpNote: 'MVP 原型（st_affliction）：受击触发（on_damaged），登记拍末扣攻击者 −7 量表并反伤 5 点。',
-  },
+const HERO_SUMMARY = {
+  h04A: '近战位移链：先推开制造位移事实，再触发换位与近身震荡环。',
+  h05B: '中距围猎链：先给目标挂猎物标记，再拉近距离并兑现围杀伤害。',
+  h14A: '远程养命链：给队友预服增益，低血量时急救并等待到期反哺。',
+  h15A: '前排根须链：叠加根须层数，按周期回复生命并随层数强化反击。',
+  h21A: '中距仓位链：叠加污水层数，达到层数门槛后清空引爆。',
+  h22B: '前排反照链：主动叠苦难层数，受击时令攻击者掉量表并承受反震。',
 };
 
-// 全部 40 张保留卡的玩家可读转译（严格遵循：触发 → 动作 → 目标 → 数值；≤3 句 ≤120 字；零机器词）
-const PLAYER_COPY = {
-  sk_f01_guard: {
-    bandTag: '反制·抢先手',
-    playerDesc: '当自身生命低于一半、或敌人正在蓄力时，蓄力 1 tick 后出手——把身边最虚弱的队友推开 1 格，同时对当前锁定的敌人造成 9 点伤害。',
-    effectSteps: ['位移 队友1格', '伤害 9'],
-  },
-  sk_f01_ledger: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当他自己刚完成一次击杀后，对锁定敌人身边最多 2 名残血敌人各造成 10 点折价伤害，挂上 8 tick 的账页印记，并在原地铺开一片持续 10 tick 的格域。',
-    effectSteps: ['折价伤害 10', '账页印记 8tick', '格域 10tick'],
-  },
-  sk_f01_vigil: {
-    bandTag: '兑现·收尾',
-    playerDesc: '只在夜相位且影辉攒到 3 点以上时可用，蓄力 2 tick 到点生效——给附近最虚弱的队友挂上 8 tick 的封缄印记，同时让锁定敌人的量表倒退 6 点。',
-    effectSteps: ['封缄印记 8tick', '敌量表 −6'],
-  },
-  sk_f01_reclaim: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当锁定敌人正站在格域内时，对其造成 8 点折价伤害，同时为自己身边最虚弱的 1 名队友推进 4 点量表。',
-    effectSteps: ['折价伤害 8', '队友量表 +4'],
-  },
-  sk_f02_courier: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当锁定敌人与自己相距 2–4 格时出手——把目标附近最近的敌人向外推开 1 格，并对锁定敌人造成 7 点伤害。',
-    effectSteps: ['位移 推1格', '伤害 7'],
-  },
-  sk_f02_hunt: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当锁定敌人被至少 2 名己方单位合围时，蓄力 1 tick 到点生效——对周围最多 3 名残血敌人各造成 4 点折价伤害，并挂上 8 tick 的猎物印记。',
-    effectSteps: ['折价伤害 4×3', '猎物印记 8tick'],
-  },
-  sk_f02_pincer: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当锁定敌人刚在近 3 tick 内被位移过时，对其造成 9 点伤害、令其量表倒退 6 点，并在原地铺开一片持续 8 tick 的格域。',
-    effectSteps: ['伤害 9', '敌量表 −6', '格域 8tick'],
-  },
-  sk_f04_courier: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当发现敌人正在蓄力时，蓄力 2 tick 到点生效——对当前锁定的敌人造成 10 点伤害，并挂上 10 tick 的借约印记。',
-    effectSteps: ['伤害 10', '借约印记 10tick'],
-  },
-  sk_f04_broker: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当锁定敌人身上带着存活状态时，为附近血量最高的 1 名队友推进 5 点量表，同时对锁定敌人造成 11 点伤害。',
-    effectSteps: ['队友量表 +5', '伤害 11'],
-  },
-  sk_f04_pawn: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当锁定敌人身上带着存活状态时，对其造成 9 点伤害并挂上 8 tick 的典当借约，借约到期时令其量表倒退 6 点。',
-    effectSteps: ['伤害 9', '典当借约 8tick', '到期量表 −6'],
-  },
-  sk_f05_broker: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当锁定敌人正站在格域内时，为附近血量最高的 1 名队友推进 6 点量表，同时对锁定敌人造成 8 点伤害。',
-    effectSteps: ['队友量表 +6', '伤害 8'],
-  },
-  sk_f05_factory: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当自己与锁定敌人处于同一直线时，蓄力 1 tick 到点生效——对 4 格直线上最多 3 名敌人各造成 5 点折价伤害，并铺开持续 8 tick 的格域。',
-    effectSteps: ['直线折价 5×3', '格域 8tick'],
-  },
-  sk_f03_court: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当发现敌人正在蓄力时立即立案——对当前锁定的敌人造成 11 点伤害，并挂上持续 10 tick 的禁令印记。',
-    effectSteps: ['伤害 11', '禁令印记 10tick'],
-  },
-  sk_f03_hack: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当锁定敌人带着禁令等类别印记时，对周围最多 2 名敌人各造成 5 点折价伤害并挂上 6 tick 的入侵印记，同时令锁定敌人的量表倒退 6 点。',
-    effectSteps: ['折价伤害 5×2', '敌量表 −6', '入侵印记 6tick'],
-  },
-  sk_f05_appraise: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当锁定敌人的量表达到 40 以上时，对周围最多 2 名残血敌人各造成 5 点折价伤害、挂上 6 tick 的估价印记，并令锁定敌人的量表倒退 8 点。',
-    effectSteps: ['折价伤害 5×2', '敌量表 −8', '估价印记 6tick'],
-  },
-  sk_f06_starbet: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当锁定敌人生命低于一半时出手——对其造成 14 点伤害，并把目标向外推开 1 格撕开阵型。',
-    effectSteps: ['伤害 14', '位移 推1格'],
-  },
-  sk_f07_pharmacy: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当锁定敌人生命低于一半时，蓄力 1 tick 成熟——为附近最虚弱的 1 名队友推进 6 点量表，并挂上 10 tick 的预服印记，到期后触发全额效用。',
-    effectSteps: ['队友量表 +6', '预服印记 10tick'],
-  },
-  sk_f07_growth: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当锁定敌人生命低于一半时，为附近最虚弱的 1 名队友挂上 8 tick 的成长根印（可叠 3 层，逐拍累积），并在原地铺开持续 8 tick 的格域。',
-    effectSteps: ['成长根印 3层', '格域 8tick'],
-  },
-  sk_f08_pipeline: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当自己与锁定敌人处于同一直线时，蓄力 1 tick 出手——依次对周围最多 3 名敌人造成 13 点折价总伤、铺开 6 tick 格域，再向外推开 1 格。',
-    effectSteps: ['折价总伤 13', '格域 6tick', '位移 推1格'],
-  },
-  sk_f08_notary: {
-    bandTag: '兑现·收尾',
-    playerDesc: '只在白昼相位可用，蓄力 2 tick 到点生效——对锁定敌人周围最多 2 名敌人造成 10 点折价总伤，并挂上持续 8 tick 的誓约印记。',
-    effectSteps: ['折价总伤 10', '誓约印记 8tick'],
-  },
-  sk_f08_bourse: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当发现敌人正在蓄力时出手——为附近血量最高的 1 名队友推进 6 点量表，同时对当前锁定的敌人造成 9 点伤害。',
-    effectSteps: ['队友量表 +6', '伤害 9'],
-  },
-  sk_f08_audience: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当自己与锁定敌人处于同一直线时，蓄力 1 tick 出手——在锁定敌人周围铺开一片持续 4 tick 的短寿格域。',
-    effectSteps: ['短寿格域 4tick'],
-  },
-  sk_f08_pasture: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当自身生命低于一半或敌人正在蓄力时，为附近最虚弱的 1 名队友推进 6 点量表，并挂上持续 8 tick 的受击追偿印记。',
-    effectSteps: ['队友量表 +6', '追偿印记 8tick'],
-  },
-  sk_f09_refinery: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当发现敌人正在蓄力时出手——对当前锁定的敌人造成 12 点伤害，并挂上持续 10 tick 的欲望仓位印记，供后续技能计价引爆。',
-    effectSteps: ['伤害 12', '仓位印记 10tick'],
-  },
-  sk_f09_bank: {
-    bandTag: '兑现·收尾',
-    playerDesc: '当锁定敌人带着类别印记时，蓄力 1 tick 出手——造成 10 点折价伤害、挂上可叠 3 层的 8 tick 苦难印记（受击反照），并令其量表倒退 6 点。',
-    effectSteps: ['折价伤害 10', '苦难印记 3层', '敌量表 −6'],
-  },
-  sk_l1_probe: {
-    bandTag: '基础·通用',
-    playerDesc: '当锁定敌人与自己相距 2–4 格时，对附近最近的 1 名敌人造成 9 点伤害，并把它向外推开 1 格。',
-    effectSteps: ['伤害 9', '位移 推1格'],
-  },
-  sk_l2_t1_vanguard: {
-    bandTag: '兑现·专属',
-    playerDesc: '当自身生命低于一半、或敌人正在蓄力时，对锁定敌人造成 12 点伤害，并令其量表倒退 6 点。',
-    effectSteps: ['伤害 12', '敌量表 −6'],
-  },
-  sk_l1_line: {
-    bandTag: '基础·通用',
-    playerDesc: '当自己与锁定敌人处于同一直线时，对 3 格直线上最近的最多 2 名敌人造成 9 点折价总伤，并向外推开 1 格。',
-    effectSteps: ['直线折价 9', '位移 推1格'],
-  },
-  sk_l1_reap: {
-    bandTag: '基础·通用',
-    playerDesc: '当他自己刚完成一次击杀后，对周围最多 2 名敌人造成 8 点折价总伤，并为附近最虚弱的 1 名队友推进 4 点量表。',
-    effectSteps: ['折价总伤 8', '队友量表 +4'],
-  },
-  sk_l1_execute: {
-    bandTag: '基础·通用',
-    playerDesc: '当锁定敌人生命低于一半时，对其造成 15 点单体伤害。',
-    effectSteps: ['伤害 15'],
-  },
-  sk_l1_charge: {
-    bandTag: '基础·通用',
-    playerDesc: '当发现敌人正在蓄力时，对当前锁定的敌人造成 9 点伤害，同时为自己推进 4 点量表。',
-    effectSteps: ['伤害 9', '自身量表 +4'],
-  },
-  sk_l1_phase: {
-    bandTag: '基础·通用',
-    playerDesc: '只在白昼相位可用——对锁定敌人周围最近的最多 2 名敌人造成 8 点折价总伤，并在原地铺开持续 8 tick 的格域。',
-    effectSteps: ['折价总伤 8', '格域 8tick'],
-  },
-  sk_l1_siege: {
-    bandTag: '基础·通用',
-    playerDesc: '当锁定敌人被至少 2 名己方单位合围时，对周围最多 2 名敌人造成 9 点伤害，并令锁定敌人的量表倒退 6 点。',
-    effectSteps: ['伤害 9', '敌量表 −6'],
-  },
-  sk_l1_surge: {
-    bandTag: '基础·通用',
-    playerDesc: '当锁定敌人的量表达到 40 以上时，对 3 格直线上最近的最多 2 名敌人造成 9 点伤害，同时为自己推进 4 点量表。',
-    effectSteps: ['直线伤害 9', '自身量表 +4'],
-  },
-  sk_l1_nightfall: {
-    bandTag: '基础·通用',
-    playerDesc: '只在夜相位且影辉攒到 3 点以上时可用——对当前锁定的敌人造成 8 点伤害，并在原地铺开持续 8 tick 的格域。',
-    effectSteps: ['伤害 8', '格域 8tick'],
-  },
-  sk_l2_t1_breaker: {
-    bandTag: '兑现·专属',
-    playerDesc: '当锁定敌人被至少 2 名己方单位合围时，对周围最近的最多 3 名敌人造成 11 点折价总伤，并向外推开 1 格。',
-    effectSteps: ['折价总伤 11', '位移 推1格'],
-  },
-  sk_l2_t2_bolt: {
-    bandTag: '兑现·专属',
-    playerDesc: '当锁定敌人的量表达到 40 以上时，对其造成 10 点伤害，并令其量表倒退 6 点。',
-    effectSteps: ['伤害 10', '敌量表 −6'],
-  },
-  sk_l2_t3_arc: {
-    bandTag: '兑现·专属',
-    playerDesc: '当发现敌人正在蓄力时，对周围最多 3 名敌人各造成 4 点折价伤害（总伤 12）。',
-    effectSteps: ['折价伤害 4×3'],
-  },
-  sk_l2_t4_ward: {
-    bandTag: '兑现·专属',
-    playerDesc: '只在白昼相位可用——对周围最近的最多 2 名敌人造成 9 点折价总伤，并为附近最虚弱的 1 名队友推进 5 点量表。',
-    effectSteps: ['折价总伤 9', '队友量表 +5'],
-  },
-  sk_l3_t1_finale: {
-    bandTag: '兑现·后继',
-    playerDesc: '只在夜相位且影辉攒到 3 点以上时可用——对周围最近的最多 3 名敌人造成 18 点折价总伤、向外推开 1 格，并令锁定敌人的量表倒退 8 点。',
-    effectSteps: ['折价总伤 18', '位移 推1格', '敌量表 −8'],
-  },
-};
-
-// MVP 6 名真机制英雄的玩家可读简介（从 mvp-slice.cjs 同步真实数值与基因链）
-const MVP_HERO_COPY = {
-  h04A: {
-    summary: '近战撕裂者：靠推开与换位打乱敌方阵型，制造空间差后以震荡环收割。',
-    talentDesc: '敌方未刚被位移时，造成 18 点伤害并把目标向外推开 1 格。',
-    chainDesc: {
-      sk_l2_04A: '目标刚被位移后，造成 16 点伤害并与目标互换格位。',
-      sk_l4_04A: '目标位于 1–2 格内时，造成 30 点环伤并再次推开 1 格。',
-    },
-  },
-  h05B: {
-    summary: '中距围猎手：先精准标定猎物，再把猎物拉近己方火力圈并集体收网。',
-    talentDesc: '目标无猎物印记时，造成 12 点伤害并挂上 9 tick 的猎物印记。',
-    chainDesc: {
-      sk_l2_05B: '目标带猎物印记时，对周围最多 2 名敌人造成 18 点环伤、拉近 1 格并扣 10 量表。',
-      sk_l4_05B: '目标带猎物印记时，对周围最多 3 名敌人造成 34 点环伤；对带印记目标额外 +16 伤害。',
-    },
-  },
-  h14A: {
-    summary: '远程养核辅：给队友预服药剂并等待到期回条治疗，满月时以高额伤害反哺收尾。',
-    talentDesc: '有队友缺少预服药剂时，给最虚弱的队友挂上 8 tick 的预服药剂（到期回条 +14、治疗 +8）并立刻 +6 量表。',
-    chainDesc: {
-      sk_l2_14A: '有队友生命低于 45% 时，为其治疗 10 生命并推进 10 点量表。',
-      sk_l4_14A: '有队友带预服药剂时，将药剂成熟反哺给当前锁定敌人，造成 42 点单体伤害。',
-    },
-  },
-  h15A: {
-    summary: '前排生长坦：不断为自己叠加独立根层，每 4 tick 自动回血并随层数提升反击伤害。',
-    talentDesc: '自身根须低于 2 层时，叠加 1 层 12 tick 的根须印记（最多 3 层，每 4 tick 每层回血 2 点）。',
-    chainDesc: {
-      sk_l2_15A: '自身恰有 1 层根须时，造成 18 点伤害（每层额外 +6），并为自身再叠 1 层根须。',
-      sk_l4_15A: '自身至少 2 层根须时，造成 30 点伤害（每层额外 +12 伤害）。',
-    },
-  },
-  h21A: {
-    summary: '中距叠债手：在敌人身上堆叠独立污水仓位，攒够层数后一口气清空引爆。',
-    talentDesc: '目标仓位低于 1 层时，造成 10 点伤害并挂上 14 tick 的污水仓位。',
-    chainDesc: {
-      sk_l2_21A: '目标恰有 1 层仓位时，再叠 1 层仓位并令其量表倒退 8 点。',
-      sk_l4_21A: '目标至少 2 层仓位时，清空全部仓位并引爆：基础 18 伤 + 每层 16 伤。',
-    },
-  },
-  h22B: {
-    summary: '前排反伤坦：主动挂牌承苦，每次受击都会登记拍末扣攻击者量表并反伤。',
-    talentDesc: '自身苦难低于 2 层时，挂上 12 tick 的苦难印记（最多 3 层，每次受击扣攻击者 7 量表并反伤 5 点）。',
-    chainDesc: {
-      sk_l2_22B: '自身生命低于 80% 时，再叠 1 层苦难印记并回复 14 生命。',
-      sk_l4_22B: '自身有苦难印记时，造成 20 点伤害（每层额外 +9）并令敌人量表倒退 12 点。',
-    },
-  },
-};
+const FORBIDDEN_TERMS = [
+  '批级', '成员覆盖', '定义序', '六邻域', '1 环', '读到',
+  'phase_is', 'meter_compare', 'on_kill', 'dead_count',
+  'peril', 'night_shadow', 'in_zone', 'distance_band',
+  'ddd/', 'ledger ', 'vigil ', '间隔',
+];
 
 function stripMd(s) {
   return s.replace(/`/g, '').trim();
 }
 
 function parseDoc08() {
-  const lines = fs.readFileSync(DOC_08, 'utf8').split(/\r?\n/);
+  const lines = fs.readFileSync(path.join(ROOT, 'docs/ddd/08-派系与家族风味.md'), 'utf8').split(/\r?\n/);
   const factions = [];
   const families = [];
   let mode = 0;
@@ -341,160 +115,360 @@ function parseDoc08() {
     if (!line.startsWith('|')) continue;
     const cols = line.split('|').slice(1, -1).map(stripMd);
     if (mode === 2 && cols[0].startsWith('派系·') && cols.length >= 6) {
-      factions.push({
-        name: cols[0].replace(/（.*）/, '').trim(),
-        thesis: cols[1],
-        signal: cols[2],
-        cost: cols[3],
-        branch: cols[4],
-        lose: cols[5],
-      });
+      factions.push({ name: cols[0].replace(/（.*）/, '').trim(), thesis: cols[1], signal: cols[2], cost: cols[3], branch: cols[4], lose: cols[5] });
     } else if (mode === 3 && cols[0].startsWith('家族·') && cols.length >= 6) {
-      families.push({
-        name: cols[0].replace(/（.*）/, '').trim(),
-        thesis: cols[1],
-        slot: cols[2],
-        action: cols[3],
-        choice: cols[4],
-        lose: cols[5],
-      });
+      families.push({ name: cols[0].replace(/（.*）/, '').trim(), thesis: cols[1], slot: cols[2], action: cols[3], choice: cols[4], lose: cols[5] });
     }
   }
   return { factions, families };
 }
 
-function build() {
-  const { factions, families } = parseDoc08();
-  const skillById = new Map(SKILL_ASSETS.map((s) => [s.id, s]));
+function signed(value) {
+  const n = value ?? 0;
+  return `${n >= 0 ? '+' : ''}${n}`;
+}
 
-  const skills = SKILL_ASSETS.map((s) => {
-    const meta = SKILL_META[s.id] || {};
-    const copy = PLAYER_COPY[s.id];
-    if (!copy) throw new Error(`Missing PLAYER_COPY for skill ${s.id}`);
+function createBuilderHelpers(src) {
+  const { content, labels, policy, describe, targeting } = src;
+
+  function compactEffect(effect, skill, batch) {
+    const scopeNote = effect.onSelf ? '（作用于自身）'
+      : effect.onAttacker ? '（作用于攻击者）'
+        : effect.onLowestAlly ? '（作用于血量最低的友方）'
+          : effect.target || effect.shape ? `（改作用于${labels.sideLabel(effect.target?.side)}目标）` : '';
+    switch (effect.type) {
+      case 'damage': {
+        const raw = effect.dmg ?? skill.dmg ?? 0;
+        const per = raw <= 0 ? 0 : Math.max(1, Math.round(raw / targeting.maxHits(batch)));
+        const extras = [
+          effect.bonusIfCategory ? `目标带${labels.categoryLabel(effect.bonusIfCategory)}时再 +${effect.bonusDmg ?? 0}` : '',
+          effect.perSelfStack ? `自身每层${labels.categoryLabel(effect.perSelfStack.category)} +${effect.perSelfStack.bonus}` : '',
+        ].filter(Boolean);
+        return { text: `每名命中目标受到 ${per} 点伤害${extras.length ? `（${extras.join('；')}）` : ''}${scopeNote}`, step: `伤害 ${per}/人` };
+      }
+      case 'displace':
+        return effect.dir === 'swap'
+          ? { text: `与目标交换位置${scopeNote}`, step: '换位' }
+          : { text: `${effect.dir === 'pull' ? '拉拽' : '击退'} ${effect.n ?? 1} 格${scopeNote}`, step: `${effect.dir === 'pull' ? '拉' : '推'} ${effect.n ?? 1} 格` };
+      case 'mark':
+        return { text: `施加「${labels.categoryLabel(effect.category)}」标记（${effect.ticks ?? 1} 拍）${scopeNote}`, step: `${labels.categoryLabel(effect.category)} ${effect.ticks ?? 1}拍` };
+      case 'mount_status':
+        return { text: `附加「${labels.statusName(effect.statusId)}」${scopeNote}`, step: labels.statusName(effect.statusId) };
+      case 'hex_zone':
+        return { text: `写入持续 ${effect.ticks ?? 1} 拍的格域${scopeNote}`, step: `格域 ${effect.ticks ?? 1}拍` };
+      case 'gauge_shift': {
+        const parts = [`量表 ${signed(effect.gauge)}`];
+        if (effect.energy) parts.push(`能量 ${signed(effect.energy)}`);
+        if (effect.cd) parts.push(`冷却 ${signed(effect.cd)}`);
+        return { text: `${parts.join('，')}${scopeNote}`, step: `量表 ${signed(effect.gauge)}` };
+      }
+      case 'heal':
+        return { text: `回复生命 ${effect.amount ?? 0}${scopeNote}`, step: `治疗 ${effect.amount ?? 0}` };
+      case 'reflect_dmg':
+        return { text: `反震 ${effect.amount ?? effect.dmg ?? 0} 点伤害${scopeNote}`, step: `反震 ${effect.amount ?? effect.dmg ?? 0}` };
+      case 'detonate_category':
+        return {
+          text: `引爆「${labels.categoryLabel(effect.category)}」层数（基础 ${effect.baseDmg ?? 0} + 每层 ${effect.perStackDmg ?? 0} 点伤害）${scopeNote}`,
+          step: `引爆 ${effect.baseDmg ?? 0}`,
+        };
+      default:
+        return { text: '执行封闭效果', step: '效果' };
+    }
+  }
+
+  function buildSkillCopy(skill) {
+    const batch = targeting.resolveBatch(skill);
+    const branches = policy.policyBranches(skill, null);
+    const cond = branches.map((branch) => branches.length > 1
+      ? `${describe.BAND_NAMES[branch.band]}档：${describe.predicateText(branch.when)}`
+      : describe.predicateText(branch.when)).join('；或 ');
+    const rendered = skill.effects.map((effect) => compactEffect(effect, skill, batch));
+    const cast = (skill.castTime ?? 0) > 0 ? `、吟唱 ${skill.castTime} 拍` : '';
+    const playerDesc = `触发条件：${cond}；效果：${rendered.map((item) => item.text).join('，') || '不写入数值效果'}（耗能量 ${skill.cost}、冷却 ${skill.cd}${cast}）。`;
+    const firstDamage = skill.effects.find((effect) => effect.type === 'damage');
+    const rawDamage = firstDamage ? (firstDamage.dmg ?? skill.dmg ?? 0) : null;
+    const perHitDamage = rawDamage === null || rawDamage <= 0
+      ? 0
+      : Math.max(1, Math.round(rawDamage / Math.max(1, targeting.maxHits(batch))));
+    return {
+      playerDesc,
+      effectSteps: rendered.map((item) => item.step),
+      perHitDamage,
+      damageLabel: rawDamage === null ? '功能型' : `${perHitDamage} 点/目标`,
+    };
+  }
+
+  return { compactEffect, buildSkillCopy };
+}
+
+function skillFactionFamily(skill, chainLevel, mvpOwnerBySkillId) {
+  const owner = mvpOwnerBySkillId.get(skill.id);
+  if (owner) return { faction: owner.faction, family: `${owner.name.split('·')[0]}专属链` };
+  const m = skill.id.match(/^sk_f(\d{2})_/);
+  if (m) {
+    const numerals = ['壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
+    const faction = `派系·${numerals[Number(m[1]) - 1] ?? m[1]}`;
+    return { faction, family: POLICY_FAMILY[skill.defaultPolicy] || '机制位签名' };
+  }
+  if (skill.prerequisite && /^t[1-4]$/.test(skill.prerequisite)) return { faction: '旧天赋链样例', family: '天赋后继链' };
+  if (chainLevel === 'L3' || chainLevel === 'L4') return { faction: '通用后继链', family: '通用进阶链' };
+  return { faction: '通用基础', family: '通用基础链' };
+}
+
+function buildEntitiesPayload() {
+  const src = loadRuntimeSources();
+  const { content, mvpRaw, labels, policy, describe, statuses: statusRuntime, runCatalog, runConfig } = src;
+  const { buildSkillCopy, compactEffect } = createBuilderHelpers(src);
+  const { factions, families } = parseDoc08();
+
+  const playableIds = new Set(runCatalog.PLAYABLE_CATALOG.map((entry) => entry.skill.id));
+  const mvpChainIds = new Set(Object.values(content.MVP_HEROES).flatMap((hero) => (hero.chain ?? []).map((skill) => skill.id)));
+  const mvpOwnerBySkillId = new Map();
+  for (const hero of Object.values(content.MVP_HEROES)) {
+    for (const skill of hero.chain ?? []) mvpOwnerBySkillId.set(skill.id, hero);
+  }
+
+  const skills = runCatalog.CODEX_CATALOG.map((entry) => {
+    const s = entry.skill;
+    const copy = buildSkillCopy(s);
+    const band = s.band !== undefined ? s.band : policy.policyBand(s.defaultPolicy);
+    const { faction, family } = skillFactionFamily(s, entry.chainLevel, mvpOwnerBySkillId);
+    const inShop = playableIds.has(s.id);
     return {
       id: s.id,
-      name: s.displayName,
-      faction: meta.faction || '通用基础',
-      family: meta.family || '家族·基础',
-      signal: Array.isArray(meta.signal) ? meta.signal.join(' · ') : (meta.signal || ''),
-      effects: s.effects.map((e) => EFFECT_CN[e.type] || e.type),
+      name: s.name ?? s.displayName ?? '未命名技能',
+      faction,
+      family,
+      chainLevel: entry.chainLevel,
+      chainTag: `链层 ${entry.chainLevel}`,
+      effects: s.effects.map((effect) => EFFECT_CN[effect.type] || '效果'),
       effectSteps: copy.effectSteps,
-      bandTag: copy.bandTag,
+      band: describe.assertBand(band),
+      bandTag: `${describe.BAND_NAMES[band]}档`,
       playerDesc: copy.playerDesc,
-      policy: s.defaultPolicy,
+      policy: s.defaultPolicy ?? '技能条件',
+      policyLabel: s.defaultPolicy ? (POLICY_NAMES[s.defaultPolicy] || labels.reasonLabel(s.defaultPolicy)) : '技能自带条件',
       prereq: s.prerequisite || null,
-      describe: s.describe,
-      pending: true,
-      dmg: s.dmg,
+      prereqName: s.prerequisite ? (content.SKILL_BY_ID.get(s.prerequisite)?.name ?? content.SKILL_BY_ID.get(s.prerequisite)?.displayName ?? '前置技能') : null,
+      describe: s.describe || describe.describeSkill(s),
+      rarity: entry.rarity,
+      rarityLabel: entry.rarity || '未定档',
+      inShop,
+      price: inShop ? runConfig.UNRATED_PRICE : null,
+      priceLabel: inShop ? '未定档 · 3 金' : '链池隔离 · 商店外',
+      isMvpChain: mvpChainIds.has(s.id),
+      pending: entry.rarity === null,
+      dmg: s.dmg ?? s.effects.find((effect) => effect.type === 'damage')?.dmg ?? 0,
+      perHitDamage: copy.perHitDamage,
+      damageLabel: copy.damageLabel,
       cd: s.cd,
       cost: s.cost,
-      castTime: s.castTime,
+      castTime: s.castTime ?? 0,
     };
   });
 
-  const statuses = STATUS_ASSETS.map((st) => {
-    const sm = STATUS_META[st.id] || {};
-    const prod = skillById.get(sm.producedBy);
-    const catCn = CATEGORY_CN[st.category] || st.category;
-    const mvp = MVP_STATUS_MAP[st.id] || null;
+  const producerPool = [
+    ...content.ALL_SKILLS,
+    content.COUNTER_BREACH_HERO.talent,
+    ...(content.COUNTER_BREACH_HERO.chain ?? []),
+  ];
+  const mvpStatusIds = new Set(Object.keys(mvpRaw.MVP_STATUS_DATA));
+
+  function producersOf(statusDef) {
+    const names = [];
+    for (const skill of producerPool) {
+      let produces = false;
+      for (const effect of skill.effects || []) {
+        if (effect.type === 'mount_status' && effect.statusId === statusDef.id) produces = true;
+        if (effect.type === 'mark' && statusRuntime.statusDefForMarkCategory(effect.category)?.id === statusDef.id) produces = true;
+      }
+      const label = skill.name ?? skill.displayName ?? '技能';
+      if (produces && !names.includes(label)) names.push(label);
+    }
+    return names;
+  }
+
+  function mvpStatusNote(statusDef, effectText) {
+    if (statusDef.id === 'st_breach') return '破壁类别载体：敌方绝对护壁在拍边界读到该类别即全队破防。';
+    if (statusDef.id === 'st_prey') return '猎物层数由围猎链条件与加成读取；状态定义本身的触发效果列表为空。';
+    if (statusDef.id === 'st_sewage') return '污水层数由引爆成员读取并清空；状态定义本身的触发效果列表为空。';
+    const triggerName = {
+      on_applied: '挂载', on_opportunity: '出手机会', on_damaged: '受击',
+      on_tick: `周期（每 ${statusDef.interval ?? 1} 拍）`, on_expire: '到期', on_kill: '击杀',
+    }[statusDef.trigger] || '条件';
+    return `${triggerName}触发：${effectText}。`;
+  }
+
+  const statuses = content.STATUS_LIST.map((st) => {
+    const mvp = mvpStatusIds.has(st.id);
+    const effectText = st.effects.map((effect) => labels.statusEffectSummary(effect)).join('、');
+    const producers = producersOf(st);
+    const stackLabel = labels.stackPolicyLabel(st.stackPolicy);
     return {
       id: st.id,
-      name: `${prod ? prod.displayName : sm.producedBy}·${catCn}`,
-      category: catCn,
+      name: labels.statusName(st.id),
+      category: labels.categoryLabel(st.category),
+      categoryKey: st.category,
       duration: st.duration,
       maxStacks: st.maxStacks,
-      stackPolicy: STACK_POLICY_CN[st.stackPolicy] || st.stackPolicy,
+      interval: st.interval ?? null,
+      stackPolicy: st.stackPolicy,
+      stackPolicyLabel: stackLabel,
       trigger: st.trigger,
-      triggerLabel: TRIGGER_LABEL[st.trigger] || st.trigger,
-      producedBy: prod ? prod.displayName : (sm.producedBy || '—'),
-      mvpImplemented: !!mvp,
-      mvpNote: mvp ? mvp.mvpNote : '',
-      pending: true,
+      triggerLabel: labels.triggerLabel(st.trigger, st.interval),
+      effectText: effectText || '无数值触发效果（类别/时点载体）',
+      producedBy: producers.length ? producers.join('、') : '当前无直接产出',
+      producedByIds: [],
+      mvpImplemented: mvp,
+      hasTriggerEffects: st.effects.length > 0,
+      mvpNote: mvp ? mvpStatusNote(st, effectText) : '旧保留状态定义的触发效果列表为空；实装按类别挂载，后续将分批替换为真状态。',
+      pending: !mvp,
+      stackPolicyText: STACK_POLICY_CN[st.stackPolicy] || stackLabel,
     };
   });
 
-  const mvpHeroes = Object.values(MVP_HEROES).map((h) => {
-    const c = MVP_HERO_COPY[h.id];
-    if (!c) throw new Error(`Missing MVP_HERO_COPY for hero ${h.id}`);
-    return {
-      id: h.id,
-      name: h.name,
-      faction: h.faction,
-      line: h.line === 0 ? '前排' : '后排',
-      hp: h.hp,
-      atk: h.atk,
-      rate: h.rate,
-      range: h.range,
-      summary: c.summary,
-      talent: {
-        name: h.talent.name,
-        bandTag: MVP_BAND_TAG[h.talent.band] || '基础',
-        desc: c.talentDesc,
-        cd: h.talent.cd,
-        cost: h.talent.cost,
-      },
-      chain: h.chain.map((sk) => ({
-        level: sk.id.includes('_l2_') ? 'L2' : 'L4',
-        name: sk.name,
-        bandTag: MVP_BAND_TAG[sk.band] || '兑现',
-        desc: c.chainDesc[sk.id] || '',
-        cd: sk.cd,
-        cost: sk.cost,
-      })),
-    };
-  });
+  const mvpHeroes = Object.values(content.MVP_HEROES).map((hero) => ({
+    id: hero.id,
+    name: hero.name,
+    faction: hero.faction,
+    line: hero.line === 0 ? '前排' : '后排',
+    hp: hero.hp,
+    atk: hero.atk,
+    rate: hero.rate,
+    range: hero.range,
+    summary: HERO_SUMMARY[hero.id] || '',
+    talent: {
+      name: hero.talent.name,
+      bandTag: `${describe.BAND_NAMES[hero.talent.band]}档`,
+      desc: buildSkillCopy(hero.talent).playerDesc,
+      cd: hero.talent.cd,
+      cost: hero.talent.cost,
+      castTime: hero.talent.castTime ?? 0,
+    },
+    chain: (hero.chain ?? []).map((sk) => ({
+      level: sk.chainLevel,
+      name: sk.name,
+      bandTag: `${describe.BAND_NAMES[sk.band]}档`,
+      desc: buildSkillCopy(sk).playerDesc,
+      cd: sk.cd,
+      cost: sk.cost,
+      castTime: sk.castTime ?? 0,
+    })),
+  }));
 
+  const baselineSkills = [
+    ...Object.values(content.BASE_TALENTS),
+    ...Object.values(content.BASE_SHOP_SKILLS),
+  ].map((skill) => ({
+    id: skill.id,
+    name: skill.name ?? skill.displayName,
+    bandTag: `${describe.BAND_NAMES[policy.policyBand(skill.defaultPolicy)]}档`,
+    playerDesc: buildSkillCopy(skill).playerDesc,
+    dmg: skill.dmg ?? 0,
+    cd: skill.cd,
+    cost: skill.cost,
+  }));
+
+  const shopSkillCount = skills.filter((skill) => skill.inShop).length;
   const payload = {
     meta: {
-      updatedAt: '2026-12-22',
+      updatedAt: '2026-12-23',
       skillCount: skills.length,
+      shopSkillCount,
+      shopPoolCount: shopSkillCount,
+      isolatedSkillCount: skills.filter((skill) => !skill.inShop).length,
+      mvpChainSkillCount: skills.filter((skill) => skill.isMvpChain).length,
+      unratedPrice: runConfig.UNRATED_PRICE,
       mvpHeroCount: mvpHeroes.length,
       statusCount: statuses.length,
-      mvpStatusCount: Object.keys(STATUS_DEFS).length,
+      mvpStatusCount: statuses.filter((status) => status.mvpImplemented).length,
+      legacyStatusCount: statuses.filter((status) => !status.mvpImplemented).length,
       factionCount: factions.length,
       familyCount: families.length,
+      source: 'play/src/sim/content',
     },
     mvpHeroes,
     skills,
+    baselineSkills,
     statuses,
     factions,
     families,
   };
 
-  // ── 内置自检断言 ──
-  const FORBIDDEN = [
-    '批级', '成员覆盖', '定义序', '六邻域', '1 环', '读到',
-    'phase_is', 'meter_compare', 'on_kill', 'dead_count',
-    'peril', 'night_shadow', 'in_zone', 'distance_band',
-    'ddd/', 'ledger ', 'vigil ', '间隔',
-  ];
-  const assert = (cond, msg) => { if (!cond) throw new Error('SELF-CHECK FAIL: ' + msg); };
-  assert(skills.length === 40, `skills=${skills.length} (expected 40)`);
-  assert(mvpHeroes.length === 6, `mvpHeroes=${mvpHeroes.length} (expected 6)`);
-  assert(statuses.length === 20, `statuses=${statuses.length} (expected 20)`);
-  assert(factions.length === 9, `factions=${factions.length} (expected 9)`);
-  assert(families.length === 22, `families=${families.length} (expected 22)`);
-  assert(statuses.filter((s) => s.mvpImplemented).length === 5, 'expected 5 mvpImplemented statuses');
-
-  for (const s of skills) {
-    assert(s.playerDesc && s.playerDesc.length <= 120, `playerDesc too long (${s.playerDesc.length}): ${s.id}`);
-    assert(s.bandTag && s.effectSteps && s.effectSteps.length >= 1, `missing bandTag/effectSteps: ${s.id}`);
-    for (const bad of FORBIDDEN) {
-      assert(!s.playerDesc.includes(bad), `forbidden term "${bad}" in ${s.id}: ${s.playerDesc}`);
-    }
-  }
-
-  const js = `// 自动生成，勿手改。源：node play/proto/build-wiki-entities.cjs\n`
-    + `window.WIKI_ENTITIES = ${JSON.stringify(payload)};\n`;
-
-  // 验证生成脚本可无错解析
-  const ctx = { window: {} };
-  new Function('window', js)(ctx.window);
-  assert(ctx.window.WIKI_ENTITIES.skills.length === 40, 'generated JS parse check failed');
-
-  fs.writeFileSync(OUT_FILE, js, 'utf8');
-  console.log('WIKI ENTITIES GENERATED OK:', payload.meta);
-  console.log(`SELF-CHECK PASS: 40 skills (0 forbidden terms, max len ${Math.max(...skills.map((s) => s.playerDesc.length))}), 6 mvpHeroes, 20 statuses (5 MVP), 9 factions, 22 families`);
+  runSelfChecks(payload, content);
+  return payload;
 }
 
-build();
+function runSelfChecks(payload, content) {
+  const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
+  assert(payload.skills.length === 52, `skills=${payload.skills.length} (expected 52)`);
+  assert(payload.meta.shopSkillCount === 46 && payload.meta.isolatedSkillCount === 6, 'shop pool must be 46 reachable + 6 isolated');
+  assert(payload.mvpHeroes.length === 6, 'mvpHeroes must be 6');
+  assert(payload.statuses.length === 26, 'statuses must be 26');
+  assert(payload.statuses.filter((s) => s.mvpImplemented).length === 6, '6 MVP statuses expected');
+  assert(payload.factions.length === 9 && payload.families.length === 22, '9 factions and 22 families expected');
+
+  const statusById = new Map(payload.statuses.map((s) => [s.id, s]));
+  assert(statusById.has('st_breach'), 'st_breach missing');
+  for (const def of content.STATUS_LIST) {
+    const row = statusById.get(def.id);
+    assert(row && row.duration === def.duration && row.maxStacks === def.maxStacks
+      && row.stackPolicy === def.stackPolicy && row.trigger === def.trigger, `status mismatch ${def.id}`);
+  }
+
+  const skillById = new Map(payload.skills.map((s) => [s.id, s]));
+  for (const id of ['sk_f08_pasture', 'sk_l2_t1_vanguard']) {
+    const s = skillById.get(id);
+    assert(s && s.band === 0 && s.bandTag.includes('反制'), `${id} bandTag must be 反制`);
+  }
+  for (let i = 0; i < 9; i++) {
+    const s = payload.skills.find((item) => item.id.startsWith('sk_l1_') && item.id === [
+      'sk_l1_probe', 'sk_l1_line', 'sk_l1_reap', 'sk_l1_execute', 'sk_l1_charge',
+      'sk_l1_phase', 'sk_l1_siege', 'sk_l1_surge', 'sk_l1_nightfall',
+    ][i]);
+    assert(s && s.band === 3 && s.bandTag.includes('兑现') && s.chainTag === '链层 L1', `L1 band/chain separation ${s?.id}`);
+  }
+
+  for (const id of ['sk_f01_ledger', 'sk_l1_siege', 'sk_l1_surge']) {
+    const s = skillById.get(id);
+    assert(s && s.playerDesc.includes('5 点伤害') && !s.playerDesc.includes('各造成 10'), `${id} discount value mismatch`);
+  }
+  const pawn = skillById.get('sk_f04_pawn');
+  assert(pawn && !pawn.playerDesc.includes('到期') && pawn.playerDesc.includes('量表 -6'), 'sk_f04_pawn timing/gauge mismatch');
+
+  for (const s of payload.skills) {
+    assert(s.playerDesc && s.playerDesc.length <= 280, `playerDesc length ${s.id}: ${s.playerDesc.length}`);
+    assert(s.bandTag && s.effectSteps.length >= 1, `missing bandTag/effectSteps ${s.id}`);
+    for (const bad of FORBIDDEN_TERMS) {
+      assert(!s.playerDesc.includes(bad), `forbidden term "${bad}" in ${s.id}`);
+    }
+    assert(!s.playerDesc.includes(s.id), `raw skill id leaked in playerDesc ${s.id}`);
+    if (s.isMvpChain) assert(s.inShop && s.price === 3, `MVP chain must be in shop at unrated price ${s.id}`);
+  }
+
+  const serialized = JSON.stringify(payload);
+  assert(!serialized.includes('间隔'), '停用词「间隔」不得出现在生成数据中');
+}
+
+function renderEntitiesJs(payload) {
+  return `// 自动生成，勿手改。源：npm run build:wiki（数据直接读取 play/src/sim/content/ 与 labels.ts）\n`
+    + `window.WIKI_ENTITIES = ${JSON.stringify(payload)};\n`;
+}
+
+module.exports = { buildEntitiesPayload, renderEntitiesJs, FORBIDDEN_TERMS, loadRuntimeSources };
+
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  const outIndex = args.indexOf('--out');
+  if (outIndex >= 0 && args[outIndex + 1]) {
+    const outFile = path.resolve(args[outIndex + 1]);
+    const payload = buildEntitiesPayload();
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    fs.writeFileSync(outFile, renderEntitiesJs(payload), 'utf8');
+    console.log(`WIKI ENTITIES WRITTEN: ${outFile}`);
+  } else {
+    const { buildWiki } = require('./build-wiki.cjs');
+    const result = buildWiki();
+    console.log(`WIKI PACKAGE REPLACED: ${result.outDir}`);
+  }
+}

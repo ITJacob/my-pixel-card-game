@@ -6,6 +6,8 @@ export * from './battle.js';
 export * from './events.js';
 export * from './report.js';
 export * from './policy.js';
+export * from './targeting.js';
+export * from './describe.js';
 export * from './statuses.js';
 export * from './content/index.js';
 export * from './content/fixtures.js';

@@ -1,7 +1,7 @@
 import { MVP_HEROES, skillById } from '../sim/content/index.js';
 import { runBattle } from '../sim/battle.js';
 import type { BattleSummary, UnitSetup } from '../sim/types.js';
-import { INTEREST_CAP, INTEREST_RATE, LIFE_START, ROUNDS, GOLD_LOSS, GOLD_WIN, STREAK_BONUS } from './config.js';
+import { INTEREST_CAP, INTEREST_RATE, LIFE_START, ROUNDS, GOLD_LOSS, GOLD_WIN, STREAK_BONUS, STREAK_CAP } from './config.js';
 import { createHeroState } from './loadout.js';
 import { generateEnemy, enemyUnitSetups } from './enemy.js';
 import { rollShop } from './shop.js';
@@ -53,15 +53,15 @@ export function playerUnitSetups(state: RunState): UnitSetup[] {
       col: heroState.col,
       row: heroState.row,
       line: heroState.line,
-      skills: heroState.slots.filter((id): id is string => !!id).map(skillById),
-      policies: heroState.slots.filter(Boolean).map((_, slot) => state.policies[heroId]?.[slot] ?? null),
+      skills: heroState.slots.map((id) => id ? skillById(id) : null),
+      policies: [0, 1, 2, 3].map((slot) => state.policies[heroId]?.[slot] ?? null),
     };
   });
 }
 
 export function prepareBattle(source: RunState): RoundBattle {
-  if (!source.enemy || (source.mode !== 'preparation' && source.mode !== 'battle')) throw new Error('Battle is not available');
-  if (source.team.length < 1 || source.team.length > 4) throw new Error('Team must contain 1..4 heroes');
+  if (!source.enemy || (source.mode !== 'preparation' && source.mode !== 'battle')) throw new Error('当前阶段不可开战');
+  if (source.team.length < 1 || source.team.length > 4) throw new Error('出战人数必须为 1 至 4 人');
   const state = structuredClone(source);
   state.mode = 'battle';
   return {
@@ -72,13 +72,15 @@ export function prepareBattle(source: RunState): RoundBattle {
 }
 
 export function settleBattle(source: RunState, result: BattleSummary): RunState {
-  if (source.mode !== 'battle') throw new Error('No active battle to settle');
+  if (source.mode !== 'battle') throw new Error('当前没有可结算的对局');
   const state = structuredClone(source);
   const win = result.winner === 0;
   state.streakWin = win ? state.streakWin + 1 : 0;
   state.streakLoss = win ? 0 : state.streakLoss + 1;
   const baseGold = win ? GOLD_WIN : GOLD_LOSS;
-  const streakGold = win ? Math.min(state.streakWin - 1, 3) * STREAK_BONUS : Math.min(state.streakLoss, 3) * STREAK_BONUS;
+  const streakGold = win
+    ? Math.min(Math.max(0, state.streakWin - 1), STREAK_CAP) * STREAK_BONUS
+    : Math.min(Math.max(0, state.streakLoss - 1), STREAK_CAP) * STREAK_BONUS;
   const interestGold = Math.min(INTEREST_CAP, Math.floor(state.gold * INTEREST_RATE + 1e-9));
   state.gold += baseGold + streakGold + interestGold;
   const lifeLost = win ? 0 : 1;
@@ -106,7 +108,7 @@ export function settleBattle(source: RunState, result: BattleSummary): RunState 
 }
 
 export function advanceAfterSettlement(source: RunState): RunState {
-  if (source.mode !== 'settlement') throw new Error('No settlement to advance');
+  if (source.mode !== 'settlement') throw new Error('当前没有可推进的结算');
   let state = structuredClone(source);
   if (state.round < ROUNDS) state.round++;
   state.refreshIndex = 0;

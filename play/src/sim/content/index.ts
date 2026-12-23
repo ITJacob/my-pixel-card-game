@@ -1,4 +1,5 @@
 import type { HeroDef, SkillDef, StatusDef } from '../types.js';
+import { describeSkill } from '../describe.js';
 import {
   BASELINE_HEROES, BASELINE_TALENTS, BASELINE_SHOP_SKILLS, LEGACY_SKILLS,
   LEGACY_STATUSES, COUNTER_TALENT, COUNTER_WARD_TALENT,
@@ -8,6 +9,7 @@ import { MVP_HERO_DATA, MVP_STATUS_DATA, COUNTER_BREACH_DATA, NO_BREACH_CTRL_DAT
 const runtimeSkill = (skill: unknown): SkillDef => {
   const value = structuredClone(skill) as SkillDef;
   value.fx = value.presentation?.fx ?? value.fx;
+  value.describe = describeSkill(value);
   return value;
 };
 
@@ -38,6 +40,8 @@ export const MVP_HEROES = Object.fromEntries(
       chainLevel: skill.id.includes('_l4_') ? 'L4' : 'L2',
       prerequisite: skill.id.includes('_l4_') ? hero.chain?.[0]?.id : hero.talent.id,
     }));
+    hero.talent.describe = describeSkill(hero.talent);
+    hero.chain = hero.chain?.map((skill) => ({ ...skill, describe: describeSkill(skill) }));
     return [id, hero];
   }),
 ) as Record<string, HeroDef>;
@@ -52,6 +56,10 @@ NO_BREACH_CTRL_HERO.chain = NO_BREACH_CTRL_HERO.chain?.map((skill, index) => ({
   ...skill,
   prerequisite: index === 0 ? NO_BREACH_CTRL_HERO.talent.id : NO_BREACH_CTRL_HERO.chain?.[0]?.id,
 }));
+for (const hero of [COUNTER_BREACH_HERO, NO_BREACH_CTRL_HERO]) {
+  hero.talent.describe = describeSkill(hero.talent);
+  hero.chain = hero.chain?.map((skill) => ({ ...skill, describe: describeSkill(skill) }));
+}
 
 export const LEGACY_SKILL_LIST = LEGACY_SKILLS.map(runtimeSkill);
 export const COUNTER_SKILLS = [runtimeSkill(COUNTER_TALENT), runtimeSkill(COUNTER_WARD_TALENT)];
@@ -72,7 +80,7 @@ export const SKILL_BY_ID = new Map(ALL_SKILLS.map((skill) => [skill.id, skill]))
 
 export function skillById(id: string): SkillDef {
   const skill = SKILL_BY_ID.get(id);
-  if (!skill) throw new Error(`Unknown skill: ${id}`);
+  if (!skill) throw new Error('未知技能资产');
   return skill;
 }
 

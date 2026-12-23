@@ -3,6 +3,8 @@ const ASSETS_CACHE = 'mpcg-assets-v1';
 
 const BASE_URL = new URL('./', self.location.href).href;
 const INDEX_URL = new URL('./index.html', BASE_URL).href;
+const WIKI_URL = new URL('./wiki/', BASE_URL).href;
+const WIKI_INDEX_URL = new URL('./wiki/index.html', BASE_URL).href;
 
 function withTimeout(request, ms) {
   const controller = new AbortController();
@@ -69,6 +71,14 @@ async function precacheApp() {
   } catch {}
 
   await Promise.allSettled([...preloadUrls].map((url) => cacheAssetUrl(url)));
+
+  try {
+    const wikiResponse = await fetch(new Request(WIKI_URL, { cache: 'reload' }));
+    if (wikiResponse.ok) {
+      await putSafe(shell, WIKI_URL, wikiResponse.clone());
+      await putSafe(shell, WIKI_INDEX_URL, wikiResponse.clone());
+    }
+  } catch {}
 }
 
 self.addEventListener('install', (event) => {
@@ -104,8 +114,28 @@ async function handleNavigation(request) {
     }
   } catch {}
 
+  const cleanRequestUrl = request.url.split('?')[0].split('#')[0];
+  const isWikiPage = cleanRequestUrl === WIKI_URL.slice(0, -1)
+    || cleanRequestUrl.startsWith(WIKI_URL)
+    || cleanRequestUrl.startsWith(WIKI_INDEX_URL.slice(0, -'index.html'.length));
+
   const cached = await caches.match(request.url, { ignoreVary: true, ignoreSearch: true });
   if (cached) return cached;
+
+  if (isWikiPage) {
+    const wikiCandidates = cleanRequestUrl.endsWith('/')
+      ? [cleanRequestUrl + 'index.html', WIKI_URL, WIKI_INDEX_URL]
+      : [cleanRequestUrl + '/', WIKI_URL, WIKI_INDEX_URL];
+    for (const candidate of wikiCandidates) {
+      const wikiCached = await caches.match(candidate, { ignoreVary: true });
+      if (wikiCached) return wikiCached;
+    }
+    return new Response('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>离线资料库</title><body style="font-family:sans-serif;padding:2rem;background:#f3ead5;color:#282720"><h1>当前离线</h1><p>该资料库页面尚未缓存，请联网打开一次后再离线访问。</p><p><a href="' + BASE_URL + '">返回游戏首页</a></p></body></html>', {
+      status: 503,
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    });
+  }
+
   const rootCached = await caches.match(BASE_URL, { ignoreVary: true });
   if (rootCached) return rootCached;
   const indexCached = await caches.match(INDEX_URL, { ignoreVary: true });

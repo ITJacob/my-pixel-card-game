@@ -1,16 +1,19 @@
 import {
-  BASE_PATTERN, ENERGY_MAX, ENERGY_START, GAUGE, MAX_TICKS, PHASE_TICKS,
-  SHADOW_MAX, TICK_MS,
+  BASE_PATTERN, COLS, ENERGY_MAX, ENERGY_START, GAUGE, MAX_TICKS, PHASE_TICKS,
+  ROWS, SHADOW_MAX, TICK_MS,
 } from './constants.js';
-import { flushEffects, flushTriggers, resolveAction } from './effects.js';
+import { assertBand } from './describe.js';
+import {
+  flushEffects, flushTriggers, isPendingDeath, payChoice, resolveAction,
+} from './effects.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf } from './geometry.js';
-import { choose, intentFor, nearestEnemy, unitById } from './policy.js';
+import { choose, intentFor, nearestEnemy, primaryCastTarget, targetLost, unitById } from './policy.js';
 import { lcg } from './rng.js';
-import { getStacks } from './statuses.js';
+import { getStacks, queueStatusTrigger } from './statuses.js';
 import { statusById } from './content/index.js';
 import type {
-  Battle, BattleSetup, BattleSummary, Cell, Choice, Team, TeamMetrics, Unit, UnitSetup,
+  Battle, BattleSetup, BattleSummary, Cell, Choice, Intent, Team, TeamMetrics, Unit, UnitSetup,
 } from './types.js';
 
 function makeMetrics(): TeamMetrics {
@@ -22,38 +25,58 @@ function makeMetrics(): TeamMetrics {
 }
 
 function validateSetup(setup: BattleSetup): void {
-  for (const team of setup.teams) {
-    if (team.length < 1 || team.length > 4) throw new Error('Each team must contain 1..4 units');
+  for (let teamIndex = 0; teamIndex < setup.teams.length; teamIndex++) {
+    const team = setup.teams[teamIndex];
+    if (team.length < 1 || team.length > 4) throw new Error('每方上场人数必须为 1 至 4 人');
     const occupied = new Set<string>();
     for (const unit of team) {
-      if (unit.col < 0 || unit.col >= 9 || unit.row < 0 || unit.row >= 12) throw new Error('Unit outside board');
-      if (!ownHalf(setup.teams[0] === team ? 0 : 1, unit.row)) throw new Error('Unit outside own half');
+      if (!Number.isInteger(unit.col) || !Number.isInteger(unit.row)
+        || unit.col < 0 || unit.col >= COLS || unit.row < 0 || unit.row >= ROWS) {
+        throw new Error('单位格位超出战场边界');
+      }
+      if (!ownHalf(teamIndex as Team, unit.row)) throw new Error('单位格位不在本方半区');
       const key = `${unit.col},${unit.row}`;
-      if (occupied.has(key)) throw new Error('Duplicate starting cell');
+      if (occupied.has(key)) throw new Error('起始格位重复');
       occupied.add(key);
-      if (!unit.skills?.length && !unit.hero.talent) throw new Error(`Missing talent: ${unit.hero.id}`);
+      if (!unit.skills?.some(Boolean) && !unit.hero.talent) throw new Error('英雄缺少天赋技能');
+      for (const skill of unit.skills ?? []) {
+        if (!skill) continue;
+        if (skill.band !== undefined) assertBand(skill.band);
+        if (!Number.isInteger(skill.cost) || skill.cost < 0) throw new Error('技能能耗数值无效');
+      }
+      if (unit.hero.talent.band !== undefined) assertBand(unit.hero.talent.band);
     }
   }
 }
 
 function createUnit(source: UnitSetup, team: Team, idx: number): Unit {
-  const skills = (source.skills?.length ? source.skills : [source.hero.talent, ...(source.hero.chain ?? [])])
-    .filter((skill): skill is NonNullable<typeof skill> => !!skill).slice(0, 4);
+  const input = source.skills && source.skills.length
+    ? source.skills
+    : [source.hero.talent, ...(source.hero.chain ?? [])];
+  const skills: Array<typeof source.hero.talent | null> = Array.from({ length: 4 }, (_, slot) => (
+    slot === 0 ? (input[0] ?? source.hero.talent) : (input[slot] ?? null)
+  ));
   return {
     id: `${team}-${source.hero.id}-${idx}`,
     team, idx, def: source.hero, col: source.col, row: source.row, line: source.line,
     hp: source.hero.hp, maxHp: source.hero.hp, hpSnapshot: source.hero.hp,
-    gauge: 0, energy: ENERGY_START, cd: skills.map(() => 0), skills,
-    policies: skills.map((_, slot) => source.policies?.[slot] ?? null),
+    gauge: 0, energy: ENERGY_START, cd: [0, 0, 0, 0], skills,
+    policies: Array.from({ length: 4 }, (_, slot) => source.policies?.[slot] ?? null),
     targetId: null, alive: true, lastKillTick: 0, displacedTick: -1,
     statuses: [], casting: -1, moveDest: null,
-    intent: { action: 'wait', skillId: null, band: 4, reason: '未求值', targetId: null, moveDest: null },
+    intent: { action: 'wait', skillId: null, band: 4, reason: '尚未获得出手机会', targetId: null, moveDest: null, slot: -1, castTime: 0 },
   };
+}
+
+function deepFreeze<T>(value: T): T {
+  if (!value || typeof value !== 'object' || Object.isFrozen(value)) return value;
+  for (const key of Reflect.ownKeys(value)) deepFreeze((value as Record<PropertyKey, unknown>)[key]);
+  return Object.freeze(value);
 }
 
 export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
   validateSetup(sourceSetup);
-  const setup = structuredClone(sourceSetup);
+  const setup = deepFreeze(structuredClone(sourceSetup));
   const rand = lcg(seed);
   const jitter = Math.floor(rand() * 7) - 3;
   const units = [
@@ -66,6 +89,7 @@ export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
     flip: setup.flip ?? false, killMode: setup.killMode ?? 'deferred',
     immediateEffects: setup.immediateEffects ?? false,
     pendingDeaths: [], pendingEffects: [], pendingTriggers: [], casts: [],
+    consumedSinks: new Set(), deathAttackers: new Map(),
     ward: setup.enemyWard ? {
       active: true, breachCategory: setup.enemyWard.breachCategory, brokenTick: null, blockedHits: 0,
     } : null,
@@ -74,7 +98,10 @@ export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
     castStarted: 0, castDone: 0, castVoid: 0, overrideCount: 0,
     maxDistinctCategoriesOnUnit: 0, coexistTicks: 0, metrics: [makeMetrics(), makeMetrics()],
   };
-  emit(battle, { type: 'BattleCreated', tick: 0, data: { seed, jitter } });
+  emit(battle, {
+    type: 'BattleCreated', tick: 0,
+    data: { seed, jitter, setup: structuredClone(setup) },
+  });
   return battle;
 }
 
@@ -97,8 +124,8 @@ function ordered(battle: Battle, first: Team): Unit[] {
 function pickDest(battle: Battle, unit: Unit, target: Unit, occupied: Set<number>): Cell | null {
   let best: Cell | null = null;
   let bestScore = Infinity;
-  for (let row = 0; row < 12; row++) {
-    for (let col = 0; col < 9; col++) {
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
       const key = cellKey(col, row);
       if (key !== cellKey(unit.col, unit.row) && occupied.has(key)) continue;
       if (unit.line === 1 && !ownHalf(unit.team, row)) continue;
@@ -114,8 +141,8 @@ function pickDest(battle: Battle, unit: Unit, target: Unit, occupied: Set<number
   if (!best && unit.line === 1) {
     battle.pushes++;
     let fallbackScore = Infinity;
-    for (let row = 0; row < 12; row++) {
-      for (let col = 0; col < 9; col++) {
+    for (let row = 0; row < ROWS; row++) {
+      for (let col = 0; col < COLS; col++) {
         if (!ownHalf(unit.team, row)) continue;
         const key = cellKey(col, row);
         if (key !== cellKey(unit.col, unit.row) && occupied.has(key)) continue;
@@ -135,7 +162,7 @@ function moveAll(battle: Battle, first: Team): void {
   for (const unit of battle.units) {
     if (!unit.alive) continue;
     let target = unitById(battle, unit.targetId);
-    if (!target?.alive) {
+    if (targetLost(battle, unit, target)) {
       if (!target && unit.targetId !== null) battle.switches++;
       target = nearestEnemy(battle, unit);
       unit.targetId = target?.id ?? null;
@@ -161,7 +188,7 @@ function moveAll(battle: Battle, first: Team): void {
         || lcol(unit.team, a.col) - lcol(unit.team, b.col));
     if (candidates[0]) moves.set(unit.id, candidates[0]);
   }
-  const maxUnits = Math.max(battle.setup.teams[0].length, battle.setup.teams[1].length);
+  const maxUnits = Math.max(0, ...battle.units.map((unit) => unit.idx + 1));
   for (let idx = 0; idx < maxUnits; idx++) {
     for (const team of [first, 1 - first] as Team[]) {
       const unit = battle.units.find((item) => item.team === team && item.idx === idx);
@@ -180,18 +207,26 @@ function moveAll(battle: Battle, first: Team): void {
 }
 
 function advanceClock(battle: Battle): void {
+  battle.consumedSinks.clear();
   battle.tick++;
+  const previousPhase = battle.phase;
   battle.phase = Math.floor((battle.tick + battle.jitter) / PHASE_TICKS) % 2 === 0 ? 'day' : 'night';
+  if (battle.phase !== previousPhase) {
+    emit(battle, {
+      type: 'PhaseChanged', value: battle.phase === 'night' ? 1 : 0,
+      data: { phase: battle.phase },
+    });
+  }
   if (battle.phase === 'night' && battle.tick % 12 === 0) {
+    const before: [number, number] = [...battle.shadow];
     battle.shadow[0] = Math.min(SHADOW_MAX, battle.shadow[0] + 1);
     battle.shadow[1] = Math.min(SHADOW_MAX, battle.shadow[1] + 1);
+    for (const team of [0, 1] as Team[]) {
+      if (battle.shadow[team] !== before[team]) {
+        emit(battle, { type: 'MeterGrown', team, value: battle.shadow[team], data: { meter: 'shadow' } });
+      }
+    }
   }
-  for (const zone of battle.zones) {
-    zone.remain--;
-    if (zone.remain > 0) battle.statusTicks++;
-    else if (!zone.used) battle.statusWaste++;
-  }
-  battle.zones = battle.zones.filter((zone) => zone.remain > 0);
 }
 
 function advanceUnits(battle: Battle, order: Unit[]): void {
@@ -199,29 +234,6 @@ function advanceUnits(battle: Battle, order: Unit[]): void {
   for (const unit of order) {
     if (!unit.alive) continue;
     unit.hpSnapshot = unit.hp;
-    const next = [];
-    for (const status of unit.statuses) {
-      const def = statusById(status.id);
-      status.remain--;
-      status.age++;
-      if (def?.trigger === 'on_tick' && status.age % (def.interval ?? 1) === 0 && status.remain >= 0) {
-        battle.pendingTriggers.push({
-          kind: 'on_tick', holderId: unit.id, attackerId: null, statusId: status.id, stacks: status.stacks,
-        });
-      }
-      if (status.remain <= 0) {
-        if (def?.trigger === 'on_expire') {
-          battle.pendingTriggers.push({
-            kind: 'on_expire', holderId: unit.id, attackerId: null, statusId: status.id, stacks: status.stacks,
-          });
-        }
-        if (!status.used) battle.statusWaste++;
-      } else {
-        next.push(status);
-        battle.statusTicks++;
-      }
-    }
-    unit.statuses = next;
     const categories = new Set(unit.statuses.map((status) => status.category));
     battle.maxDistinctCategoriesOnUnit = Math.max(battle.maxDistinctCategoriesOnUnit, categories.size);
     if (categories.size >= 2) anyCoexist = true;
@@ -230,6 +242,40 @@ function advanceUnits(battle: Battle, order: Unit[]): void {
     for (let slot = 0; slot < unit.cd.length; slot++) unit.cd[slot] = Math.max(0, unit.cd[slot] - 1);
   }
   if (anyCoexist) battle.coexistTicks++;
+}
+
+function processStatusBoundary(battle: Battle, order: Unit[]): void {
+  for (const zone of battle.zones) {
+    zone.remain--;
+    if (zone.remain > 0) battle.statusTicks++;
+    else if (!zone.used) battle.statusWaste++;
+  }
+  battle.zones = battle.zones.filter((zone) => zone.remain > 0);
+
+  for (const unit of order) {
+    if (!unit.alive) continue;
+    const next = [];
+    for (const status of unit.statuses) {
+      const def = statusById(status.id);
+      status.remain--;
+      status.age++;
+      if (def?.trigger === 'on_tick' && status.age % (def.interval ?? 1) === 0) {
+        queueStatusTrigger(battle, unit.id, null, status.id, 'on_tick', status.stacks);
+      }
+      if (status.remain <= 0) {
+        if (def?.trigger === 'on_expire') queueStatusTrigger(battle, unit.id, null, status.id, 'on_expire', status.stacks);
+        if (!status.used) battle.statusWaste++;
+        emit(battle, {
+          type: 'StatusExpired', unitId: unit.id, team: unit.team, value: status.stacks,
+          data: { statusId: status.id },
+        });
+      } else {
+        next.push(status);
+        battle.statusTicks++;
+      }
+    }
+    unit.statuses = next;
+  }
 }
 
 function updateWard(battle: Battle): void {
@@ -243,40 +289,92 @@ function updateWard(battle: Battle): void {
   }
 }
 
-function processDeaths(battle: Battle): void {
+function processDeaths(battle: Battle): number {
   if (battle.killMode !== 'deferred') {
     battle.pendingDeaths.length = 0;
-    return;
+    battle.deathAttackers.clear();
+    return 0;
   }
-  for (const id of battle.pendingDeaths) {
+  const ids = battle.pendingDeaths.splice(0);
+  let count = 0;
+  for (const id of ids) {
     const unit = unitById(battle, id);
-    if (unit && unit.hp <= 0 && unit.alive) {
-      unit.hp = 0;
-      unit.alive = false;
-      battle.occ.delete(cellKey(unit.col, unit.row));
-      emit(battle, { type: 'UnitDown', unitId: unit.id, team: unit.team });
+    const attackerId = battle.deathAttackers.get(id);
+    battle.deathAttackers.delete(id);
+    if (!unit || unit.hp > 0 || !unit.alive) continue;
+    unit.hp = 0;
+    unit.alive = false;
+    battle.occ.delete(cellKey(unit.col, unit.row));
+    count++;
+    emit(battle, { type: 'UnitDown', unitId: unit.id, team: unit.team });
+    const killer = unitById(battle, attackerId);
+    if (!killer?.alive || killer.hp <= 0) continue;
+    for (const status of [...killer.statuses]) {
+      if (status.remain <= 0) continue;
+      const def = statusById(status.id);
+      if (def?.trigger === 'on_kill') queueStatusTrigger(battle, killer.id, unit.id, status.id, 'on_kill', status.stacks);
     }
   }
-  battle.pendingDeaths.length = 0;
+  return count;
+}
+
+function syncCastingSlot(battle: Battle, unit: Unit | null): void {
+  if (!unit) return;
+  unit.casting = battle.casts.find((cast) => cast.unitId === unit.id)?.choice.slot ?? -1;
 }
 
 function processCasts(battle: Battle): void {
-  for (const cast of battle.casts) cast.remain--;
-  const due = battle.casts.filter((cast) => cast.remain <= 0);
-  battle.casts = battle.casts.filter((cast) => cast.remain > 0);
+  const remaining = [];
+  const due = [];
+  const touched = new Set<string>();
+  for (const cast of battle.casts) {
+    const unit = unitById(battle, cast.unitId);
+    const target = unitById(battle, cast.targetId);
+    touched.add(cast.unitId);
+    const invalid = !unit?.alive || unit.hp <= 0 || isPendingDeath(battle, unit.id)
+      || !target || targetLost(battle, unit, target) || target.hp <= 0 || isPendingDeath(battle, target.id);
+    if (invalid) {
+      battle.castVoid++;
+      emit(battle, {
+        type: 'CastVoided', unitId: cast.unitId, targetId: cast.targetId, team: unit?.team,
+        skillId: cast.choice.skill?.id ?? undefined, reason: '施法者或目标已失效',
+        data: { slot: cast.choice.slot },
+      });
+      continue;
+    }
+    if (cast.startedTick < battle.tick) cast.remain--;
+    if (cast.remain <= 0) due.push(cast);
+    else remaining.push(cast);
+  }
+  battle.casts = remaining;
+  for (const id of touched) syncCastingSlot(battle, unitById(battle, id));
   for (const cast of due) {
     const unit = unitById(battle, cast.unitId);
     const target = unitById(battle, cast.targetId);
-    if (unit) unit.casting = -1;
-    if (!unit?.alive || !target?.alive) {
-      battle.castVoid++;
-      emit(battle, { type: 'CastVoided', unitId: cast.unitId, targetId: cast.targetId, skillId: cast.choice.skill?.id ?? undefined });
-      continue;
-    }
-    resolveAction(battle, unit, cast.choice, target);
+    if (!unit || !target) continue;
     battle.castDone++;
-    emit(battle, { type: 'CastCompleted', unitId: unit.id, targetId: target.id, team: unit.team, skillId: cast.choice.skill?.id ?? undefined });
+    emit(battle, {
+      type: 'CastCompleted', unitId: unit.id, targetId: target.id, team: unit.team,
+      skillId: cast.choice.skill?.id ?? undefined,
+      data: { slot: cast.choice.slot, band: cast.choice.band },
+    });
+    resolveAction(battle, unit, cast.choice, target, true);
   }
+}
+
+function settleBoundary(battle: Battle): void {
+  for (let pass = 0; pass < 64; pass++) {
+    flushTriggers(battle);
+    flushEffects(battle);
+    const died = processDeaths(battle);
+    if (died === 0 && !battle.pendingTriggers.length && !battle.pendingEffects.length && !battle.pendingDeaths.length) break;
+  }
+  flushEffects(battle);
+  processDeaths(battle);
+  flushTriggers(battle);
+  flushEffects(battle);
+  processDeaths(battle);
+  for (const unit of battle.units) syncCastingSlot(battle, unit);
 }
 
 function checkEnd(battle: Battle): void {
@@ -293,7 +391,10 @@ function checkEnd(battle: Battle): void {
     battle.ended = { winner: hp0 === hp1 ? 2 : hp0 > hp1 ? 0 : 1, reason: 'timeout' };
   }
   if (battle.ended) {
-    emit(battle, { type: 'BattleEnded', value: battle.ended.winner, reason: battle.ended.reason });
+    emit(battle, {
+      type: 'BattleEnded', value: battle.ended.winner, reason: battle.ended.reason,
+      data: { tick: battle.tick, survivors: alive0.length + alive1.length },
+    });
   }
 }
 
@@ -305,48 +406,82 @@ export function step(battle: Battle): void {
   advanceUnits(battle, order);
   updateWard(battle);
   moveAll(battle, first);
+
   const choices = new Map<string, Choice | null>();
-  for (const unit of battle.units) {
+  const intents = new Map<string, Intent>();
+  const opportunityOrder: Unit[] = [];
+  for (const unit of order) {
     if (!unit.alive) continue;
-    const choice = choose(battle, unit);
-    choices.set(unit.id, choice);
-    unit.intent = intentFor(unit, choice);
+    const hasOpportunity = unit.gauge >= GAUGE;
+    const choice = choose(battle, unit, hasOpportunity ? battle.consumedSinks : undefined);
+    if (hasOpportunity) {
+      if (choice?.sink && choice.sinkScope === 'battle') battle.consumedSinks.add(choice.sink);
+      opportunityOrder.push(unit);
+      choices.set(unit.id, choice);
+    }
+    intents.set(unit.id, intentFor(unit, choice));
+  }
+
+  for (const unit of order) {
+    if (!unit.alive) continue;
+    const intent = intents.get(unit.id);
+    if (!intent) continue;
+    unit.intent = intent;
     emit(battle, {
-      type: 'IntentDeclared', unitId: unit.id, targetId: unit.targetId ?? undefined,
+      type: 'IntentDeclared', unitId: unit.id, targetId: unit.intent.targetId ?? undefined,
       team: unit.team, skillId: unit.intent.skillId ?? undefined,
       reason: unit.intent.reason, to: unit.intent.moveDest ?? undefined,
-      data: { action: unit.intent.action, band: unit.intent.band },
+      data: { action: unit.intent.action, band: unit.intent.band, slot: unit.intent.slot },
     });
   }
-  for (const unit of order) {
-    if (!unit.alive || unit.gauge < GAUGE) continue;
+
+  for (const unit of opportunityOrder) {
+    if (!unit.alive) continue;
     unit.gauge -= GAUGE;
     battle.opps[unit.team]++;
     emit(battle, { type: 'OpportunityGranted', unitId: unit.id, team: unit.team });
+    for (const status of [...unit.statuses]) {
+      const def = statusById(status.id);
+      if (status.remain > 0 && def?.trigger === 'on_opportunity') {
+        queueStatusTrigger(battle, unit.id, null, status.id, 'on_opportunity', status.stacks);
+      }
+    }
     const choice = choices.get(unit.id) ?? null;
     if (!choice) {
       battle.wasted[unit.team]++;
       continue;
     }
-    const target = unitById(battle, unit.targetId);
-    if (choice.skill && (choice.skill.castTime ?? 0) > 0 && target) {
+    emit(battle, {
+      type: 'ActionChosen', unitId: unit.id, targetId: unit.targetId ?? undefined, team: unit.team,
+      skillId: choice.skill?.id, reason: choice.reason,
+      data: { action: choice.kind, band: choice.band, slot: choice.slot, branchId: choice.branchId },
+    });
+    if (choice.skill && (choice.skill.castTime ?? 0) > 0) {
+      const castTarget = primaryCastTarget(battle, unit, choice);
+      if (!castTarget) {
+        battle.wasted[unit.team]++;
+        continue;
+      }
+      payChoice(battle, unit, choice);
       battle.casts.push({
-        unitId: unit.id, choice, targetId: target.id, remain: choice.skill.castTime ?? 0,
+        unitId: unit.id, choice, targetId: castTarget.id, remain: choice.skill.castTime ?? 0,
+        startedTick: battle.tick,
       });
       unit.casting = choice.slot;
       battle.castStarted++;
       emit(battle, {
-        type: 'CastStarted', unitId: unit.id, targetId: target.id, team: unit.team,
+        type: 'CastStarted', unitId: unit.id, targetId: castTarget.id, team: unit.team,
         skillId: choice.skill.id, value: choice.skill.castTime ?? 0,
+        data: { slot: choice.slot, band: choice.band },
       });
     } else {
       resolveAction(battle, unit, choice);
     }
   }
-  flushTriggers(battle);
-  if (!battle.immediateEffects) flushEffects(battle);
-  processDeaths(battle);
+
+  processStatusBoundary(battle, order);
   processCasts(battle);
+  settleBoundary(battle);
   checkEnd(battle);
 }
 
@@ -358,6 +493,32 @@ export function runToEnd(battle: Battle): Battle {
 
 export function canonicalSignature(battle: Battle): string {
   return JSON.stringify(battle.log);
+}
+
+export function getSnapshot(battle: Battle) {
+  return structuredClone({
+    tick: battle.tick,
+    phase: battle.phase,
+    shadow: [...battle.shadow],
+    ended: battle.ended ? { ...battle.ended } : null,
+    occupiedCells: [...battle.occ].sort((a, b) => a - b).map((key) => ({ col: key % COLS, row: Math.floor(key / COLS) })),
+    zones: battle.zones.map((zone) => ({
+      cells: [...zone.cells].sort((a, b) => a - b).map((key) => ({ col: key % COLS, row: Math.floor(key / COLS) })),
+      remain: zone.remain, team: zone.team, tick: zone.tick, used: zone.used,
+    })),
+    units: battle.units.map((unit) => ({
+      id: unit.id, team: unit.team, idx: unit.idx, col: unit.col, row: unit.row, line: unit.line,
+      hp: unit.hp, maxHp: unit.maxHp, hpSnapshot: unit.hpSnapshot, gauge: unit.gauge, energy: unit.energy,
+      cd: [...unit.cd], skills: unit.skills.map((skill) => skill?.id ?? null), policies: [...unit.policies],
+      targetId: unit.targetId, alive: unit.alive, statuses: unit.statuses, displacedTick: unit.displacedTick,
+      lastKillTick: unit.lastKillTick, casting: unit.casting, intent: unit.intent, moveDest: unit.moveDest,
+    })),
+    casts: battle.casts.map((cast) => ({
+      unitId: cast.unitId, targetId: cast.targetId, remain: cast.remain, startedTick: cast.startedTick,
+      skillId: cast.choice.skill?.id ?? null, slot: cast.choice.slot,
+    })),
+    metrics: battle.metrics,
+  });
 }
 
 export function summarize(battle: Battle): BattleSummary {

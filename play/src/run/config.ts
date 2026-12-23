@@ -10,6 +10,7 @@ export const STREAK_BONUS = 1;
 export const INTEREST_RATE = 0.1;
 export const INTEREST_CAP = 5;
 export const HERO_PRICES = [30, 50, 75] as const;
+export const STREAK_CAP = 3;
 export const REFRESH_COST = 1;
 export const PITY_K = 3;
 export const PRICES: Record<Rarity, number> = { T1: 1, T2: 2, T3: 3, T4: 5, T5: 8 };

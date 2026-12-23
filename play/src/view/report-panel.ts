@@ -1,6 +1,15 @@
 import { buildReport } from '../sim/report.js';
-import type { Battle } from '../sim/types.js';
-import { reasonLabel, skillDisplayName } from './labels.js';
+import { BAND_NAMES } from '../sim/describe.js';
+import type { Battle, BattleEvent } from '../sim/types.js';
+import {
+  endReasonLabel, reasonLabel, skillDisplayName, statusName, triggerLabel,
+} from './labels.js';
+
+function cellsText(cells: Array<{ col: number; row: number }> | undefined): string {
+  if (!cells?.length) return '';
+  const shown = cells.slice(0, 4).map((cell) => `(${cell.col},${cell.row})`).join('、');
+  return `${shown}${cells.length > 4 ? ` 等 ${cells.length} 格` : ''}`;
+}
 
 export class ReportPanel {
   readonly element = document.createElement('section');
@@ -9,38 +18,93 @@ export class ReportPanel {
     const report = buildReport(battle);
     this.element.className = 'report-panel';
     const title = document.createElement('h2');
-    title.textContent = `${abandoned ? '放弃观战 · ' : ''}${report.winner === 0 ? '胜利' : report.winner === 1 ? '失败' : '平局'} · ${report.tick} tick`;
+    title.textContent = `${abandoned ? '弃局 · ' : ''}${report.winner === 0 ? '胜利' : report.winner === 1 ? '失败' : '平局'} · ${report.tick} 拍 · ${endReasonLabel(report.reason)}`;
     this.element.append(title);
-    const unitLabel = (id: string): string => {
-      const unit = battle.units.find((item) => item.id === id);
-      return unit ? `${unit.team === 0 ? '我' : '敌'}·${unit.def.name ?? '单位'}` : '单位';
+
+    const unitLabel = (id: string | undefined): string => {
+      const unit = id ? battle.units.find((item) => item.id === id) : undefined;
+      return unit ? `${unit.team === 0 ? '我方' : '敌方'}「${unit.def.name ?? '单位'}」` : '目标单位';
     };
     const phaseText = report.phase === 'day' ? '白昼' : report.phase === 'night' ? '夜晚' : '相位';
     const summary = document.createElement('p');
-    summary.textContent = `总伤害 ${report.totalDamage[0]} : ${report.totalDamage[1]} · 出手 ${report.totalActions} · ${phaseText} · 影辉 ${report.shadow.join('/')}`;
+    summary.textContent = `终局原因：${endReasonLabel(report.reason)} · 总伤害 ${report.totalDamage[0]} : ${report.totalDamage[1]} · 出手 ${report.totalActions} 次 · 终局${phaseText} · 影辉 ${report.shadow.join('/')}`;
     this.element.append(summary);
+
+    const topHeading = document.createElement('h3');
+    topHeading.textContent = '胜负手（伤害前三与代表出手）';
+    this.element.append(topHeading);
     const top = document.createElement('ol');
+    top.className = 'report-top';
     for (const row of report.topDamage) {
       const item = document.createElement('li');
-      item.textContent = `${unitLabel(row.unitId)}：${row.damage} 伤害`;
+      const headline = document.createElement('strong');
+      headline.textContent = `${unitLabel(row.unitId)}：累计 ${row.damage} 伤害`;
+      item.append(headline);
+      if (row.representative) {
+        const rep = document.createElement('p');
+        const band = typeof row.representative.data?.band === 'number' ? row.representative.data.band : undefined;
+        rep.textContent = `代表出手：第 ${row.representative.tick} 拍 · ${row.representative.skillId ? `「${skillDisplayName(row.representative.skillId)}」` : '普攻'}${band !== undefined ? `（${BAND_NAMES[band] ?? '基础'}档）` : ''} 命中 ${unitLabel(row.representative.targetId)}，造成 ${row.representative.value ?? 0} 点伤害`;
+        item.append(rep);
+      } else {
+        const empty = document.createElement('p');
+        empty.textContent = '本局尚无代表性出手';
+        item.append(empty);
+      }
       top.append(item);
     }
     this.element.append(top);
+
     const conditions = document.createElement('details');
     const summaryNode = document.createElement('summary');
-    summaryNode.textContent = '条件回放与关键事件';
+    summaryNode.textContent = `条件回放（${report.conditions.length} 条）与关键事件（${report.keyEvents.length} 条）`;
     conditions.append(summaryNode);
     const list = document.createElement('div');
     list.className = 'report-events';
-    for (const event of report.conditions.slice(-12)) {
+    for (const event of report.conditions) {
       const row = document.createElement('p');
       row.textContent = [
-        `第 ${event.tick} tick`, unitLabel(event.unitId), skillDisplayName(event.skillId),
-        event.reason ? reasonLabel(event.reason) : '', `${event.damage} 伤害`,
+        `第 ${event.tick} 拍`, unitLabel(event.unitId),
+        event.reason ? reasonLabel(event.reason) : '',
+        `→ ${event.skillId ? `「${skillDisplayName(event.skillId)}」` : '普攻'}`,
+        `命中 ${unitLabel(event.targetId)}${event.cells.length ? `（${cellsText(event.cells)}）` : ''}`,
+        `造成 ${event.damage} 点伤害`,
       ].filter(Boolean).join(' · ');
       list.append(row);
     }
+    if (report.keyEvents.length) {
+      const keyHeading = document.createElement('h4');
+      keyHeading.textContent = '关键局面事件';
+      list.append(keyHeading);
+    }
+    for (const event of report.keyEvents) {
+      list.append(this.keyEventRow(event, unitLabel));
+    }
     conditions.append(list);
     this.element.append(conditions);
+  }
+
+  private keyEventRow(event: BattleEvent, unitLabel: (id: string | undefined) => string): HTMLElement {
+    const row = document.createElement('p');
+    row.className = 'report-key-event';
+    if (event.type === 'WardBroken') {
+      row.textContent = `第 ${event.tick} 拍 · 破防：敌方绝对护壁失效`;
+    } else if (event.type === 'UnitDisplaced') {
+      const dir = event.data?.dir === 'swap' ? '交换位置' : event.data?.dir === 'pull' ? '拉拽' : '击退';
+      const from = event.from ? `(${event.from.col},${event.from.row})` : '';
+      const to = event.to ? `(${event.to.col},${event.to.row})` : '';
+      row.textContent = `第 ${event.tick} 拍 · 位移：${unitLabel(event.unitId)} 使 ${unitLabel(event.targetId)}${dir}${from && to ? `（${from} → ${to}）` : ''}`;
+    } else if (event.type === 'StatusTriggered') {
+      const statusId = typeof event.data?.statusId === 'string' ? event.data.statusId : '';
+      const trigger = typeof event.data?.trigger === 'string' ? event.data.trigger : '';
+      const stacks = typeof event.data?.stacks === 'number' ? event.data.stacks : 1;
+      row.textContent = `第 ${event.tick} 拍 · 状态触发：${unitLabel(event.unitId)} 的「${statusName(statusId)}」在${triggerLabel(trigger)}触发（${stacks} 层）`;
+    } else {
+      row.textContent = `第 ${event.tick} 拍 · 吟唱作废：${unitLabel(event.unitId)} 的「${skillDisplayName(event.skillId)}」${event.reason ? `（${reasonLabel(event.reason)}）` : ''}`;
+    }
+    return row;
+  }
+
+  destroy(): void {
+    this.element.remove();
   }
 }

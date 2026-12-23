@@ -10,7 +10,7 @@
 4. 格盘规格：`9 列 × 12 行`、每方 `6×9` 格；射程封闭档 `{1,3,4}`；破平一律投影到阵营局部坐标；每 tick 轮换先手起点、击杀在 tick 边界失活；`line=1` 后排不越中线、够不到目标时压到本方半区边界（INV-14）。
 5. 数值锚点必须写 rationale 并登记 `docs/ddd/00-上下文地图.md` §五；**没有 rationale 的数不填**。
 6. 技能 `describe` 必须含触发条件 + 档位 + 效果数值，与 `policy` / `effects` / `triggers` 对齐；`effects[]` 成员覆盖批级 `target` / `shape` 时须逐成员写清命中口径，不一致按真实 bug 处理。
-7. `archive/` 与 `play/public/wiki/` 是冻结资产，只读；后续改动用整目录替换的方式。
+7. `archive/` 只读冻结；`play/public/wiki/` 是冻结发布快照，禁止在目录内逐文件手改，后续改动用整目录替换：静态页源放仓库根 `wiki/`，在 `play/` 运行 `npm run build:wiki`（数据由 `play/proto/build-wiki-entities.cjs` 直读 `play/src/sim/content/` 与 `labels.ts` 生成，SVG 取自 `docs/assets/hex-field.svg`），脚本自检后整目录替换快照。
 
 ## 架构大图
 
@@ -42,6 +42,7 @@ docs/ddd/10-L2L3铺量方案.md        双路铺量方案、12 条护栏、拍�
 docs/ddd/11-档位扩展方案.md        四档→五档扩展方案、44 签名映射、三类系统性问题
 docs/备选区.md                     原语与状态候选、字段缺口、红线语素改造评估
 docs/assets/hex-field.svg         格盘配图（纯 SVG 矢量）
+wiki/                             Wiki 静态页源目录（entities.js 与 SVG 由 build-wiki 生成后整包替换）
 docs/assets/rarity-axis.svg       稀有度分数轴配图（纯 SVG 矢量）
 docs/assets/status-subscore.svg   状态子评分链路配图（纯 SVG 矢量）
 play/proto/skill-defs.cjs         技能与状态字面量、评分元数据（派系·壹 / 派系·贰）
@@ -51,7 +52,7 @@ play/proto/skill-score.cjs        评价打分器（8 维 + 状态子评分，�
 ## 站点发布契约
 
 - **当前发布链路**：`.github/workflows/pages.yml` 执行 `npm ci && npm run build`，将首页游戏与 `play/public/wiki` 复制出的 `/wiki/` 快照整包发布。
-- 首页 `/` 是游戏，`/wiki/` 是设计资料库冻结快照（相对链接，整目录替换）。`Vite base: './'` 保证项目子路径可用。Wiki 页面的「返回游戏」按钮由 `play/vite.config.ts` 在构建写盘与 dev 服务时注入（逻辑在 `play/src/wiki-back-link.ts`），不改冻结快照源文件。
+- 首页 `/` 是游戏，`/wiki/` 是设计资料库快照（相对链接，由 `npm run build:wiki` 从 `wiki/` 源整目录替换生成）。`Vite base: './'` 保证项目子路径可用。Wiki 页面的「返回游戏」按钮由 `play/vite.config.ts` 在构建写盘与 dev 服务时注入（逻辑在 `play/src/wiki-back-link.ts`），不改快照源文件。
 - `play/dist/` 是生成产物，不入库、禁止手改。
 - 改 `play/src/**` 后跑 `npm run build`（内含 `tsc --noEmit`）；改模拟层后另跑同种子复现与 30 组种子分布验证。
 - `play/src/` 已实现模拟、战役、观战与整备框架；改 `play/src/**` 后跑 `npm test` 与 `npm run build`（内含 `tsc --noEmit`）。改模拟层后另跑同种子复现与 30 组种子分布验证。

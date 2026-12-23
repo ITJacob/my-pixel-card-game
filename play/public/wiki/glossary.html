@@ -70,7 +70,7 @@
 
     <div class="doc-body">
       <h1>文档里的词，在这里说人话</h1>
-      <p class="lead">全站术语的唯一权威口径：含 <span class="mono">ddd/00</span> §二通用语言 32 条及玩家高频补充 4 条（<strong>折价伤害 / 夜相位 / 影辉 / tick</strong>），共 36 条。带删除线的词是<strong>禁用旧称</strong>。全站统一用「冷却」，停用「间隔」。</p>
+      <p class="lead">全站术语的唯一权威口径：含 <span class="mono">ddd/00</span> §二通用语言 32 条及玩家高频补充 4 条（<strong>折价伤害 / 夜相位 / 影辉 / tick</strong>），共 36 条。带删除线的词是<strong>禁用旧称</strong>。全站统一用「冷却」描述技能冷却数值。</p>
 
       <section aria-labelledby="time">
         <h2 id="time">时间与流程（8 条）</h2>
@@ -125,7 +125,7 @@
             <thead><tr><th scope="col">术语</th><th scope="col">一句话定义</th><th scope="col">易混提醒</th><th scope="col">延伸</th></tr></thead>
             <tbody>
               <tr id="opportunity"><th scope="row">机会 <span class="mono">Opportunity</span></th><td>单位攒满量表获得的一次出手资格</td><td>有机会未必出手</td><td><a href="mechanics.html#band-five">机会与量表</a></td></tr>
-              <tr id="effect-set"><th scope="row">效果闭集 <span class="mono">EffectSet</span></th><td>命中后写入什么的封闭枚举</td><td>不是属性加成表、不写自由表达式</td><td><a href="effects.html#five-types">五类效果</a></td></tr>
+              <tr id="effect-set"><th scope="row">效果闭集 <span class="mono">EffectSet</span></th><td>命中后写入什么的封闭枚举</td><td>不是属性加成表、不写自由表达式</td><td><a href="effects.html#five-types">实装效果</a></td></tr>
               <tr id="cond"><th scope="row">条件树 <span class="mono">Cond</span></th><td>封闭谓词 + all_of / any_of / not</td><td>不写自由表达式、不写 if 链</td><td><a href="mechanics.html#band-five">条件谓词</a></td></tr>
               <tr id="sink"><th scope="row">选择权 sink</th><td>分支争用的占用标识，同 sink 一次机会只结算一条</td><td>不是资源消耗量</td><td><a href="mechanics.html#band-five">裁决链</a></td></tr>
               <tr id="band"><th scope="row">档位 <span class="mono">band</span></th><td>封闭五档：反制 / 布设 / 生产 / 兑现 / 基础</td><td>不是优先级数值；值即仲裁优先级</td><td><a href="mechanics.html#band-five">五档职能</a></td></tr>
@@ -145,7 +145,7 @@
             <caption>战场与信息术语（ddd/00 §二）</caption>
             <thead><tr><th scope="col">术语</th><th scope="col">一句话定义</th><th scope="col">易混提醒</th><th scope="col">延伸</th></tr></thead>
             <tbody>
-              <tr id="hex"><th scope="row">格位 <span class="mono">Hex</span></th><td>六边形格的逻辑地址 axial <span class="mono">(q,r)</span></td><td><strong>不是像素坐标</strong></td><td><a href="mechanics.html#hex-field">战场格盘</a></td></tr>
+              <tr id="hex"><th scope="row">格位 <span class="mono">Hex</span></th><td>六边形格的逻辑地址 even-r offset <span class="mono">(col,row)</span>（内部换算 axial：q = col − floor((row+1)/2)、r = row）</td><td><strong>奇数行左错半格，不是像素坐标</strong></td><td><a href="mechanics.html#hex-field">战场格盘</a></td></tr>
               <tr id="line"><th scope="row">阵线 <span class="mono">Line</span></th><td>冻结的行角色：前排 / 后排；后排合法格只在本方半区</td><td>不是按当前位置动态判定</td><td><a href="mechanics.html#hex-field">射程与站位</a></td></tr>
               <tr id="range"><th scope="row">攻击距离 <span class="mono">Range</span></th><td>单位固有格数，封闭档</td><td>不是像素半径</td><td><a href="heroes.html#hero-cards">英雄射程</a></td></tr>
               <tr id="occupied"><th scope="row">占位 <span class="mono">Occupied</span></th><td>一格一单位，占用即时更新</td><td>不是角度槽、不是连续推挤</td><td><a href="mechanics.html#hex-field">占位扇面</a></td></tr>
@@ -218,7 +218,7 @@
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 2026-12-21 同步更新 · 纯静态版，手机/本地均可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-23 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

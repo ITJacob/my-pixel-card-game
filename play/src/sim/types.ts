@@ -8,6 +8,10 @@ export type TargetPick = 'stable' | 'nearest' | 'lowest_hp_percent' | 'highest_h
 export type StackPolicy = 'refresh' | 'independent';
 export type StatusTrigger = 'on_applied' | 'on_opportunity' | 'on_damaged' | 'on_tick' | 'on_expire' | 'on_kill';
 export type Rarity = 'T1' | 'T2' | 'T3' | 'T4' | 'T5';
+export type Band = 0 | 1 | 2 | 3 | 4;
+export type SinkScope = 'unit' | 'battle';
+export type PolicyId = 'always' | 'night_shadow' | 'peril' | 'twin';
+export type ThresholdTier = 'common' | 'normal' | 'rare';
 
 export interface Cell {
   col: number;
@@ -32,6 +36,8 @@ export interface BatchSpec {
 export type EffectType = 'damage' | 'displace' | 'hex_zone' | 'mark' | 'mount_status'
   | 'gauge_shift' | 'heal' | 'reflect_dmg' | 'detonate_category';
 
+export type ShapeSpec = Omit<BatchSpec, 'target'>;
+
 export interface Effect {
   type: EffectType;
   target?: TargetSpec;
@@ -45,6 +51,9 @@ export interface Effect {
   category?: string;
   statusId?: string;
   gauge?: number;
+  energy?: number;
+  cd?: number;
+  slot?: number;
   amount?: number;
   baseDmg?: number;
   perStackDmg?: number;
@@ -56,8 +65,16 @@ export interface Effect {
   onSelf?: boolean;
 }
 
-export interface Predicate {
-  type: string;
+export type PredicateType =
+  | 'always' | 'always_in_range' | 'all_of' | 'any_of' | 'not' | 'night_shadow' | 'peril'
+  | 'phase_is' | 'meter_compare' | 'shadow_compare' | 'hp_percent' | 'enemy_charging'
+  | 'in_range' | 'distance_band' | 'surrounded' | 'facing_is' | 'in_zone'
+  | 'target_displaced' | 'target_not_displaced' | 'target_selectable'
+  | 'on_kill' | 'dead_count' | 'has_status' | 'has_mark' | 'has_category' | 'missing_category'
+  | 'category_below' | 'category_eq' | 'self_has_category' | 'self_category_below' | 'self_category_eq'
+  | 'self_hp_below' | 'ally_hp_below' | 'has_ally_category' | 'ally_missing_category' | 'chance';
+
+interface PredicateFields {
   window?: number;
   min?: number;
   max?: number;
@@ -66,10 +83,28 @@ export interface Predicate {
   maxStacks?: number;
   stacks?: number;
   pct?: number;
-  phase?: string;
+  phase?: 'day' | 'night' | string;
+  tier?: ThresholdTier;
   value?: string | number;
   conditions?: Predicate[];
   condition?: Predicate;
+}
+
+export type Predicate = { [K in PredicateType]: { type: K } & PredicateFields }[PredicateType];
+
+export interface PolicyBranch {
+  id: string;
+  when: Predicate | string;
+  band: Band;
+  sink: string | null;
+  sinkScope: SinkScope;
+  order: number;
+  label?: string;
+}
+
+export interface Policy {
+  branches: PolicyBranch[];
+  fallback?: 'basic' | 'wait';
 }
 
 export interface SkillDef {
@@ -81,8 +116,11 @@ export interface SkillDef {
   cd: number;
   cost: number;
   castTime?: number;
-  band?: number;
+  band?: Band;
   defaultPolicy?: string;
+  branches?: PolicyBranch[];
+  sink?: string | null;
+  sinkScope?: SinkScope;
   when?: Predicate | string;
   target?: TargetSpec;
   shape?: Shape;
@@ -132,8 +170,10 @@ export interface UnitSetup {
   policies?: Array<string | null>;
 }
 
+export type TeamSetup = UnitSetup[];
+
 export interface BattleSetup {
-  teams: [UnitSetup[], UnitSetup[]];
+  teams: [TeamSetup, TeamSetup];
   flip?: boolean;
   killMode?: 'deferred' | 'immediate';
   immediateEffects?: boolean;
@@ -162,20 +202,29 @@ export interface ZoneInstance {
 export interface Intent {
   action: 'basic' | 'skill' | 'wait';
   skillId: string | null;
-  band: number;
+  band: Band;
   reason: string;
   targetId: string | null;
   moveDest: Cell | null;
+  slot?: number;
+  castTime?: number;
 }
 
 export interface Choice {
-  band: number;
+  band: Band;
   slot: number;
+  slotOrder?: number;
   order: number;
   kind: 'basic' | 'skill';
   skill: SkillDef | null;
   label: string;
   reason: string;
+  policyId?: string | null;
+  branchId?: string;
+  sink?: string | null;
+  sinkScope?: SinkScope;
+  statusRefs?: StatusInstance[];
+  zoneRefs?: ZoneInstance[];
 }
 
 export interface Unit {
@@ -192,7 +241,7 @@ export interface Unit {
   gauge: number;
   energy: number;
   cd: number[];
-  skills: SkillDef[];
+  skills: Array<SkillDef | null>;
   policies: Array<string | null>;
   targetId: string | null;
   alive: boolean;
@@ -209,12 +258,14 @@ export interface CastInstance {
   choice: Choice;
   targetId: string;
   remain: number;
+  startedTick: number;
 }
 
 export interface PendingEffect {
   unitId: string;
   targetId: string;
   effect: Effect;
+  actionEvent?: BattleEvent;
 }
 
 export interface PendingTrigger {
@@ -287,6 +338,8 @@ export interface Battle {
   pendingEffects: PendingEffect[];
   pendingTriggers: PendingTrigger[];
   casts: CastInstance[];
+  consumedSinks: Set<string>;
+  deathAttackers: Map<string, string>;
   ward: WardState | null;
   opps: [number, number];
   wasted: [number, number];

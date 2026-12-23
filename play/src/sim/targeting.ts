@@ -1,10 +1,11 @@
+import { COLS, ROWS } from './constants.js';
 import { cellKey, hexDist, lcol, lineCells, lrow, ringCells } from './geometry.js';
-import type { BatchSpec, Battle, Effect, Shape, SkillDef, Unit } from './types.js';
+import type { BatchSpec, Battle, Effect, Shape, SkillDef, TargetSpec, Unit } from './types.js';
 
-export const DEFAULT_TARGET = {
-  side: 'enemy' as const,
-  area: { center: 'target' as const, n: 0 },
-  pick: 'stable' as const,
+export const DEFAULT_TARGET: TargetSpec = {
+  side: 'enemy',
+  area: { center: 'target', n: 0 },
+  pick: 'stable',
   limit: 1,
 };
 
@@ -18,27 +19,32 @@ export function resolveBatch(skill: SkillDef | null): BatchSpec {
   };
   if (target.side === 'self') return { target, shape: 'single', radius: 0, axis: null, length: 0 };
   if (target.side === 'ally' && !target.area) target.area = { center: 'self', n: 99 };
+  const shape = skill.shape ?? (aoe ? 'ring' : 'single');
   return {
     target,
-    shape: skill.shape ?? (aoe ? 'ring' : 'single'),
-    radius: skill.radius ?? (aoe ? 1 : 0),
+    shape,
+    radius: shape === 'ring' ? (skill.radius ?? (aoe ? 1 : target.area?.n || 1)) : (skill.radius ?? 0),
     axis: skill.axis ?? null,
-    length: skill.length ?? 0,
+    length: shape === 'line' ? (skill.length ?? 3) : (skill.length ?? 0),
   };
 }
 
 function allCells(): number[] {
-  return Array.from({ length: 108 }, (_, key) => key);
+  return Array.from({ length: COLS * ROWS }, (_, key) => key);
 }
 
 export function shapeKeys(unit: Unit, target: Unit, batch: BatchSpec): number[] {
   if (batch.target.side === 'self') return [cellKey(unit.col, unit.row)];
   if (batch.shape === 'single') {
-  if (batch.target.side === 'ally') return allCells();
-  return [cellKey(target.col, target.row)];
+    if (batch.target.side === 'ally') return allCells();
+    return [cellKey(target.col, target.row)];
   }
-  if (batch.shape === 'ring') return ringCells(target, batch.radius || 1).map((cell) => cellKey(cell.col, cell.row));
-  return lineCells(unit, target, batch.axis, batch.length).map((cell) => cellKey(cell.col, cell.row));
+  if (batch.shape === 'ring') {
+    const center = batch.target.area?.center === 'self' ? unit : target;
+    const radius = batch.radius && batch.radius > 0 ? batch.radius : (batch.target.area?.n || 1);
+    return ringCells(center, radius).map((cell) => cellKey(cell.col, cell.row));
+  }
+  return lineCells(unit, target, batch.axis, batch.length || 3).map((cell) => cellKey(cell.col, cell.row));
 }
 
 export function selectVictims(battle: Battle, unit: Unit, target: Unit, batch: BatchSpec): Unit[] {
@@ -68,18 +74,22 @@ const shapeWidth = (shape: Shape, batch: BatchSpec): number => (
 
 export function narrowBatch(batch: BatchSpec, effect: Effect): BatchSpec {
   if (!effect.target && !effect.shape) return batch;
-  const shape = effect.shape ?? batch.shape;
-  const expands = shapeWidth(shape, batch) > shapeWidth(batch.shape, batch);
+  const requestedShape = effect.shape ?? batch.shape;
+  const shape = shapeWidth(requestedShape, batch) > shapeWidth(batch.shape, batch) ? batch.shape : requestedShape;
   const target = effect.target ? {
     ...batch.target,
     ...structuredClone(effect.target),
     limit: Math.min(effect.target.limit ?? batch.target.limit, batch.target.limit),
+    area: effect.target.area && batch.target.area
+      ? { ...batch.target.area, ...effect.target.area, n: Math.min(effect.target.area.n, batch.target.area.n || effect.target.area.n) }
+      : (effect.target.area ? structuredClone(effect.target.area) : batch.target.area),
   } : batch.target;
   return {
     ...batch,
     target,
-    shape: expands ? batch.shape : shape,
-    radius: shape === 'ring' ? Math.min(batch.radius ?? 1, 1) : 0,
+    shape,
+    radius: shape === 'ring' ? (batch.radius ?? 1) : 0,
+    length: shape === 'line' ? (batch.length ?? 3) : 0,
   };
 }
 

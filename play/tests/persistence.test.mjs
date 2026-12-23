@@ -97,6 +97,69 @@ test('storage failures never throw to callers', () => {
   assert.doesNotThrow(() => clearRecords(throwing));
 });
 
+test('run save validation checks team size, board cells, round range and history shape', () => {
+  const base = { ...startedRun(31), mode: 'preparation' };
+  const withSecond = structuredClone(base);
+  const secondId = Object.keys(withSecond.roster).concat('h04A').find((id) => !withSecond.roster[id]) || 'h04A';
+  withSecond.roster[secondId] = {
+    heroId: secondId, col: 2, row: 7, line: 0,
+    slots: [MVP_HEROES_TALENT(secondId), null, null, null],
+  };
+  withSecond.team = [base.team[0], secondId];
+  assert.equal(isValidRunState(withSecond), true);
+
+  const cases = [];
+  const tooBig = structuredClone(withSecond);
+  tooBig.team = [base.team[0], secondId, 'x', 'y', 'z'];
+  cases.push(tooBig);
+  const dupTeam = structuredClone(withSecond);
+  dupTeam.team = [base.team[0], base.team[0]];
+  cases.push(dupTeam);
+  const overlap = structuredClone(withSecond);
+  overlap.roster[secondId].col = base.roster[base.team[0]].col;
+  overlap.roster[secondId].row = base.roster[base.team[0]].row;
+  cases.push(overlap);
+  for (const [col, row] of [[-1, 7], [9, 7], [2, 5], [2, 12], [1.5, 7]]) {
+    const bad = structuredClone(base);
+    bad.roster[bad.team[0]].col = col;
+    bad.roster[bad.team[0]].row = row;
+    cases.push(bad);
+  }
+  for (const round of [0, 51, 1.5]) cases.push({ ...base, round });
+  cases.push({ ...withSecond, history: [{ round: 'bad' }] });
+  cases.push({ ...withSecond, history: [{ round: 1, enemyType: 'x', team: ['bad_hero'], winner: 0, tick: 3, goldAfter: 1, lifeAfter: 9, signature: 's' }] });
+  for (const bad of cases) assert.equal(isValidRunState(bad), false);
+
+  const badEnvelopeStorage = new MemoryStorage();
+  badEnvelopeStorage.setItem(SAVE_KEY, JSON.stringify({ version: 1, runId: 'r', savedAt: 1, run: cases[0] }));
+  assert.equal(loadSavedRun(badEnvelopeStorage), null);
+  assert.equal(badEnvelopeStorage.getItem(SAVE_KEY), null);
+});
+
+function MVP_HEROES_TALENT(heroId) {
+  return {
+    h04A: 't04A', h05B: 't05B', h14A: 't14A', h15A: 't15A', h21A: 't21A', h22B: 't22B',
+  }[heroId] || 't04A';
+}
+
+test('ended runs never stay in active save storage or enable continue', () => {
+  const storage = new MemoryStorage();
+  const active = { ...startedRun(77), mode: 'preparation' };
+  assert.equal(saveRun(storage, active, 'active-run', 1), true);
+  assert.ok(loadSavedRun(storage));
+
+  const ended = endedDefeatRun(77);
+  assert.equal(ended.mode, 'ended');
+  assert.equal(isValidRunState(ended), true);
+  assert.equal(saveRun(storage, ended, 'active-run', 2), false);
+  assert.equal(storage.getItem(SAVE_KEY), null, '终局保存应清除旧活动存档');
+  assert.equal(loadSavedRun(storage), null);
+
+  storage.setItem(SAVE_KEY, JSON.stringify({ version: 1, runId: 'stale', savedAt: 3, run: ended }));
+  assert.equal(loadSavedRun(storage), null);
+  assert.equal(storage.getItem(SAVE_KEY), null);
+});
+
 test('records are only built for ended runs and count wins/losses', () => {
   const ongoing = startedRun(5);
   assert.equal(buildRunRecord(ongoing, 'r0'), null);

@@ -1,14 +1,37 @@
 import {
-  DISPLACE_WINDOW, DISTANCE_BAND, EVENT_WINDOW, HP_BAND, METER_BAND,
+  DISPLACE_WINDOW, DISTANCE_BAND, EVENT_WINDOW, HP_TIERS, METER_TIERS,
   SURROUND_MIN,
 } from './constants.js';
+import { assertBand, BAND_NAMES, describeBranch, predicateText, policyBandValue } from './describe.js';
 import { cellKey, hexDist, neighbors, toCube } from './geometry.js';
 import { getStacks, hasAnyStatus } from './statuses.js';
-import type { Battle, Choice, Intent, Predicate, SkillDef, Unit } from './types.js';
+import { resolveBatch, selectVictims } from './targeting.js';
+import type {
+  Band, Battle, Choice, Intent, PolicyBranch, PolicyId, Predicate, SkillDef, Unit,
+} from './types.js';
+
+export const POLICY_IDS: readonly PolicyId[] = ['always', 'night_shadow', 'peril', 'twin'];
+export const POLICY_OPTIONS: ReadonlyArray<{ id: PolicyId; label: string }> = [
+  { id: 'always', label: '常击' },
+  { id: 'night_shadow', label: '影辉兑现' },
+  { id: 'peril', label: '危急反制' },
+  { id: 'twin', label: '双相裁决' },
+];
+
+export function isPolicyId(value: unknown): value is PolicyId {
+  return typeof value === 'string' && (POLICY_IDS as readonly string[]).includes(value);
+}
 
 export const unitById = (battle: Battle, id: string | null | undefined): Unit | null => (
   id ? battle.units.find((unit) => unit.id === id) ?? null : null
 );
+
+export const targetSelectable = (unit: Unit | null | undefined): unit is Unit => Boolean(unit?.alive);
+
+export function targetLost(battle: Battle, unit: Unit, target: Unit | null = unitById(battle, unit.targetId)): boolean {
+  void battle;
+  return !targetSelectable(target);
+}
 
 export function nearestEnemy(battle: Battle, unit: Unit): Unit | null {
   let best: Unit | null = null;
@@ -24,127 +47,276 @@ export function nearestEnemy(battle: Battle, unit: Unit): Unit | null {
   return best;
 }
 
+export function resolvePolicy(skill: SkillDef, pick: string | null | undefined): string | null {
+  return pick ?? skill.defaultPolicy ?? null;
+}
+
+export function policyBand(policy: string | undefined): Band {
+  return policyBandValue(policy);
+}
+
+function presetBranches(policy: PolicyId): PolicyBranch[] {
+  if (policy === 'always') {
+    return [{ id: 'strike', when: 'always', band: 2, sink: 'skill', sinkScope: 'unit', order: 0 }];
+  }
+  if (policy === 'night_shadow') {
+    return [{ id: 'cash', when: 'night_shadow', band: 3, sink: 'skill', sinkScope: 'unit', order: 0 }];
+  }
+  if (policy === 'peril') {
+    return [{ id: 'counter', when: 'peril', band: 0, sink: 'skill', sinkScope: 'unit', order: 0 }];
+  }
+  return [
+    {
+      id: 'seal',
+      when: { type: 'all_of', conditions: [{ type: 'phase_is', phase: 'night' }, { type: 'shadow_compare', min: 3 }] },
+      band: 3, sink: 'shadow', sinkScope: 'battle', order: 0,
+    },
+    {
+      id: 'settle',
+      when: { type: 'shadow_compare', min: 5 },
+      band: 3, sink: 'shadow', sinkScope: 'battle', order: 1,
+    },
+  ];
+}
+
+export function policyBranches(skill: SkillDef, pick: string | null | undefined): PolicyBranch[] {
+  const selected = resolvePolicy(skill, pick);
+  if (isPolicyId(selected) && (pick !== null && pick !== undefined || !skill.when && !skill.branches?.length)) {
+    return presetBranches(selected).map((branch) => ({ ...branch, band: assertBand(branch.band) }));
+  }
+  if (skill.branches?.length && (pick === null || pick === undefined)) {
+    return skill.branches.map((branch, index) => ({
+      ...branch,
+      band: assertBand(branch.band),
+      sink: branch.sink ?? 'skill',
+      sinkScope: branch.sinkScope ?? 'unit',
+      order: branch.order ?? index,
+    }));
+  }
+  const policyName = selected ?? undefined;
+  return [{
+    id: 'default',
+    when: pick !== null && pick !== undefined ? pick : (skill.when ?? selected ?? 'always'),
+    band: assertBand(pick !== null && pick !== undefined
+      ? policyBandValue(pick)
+      : (skill.band ?? policyBandValue(policyName))),
+    sink: skill.sink !== undefined ? skill.sink : 'skill',
+    sinkScope: skill.sinkScope ?? 'unit',
+    order: 0,
+  }];
+}
+
 function enemyCharging(battle: Battle, unit: Unit): boolean {
-  if (battle.casts.some((cast) => unitById(battle, cast.unitId)?.team !== unit.team)) return true;
-  return battle.units.some((other) => other.alive && other.team !== unit.team
-    && other.policies[0] === 'peril' && other.cd[0] === 0 && other.energy >= other.skills[0].cost);
+  return battle.units.some((other) => other.alive && other.team !== unit.team && (
+    (other.intent.action === 'skill' && (other.intent.band === 0 || (other.intent.castTime ?? 0) > 0))
+    || battle.casts.some((cast) => cast.unitId === other.id)
+    || (other.policies[0] === 'peril' && other.cd[0] === 0
+      && other.energy >= (other.skills[0]?.cost ?? 0))
+  ));
 }
 
-function targetOf(battle: Battle, unit: Unit): Unit | null {
-  return unitById(battle, unit.targetId);
+interface EvalTrace {
+  statuses: Set<NonNullable<Unit['statuses'][number]>>;
+  zones: Set<Battle['zones'][number]>;
 }
 
-function evaluateObject(battle: Battle, unit: Unit, target: Unit | null, when: Predicate): boolean {
-  if (when.type === 'all_of') return (when.conditions ?? []).every((item) => evaluateObject(battle, unit, target, item));
-  if (when.type === 'any_of') return (when.conditions ?? []).some((item) => evaluateObject(battle, unit, target, item));
-  if (when.type === 'not') return !evaluateObject(battle, unit, target, when.condition ?? { type: 'always' });
-  if (when.type === 'always' || when.type === 'always_in_range') return true;
-  if (when.type === 'target_displaced') return !!target && target.displacedTick >= 0
-    && battle.tick - target.displacedTick <= (when.window ?? DISPLACE_WINDOW);
-  if (when.type === 'target_not_displaced') return !!target && (target.displacedTick < 0
-    || battle.tick - target.displacedTick > (when.window ?? DISPLACE_WINDOW));
-  if (when.type === 'distance_band') {
-    if (!target) return false;
-    const distance = hexDist(unit, target);
-    return distance >= (when.min ?? 0) && distance <= (when.max ?? Infinity);
-  }
-  if (when.type === 'has_category') return !!target && getStacks(target, when.category ?? '') >= (when.minStacks ?? 1);
-  if (when.type === 'missing_category') return !!target && getStacks(target, when.category ?? '') === 0;
-  if (when.type === 'category_below') return !!target && getStacks(target, when.category ?? '') < (when.maxStacks ?? 1);
-  if (when.type === 'category_eq') return !!target && getStacks(target, when.category ?? '') === when.stacks;
-  if (when.type === 'self_has_category') return getStacks(unit, when.category ?? '') >= (when.minStacks ?? 1);
-  if (when.type === 'self_category_below') return getStacks(unit, when.category ?? '') < (when.maxStacks ?? 1);
-  if (when.type === 'self_category_eq') return getStacks(unit, when.category ?? '') === when.stacks;
-  if (when.type === 'self_hp_below') return unit.hpSnapshot * 100 < (when.pct ?? 0) * unit.maxHp;
-  if (when.type === 'ally_hp_below') return battle.units.some((ally) => ally.alive && ally.team === unit.team
-    && ally.hpSnapshot * 100 < (when.pct ?? 0) * ally.maxHp);
-  if (when.type === 'has_ally_category') return battle.units.some((ally) => ally.alive && ally.team === unit.team
-    && getStacks(ally, when.category ?? '') >= 1);
-  if (when.type === 'ally_missing_category') return battle.units.some((ally) => ally.alive && ally.team === unit.team
-    && getStacks(ally, when.category ?? '') === 0);
-  return evaluateString(battle, unit, when.type);
+interface EvalContext {
+  battle: Battle;
+  unit: Unit;
+  target: Unit | null;
+  when?: Predicate;
+  trace: EvalTrace;
 }
 
-function evaluateString(battle: Battle, unit: Unit, id: string): boolean {
-  const target = targetOf(battle, unit);
-  if (id === 'always') return true;
-  if (id === 'night_shadow') return battle.phase === 'night' && battle.shadow[unit.team] >= 3;
-  if (id === 'peril') return unit.hp * 100 < 50 * unit.maxHp || enemyCharging(battle, unit);
-  if (id === 'on_kill') return unit.lastKillTick > 0 && battle.tick - unit.lastKillTick <= EVENT_WINDOW;
-  if (id === 'dead_count') return battle.units.some((other) => !other.alive && other.team === unit.team);
-  if (id === 'distance_band') {
-    if (!target?.alive) return false;
-    const distance = hexDist(unit, target);
-    return distance >= DISTANCE_BAND[0] && distance <= DISTANCE_BAND[1];
-  }
-  if (id === 'surrounded') {
-    if (!target?.alive) return false;
+type PredicateEvaluator = (ctx: EvalContext) => boolean;
+
+const activeCategory = (unit: Unit, category?: string): number => category
+  ? getStacks(unit, category)
+  : (hasAnyStatus(unit) ? 1 : 0);
+
+const thresholdTier = (when: Predicate | undefined, table: Record<'common' | 'normal' | 'rare', number>): number => {
+  const rawTier = when?.tier ?? (typeof when?.value === 'string' ? when.value : undefined);
+  const tier = rawTier === 'common' || rawTier === 'normal' || rawTier === 'rare' ? rawTier : 'normal';
+  return typeof when?.value === 'number' ? when.value : table[tier];
+};
+
+const readStatus = (trace: EvalTrace, holder: Unit | null, category?: string): boolean => {
+  if (!targetSelectable(holder)) return false;
+  const matching = holder.statuses.filter((status) => status.remain > 0 && (!category || status.category === category));
+  if (!matching.length) return false;
+  for (const status of matching) trace.statuses.add(status);
+  return true;
+};
+
+export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
+  always: () => true,
+  always_in_range: ({ unit, target }) => Boolean(targetSelectable(target) && hexDist(unit, target) <= unit.def.range),
+  night_shadow: ({ battle, unit }) => battle.phase === 'night' && battle.shadow[unit.team] >= 3,
+  peril: ({ battle, unit }) => unit.hpSnapshot * 100 < 50 * unit.maxHp || enemyCharging(battle, unit),
+  all_of: ({ battle, unit, target, when, trace }) => (when?.conditions ?? []).every((item) => evalPredicate(battle, unit, target, item, trace)),
+  any_of: ({ battle, unit, target, when, trace }) => (when?.conditions ?? []).some((item) => evalPredicate(battle, unit, target, item, trace)),
+  not: ({ battle, unit, target, when, trace }) => !evalPredicate(battle, unit, target, when?.condition ?? { type: 'always' }, trace),
+  phase_is: ({ battle, when }) => {
+    const phase = when?.phase ?? (when?.value === 'night' ? 'night' : when?.value === 'day' ? 'day' : 'day');
+    return battle.phase === phase;
+  },
+  meter_compare: ({ target, when }) => Boolean(targetSelectable(target)
+    && target.gauge >= thresholdTier(when, METER_TIERS)),
+  shadow_compare: ({ battle, unit, when }) => battle.shadow[unit.team] >= (when?.min ?? (typeof when?.value === 'number' ? when.value : 3)),
+  hp_percent: ({ target, when }) => {
+    if (!targetSelectable(target)) return false;
+    const pct = when?.pct ?? thresholdTier(when, HP_TIERS);
+    return target.hpSnapshot * 100 < pct * target.maxHp;
+  },
+  enemy_charging: ({ battle, unit }) => enemyCharging(battle, unit),
+  in_range: ({ unit, target }) => Boolean(targetSelectable(target) && hexDist(unit, target) <= unit.def.range),
+  distance_band: ({ unit, target, when }) => Boolean(targetSelectable(target)
+    && hexDist(unit, target) >= (when?.min ?? DISTANCE_BAND[0])
+    && hexDist(unit, target) <= (when?.max ?? DISTANCE_BAND[1])),
+  surrounded: ({ battle, unit, target }) => {
+    if (!targetSelectable(target)) return false;
     const cells = new Set(neighbors(target.col, target.row).map((cell) => cellKey(cell.col, cell.row)));
     return battle.units.filter((other) => other.alive && other.team === unit.team
       && cells.has(cellKey(other.col, other.row))).length >= SURROUND_MIN;
-  }
-  if (id === 'target_displaced') return !!target?.alive && target.displacedTick >= 0
-    && battle.tick - target.displacedTick <= DISPLACE_WINDOW;
-  if (id === 'facing_is') {
-    if (!target?.alive) return false;
+  },
+  facing_is: ({ unit, target }) => {
+    if (!targetSelectable(target)) return false;
     const a = toCube(unit);
     const b = toCube(target);
     return a.q === b.q || a.r === b.r || a.s === b.s;
-  }
-  if (id === 'meter_compare') return !!target?.alive && target.gauge >= METER_BAND;
-  if (id === 'enemy_charging') return enemyCharging(battle, unit);
-  if (id === 'has_status' || id === 'has_mark') return !!target?.alive && hasAnyStatus(target);
-  if (id === 'has_category') return !!target?.alive && hasAnyStatus(target);
-  if (id === 'hp_percent') return !!target?.alive && target.hpSnapshot * 100 < HP_BAND * target.maxHp;
-  if (id === 'phase_is') return battle.phase === 'day';
-  if (id === 'in_zone') {
-    if (!target?.alive) return false;
-    const zone = battle.zones.find((item) => item.remain > 0 && item.cells.has(cellKey(target.col, target.row)));
-    if (zone?.tick === battle.tick) battle.sameTickReads++;
-    if (zone) {
-      battle.statusReads++;
-      zone.used = true;
-    }
-    return !!zone;
-  }
-  return false;
+  },
+  in_zone: ({ battle, target, trace }) => {
+    if (!targetSelectable(target)) return false;
+    const zone = battle.zones.find((item) => item.remain > 0 && item.tick < battle.tick
+      && item.cells.has(cellKey(target.col, target.row)));
+    if (!zone) return false;
+    trace.zones.add(zone);
+    return true;
+  },
+  target_displaced: ({ battle, target, when }) => Boolean(targetSelectable(target)
+    && target.displacedTick >= 0 && battle.tick - target.displacedTick <= (when?.window ?? DISPLACE_WINDOW)),
+  target_not_displaced: ({ battle, target, when }) => Boolean(targetSelectable(target)
+    && (target.displacedTick < 0 || battle.tick - target.displacedTick > (when?.window ?? DISPLACE_WINDOW))),
+  target_selectable: ({ target }) => targetSelectable(target),
+  on_kill: ({ battle, unit, when }) => unit.lastKillTick > 0 && battle.tick - unit.lastKillTick <= (when?.window ?? EVENT_WINDOW),
+  dead_count: ({ battle, unit }) => battle.units.some((other) => !other.alive && other.team === unit.team),
+  has_status: ({ target, when, trace }) => readStatus(trace, target, when?.category),
+  has_mark: ({ target, trace }) => readStatus(trace, target),
+  has_category: ({ target, when, trace }) => {
+    if (!targetSelectable(target)) return false;
+    if (!when?.category) return readStatus(trace, target);
+    if (getStacks(target, when.category) < (when.minStacks ?? 1)) return false;
+    return readStatus(trace, target, when.category);
+  },
+  missing_category: ({ target, when }) => Boolean(targetSelectable(target)
+    && getStacks(target, when?.category ?? '') < 1),
+  category_below: ({ target, when }) => Boolean(targetSelectable(target)
+    && getStacks(target, when?.category ?? '') < (when?.maxStacks ?? 1)),
+  category_eq: ({ target, when }) => Boolean(targetSelectable(target)
+    && getStacks(target, when?.category ?? '') === (when?.stacks ?? 0)),
+  self_has_category: ({ unit, when }) => getStacks(unit, when?.category ?? '') >= (when?.minStacks ?? 1),
+  self_category_below: ({ unit, when }) => getStacks(unit, when?.category ?? '') < (when?.maxStacks ?? 1),
+  self_category_eq: ({ unit, when }) => getStacks(unit, when?.category ?? '') === (when?.stacks ?? 0),
+  self_hp_below: ({ unit, when }) => unit.hpSnapshot * 100 < (when?.pct ?? 50) * unit.maxHp,
+  ally_hp_below: ({ battle, unit, when }) => battle.units.some((ally) => ally.alive && ally.team === unit.team
+    && ally.hpSnapshot * 100 < (when?.pct ?? 50) * ally.maxHp),
+  has_ally_category: ({ battle, unit, when }) => battle.units.some((ally) => ally.alive && ally.team === unit.team
+    && getStacks(ally, when?.category ?? '') >= (when?.minStacks ?? 1)),
+  ally_missing_category: ({ battle, unit, when }) => battle.units.some((ally) => ally.alive && ally.team === unit.team
+    && getStacks(ally, when?.category ?? '') === 0),
+  chance: () => false,
+};
+
+function evalPredicate(battle: Battle, unit: Unit, target: Unit | null, when: Predicate, trace: EvalTrace): boolean {
+  const evaluator = PREDICATE_REGISTRY[when.type];
+  return evaluator ? evaluator({ battle, unit, target, when, trace }) : false;
 }
 
 export function evalWhen(battle: Battle, unit: Unit, when: Predicate | string | undefined): boolean {
   if (!when) return true;
-  if (typeof when === 'string') return evaluateString(battle, unit, when);
-  return evaluateObject(battle, unit, targetOf(battle, unit), when);
+  const trace: EvalTrace = { statuses: new Set(), zones: new Set() };
+  const target = unitById(battle, unit.targetId);
+  if (typeof when === 'string') {
+    const evaluator = PREDICATE_REGISTRY[when];
+    return evaluator ? evaluator({ battle, unit, target, trace }) : false;
+  }
+  return evalPredicate(battle, unit, target, when, trace);
 }
 
-export function policyBand(policy: string | undefined): number {
-  return policy === 'peril' ? 0 : policy === 'always' ? 2 : 3;
+function branchMatches(battle: Battle, unit: Unit, when: Predicate | string, trace: EvalTrace): boolean {
+  const target = unitById(battle, unit.targetId);
+  if (typeof when === 'string') {
+    const evaluator = PREDICATE_REGISTRY[when];
+    return evaluator ? evaluator({ battle, unit, target, trace }) : false;
+  }
+  return evalPredicate(battle, unit, target, when, trace);
 }
 
-function reasonOf(skill: SkillDef, policy: string | null): string {
-  const when = skill.when ?? policy ?? skill.defaultPolicy ?? 'always';
-  return typeof when === 'string' ? when : when.type;
+function validSkillAnchor(battle: Battle, unit: Unit, skill: SkillDef, sticky: Unit | null): Unit | null {
+  const batch = resolveBatch(skill);
+  const fallback = sticky ?? battle.units.find((other) => other.alive && other.team !== unit.team) ?? unit;
+  if (batch.target.side === 'self') return unit;
+  if (batch.target.side === 'ally') {
+    return selectVictims(battle, unit, fallback, batch)[0] ?? null;
+  }
+  if (!targetSelectable(sticky) || hexDist(unit, sticky) > unit.def.range) return null;
+  const victims = selectVictims(battle, unit, sticky, batch);
+  if (!victims.length && !skill.effects.some((effect) => effect.onSelf || effect.onLowestAlly)) return null;
+  return sticky;
 }
 
-export function choose(battle: Battle, unit: Unit): Choice | null {
-  const target = targetOf(battle, unit);
-  if (!target?.alive || hexDist(unit, target) > unit.def.range) return null;
-  const choices: Choice[] = [{
-    band: 4, slot: -1, order: 0, kind: 'basic', skill: null,
-    label: '普攻', reason: '基础档兜底',
-  }];
-  for (let slot = 0; slot < unit.skills.length; slot++) {
-    if (slot === unit.casting) continue;
-    const skill = unit.skills[slot];
-    if (unit.cd[slot] > 0 || unit.energy < skill.cost) continue;
-    const policy = unit.policies[slot] ?? skill.defaultPolicy ?? null;
-    if (!evalWhen(battle, unit, skill.when ?? policy ?? undefined)) continue;
+export function primaryCastTarget(battle: Battle, unit: Unit, choice: Choice): Unit | null {
+  if (!choice.skill) return targetSelectable(unitById(battle, unit.targetId)) ? unitById(battle, unit.targetId) : null;
+  return validSkillAnchor(battle, unit, choice.skill, unitById(battle, unit.targetId));
+}
+
+export function choose(battle: Battle, unit: Unit, consumedSinks?: Set<string>): Choice | null {
+  const target = unitById(battle, unit.targetId);
+  if (!targetSelectable(target) || hexDist(unit, target) > unit.def.range) return null;
+  const choices: Choice[] = [];
+  if (targetSelectable(target) && hexDist(unit, target) <= unit.def.range) {
     choices.push({
-      band: skill.band ?? policyBand(policy ?? undefined), slot, order: 0, kind: 'skill', skill,
-      label: skill.displayName ?? skill.name ?? '技能', reason: reasonOf(skill, policy),
+      band: 4, slot: -1, slotOrder: -1, order: 0, kind: 'basic', skill: null,
+      label: '普攻', reason: `${BAND_NAMES[4]}档·射程内有目标`, sink: null, sinkScope: 'unit',
     });
   }
+  for (let slot = 0; slot < unit.skills.length; slot++) {
+    if (slot === unit.casting || battle.casts.some((cast) => cast.unitId === unit.id && cast.choice.slot === slot)) continue;
+    const skill = unit.skills[slot];
+    if (!skill || unit.cd[slot] > 0 || unit.energy < skill.cost) continue;
+    const pick = unit.policies[slot] ?? null;
+    const branches = policyBranches(skill, pick);
+    for (let index = 0; index < branches.length; index++) {
+      const branch = branches[index];
+      const sink = branch.sink ?? 'skill';
+      const sinkScope = branch.sinkScope ?? 'unit';
+      if (sink && sinkScope === 'battle' && consumedSinks?.has(sink)) continue;
+      const trace: EvalTrace = { statuses: new Set(), zones: new Set() };
+      if (!branchMatches(battle, unit, branch.when, trace)) continue;
+      const anchor = validSkillAnchor(battle, unit, skill, target);
+      if (!anchor) continue;
+      const band = assertBand(branch.band);
+      choices.push({
+        band, slot, slotOrder: slot, order: branch.order ?? index, kind: 'skill', skill,
+        label: skill.displayName ?? skill.name ?? '技能',
+        reason: `${BAND_NAMES[band]}档·${predicateText(branch.when)}`,
+        policyId: pick ?? skill.defaultPolicy ?? null, branchId: branch.id,
+        sink, sinkScope,
+        statusRefs: [...trace.statuses], zoneRefs: [...trace.zones],
+      });
+    }
+  }
   choices.sort((a, b) => a.band - b.band || a.slot - b.slot || a.order - b.order);
-  return choices[0];
+  const seenSinks = new Set<string>();
+  const arbitrated: Choice[] = [];
+  for (const choice of choices) {
+    if (choice.sink && choice.sinkScope !== 'battle') {
+      if (seenSinks.has(choice.sink)) continue;
+      seenSinks.add(choice.sink);
+    }
+    arbitrated.push(choice);
+  }
+  return arbitrated[0] ?? null;
 }
 
 export function intentFor(unit: Unit, choice: Choice | null): Intent {
@@ -155,5 +327,9 @@ export function intentFor(unit: Unit, choice: Choice | null): Intent {
     reason: choice?.reason ?? '目标不在射程内',
     targetId: unit.targetId,
     moveDest: unit.moveDest ? { ...unit.moveDest } : null,
+    slot: choice?.slot ?? -1,
+    castTime: choice?.skill?.castTime ?? 0,
   };
 }
+
+export { describeBranch };

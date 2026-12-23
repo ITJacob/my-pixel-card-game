@@ -1,4 +1,4 @@
-import type { Battle, Team } from './types.js';
+import type { Battle, BattleEvent, Cell, Team } from './types.js';
 
 export interface BattleReport {
   winner: number;
@@ -8,9 +8,19 @@ export interface BattleReport {
   totalActions: number;
   phase: string;
   shadow: [number, number];
-  topDamage: Array<{ unitId: string; team: Team; damage: number; representative: unknown }>;
-  conditions: Array<{ tick: number; unitId: string; skillId?: string; reason?: string; damage: number }>;
-  keyEvents: unknown[];
+  topDamage: Array<{ unitId: string; team: Team; damage: number; representative: BattleEvent | null }>;
+  conditions: Array<{
+    tick: number;
+    unitId: string;
+    targetId?: string;
+    skillId?: string;
+    reason?: string;
+    damage: number;
+    band?: number;
+    slot?: number;
+    cells: Cell[];
+  }>;
+  keyEvents: BattleEvent[];
 }
 
 export function buildReport(battle: Battle): BattleReport {
@@ -23,10 +33,11 @@ export function buildReport(battle: Battle): BattleReport {
   }
   const actions = battle.log.filter((event) => event.type === 'ActionResolved');
   const topDamage = [...damage.values()].sort((a, b) => b.damage - a.damage || a.unitId.localeCompare(b.unitId))
-    .slice(0, 3).map((row) => ({
-      ...row,
-      representative: actions.find((event) => event.unitId === row.unitId && (event.value ?? 0) > 0) ?? null,
-    }));
+    .slice(0, 3).map((row) => {
+      const ownActions = actions.filter((event) => event.unitId === row.unitId);
+      const representative = [...ownActions].sort((a, b) => (b.value ?? 0) - (a.value ?? 0) || a.tick - b.tick)[0] ?? null;
+      return { ...row, representative };
+    });
   return {
     winner: battle.ended?.winner ?? 2,
     reason: battle.ended?.reason ?? 'none',
@@ -36,10 +47,15 @@ export function buildReport(battle: Battle): BattleReport {
     phase: battle.phase,
     shadow: [...battle.shadow],
     topDamage,
-    conditions: actions.filter((event) => (event.value ?? 0) > 0).slice(-30).map((event) => ({
-      tick: event.tick, unitId: event.unitId ?? '', skillId: event.skillId,
+    conditions: actions.slice(-30).map((event) => ({
+      tick: event.tick, unitId: event.unitId ?? '', targetId: event.targetId, skillId: event.skillId,
       reason: event.reason, damage: event.value ?? 0,
+      band: typeof event.data?.band === 'number' ? event.data.band : undefined,
+      slot: typeof event.data?.slot === 'number' ? event.data.slot : undefined,
+      cells: (event.cells ?? []).map((cell) => ({ ...cell })),
     })),
-    keyEvents: battle.log.filter((event) => ['WardBroken', 'UnitDisplaced', 'StatusTriggered', 'CastVoided'].includes(event.type)).slice(-30),
+    keyEvents: battle.log.filter((event) => [
+      'WardBroken', 'UnitDisplaced', 'StatusTriggered', 'CastVoided',
+    ].includes(event.type)).slice(-30),
   };
 }

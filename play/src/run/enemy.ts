@@ -3,16 +3,17 @@ import { mvpUnits } from '../sim/content/fixtures.js';
 import { ROUNDS } from './config.js';
 import { derive, SALT } from './seed.js';
 import type { EnemyIntel, EnemyUnitIntel } from './types.js';
-import type { HeroDef, UnitSetup } from '../sim/types.js';
+import type { HeroDef, SkillDef, UnitSetup } from '../sim/types.js';
 
-const F2 = ['h04A', 'h05B', 'h04A', 'h05B'];
-const F7 = ['h14A', 'h15A', 'h14A', 'h15A'];
+const F2 = ['h04A', 'h05B', 'h15A', 'h22B'];
+const F7 = ['h14A', 'h15A', 'h22B', 'h21A'];
 const MIX_A = ['h04A', 'h05B', 'h14A', 'h21A'];
 const MIX_B = ['h15A', 'h22B', 'h05B', 'h14A'];
 
-function skillsForRound(hero: HeroDef, round: number) {
-  const count = round < 10 ? 0 : round < 25 ? 1 : 2;
-  return [hero.talent, ...(hero.chain ?? []).slice(0, count)];
+function skillsForRound(hero: HeroDef, round: number): SkillDef[] {
+  const chain = hero.chain ?? [];
+  if (round < 10 || chain.length === 0) return [hero.talent];
+  return [hero.talent, round < 25 ? chain[0] : chain[chain.length - 1]];
 }
 
 export function generateEnemy(runSeed: number, round: number): EnemyIntel {
@@ -39,12 +40,13 @@ export function generateEnemy(runSeed: number, round: number): EnemyIntel {
     row: setup.row,
     line: setup.line,
     skillIds: skillsForRound(heroes[index], round).map((skill) => skill.id),
+    policies: skillsForRound(heroes[index], round).map((skill) => skill.defaultPolicy ?? null),
   }));
   return { type, name: boss ? '第 50 轮 · 终局 Boss' : `${type} · ${count} 人`, boss, units };
 }
 
 export function enemyUnitSetups(enemy: EnemyIntel): UnitSetup[] {
-  return enemy.units.map((unit, index) => {
+  return enemy.units.map((unit) => {
     const hero = MVP_HEROES[unit.heroId];
     return {
       hero,
@@ -52,8 +54,7 @@ export function enemyUnitSetups(enemy: EnemyIntel): UnitSetup[] {
       row: unit.row,
       line: unit.line,
       skills: unit.skillIds.map(skillById),
-      policies: unit.skillIds.map(() => null),
-      idx: index,
-    } as UnitSetup;
+      policies: unit.policies ? [...unit.policies] : unit.skillIds.map(() => null),
+    };
   });
 }

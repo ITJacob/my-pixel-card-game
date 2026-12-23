@@ -29,7 +29,7 @@ export class BattlePlayback {
           this.onStep();
         }
       }
-      this.onFrame(elapsed);
+      if (!this.paused) this.onFrame(elapsed);
       if (this.battle.ended) {
         this.onEnd();
         return;

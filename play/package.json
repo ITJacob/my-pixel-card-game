@@ -9,7 +9,8 @@
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "test": "tsc -p tsconfig.test.json && node --test tests/",
     "test:sim": "tsc -p tsconfig.test.json && node --test tests/sim/",
-    "test:run": "tsc -p tsconfig.test.json && node --test tests/run/"
+    "test:run": "tsc -p tsconfig.test.json && node --test tests/run/",
+    "build:wiki": "node proto/build-wiki.cjs"
   },
   "dependencies": {
     "pixi.js": "^8.6.6"

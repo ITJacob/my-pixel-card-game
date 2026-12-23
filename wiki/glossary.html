@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>术语表 · 玩家 Wiki v3</title>
+<meta name="description" content="把文档里的行话翻成玩家能用的词：00 §二通用语言 32 条 + 玩家补充 4 条（折价伤害 / 夜相位 / 影辉 / tick），共 36 条一页查全。">
+<link rel="stylesheet" href="style.css">
+<script src="entities.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html">玩家 Wiki v3</a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="index.html">首页</a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <span class="nav-group-label">读懂设计</span>
+      <a href="gameplay.html">玩法</a>
+      <a href="mechanics.html">机制</a>
+      <a href="skills.html">技能</a>
+      <a href="heroes.html">英雄</a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <span class="nav-group-label">随时查</span>
+      <a href="effects.html">效果</a>
+      <a href="statuses.html">状态</a>
+      <a href="glossary.html" aria-current="page">术语</a>
+    </nav>
+    <div class="search" role="search">
+      <label class="sr-only" for="site-search">全站搜索</label>
+      <input id="site-search" type="search" autocomplete="off" placeholder="搜索规则/术语" aria-controls="search-results" aria-expanded="false">
+      <ul class="search-results" id="search-results" role="listbox" aria-label="搜索结果" hidden></ul>
+    </div>
+    <details class="nav-menu">
+      <summary class="hamburger" aria-label="展开导航菜单"><span></span><span></span><span></span></summary>
+      <nav class="nav-menu-panel" aria-label="移动端导航">
+        <a href="index.html">首页</a>
+        <span class="nav-menu-group">读懂设计</span>
+        <a href="gameplay.html" class="is-sub">玩法</a>
+        <a href="mechanics.html" class="is-sub">机制</a>
+        <a href="skills.html" class="is-sub">技能</a>
+        <a href="heroes.html" class="is-sub">英雄</a>
+        <span class="nav-menu-group">随时查</span>
+        <a href="effects.html" class="is-sub">效果</a>
+        <a href="statuses.html" class="is-sub">状态</a>
+        <a href="glossary.html" class="is-sub" aria-current="page">术语</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<main id="main" class="container container--wide">
+  <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span>随时查</span><span class="sep" aria-hidden="true">›</span><span aria-current="page">术语表</span></nav>
+
+  <div class="doc-layout">
+    <details class="toc" open>
+      <summary>本页目录</summary>
+      <nav aria-label="页内目录">
+        <ol>
+          <li><a href="#time" aria-current="location">时间与流程（8 条）</a></li>
+          <li><a href="#assets">资产与装配（10 条）</a></li>
+          <li><a href="#action">出手与效果（8 条）</a></li>
+          <li><a href="#field">战场与信息（10 条）</a></li>
+          <li><a href="#invariants">不变量摘要（14 条）</a></li>
+        </ol>
+      </nav>
+    </details>
+
+    <div class="doc-body">
+      <h1>文档里的词，在这里说人话</h1>
+      <p class="lead">全站术语的唯一权威口径：含 <span class="mono">ddd/00</span> §二通用语言 32 条及玩家高频补充 4 条（<strong>折价伤害 / 夜相位 / 影辉 / tick</strong>），共 36 条。带删除线的词是<strong>禁用旧称</strong>。全站统一用「冷却」描述技能冷却数值。</p>
+
+      <section aria-labelledby="time">
+        <h2 id="time">时间与流程（8 条）</h2>
+        <p class="scroll-hint">← 左右滑动查看完整表格</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="时间与流程术语表，可横向滚动">
+          <table class="table--wide">
+            <caption>时间与流程术语（ddd/00 §二）</caption>
+            <thead><tr><th scope="col">术语</th><th scope="col">一句话定义</th><th scope="col">易混提醒</th><th scope="col">延伸</th></tr></thead>
+            <tbody>
+              <tr id="battle"><th scope="row">对局 <span class="mono">Battle</span></th><td>从编队冻结到结束的一次完整自动战斗</td><td>不叫「<span class="forbidden">回合</span>」（禁用旧称）</td><td><a href="mechanics.html#determinism">确定性</a></td></tr>
+              <tr id="round"><th scope="row">轮 <span class="mono">Round</span></th><td>一次「对局 + 结算 + 整备」，编号即层</td><td>不叫<span class="forbidden">回合</span>、不等于对局</td><td><a href="gameplay.html#loop">大循环五步</a></td></tr>
+              <tr id="run"><th scope="row">战役 <span class="mono">Run</span></th><td>从开局选英雄到终局的一整条循环</td><td>不是一局对局</td><td><a href="gameplay.html#endgame">生命与终局</a></td></tr>
+              <tr id="prep"><th scope="row">整备阶段 <span class="mono">Prep</span></th><td>看情报、买英雄、买技能、调站位、刷新</td><td>不是战斗内的操作窗口</td><td><a href="gameplay.html#loop">大循环五步</a></td></tr>
+              <tr id="setup"><th scope="row">准备阶段 <span class="mono">Setup</span></th><td>编队、格位、装配策略，产出冻结快照</td><td>不叫「<span class="forbidden">构筑界面</span>」（禁用旧称）</td><td><a href="gameplay.html#setup-axes">六决策轴</a></td></tr>
+              <tr id="life"><th scope="row">生命 <span class="mono">Life</span></th><td>战役级失败计数，败一次 −1，归零终局</td><td>不是单位 HP</td><td><a href="gameplay.html#endgame">生命与终局</a></td></tr>
+              <tr id="intel"><th scope="row">情报 <span class="mono">Intel</span></th><td>整备期公开的敌方类型 / 阵容 / 格位 / 策略</td><td>不是隐藏状态、不写回战斗</td><td><a href="mechanics.html#visible">可见集</a></td></tr>
+              <tr id="tick"><th scope="row">时间步 <span class="mono">tick</span></th><td>一拍：战斗模拟的最小逻辑时间步，固定 200ms</td><td>全站保留英文 <span class="mono">tick</span>；倍速只改播放速度</td><td><a href="mechanics.html#determinism">随机与确定性</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="assets">
+        <h2 id="assets">资产与装配（10 条）</h2>
+        <p class="scroll-hint">← 左右滑动查看完整表格</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="资产与装配术语表，可横向滚动">
+          <table class="table--wide">
+            <caption>资产与装配术语（ddd/00 §二）</caption>
+            <thead><tr><th scope="col">术语</th><th scope="col">一句话定义</th><th scope="col">易混提醒</th><th scope="col">延伸</th></tr></thead>
+            <tbody>
+              <tr id="skill-def"><th scope="row">技能定义 <span class="mono">SkillDef</span></th><td>承载 target / shape / effects / prerequisite / defaultPolicy / describe 的独立资产</td><td>不是英雄字段、不是第五类资产</td><td><a href="skills.html#fields">字段表</a></td></tr>
+              <tr id="status-def"><th scope="row">状态定义 <span class="mono">StatusDef</span></th><td>承载 duration / maxStacks / stackPolicy / trigger 等的独立资产</td><td>触发时点归它，不写在技能 effects 上</td><td><a href="statuses.html#fields">字段表</a></td></tr>
+              <tr id="target-batch"><th scope="row">结算批 <span class="mono">TargetBatch</span></th><td>target / shape 构成的命中集缺省口径</td><td>effects 成员只能收窄、不改批级命中集</td><td><a href="effects.html#discipline">命中集口径</a></td></tr>
+              <tr id="talent-slot"><th scope="row">天赋槽</th><td>槽 0，随英雄自带、不可替换，可作前置链根</td><td>不是可购买槽、不被后继消耗</td><td><a href="skills.html#slots">4 槽与前置链</a></td></tr>
+              <tr id="prereq"><th scope="row">前置链 <span class="mono">Prereq</span></th><td>整备期声明的解锁边，前置在位后继才进刷新池</td><td>不是战斗内条件、不写进 when</td><td><a href="skills.html#slots">4 槽与前置链</a></td></tr>
+              <tr id="upgrade"><th scope="row">升级替换 <span class="mono">Upgrade</span></th><td>买后继占用前置所在装配槽、前置移出 Setup</td><td>不是第 5 槽、天赋槽 0 恒不替换</td><td><a href="skills.html#slots">4 槽与前置链</a></td></tr>
+              <tr id="tier"><th scope="row">链层 <span class="mono">Tier</span></th><td>技能池按结构位置分层 L0 / L1 / L2 / L3+</td><td>不是稀有度层、不等于强弱档</td><td><a href="skills.html#slots">4 槽与前置链</a></td></tr>
+              <tr id="depth"><th scope="row">链深 <span class="mono">Depth</span></th><td>从天赋根到当前节点的升级次数</td><td>不额外占槽，但每次升级消耗一次购买</td><td><a href="skills.html#slots">4 槽与前置链</a></td></tr>
+              <tr id="policy"><th scope="row">出手策略 <span class="mono">Policy</span></th><td>技能自带的分支组声明，值对象</td><td>不是第五类资产、不是 AI 权重</td><td><a href="mechanics.html#band-five">出手策略</a></td></tr>
+              <tr id="branch"><th scope="row">分支 <span class="mono">Branch</span></th><td>一条带条件、档位、sink 的候选出手声明</td><td>不是一张新卡</td><td><a href="mechanics.html#band-five">裁决链</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="action">
+        <h2 id="action">出手与效果（8 条）</h2>
+        <p class="scroll-hint">← 左右滑动查看完整表格</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="出手与效果术语表，可横向滚动">
+          <table class="table--wide">
+            <caption>出手与效果术语（ddd/00 §二）</caption>
+            <thead><tr><th scope="col">术语</th><th scope="col">一句话定义</th><th scope="col">易混提醒</th><th scope="col">延伸</th></tr></thead>
+            <tbody>
+              <tr id="opportunity"><th scope="row">机会 <span class="mono">Opportunity</span></th><td>单位攒满量表获得的一次出手资格</td><td>有机会未必出手</td><td><a href="mechanics.html#band-five">机会与量表</a></td></tr>
+              <tr id="effect-set"><th scope="row">效果闭集 <span class="mono">EffectSet</span></th><td>命中后写入什么的封闭枚举</td><td>不是属性加成表、不写自由表达式</td><td><a href="effects.html#five-types">实装效果</a></td></tr>
+              <tr id="cond"><th scope="row">条件树 <span class="mono">Cond</span></th><td>封闭谓词 + all_of / any_of / not</td><td>不写自由表达式、不写 if 链</td><td><a href="mechanics.html#band-five">条件谓词</a></td></tr>
+              <tr id="sink"><th scope="row">选择权 sink</th><td>分支争用的占用标识，同 sink 一次机会只结算一条</td><td>不是资源消耗量</td><td><a href="mechanics.html#band-five">裁决链</a></td></tr>
+              <tr id="band"><th scope="row">档位 <span class="mono">band</span></th><td>封闭五档：反制 / 布设 / 生产 / 兑现 / 基础</td><td>不是优先级数值；值即仲裁优先级</td><td><a href="mechanics.html#band-five">五档职能</a></td></tr>
+              <tr id="slot-order"><th scope="row">槽位序 <span class="mono">slotOrder</span></th><td>同档破平序 = 槽位号，天赋槽 0 恒最先</td><td>不新增第三套排序</td><td><a href="mechanics.html#band-five">裁决链</a></td></tr>
+              <tr id="hex-distance"><th scope="row">格距 <span class="mono">HexDistance</span></th><td>两格间最少步数（cube 距离）</td><td><strong>不是欧氏距离</strong></td><td><a href="mechanics.html#hex-field">战场格盘</a></td></tr>
+              <tr id="discounted-damage"><th scope="row">折价伤害</th><td>按形状最大命中数折算后的单目标伤害（<span class="mono">round(dmg / min(byShape, limit))</span>），使群伤期望总伤与单体持平</td><td>不是削弱，而是防止范围技能白赚倍率</td><td><a href="skills.html#fields">SkillDef 字段表</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="field">
+        <h2 id="field">战场与信息（10 条）</h2>
+        <p class="scroll-hint">← 左右滑动查看完整表格</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="战场与信息术语表，可横向滚动">
+          <table class="table--wide">
+            <caption>战场与信息术语（ddd/00 §二）</caption>
+            <thead><tr><th scope="col">术语</th><th scope="col">一句话定义</th><th scope="col">易混提醒</th><th scope="col">延伸</th></tr></thead>
+            <tbody>
+              <tr id="hex"><th scope="row">格位 <span class="mono">Hex</span></th><td>六边形格的逻辑地址 even-r offset <span class="mono">(col,row)</span>（内部换算 axial：q = col − floor((row+1)/2)、r = row）</td><td><strong>奇数行左错半格，不是像素坐标</strong></td><td><a href="mechanics.html#hex-field">战场格盘</a></td></tr>
+              <tr id="line"><th scope="row">阵线 <span class="mono">Line</span></th><td>冻结的行角色：前排 / 后排；后排合法格只在本方半区</td><td>不是按当前位置动态判定</td><td><a href="mechanics.html#hex-field">射程与站位</a></td></tr>
+              <tr id="range"><th scope="row">攻击距离 <span class="mono">Range</span></th><td>单位固有格数，封闭档</td><td>不是像素半径</td><td><a href="heroes.html#hero-cards">英雄射程</a></td></tr>
+              <tr id="occupied"><th scope="row">占位 <span class="mono">Occupied</span></th><td>一格一单位，占用即时更新</td><td>不是角度槽、不是连续推挤</td><td><a href="mechanics.html#hex-field">占位扇面</a></td></tr>
+              <tr id="sticky-target"><th scope="row">粘滞目标</th><td>锁定的敌方目标，只在失效时重选</td><td>不是每 tick 重算最近</td><td><a href="mechanics.html#hex-field">索敌与移动</a></td></tr>
+              <tr id="visible-set"><th scope="row">可见集 <span class="mono">Visible</span></th><td>策略求值可读的战场快照上界</td><td>不含隐藏状态、不含插值</td><td><a href="mechanics.html#visible">可见集与意图预告</a></td></tr>
+              <tr id="intent"><th scope="row">意图预告</th><td>下一机会将出手的声明，含条件理由与移动目标格</td><td>不是特效预播放</td><td><a href="mechanics.html#visible">可见集与意图预告</a></td></tr>
+              <tr id="battle-report"><th scope="row">战报归因</th><td>把事件流翻译成「哪条条件决定了胜负」</td><td>不是伤害统计表本身</td><td><a href="mechanics.html#visible">战报归因</a></td></tr>
+              <tr id="night-phase"><th scope="row">夜相位</th><td>全局昼夜时钟每 60 tick 翻转一次中的夜晚阶段，用于解锁夜窗类技能条件</td><td>与双方阵营无关，开战后全局同步</td><td><a href="mechanics.html#determinism">相位时钟</a></td></tr>
+              <tr id="shadow-glow"><th scope="row">影辉</th><td>夜相位期间每 12 tick 双方各 +1、上限 9 的全局量表</td><td>由时钟自动推进，不占出手机会</td><td><a href="mechanics.html#determinism">相位时钟</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="invariants">
+        <h2 id="invariants">不变量摘要（14 条）</h2>
+        <p class="small">逐字摘自 <span class="mono">ddd/00</span> §三；任一不变量被破坏，优先级高于平衡调整。</p>
+        <p class="scroll-hint">← 左右滑动查看完整表格</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="不变量摘要表，可横向滚动">
+          <table>
+            <caption>14 条不变量（ddd/00 §三）</caption>
+            <thead><tr><th scope="col">编号</th><th scope="col">不变量</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="mono">INV-01</span></th><td>Combat 阶段不接受任何影响 Battle 的输入</td></tr>
+              <tr><th scope="row"><span class="mono">INV-02</span></th><td>结果 = f(Setup, 种子)，每轮独立成立；事件流与终局载荷逐位可复现</td></tr>
+              <tr><th scope="row"><span class="mono">INV-03</span></th><td>抽样只在整备期与 createBattle（Setup 期）；战斗内零随机</td></tr>
+              <tr><th scope="row"><span class="mono">INV-04</span></th><td>tick 内「推进世界」严格先于「授予机会」</td></tr>
+              <tr><th scope="row"><span class="mono">INV-05</span></th><td>事件流只记格坐标；像素位置、补间、特效不写回、不进事件流</td></tr>
+              <tr><th scope="row"><span class="mono">INV-06</span></th><td>每次机会恰好结算 0 或 1 个行为及其目标</td></tr>
+              <tr><th scope="row"><span class="mono">INV-07</span></th><td>band 取封闭五档（反制0 / 布设1 / 生产2 / 兑现3 / 基础4），禁止自由数值</td></tr>
+              <tr><th scope="row"><span class="mono">INV-08</span></th><td>when 求值只读可见集、零写回、零抽样</td></tr>
+              <tr><th scope="row"><span class="mono">INV-09</span></th><td>同档破平只用 band → slotOrder(=槽位号) → 分支定义序</td></tr>
+              <tr><th scope="row"><span class="mono">INV-10</span></th><td>粘滞目标只在失效时重选，判据集中在 targetLost</td></tr>
+              <tr><th scope="row"><span class="mono">INV-11</span></th><td>describe 同时含条件 + 档位 + 效果数值，与 policy / effects 对齐</td></tr>
+              <tr><th scope="row"><span class="mono">INV-12</span></th><td>观战控件不进模拟层；投降连结算标记也不改</td></tr>
+              <tr><th scope="row"><span class="mono">INV-13</span></th><td>格盘几何关于中线镜像对称；任何破平规则不得含绝对阵营方向偏向</td></tr>
+              <tr><th scope="row"><span class="mono">INV-14</span></th><td>Line 在 Setup 冻结；后排落点只在本方半区，无射程内合法落点时压到半区边界</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="related" aria-labelledby="related-title">
+        <h2 id="related-title">相关条目</h2>
+        <p><a href="mechanics.html#band-five">档位与槽位序</a> · <a href="mechanics.html#hex-field">格位 / 阵线 / 格距</a> · <a href="skills.html">技能页</a></p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container container--wide">
+    <div class="footer-grid">
+      <section aria-label="读懂设计">
+        <h2>读懂设计</h2>
+        <ul>
+          <li><a href="index.html">首页</a></li>
+          <li><a href="gameplay.html">玩法总览</a></li>
+          <li><a href="mechanics.html">战斗机制</a></li>
+          <li><a href="skills.html">技能</a></li>
+          <li><a href="heroes.html">英雄</a></li>
+        </ul>
+      </section>
+      <section aria-label="随时查">
+        <h2>随时查</h2>
+        <ul>
+          <li><a href="effects.html">效果</a></li>
+          <li><a href="statuses.html">状态</a></li>
+          <li><a href="glossary.html">术语表</a></li>
+        </ul>
+      </section>
+    </div>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-23 同步更新 · 纯静态版，手机/本地均可浏览</p>
+  </div>
+</footer>
+<button class="to-top" type="button" aria-label="返回顶部">↑</button>
+</body>
+</html>

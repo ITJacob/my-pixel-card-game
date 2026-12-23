@@ -1309,3 +1309,66 @@ h1, h2, h3, p { margin-top: 0; }
   .battle-controls button, .battle-camera-controls button { font-size: .76rem; padding: .25rem .4rem; min-height: 2rem; }
   .intent-list:not(.force-open) { display: none; }
 }
+
+/* P1 整备与战报信息闭环 */
+.header-actions { flex-wrap: wrap; }
+.prep-intel-btn { background: #ead9b9; font-weight: 600; font-size: .84rem; padding: .36rem .62rem; }
+.prep-stats { flex-wrap: wrap; }
+.formation-swap-controls { margin: .35rem 0; flex-wrap: wrap; }
+.formation-swap-select, .policy-select {
+  font: inherit;
+  font-size: .78rem;
+  padding: .28rem .38rem;
+  border: 1.5px solid #282720;
+  border-radius: 4px;
+  background: #fffaf0;
+  color: #282720;
+}
+.line-role-hint { font-size: .74rem; }
+
+.loadout-slot-card { overflow-y: auto; }
+.chain-depth-hint {
+  margin: .15rem 0;
+  padding: .24rem .38rem;
+  font-size: .76rem;
+  font-weight: 700;
+  line-height: 1.35;
+  background: #e5efdf;
+  border-left: 3px solid #356d63;
+  border-radius: 3px;
+}
+.policy-controls { display: flex; flex-direction: column; gap: .22rem; margin-top: .2rem; }
+.policy-label { font-size: .72rem; font-weight: 700; color: #5a5345; }
+.policy-preview { margin: 0; font-size: .7rem; line-height: 1.38; color: #353b46; }
+
+.skill-shop-tab { overflow-y: auto; }
+.skill-offer { overflow-y: auto; }
+.shop-quota-line { margin: 0 0 .4rem; font-size: .76rem; line-height: 1.4; flex: 0 0 auto; }
+.offer-meta-line, .purchase-reason, .slot-fit-summary { margin: 0; font-size: .7rem; line-height: 1.35; flex: 0 0 auto; }
+.offer-meta-line { color: #5a5345; }
+.purchase-reason { font-weight: 600; color: #7d3d2e; }
+.slot-fit-summary { color: #5a5345; }
+.shop-active-only-hint { margin: .4rem 0 0; font-size: .74rem; }
+
+.report-panel h3, .report-panel h4 { margin: .45rem 0 .25rem; font-size: .84rem; }
+.report-top { margin: 0 0 .4rem; padding-left: 1.3rem; font-size: .8rem; }
+.report-top li { margin-bottom: .3rem; }
+.report-top p { margin: .15rem 0 0; font-size: .76rem; color: #4f4a40; }
+.report-events p { line-height: 1.4; }
+
+.run-end-screen { overflow-y: auto; }
+.run-end-loadout { flex: 0 0 auto; padding: .55rem .65rem; }
+.run-end-loadout h2 { margin: 0 0 .4rem; font-size: .95rem; }
+.run-end-loadout-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.run-end-loadout-card { border: 1.5px solid #282720; border-radius: 4px; background: #fffaf0; padding: .4rem .5rem; }
+.run-end-loadout-card h3 { margin: 0 0 .25rem; font-size: .84rem; }
+.run-end-slot-line { margin: .12rem 0; font-size: .72rem; line-height: 1.35; }
+.run-end-history { flex: 0 0 auto; min-height: 9rem; }
+.run-end-actions { margin-top: .45rem; }
+
+@media (max-width: 639px) {
+  .prep-intel-btn { font-size: .72rem; padding: .28rem .4rem; }
+  .prep-stats .prep-boss-countdown { display: inline; }
+  .chain-depth-hint { font-size: .68rem; }
+  .run-end-loadout-grid { grid-template-columns: minmax(0, 1fr); }
+}

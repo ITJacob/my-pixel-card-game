@@ -58,19 +58,40 @@ export function ringCells(center: Cell, radius: number): Cell[] {
   return [...out].map((key) => ({ col: key % COLS, row: Math.floor(key / COLS) }));
 }
 
-export function lineCells(from: Cell, to: Cell, axis?: CubeAxis | null, length = 0): Cell[] {
+function roundCube(q: number, r: number, preferred?: CubeAxis | null): { q: number; r: number; s: number } {
+  const s = -q - r;
+  let rq = Math.round(q);
+  let rr = Math.round(r);
+  let rs = Math.round(s);
+  const deltas = { q: Math.abs(rq - q), r: Math.abs(rr - r), s: Math.abs(rs - s) };
+  const order: CubeAxis[] = preferred
+    ? [preferred, ...(['q', 'r', 's'] as CubeAxis[]).filter((axis) => axis !== preferred)]
+    : ['q', 'r', 's'];
+  const largest = Math.max(deltas.q, deltas.r, deltas.s);
+  const adjust = order.find((axis) => deltas[axis] >= largest - 1e-9) ?? 'q';
+  if (adjust === 'q') rq = -rr - rs;
+  else if (adjust === 'r') rr = -rq - rs;
+  else rs = -rq - rr;
+  return { q: rq, r: rr, s: rs };
+}
+
+export function lineCells(from: Cell, to: Cell, axis?: CubeAxis | null, length = 3): Cell[] {
   const a = toCube(from);
   const b = toCube(to);
-  const deviation = { q: Math.abs(b.q - a.q), r: Math.abs(b.r - a.r), s: Math.abs(b.s - a.s) };
-  const selected = axis ?? (['q', 'r', 's'] as CubeAxis[]).sort((x, y) => deviation[x] - deviation[y])[0];
+  const span = Math.max(1, hexDist(from, to));
+  const limit = length > 0 ? length : 3;
   const out: Cell[] = [];
-  for (let row = 0; row < ROWS; row++) {
-    for (let col = 0; col < COLS; col++) {
-      const cell = { col, row };
-      if (toCube(cell)[selected] !== a[selected]) continue;
-      if (length && hexDist(cell, to) > length) continue;
-      out.push(cell);
-    }
+  const seen = new Set<number>([cellKey(from.col, from.row)]);
+  for (let step = 1; step <= Math.max(limit, span); step++) {
+    const t = step / span;
+    const cube = roundCube(a.q + (b.q - a.q) * t, a.r + (b.r - a.r) * t, axis);
+    const cell: Cell = { col: cube.q + Math.floor((cube.r + 1) / 2), row: cube.r };
+    if (!inBounds(cell.col, cell.row)) continue;
+    const key = cellKey(cell.col, cell.row);
+    const distance = hexDist(from, cell);
+    if (seen.has(key) || distance < 1 || distance > limit) continue;
+    seen.add(key);
+    out.push(cell);
   }
-  return out;
+  return out.sort((x, y) => hexDist(from, x) - hexDist(from, y) || keyOf(x) - keyOf(y));
 }

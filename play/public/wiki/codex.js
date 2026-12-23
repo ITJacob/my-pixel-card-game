@@ -1,5 +1,5 @@
 'use strict';
-// 图鉴渲染器：读取 entities.js（window.WIKI_ENTITIES），按页渲染四层技能卡 / MVP 英雄 / 状态（桌面表+移动卡）/ 派系 / 家族。
+// 图鉴渲染器：读取 entities.js（window.WIKI_ENTITIES），按页渲染技能卡 / MVP 英雄 / 状态（桌面表+移动卡）/ 派系 / 家族。
 // 零依赖、零 fetch：数据同目录内嵌，file:// 双击可用。
 (function () {
   'use strict';
@@ -21,7 +21,7 @@
     p.setAttribute('aria-hidden', 'true');
     p.textContent = '◆';
     s.appendChild(p);
-    s.appendChild(document.createTextNode(label || '待量'));
+    s.appendChild(document.createTextNode(label || '待接'));
     return s;
   }
 
@@ -29,27 +29,24 @@
     return el('cite', 'source', src);
   }
 
-  // ---- 单张技能卡（四层视觉分级：L1 效果链+数值 / L2 转译人话 / L3 弱化 chip+前置 / L4 折叠原文与字段）----
   function skillCard(s) {
     var art = el('article', 'codex-card');
     art.id = 'skill-' + s.id;
 
-    // 标题行
     var head = el('div', 'codex-card__head');
     head.appendChild(el('h3', 'codex-card__title', s.name));
     var meta = el('div', 'codex-card__meta');
     meta.appendChild(el('span', 'codex-chip', s.faction));
-    meta.appendChild(el('span', 'codex-chip', s.family));
+    meta.appendChild(el('span', 'codex-chip', s.chainTag || s.chainLevel));
+    meta.appendChild(el('span', s.inShop ? 'codex-chip codex-chip--accent' : 'codex-chip', s.inShop ? '商店池 · 3 金' : '链池隔离 · 商店外'));
     head.appendChild(meta);
     art.appendChild(head);
 
-    // L2：档位注解 + 玩家可读主描述（零英文谓词/枚举；派系级 signal 已归位派系卡）
     var desc = el('p', 'codex-card__desc');
     if (s.bandTag) desc.appendChild(el('span', 'codex-card__band', s.bandTag));
     desc.appendChild(document.createTextNode(s.playerDesc || s.describe));
     art.appendChild(desc);
 
-    // L1：效果动词链（主视觉，仅首节点强调 accent）
     if (s.effectSteps && s.effectSteps.length) {
       var chain = el('div', 'codex-card__chain');
       chain.setAttribute('aria-label', '效果流程');
@@ -60,9 +57,8 @@
       art.appendChild(chain);
     }
 
-    // L1：关键数值（手机端 2×2 网格；全站保留 tick，统一叫「冷却」）
     var nums = el('div', 'codex-card__nums');
-    var pairs = [['伤害', String(s.dmg)], ['冷却', s.cd + ' tick'], ['能量', String(s.cost)], ['吟唱', s.castTime + ' tick']];
+    var pairs = [['伤害/目标', s.damageLabel || '功能型'], ['冷却', s.cd + ' tick'], ['能量', String(s.cost)], ['吟唱', (s.castTime || 0) + ' tick']];
     pairs.forEach(function (p) {
       var cell = el('span', 'codex-num');
       cell.appendChild(el('span', 'codex-num__k', p[0] + ' '));
@@ -71,24 +67,22 @@
     });
     art.appendChild(nums);
 
-    // L3：弱化辅助信息（仅首个效果 chip 用 accent）
     var fx = el('div', 'codex-card__fx');
     fx.appendChild(el('span', 'codex-card__fx-label', '效果'));
     (s.effects.length ? s.effects : ['—']).forEach(function (e, idx) {
       fx.appendChild(el('span', idx === 0 ? 'codex-chip codex-chip--accent' : 'codex-chip', e));
     });
-    if (s.prereq) fx.appendChild(el('span', 'codex-chip', '前置：' + s.prereq));
-    if (s.pending) fx.appendChild(pendingBadge('待量'));
+    if (s.prereq) fx.appendChild(el('span', 'codex-chip', '前置：' + (s.prereqName || '指定技能')));
+    fx.appendChild(el('span', 'codex-chip', s.rarityLabel || '未定档'));
     art.appendChild(fx);
 
-    // L4：默认折叠的原文与字段溯源
     var raw = el('details', 'codex-card__raw');
-    raw.appendChild(el('summary', null, '原文与字段'));
+    raw.appendChild(el('summary', null, '动态说明与字段'));
     var body = el('div', 'codex-card__raw-body');
     body.appendChild(el('div', null, s.describe));
     var rmeta = el('div', 'codex-card__raw-meta');
-    rmeta.appendChild(el('span', null, 'policy：' + s.policy + ' · id：' + s.id));
-    rmeta.appendChild(cite('skill-defs.cjs'));
+    rmeta.appendChild(el('span', null, '缺省策略：' + s.policyLabel + ' · 链层：' + s.chainLevel + ' · 标价：' + s.priceLabel));
+    rmeta.appendChild(cite('play/src/sim/content · labels.ts'));
     body.appendChild(rmeta);
     raw.appendChild(body);
     art.appendChild(raw);
@@ -96,7 +90,6 @@
     return art;
   }
 
-  // ---- 首版去壳 MVP 英雄卡（6 名）----
   function mvpHeroCard(h) {
     var art = el('article', 'codex-card');
     art.id = 'mvp-hero-' + h.id;
@@ -121,7 +114,6 @@
     art.appendChild(el('p', 'codex-card__desc', h.summary));
 
     var list = el('ul', 'mvp-chain-list');
-    // L0 天赋
     var rootLi = el('li', 'is-root');
     rootLi.appendChild(el('span', 'mvp-chain-lv', 'L0'));
     rootLi.appendChild(el('strong', null, h.talent.name));
@@ -129,7 +121,6 @@
     rootLi.appendChild(el('div', null, h.talent.desc));
     list.appendChild(rootLi);
 
-    // L2 → L4 派系基因链
     (h.chain || []).forEach(function (step) {
       var li = el('li');
       li.appendChild(el('span', 'mvp-chain-lv', step.level));
@@ -143,55 +134,55 @@
     return art;
   }
 
-  // ---- 状态桌面行 ----
   function statusRow(s) {
     var tr = el('tr');
     var th = el('th');
     th.setAttribute('scope', 'row');
     th.textContent = s.name;
     tr.appendChild(th);
-    [s.category, s.duration + ' tick', s.maxStacks, s.stackPolicy, (s.triggerLabel || s.trigger), s.producedBy].forEach(function (v) {
+    [
+      s.category,
+      s.duration + ' tick',
+      String(s.maxStacks),
+      s.stackPolicyLabel || s.stackPolicy,
+      s.triggerLabel || s.trigger,
+      s.producedBy,
+    ].forEach(function (v) {
       tr.appendChild(el('td', null, String(v)));
     });
     var td = el('td');
     if (s.mvpImplemented) {
-      td.appendChild(el('span', 'codex-chip codex-chip--accent', 'MVP 已实装'));
+      td.appendChild(el('span', 'codex-chip codex-chip--accent', 'MVP 已接入'));
     } else {
-      td.appendChild(pendingBadge('待量'));
+      td.appendChild(pendingBadge('类别载体'));
     }
     tr.appendChild(td);
+    tr.appendChild(el('td', 'status-effect-cell', s.mvpImplemented ? s.mvpNote : (s.effectText + '。' + s.mvpNote)));
     return tr;
   }
 
-  // ---- 状态手机端卡片 ----
   function statusCard(s) {
     var art = el('article', 'codex-card codex-card--flat');
     var head = el('div', 'codex-card__head');
     head.appendChild(el('h3', 'codex-card__title', s.name));
     var meta = el('div', 'codex-card__meta');
     meta.appendChild(el('span', 'codex-chip', s.category));
-    if (s.mvpImplemented) meta.appendChild(el('span', 'codex-chip codex-chip--accent', 'MVP 已实装'));
-    else meta.appendChild(pendingBadge('待量'));
+    if (s.mvpImplemented) meta.appendChild(el('span', 'codex-chip codex-chip--accent', 'MVP 已接入'));
+    else meta.appendChild(el('span', 'codex-chip', '类别载体'));
     head.appendChild(meta);
     art.appendChild(head);
 
     var kv = el('p', 'codex-card__kv');
-    kv.textContent = '持续 ' + s.duration + ' tick · 上限 ' + s.maxStacks + ' 层（' + s.stackPolicy + '）· 触发：' + (s.triggerLabel || s.trigger);
+    kv.textContent = '持续 ' + s.duration + ' tick · 上限 ' + s.maxStacks + ' 层（' + (s.stackPolicyLabel || s.stackPolicy) + '）· 触发：' + (s.triggerLabel || s.trigger)
+      + (s.interval ? ' · 周期 ' + s.interval + ' 拍' : '');
     art.appendChild(kv);
 
-    var by = el('p', 'codex-card__signal');
-    by.textContent = '产出技能：' + s.producedBy;
-    art.appendChild(by);
-
-    if (s.mvpImplemented && s.mvpNote) {
-      var note = el('p', 'codex-card__desc');
-      note.textContent = s.mvpNote;
-      art.appendChild(note);
-    }
+    art.appendChild(el('p', 'codex-card__kv', '触发效果：' + s.effectText));
+    art.appendChild(el('p', 'codex-card__signal', '产出 / 挂载来源：' + s.producedBy));
+    art.appendChild(el('p', 'codex-card__desc', s.mvpNote));
     return art;
   }
 
-  // ---- 派系卡 ----
   function factionCard(f) {
     var art = el('article', 'codex-card codex-card--flat');
     art.appendChild(el('h3', 'codex-card__title', f.name));
@@ -202,11 +193,10 @@
       p.appendChild(document.createTextNode(r[1]));
       art.appendChild(p);
     });
-    art.appendChild(cite('ddd/08 §二'));
+    art.appendChild(cite('docs/ddd/08 §二'));
     return art;
   }
 
-  // ---- 家族卡 ----
   function familyCard(f) {
     var art = el('article', 'codex-card codex-card--flat');
     art.appendChild(el('h3', 'codex-card__title', f.name));
@@ -218,11 +208,10 @@
       p.appendChild(document.createTextNode(r[1]));
       art.appendChild(p);
     });
-    art.appendChild(cite('ddd/08 §三'));
+    art.appendChild(cite('docs/ddd/08 §三'));
     return art;
   }
 
-  // ---- 技能图鉴（筛选 + 分批） ----
   function initSkills() {
     var host = document.getElementById('codex-skills');
     if (!host || !DATA.skills) return;
@@ -247,13 +236,25 @@
     select.appendChild(sel);
     if (controls) controls.appendChild(select);
 
+    var shopFilterLabel = el('label', 'codex-filter');
+    shopFilterLabel.appendChild(el('span', null, '上架范围 '));
+    var shopSel = el('select');
+    shopSel.id = 'codex-skills-shop-filter';
+    [['all', '全部 52 张'], ['shop', '仅商店池（46 张）'], ['isolated', '仅隔离链卡（6 张）'], ['mvp', '仅 MVP 链卡（12 张）']].forEach(function (pair) {
+      var o = el('option', null, pair[1]);
+      o.value = pair[0];
+      shopSel.appendChild(o);
+    });
+    shopFilterLabel.appendChild(shopSel);
+    if (controls) controls.appendChild(shopFilterLabel);
+
     var searchWrap = el('label', 'codex-filter');
     searchWrap.appendChild(el('span', null, '卡名/描述 '));
     var search = el('input');
     search.type = 'search';
     search.id = 'codex-skills-search';
-    search.placeholder = '如：账页、位移、夜相位';
-    search.setAttribute('aria-label', '在 ' + DATA.skills.length + ' 张技能卡中筛选');
+    search.placeholder = '如：挂账、位移、夜相位';
+    search.setAttribute('aria-label', '在 ' + DATA.skills.length + ' 张技能资产中筛选');
     searchWrap.appendChild(search);
     if (controls) controls.appendChild(searchWrap);
 
@@ -265,15 +266,19 @@
       var slice = filtered.slice(shown, shown + BATCH);
       slice.forEach(function (s) { list.appendChild(skillCard(s)); });
       shown += slice.length;
-      if (status) status.textContent = '显示 ' + shown + ' / ' + filtered.length + ' 张';
+      if (status) status.textContent = '显示 ' + shown + ' / ' + filtered.length + ' 张（商店池 46 张，其余为图鉴保留资产）';
       if (more) more.hidden = shown >= filtered.length;
     }
 
     function apply() {
       var faction = sel.value;
+      var scope = shopSel.value;
       var q = (search.value || '').trim().toLowerCase();
       filtered = DATA.skills.filter(function (s) {
         if (faction !== '全部' && s.faction !== faction) return false;
+        if (scope === 'shop' && !s.inShop) return false;
+        if (scope === 'isolated' && s.inShop) return false;
+        if (scope === 'mvp' && !s.isMvpChain) return false;
         if (!q) return true;
         var hay = (s.name + ' ' + (s.playerDesc || '') + ' ' + s.describe + ' ' + s.effects.join(' ')).toLowerCase();
         return hay.indexOf(q) !== -1;
@@ -282,11 +287,11 @@
     }
 
     sel.addEventListener('change', apply);
+    shopSel.addEventListener('change', apply);
     search.addEventListener('input', apply);
     if (more) more.addEventListener('click', function () { render(false); });
     render(true);
 
-    // 深链：搜索结果跳到 #skill-<id> 时，渲染到该卡出现并定位
     var hash = (location.hash || '').replace(/^#skill-/, '');
     if (hash && hash !== location.hash) {
       var idx = filtered.findIndex(function (s) { return s.id === hash; });
@@ -298,7 +303,6 @@
     }
   }
 
-  // ---- MVP 英雄图鉴 ----
   function initMvpHeroes() {
     var host = document.getElementById('codex-mvp-heroes');
     if (!host || !DATA.mvpHeroes) return;
@@ -307,7 +311,6 @@
     host.appendChild(grid);
   }
 
-  // ---- 状态图鉴（桌面表 + 手机端卡片）----
   function initStatuses() {
     var tbody = document.getElementById('codex-statuses-body');
     var cards = document.getElementById('codex-statuses-cards');
@@ -316,10 +319,10 @@
     if (cards) DATA.statuses.forEach(function (s) { cards.appendChild(statusCard(s)); });
     var status = document.getElementById('codex-statuses-status');
     var mvpCnt = DATA.statuses.filter(function (s) { return s.mvpImplemented; }).length;
-    if (status) status.textContent = '共 ' + DATA.statuses.length + ' 个状态条目（其中 ' + mvpCnt + ' 个已在 MVP 原型实装真实触发）';
+    var fxCnt = DATA.statuses.filter(function (s) { return s.hasTriggerEffects; }).length;
+    if (status) status.textContent = '共 ' + DATA.statuses.length + ' 个状态定义（其中 ' + mvpCnt + ' 个为 MVP 已接入状态，含非空触发效果的全池合计 ' + fxCnt + ' 个）';
   }
 
-  // ---- 派系 / 家族图鉴 ----
   function initLore() {
     var fh = document.getElementById('codex-factions');
     if (fh && DATA.factions) DATA.factions.forEach(function (f) { fh.appendChild(factionCard(f)); });

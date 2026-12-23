@@ -1,7 +1,17 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import type { Unit } from '../sim/types.js';
-import { FACTION_COLORS, PALETTE } from './palette.js';
+import { PALETTE } from './palette.js';
 import { categoryLabel } from './labels.js';
+import { unitVisualProfile, type UnitShapeKind as ShapeKind } from './appearance.js';
+
+function polygonPoints(sides: number, radius: number, rotation = -Math.PI / 2): number[] {
+  const points: number[] = [];
+  for (let i = 0; i < sides; i++) {
+    const angle = rotation + (Math.PI * 2 * i) / sides;
+    points.push(Math.cos(angle) * radius, Math.sin(angle) * radius - 2);
+  }
+  return points;
+}
 
 export class UnitView {
   readonly container = new Container();
@@ -10,63 +20,115 @@ export class UnitView {
   private readonly bars = new Graphics();
   private readonly label: Text;
   private readonly hpText: Text;
+  private readonly resourceText: Text;
+  private readonly statusText: Text;
+  private readonly castText: Text;
   private ringLife = 0;
+  private deathLife = 0;
+  private deathStarted = false;
   private currentX = 0;
   private currentY = 0;
+  private baseScale = 1;
 
   constructor(private unit: Unit) {
-    const color = FACTION_COLORS[this.unit.idx % FACTION_COLORS.length];
+    const { color, shape } = unitVisualProfile(unit.def.id, unit.team, unit.idx);
     this.ring.visible = false;
     this.body.ellipse(0, 16, 22, 8).fill({ color: PALETTE.ink, alpha: 0.18 });
-    this.body.circle(0, -2, 19).fill(color).stroke({ color: PALETTE.ink, width: 3 });
+    if (shape === 'circle') this.body.circle(0, -2, 19).fill(color);
+    else if (shape === 'square') this.body.roundRect(-17, -19, 34, 34, 4).fill(color);
+    else if (shape === 'diamond') this.body.poly(polygonPoints(4, 23, -Math.PI / 2)).fill(color);
+    else if (shape === 'hex') this.body.poly(polygonPoints(6, 20)).fill(color);
+    else if (shape === 'pentagon') this.body.poly(polygonPoints(5, 21)).fill(color);
+    else if (shape === 'downTriangle') this.body.poly(polygonPoints(3, 23, Math.PI / 2)).fill(color);
+    else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
+    this.body.poly(this.shapeOutline(shape), false).stroke({ color: PALETTE.ink, width: 3 });
+
     if (this.unit.def.line === 0) {
-      this.body.moveTo(-22, 12).lineTo(0, -30).lineTo(22, 12).stroke({ color: PALETTE.ink, width: 4 });
+      this.body.moveTo(-21, 12).lineTo(0, -27).lineTo(21, 12).stroke({ color: PALETTE.ink, width: 2.5, alpha: 0.55 });
     } else {
-      this.body.roundRect(-25, -13, 50, 25, 8).stroke({ color: PALETTE.ink, width: 3 });
+      this.body.roundRect(-24, -13, 48, 24, 7).stroke({ color: PALETTE.ink, width: 2, alpha: 0.5 });
     }
     this.body.circle(-6, -5, 2.5).fill(PALETTE.ink);
     this.body.circle(6, -5, 2.5).fill(PALETTE.ink);
     this.body.moveTo(-6, 6).lineTo(6, 6).stroke({ color: PALETTE.ink, width: 2 });
+
     this.label = new Text({
-      text: this.unit.def.name ?? this.unit.def.id,
+      text: this.unit.def.name ?? '单位',
       style: { fill: PALETTE.ink, fontSize: 11, fontFamily: 'sans-serif', align: 'center' },
     });
     this.label.anchor.set(0.5);
-    this.label.y = 27;
+    this.label.y = 25;
     this.hpText = new Text({ text: '', style: { fill: PALETTE.ink, fontSize: 10, fontFamily: 'monospace' } });
     this.hpText.anchor.set(0.5);
-    this.hpText.y = -43;
-    this.container.addChild(this.ring, this.body, this.bars, this.label, this.hpText);
+    this.hpText.y = -46;
+    this.castText = new Text({ text: '', style: { fill: PALETTE.night, fontSize: 9, fontFamily: 'sans-serif' } });
+    this.castText.anchor.set(0.5);
+    this.castText.y = -59;
+    this.resourceText = new Text({ text: '', style: { fill: PALETTE.ink, fontSize: 9, fontFamily: 'sans-serif' } });
+    this.resourceText.anchor.set(0.5);
+    this.resourceText.y = 38;
+    this.statusText = new Text({ text: '', style: { fill: PALETTE.night, fontSize: 8, fontFamily: 'sans-serif' } });
+    this.statusText.anchor.set(0.5);
+    this.statusText.y = 49;
+    this.container.addChild(this.ring, this.body, this.bars, this.label, this.hpText, this.castText, this.resourceText, this.statusText);
   }
 
-  update(unit: Unit, castRemain: number): void {
+  private shapeOutline(shape: ShapeKind): number[] {
+    if (shape === 'circle') return polygonPoints(24, 19);
+    if (shape === 'square') return [-17, -19, 17, -19, 17, 15, -17, 15];
+    if (shape === 'diamond') return polygonPoints(4, 23, -Math.PI / 2);
+    if (shape === 'hex') return polygonPoints(6, 20);
+    if (shape === 'pentagon') return polygonPoints(5, 21);
+    if (shape === 'downTriangle') return polygonPoints(3, 23, Math.PI / 2);
+    return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
+  }
+
+  update(unit: Unit, castRemain: number, castSlot = -1): void {
     this.unit = unit;
-    this.container.visible = unit.alive;
-    this.container.alpha = unit.alive ? 1 : 0;
+    if (unit.alive) {
+      this.container.visible = true;
+      this.container.alpha = 1;
+      this.deathLife = 0;
+      this.deathStarted = false;
+    } else if (!this.deathStarted) {
+      this.deathStarted = true;
+      this.deathLife = 1;
+      this.container.visible = true;
+      this.spawnRing(PALETTE.ink);
+    }
     this.bars.clear();
+    if (!unit.alive) {
+      this.castText.text = '';
+      return;
+    }
     this.bars.roundRect(-25, -37, 50, 5, 2).fill(PALETTE.paperDark);
     this.bars.roundRect(-25, -37, 50 * Math.max(0, unit.hp / unit.maxHp), 5, 2).fill(unit.team === 0 ? PALETTE.ally : PALETTE.enemy);
-    this.bars.roundRect(-25, 39, 50, 3, 1).fill(PALETTE.paperDark);
-    this.bars.roundRect(-25, 39, 50 * Math.min(1, unit.gauge / 75), 3, 1).fill(PALETTE.gold);
-    unit.statuses.slice(0, 5).forEach((status, index) => {
-      this.bars.circle(-20 + index * 10, -51, 4).fill(status.category === 'breach' ? PALETTE.gold : PALETTE.night);
-      this.bars.circle(-20 + index * 10, -51, 1.5).fill(PALETTE.white);
-    });
+    this.bars.roundRect(-25, 33, 50, 3, 1).fill(PALETTE.paperDark);
+    this.bars.roundRect(-25, 33, 50 * Math.min(1, unit.gauge / 75), 3, 1).fill(PALETTE.gold);
+
     if (castRemain > 0) {
-      this.bars.roundRect(-25, -62, 50 * Math.min(1, castRemain / 2), 4, 2).fill(PALETTE.night);
+      this.bars.roundRect(-25, -64, 50 * Math.min(1, castRemain / 2), 3, 1).fill(PALETTE.night);
+      this.castText.text = `吟唱 槽${castSlot + 1} · 剩${castRemain}拍`;
+    } else {
+      this.castText.text = '';
     }
-    const totals = new Map<string, number>();
+
+    const totals = new Map<string, { stacks: number; remain: number }>();
     for (const status of unit.statuses) {
       if (status.remain <= 0) continue;
-      totals.set(status.category, (totals.get(status.category) ?? 0) + status.stacks);
+      const current = totals.get(status.category);
+      totals.set(status.category, current
+        ? { stacks: current.stacks + status.stacks, remain: Math.max(current.remain, status.remain) }
+        : { stacks: status.stacks, remain: status.remain });
     }
     const entries = [...totals.entries()];
-    const statusText = entries.slice(0, 4).map(([category, stacks]) => `${categoryLabel(category)}×${stacks}`).join(' ');
-    this.hpText.text = `${Math.ceil(unit.hp)}${statusText ? ` · ${statusText}${entries.length > 4 ? ' …' : ''}` : ''}`;
+    this.statusText.text = entries.slice(0, 3).map(([category, info]) => `${categoryLabel(category)}×${info.stacks}·${info.remain}拍`).join(' ') + (entries.length > 3 ? '…' : '');
+    this.hpText.text = `${Math.ceil(unit.hp)}`;
+    const cds = unit.cd.filter((value) => value > 0).slice(0, 2);
+    this.resourceText.text = `能 ${unit.energy} · 冷 ${cds.length ? cds.join('/') : '就绪'}`;
   }
 
-  flashDisplace(dir: string): void {
-    const color = dir === 'swap' ? PALETTE.night : dir === 'pull' ? PALETTE.ally : PALETTE.gold;
+  private spawnRing(color: number): void {
     this.ringLife = 1;
     this.ring.clear();
     this.ring.circle(0, 2, 31).stroke({ color, width: 3.5 });
@@ -74,24 +136,52 @@ export class UnitView {
     this.ring.visible = true;
   }
 
-  tickFx(dtMs: number): void {
-    if (this.ringLife <= 0) return;
-    this.ringLife = Math.max(0, this.ringLife - Math.max(0, dtMs) / 650);
-    this.ring.alpha = this.ringLife * 0.9;
-    this.ring.visible = this.ringLife > 0;
+  flashDisplace(dir: string): void {
+    const color = dir === 'swap' ? PALETTE.night : dir === 'pull' ? PALETTE.ally : PALETTE.gold;
+    this.spawnRing(color);
   }
 
-  clearFx(): void {
+  flashCast(kind: 'done' | 'void'): void {
+    this.spawnRing(kind === 'done' ? PALETTE.ally : PALETTE.enemy);
+  }
+
+  flashHit(): void {
+    this.spawnRing(PALETTE.enemy);
+  }
+
+  tickFx(dtMs: number): void {
+    if (this.deathLife > 0) {
+      this.deathLife = Math.max(0, this.deathLife - Math.max(0, dtMs) / 480);
+      this.container.alpha = this.deathLife;
+      if (this.deathLife <= 0) this.container.visible = false;
+    }
+    if (this.ringLife > 0) {
+      this.ringLife = Math.max(0, this.ringLife - Math.max(0, dtMs) / 520);
+      this.ring.alpha = this.ringLife * 0.9;
+      this.ring.visible = this.ringLife > 0;
+    }
+  }
+
+  clearFx(final = false): void {
     this.ringLife = 0;
     this.ring.visible = false;
+    this.deathLife = 0;
+    if (final && !this.unit.alive) {
+      this.deathStarted = true;
+      this.container.visible = false;
+      this.container.alpha = 0;
+    } else if (this.unit.alive) {
+      this.container.alpha = 1;
+      this.container.visible = true;
+    }
   }
 
   setVisual(x: number, y: number): void {
     this.currentX = x;
     this.currentY = y;
     this.container.position.set(x, y);
-    const scale = 0.9 + Math.min(12, Math.max(0, y) / 600) * 0.16;
-    this.container.scale.set(scale);
+    this.baseScale = 0.9 + Math.min(12, Math.max(0, y) / 600) * 0.16;
+    this.container.scale.set(this.baseScale);
     this.container.zIndex = 10 + y;
   }
 

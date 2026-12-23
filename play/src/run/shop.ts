@@ -28,8 +28,12 @@ function makeOffer(entry: CatalogEntry, round: number, slot: number, refresh: nu
   };
 }
 
+function shopSaltBase(state: RunState): number {
+  return state.refreshIndex === 0 ? SALT.shop : SALT.refresh;
+}
+
 function drawRated(pool: CatalogEntry[], state: RunState, slot: number, forceHigh: boolean): CatalogEntry {
-  const salt = SALT.refresh + state.refreshIndex * 16 + slot;
+  const salt = shopSaltBase(state) + state.refreshIndex * 16 + slot;
   const tiers = (['T1', 'T2', 'T3', 'T4', 'T5'] as Rarity[]).filter((tier) => pool.some((entry) => entry.rarity === tier));
   const allowed = forceHigh ? tiers.filter((tier) => tier === 'T4' || tier === 'T5') : tiers;
   const usable = allowed.length ? allowed : tiers;
@@ -52,13 +56,14 @@ export function rollShop(source: RunState, catalog: CatalogEntry[] = PLAYABLE_CA
   const state = structuredClone(source);
   let pool = visibleCatalog(state, catalog);
   const ratedPool = pool.filter((entry) => entry.rarity !== null);
-  const forceHigh = ratedPool.length > 0 && state.round >= MIN_ROUND.T4 && state.pityDry >= PITY_K;
-  if (forceHigh) state.stats.pityTriggers++;
+  const canPity = state.round >= MIN_ROUND.T4;
+  const highPool = pool.filter((entry) => entry.rarity === 'T4' || entry.rarity === 'T5');
+  const forceHigh = canPity && highPool.length > 0 && state.pityDry >= PITY_K;
   const offers: ShopOffer[] = [];
   for (let slot = 0; slot < SHOP_SLOTS && pool.length; slot++) {
     let entry: CatalogEntry;
     if (ratedPool.length === 0) {
-      const salt = SALT.refresh + state.refreshIndex * 16 + slot;
+      const salt = shopSaltBase(state) + state.refreshIndex * 16 + slot;
       entry = pool[derive(state.runSeed, state.round, salt) % pool.length];
     } else {
       entry = drawRated(pool, state, slot, forceHigh && slot === 0);
@@ -67,8 +72,14 @@ export function rollShop(source: RunState, catalog: CatalogEntry[] = PLAYABLE_CA
     pool = pool.filter((item) => item.skill.id !== entry.skill.id);
   }
   state.shop = offers;
-  if (countPity && ratedPool.length && state.round >= MIN_ROUND.T4) {
-    state.pityDry = offers.some((offer) => offer.rarity === 'T4' || offer.rarity === 'T5') ? 0 : state.pityDry + 1;
+  const hasHighOffer = offers.some((offer) => offer.rarity === 'T4' || offer.rarity === 'T5');
+  if (forceHigh && hasHighOffer) {
+    state.stats.pityTriggers++;
+    state.pityDry = 0;
+  } else if (canPity && hasHighOffer) {
+    state.pityDry = 0;
+  } else if (countPity && canPity && highPool.length > 0) {
+    state.pityDry++;
   }
   return state;
 }

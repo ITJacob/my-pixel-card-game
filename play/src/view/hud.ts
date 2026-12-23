@@ -40,7 +40,7 @@ export class BattleHud {
     this.pauseButton.type = 'button';
     this.pauseButton.onclick = actions.pause;
     const skip = controlButton('跳过', actions.skip, '跳过观战直接结算');
-    const surrender = controlButton('投降', actions.surrender, '放弃观战');
+    const surrender = controlButton('弃局', actions.surrender, '放弃观战并推进至真实终局（需确认）');
     const intentsToggle = controlButton('意图', () => {
       const visible = getComputedStyle(this.intents).display !== 'none';
       this.intents.classList.toggle('force-open', !visible);
@@ -65,10 +65,13 @@ export class BattleHud {
     this.intents.replaceChildren();
     for (const unit of battle.units.filter((item) => item.alive)) {
       const row = document.createElement('div');
-      const skill = unit.skills.find((item) => item.id === unit.intent.skillId);
-      const action = unit.intent.action === 'basic' ? '普攻' : unit.intent.action === 'wait' ? '待命' : skill?.name ?? skill?.displayName ?? '技能';
+      const skill = unit.skills.find((item) => item?.id === unit.intent.skillId);
+      const cast = battle.casts.find((item) => item.unitId === unit.id);
+      const action = cast
+        ? `吟唱「${cast.choice.skill?.name ?? '技能'}」（槽 ${cast.choice.slot}，剩 ${cast.remain} 拍）`
+        : unit.intent.action === 'basic' ? '普攻' : unit.intent.action === 'wait' ? '待命' : skill?.name ?? skill?.displayName ?? '技能';
       const move = unit.intent.moveDest ? ` → (${unit.intent.moveDest.col},${unit.intent.moveDest.row})` : '';
-      row.textContent = `${unit.team === 0 ? '我' : '敌'} ${unit.def.name ?? unit.def.id}：${action} · ${reasonLabel(unit.intent.reason)}${move}`;
+      row.textContent = `${unit.team === 0 ? '我' : '敌'} ${unit.def.name ?? '单位'}：${action} · ${reasonLabel(unit.intent.reason)}${move}`;
       this.intents.append(row);
     }
   }

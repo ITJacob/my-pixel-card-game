@@ -1,4 +1,8 @@
 import { MVP_HEROES, SKILL_BY_ID } from './sim/content/index.js';
+import { COLS, ROWS } from './sim/constants.js';
+import { ownHalf } from './sim/geometry.js';
+import { isPolicyId } from './sim/policy.js';
+import { MAX_TEAM, ROUNDS } from './run/config.js';
 import type { RunMode, RunState } from './run/types.js';
 
 export interface StorageLike {
@@ -58,39 +62,86 @@ function isKnownSkillId(value: unknown): value is string {
   return typeof value === 'string' && SKILL_BY_ID.has(value);
 }
 
+function isBoardPosition(col: unknown, row: unknown, team: 0 | 1): boolean {
+  return typeof col === 'number' && Number.isInteger(col) && col >= 0 && col < COLS
+    && typeof row === 'number' && Number.isInteger(row) && row >= 0 && row < ROWS && ownHalf(team, row);
+}
+
 function isHeroRunState(value: unknown, key: string): boolean {
   if (!isRecord(value) || value.heroId !== key || !isHeroId(key)) return false;
-  if (!Number.isInteger(value.col) || !Number.isInteger(value.row)) return false;
+  if (!isBoardPosition(value.col, value.row, 0)) return false;
   if (value.line !== 0 && value.line !== 1) return false;
   if (!Array.isArray(value.slots) || value.slots.length !== 4) return false;
+  if (value.slots[0] !== MVP_HEROES[key].talent.id) return false;
   return value.slots.every((slot, index) => (index === 0 ? isKnownSkillId(slot) : slot === null || isKnownSkillId(slot)));
 }
 
 function isEnemyIntel(value: unknown): boolean {
   if (!isRecord(value) || typeof value.type !== 'string' || typeof value.name !== 'string' || typeof value.boss !== 'boolean') return false;
-  if (!Array.isArray(value.units)) return false;
-  return value.units.every((unit) => isRecord(unit) && isHeroId(unit.heroId)
-    && Number.isInteger(unit.col) && Number.isInteger(unit.row)
-    && Array.isArray(unit.skillIds) && unit.skillIds.every(isKnownSkillId));
+  if (!Array.isArray(value.units) || value.units.length > MAX_TEAM) return false;
+  const cells = new Set<string>();
+  for (const unit of value.units) {
+    if (!isRecord(unit) || !isHeroId(unit.heroId) || !isBoardPosition(unit.col, unit.row, 1)) return false;
+    if (unit.line !== 0 && unit.line !== 1) return false;
+    const key = `${unit.col},${unit.row}`;
+    if (cells.has(key)) return false;
+    cells.add(key);
+    if (!Array.isArray(unit.skillIds) || !unit.skillIds.length || unit.skillIds.length > 4 || !unit.skillIds.every(isKnownSkillId)) return false;
+    if (unit.policies !== undefined && (!Array.isArray(unit.policies) || unit.policies.length !== unit.skillIds.length
+      || !unit.policies.every((policy) => policy === null || isPolicyId(policy)))) return false;
+  }
+  return true;
+}
+
+function isHistoryEntry(value: unknown): boolean {
+  return isRecord(value)
+    && Number.isInteger(value.round) && (value.round as number) >= 1 && (value.round as number) <= ROUNDS
+    && typeof value.enemyType === 'string'
+    && Array.isArray(value.team) && value.team.length >= 1 && value.team.length <= MAX_TEAM && value.team.every(isHeroId)
+    && (value.winner === 0 || value.winner === 1 || value.winner === 2)
+    && Number.isInteger(value.tick) && (value.tick as number) >= 0
+    && isFiniteNumber(value.goldAfter) && isFiniteNumber(value.lifeAfter)
+    && typeof value.signature === 'string';
+}
+
+function isSettlement(value: unknown): boolean {
+  return isRecord(value)
+    && Number.isInteger(value.round) && (value.round as number) >= 1 && (value.round as number) <= ROUNDS
+    && (value.winner === 0 || value.winner === 1 || value.winner === 2) && typeof value.reason === 'string'
+    && isFiniteNumber(value.baseGold) && isFiniteNumber(value.streakGold)
+    && isFiniteNumber(value.interestGold) && isFiniteNumber(value.lifeLost);
 }
 
 export function isValidRunState(value: unknown): value is RunState {
   if (!isRecord(value)) return false;
   if (typeof value.mode !== 'string' || !RUN_MODES.has(value.mode as RunMode)) return false;
-  if (!isFiniteNumber(value.runSeed) || !isFiniteNumber(value.round) || !isFiniteNumber(value.life) || !isFiniteNumber(value.gold)) return false;
+  if (!isFiniteNumber(value.runSeed) || !isFiniteNumber(value.round) || !Number.isInteger(value.round)
+    || value.round < 1 || value.round > ROUNDS || !isFiniteNumber(value.life) || !isFiniteNumber(value.gold)) return false;
   if (!Array.isArray(value.opening) || !value.opening.every(isHeroId)) return false;
   if (!isRecord(value.roster)) return false;
   for (const [key, heroState] of Object.entries(value.roster)) {
     if (!isHeroRunState(heroState, key)) return false;
   }
-  if (!Array.isArray(value.team) || !value.team.every((id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(value.roster, id))) return false;
-  if (!isRecord(value.policies) || !isRecord(value.quotaUsed) || !isRecord(value.stats)) return false;
+  const minTeam = value.mode === 'opening' ? 0 : 1;
+  if (!Array.isArray(value.team) || value.team.length < minTeam || value.team.length > MAX_TEAM
+    || !value.team.every((id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(value.roster, id))) return false;
+  if (new Set(value.team).size !== value.team.length) return false;
+  const teamCells = new Set<string>();
+  for (const id of value.team) {
+    const heroState = value.roster[id] as { col: number; row: number };
+    const cell = `${heroState.col},${heroState.row}`;
+    if (teamCells.has(cell)) return false;
+    teamCells.add(cell);
+  }
+  if (!isRecord(value.policies) || !Object.values(value.policies).every((list) => Array.isArray(list)
+    && list.length <= 4 && list.every((policy) => policy === null || isPolicyId(policy)))) return false;
+  if (!isRecord(value.quotaUsed) || !isRecord(value.stats)) return false;
   if (!Array.isArray(value.heroShop) || !value.heroShop.every(isHeroId)) return false;
   if (!Array.isArray(value.shop) || !value.shop.every((offer) => isRecord(offer)
     && typeof offer.id === 'string' && isKnownSkillId(offer.skillId) && isFiniteNumber(offer.price))) return false;
   if (value.enemy !== null && !isEnemyIntel(value.enemy)) return false;
-  if (!Array.isArray(value.history)) return false;
-  if (value.lastSettlement !== null && !isRecord(value.lastSettlement)) return false;
+  if (!Array.isArray(value.history) || !value.history.every(isHistoryEntry)) return false;
+  if (value.lastSettlement !== null && !isSettlement(value.lastSettlement)) return false;
   for (const key of ['purchasedHeroes', 'refreshIndex', 'pityDry', 'streakWin', 'streakLoss'] as const) {
     if (!isFiniteNumber(value[key])) return false;
   }
@@ -134,7 +185,7 @@ export function loadSavedRun(storage: StorageLike | null): SavedRunEnvelope | nu
   try {
     const parsed: unknown = JSON.parse(raw);
     if (isRecord(parsed) && parsed.version === SAVE_VERSION && typeof parsed.runId === 'string' && parsed.runId.length > 0
-      && isValidRunState(parsed.run)) {
+      && isValidRunState(parsed.run) && !parsed.run.ended && parsed.run.mode !== 'ended') {
       return {
         version: SAVE_VERSION,
         runId: parsed.runId,
@@ -148,6 +199,10 @@ export function loadSavedRun(storage: StorageLike | null): SavedRunEnvelope | nu
 }
 
 export function saveRun(storage: StorageLike | null, run: RunState, runId: string, savedAt = Date.now()): boolean {
+  if (run.ended || run.mode === 'ended') {
+    clearSavedRun(storage);
+    return false;
+  }
   if (!storage || !isValidRunState(run)) return false;
   try {
     const envelope: SavedRunEnvelope = { version: SAVE_VERSION, runId, savedAt, run };

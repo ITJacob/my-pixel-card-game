@@ -1,6 +1,6 @@
-import { statusById } from './content/index.js';
+import { STATUS_LIST, statusById } from './content/index.js';
 import { emit } from './events.js';
-import type { Battle, StatusDef, StatusInstance, Unit } from './types.js';
+import type { Battle, StatusDef, StatusInstance, StatusTrigger, Unit } from './types.js';
 
 export function getStacks(unit: Unit, category: string): number {
   let total = 0;
@@ -14,57 +14,83 @@ export function hasAnyStatus(unit: Unit): boolean {
   return unit.statuses.some((status) => status.remain > 0);
 }
 
-function pushStatus(battle: Battle, target: Unit, def: StatusDef): StatusInstance {
-  const status: StatusInstance = {
-    id: def.id,
-    category: def.category,
-    stacks: 1,
-    remain: def.duration,
-    age: 0,
-    used: false,
-    mountedTick: battle.tick,
-  };
-  target.statuses.push(status);
-  return status;
+export function queueStatusTrigger(
+  battle: Battle,
+  holderId: string,
+  attackerId: string | null,
+  statusId: string,
+  kind: StatusTrigger,
+  stacks: number,
+): void {
+  const def = statusById(statusId);
+  if (!def || def.trigger !== kind || !def.effects.length) return;
+  battle.pendingTriggers.push({ kind, holderId, attackerId, statusId, stacks });
 }
 
-export function mountStatus(battle: Battle, target: Unit, statusId: string): void {
-  const def = statusById(statusId);
-  if (!def || !target.alive) return;
+export interface MountOptions {
+  category?: string;
+  duration?: number;
+}
+
+function mountWithDef(battle: Battle, target: Unit, def: StatusDef, options: MountOptions = {}): StatusInstance | null {
+  if (!target.alive) return null;
+  const duration = options.duration ?? def.duration;
+  const category = options.category ?? def.category;
   const active = target.statuses.filter((status) => status.id === def.id && status.remain > 0);
   const existing = active[0];
+  let instance: StatusInstance;
   if (existing && def.stackPolicy === 'refresh') {
-    existing.remain = def.duration;
+    existing.remain = duration;
+    existing.category = category;
     existing.stacks = Math.min(def.maxStacks, existing.stacks + 1);
     existing.used = false;
+    instance = existing;
   } else if (def.stackPolicy === 'independent' && active.length >= def.maxStacks) {
-    active.sort((a, b) => a.remain - b.remain)[0].remain = def.duration;
+    const oldest = [...active].sort((a, b) => a.remain - b.remain || a.mountedTick - b.mountedTick)[0];
+    oldest.remain = duration;
+    oldest.category = category;
+    oldest.used = false;
+    instance = oldest;
   } else {
-    pushStatus(battle, target, def);
+    instance = {
+      id: def.id,
+      category,
+      stacks: 1,
+      remain: duration,
+      age: 0,
+      used: false,
+      mountedTick: battle.tick,
+    };
+    target.statuses.push(instance);
   }
+  queueStatusTrigger(battle, target.id, null, def.id, 'on_applied', instance.stacks);
   emit(battle, {
     type: 'StatusMounted', unitId: target.id, team: target.team,
-    data: { statusId, category: def.category, stacks: getStacks(target, def.category) },
+    data: { statusId: def.id, category, stacks: getStacks(target, category) },
   });
+  return instance;
 }
 
-export function mountLegacyMark(battle: Battle, target: Unit, category: string, ticks: number): void {
-  const def: StatusDef = {
+export function mountStatus(battle: Battle, target: Unit, statusId: string, options: MountOptions = {}): StatusInstance | null {
+  const def = statusById(statusId);
+  return def ? mountWithDef(battle, target, def, options) : null;
+}
+
+export function statusDefForMarkCategory(category: string): StatusDef | undefined {
+  const categoryMatch = category !== 'mark' && category !== 'zone'
+    ? STATUS_LIST.find((status) => status.category === category)
+    : undefined;
+  const idMatch = STATUS_LIST.find((status) => status.id === `st_${category}_mark`)
+    ?? STATUS_LIST.find((status) => status.id === `st_${category}_zone`);
+  return categoryMatch ?? idMatch;
+}
+
+export function mountLegacyMark(battle: Battle, target: Unit, category: string, ticks: number): StatusInstance | null {
+  const def = statusDefForMarkCategory(category);
+  if (def) return mountWithDef(battle, target, def, { category, duration: ticks });
+  const fallback: StatusDef = {
     id: 'legacy_mark', category, duration: ticks, maxStacks: 1,
     stackPolicy: 'refresh', trigger: 'on_opportunity', effects: [],
   };
-  const existing = target.statuses.find((status) => status.id === def.id && status.remain > 0);
-  if (existing) {
-    existing.category = category;
-    existing.remain = ticks;
-    existing.stacks = 1;
-    existing.used = false;
-    existing.mountedTick = battle.tick;
-  } else {
-    pushStatus(battle, target, def);
-  }
-  emit(battle, {
-    type: 'StatusMounted', unitId: target.id, team: target.team,
-    data: { statusId: def.id, category, stacks: 1 },
-  });
+  return mountWithDef(battle, target, fallback, { category, duration: ticks });
 }

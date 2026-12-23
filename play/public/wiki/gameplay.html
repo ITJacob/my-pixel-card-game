@@ -78,7 +78,7 @@
         <tbody>
           <tr><th scope="row">① 开局</th><td>随机三选一，你<strong>免费</strong>选一个英雄（零金币），<a href="glossary.html#life">生命</a>置 10。</td><td>免费 · 生命 10 <cite class="source">ddd/00 §五</cite></td></tr>
           <tr><th scope="row">② 对局</th><td>编队冻结后纯观战，零决策输入。</td><td><a href="glossary.html#battle">对局</a>内不接输入 <cite class="source">ddd/01 §一</cite></td></tr>
-          <tr><th scope="row">③ 结算</th><td>胜 +3 金、败 +0 金，连胜或连败额外 +1，再按 <span class="mono">floor(金币×0.1)</span> 结算利息；败一次生命 −1。</td><td>3 / 0 / 1；利息上限 5 <cite class="source">ddd/07 §五</cite></td></tr>
+          <tr><th scope="row">③ 结算</th><td>胜 +3 金、败 +0 金；连胜与连败规则对称：从第 2 连胜/连败起每层边际 +1、最多计 3 层（首胜/首败均 +0，第 2 场 +1、第 3 场 +2、第 4 场起每层 +3），再按 <span class="mono">floor(金币×0.1)</span> 结算利息（上限 5）；败一次生命 −1。</td><td>基础 3 / 0；连胜败每层 1、截断 3 层（首层 0）；利息上限 5 <cite class="source">ddd/07 §五 · play/src/run/campaign.ts</cite></td></tr>
           <tr><th scope="row">④ 整备</th><td>先看下一轮敌方情报，再买英雄、买技能、调站位、按需刷新。</td><td>情报先于购买与站位公开 <cite class="source">ddd/07 §一</cite></td></tr>
           <tr><th scope="row">⑤ 下一轮</th><td>轮次即层，第 50 轮是终极 Boss，通关即结束。</td><td>层数 / Boss 轮 50 <cite class="source">ddd/00 §五</cite></td></tr>
         </tbody>
@@ -99,16 +99,16 @@
         <caption>准备阶段你能改什么</caption>
         <thead><tr><th scope="col">决策轴</th><th scope="col">你能做什么</th><th scope="col">影响什么</th></tr></thead>
         <tbody>
-          <tr><th scope="row">编队</th><td>从名册选上场 4 人</td><td>队伍构成、出手链长度 <cite class="source">ddd/04 §二</cite></td></tr>
+          <tr><th scope="row">编队</th><td>开局 1 人起步，从名册选上场 1..4 人（上限 4 人）</td><td>队伍构成、出手链长度 <cite class="source">ddd/04 §二</cite></td></tr>
           <tr><th scope="row">格位</th><td>逐单位指定六边形格的行与列</td><td>谁先被索敌、接战时序 <cite class="source">ddd/02 §二</cite></td></tr>
-          <tr><th scope="row">技能装配</th><td>每槽装一张技能，四条缺省策略（常击 / 影辉兑现 / 危急反制 / 双相裁决）选一或沿用缺省</td><td>出手条件、档位与分支 <cite class="source">ddd/03 §一、§四</cite></td></tr>
+          <tr><th scope="row">技能装配</th><td>每槽装一张技能，每槽可选四条策略（常击 / 影辉兑现 / 危急反制 / 双相裁决）覆盖或「沿用缺省」</td><td>出手条件、档位与分支 <cite class="source">ddd/03 §一、§四</cite></td></tr>
           <tr><th scope="row">技能升级</th><td>买后继覆盖前置所在的装配槽</td><td>链前进一格，槽数不变 <cite class="source">ddd/07 §三</cite></td></tr>
           <tr><th scope="row">槽位序</th><td>确定同档破平顺序，天赋槽 0 恒最先</td><td>裁决链稳定序 <cite class="source">ddd/03 §二</cite></td></tr>
           <tr><th scope="row">种子</th><td>本轮 <span class="mono">roundSeed</span></td><td>起始相位抖动、敌方布阵与策略 <cite class="source">ddd/04 §二</cite></td></tr>
         </tbody>
       </table>
     </div>
-    <p class="small">刷新成本已标定为 <strong>1 金 / 次</strong>；英雄价格按结构等价复用阵型解锁价 <strong>[30, 50, 75]</strong>；完整英雄名册规模：<span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>。<cite class="source">ddd/00 §五 · ddd/07 §五</cite></p>
+    <p class="small">刷新成本 <strong>1 金 / 次</strong>；英雄商店前三笔 <strong>30 / 50 / 75</strong> 金、第 4 笔起沿用 <strong>75</strong> 金，可买齐当前全部 <strong>6 名 MVP 英雄</strong>用于替补换人。技能商店池当前为 <strong>46 张可达卡</strong>（含 12 张 MVP 链卡），稀有度均未定档、统一 <strong>3 金</strong>；另 6 张前置为旧 t1–t4 的链卡暂隔离在商店外。装配页显示「距 L4 剩余级数」与策略覆盖入口，布阵支持两名出战英雄原子换位。<cite class="source">ddd/07 §三–§五 · play/src/run/loadout.ts</cite></p>
   </section>
 
   <section id="spectate" aria-labelledby="spectate-title">
@@ -124,7 +124,7 @@
           <tr><th scope="row">倍速</th><td>1× / 2× / 4× 切换播放速度</td><td>零影响，事件流不变</td></tr>
           <tr><th scope="row">暂停</th><td>暂停 / 继续播放</td><td>零影响，事件流不变</td></tr>
           <tr><th scope="row">跳过</th><td>一次跳到终局</td><td>零影响，签名与逐 tick 观战一致 <cite class="source">ddd/06 §三</cite></td></tr>
-          <tr><th scope="row">投降</th><td>放弃观战</td><td>不判负、不写终局，连结算标记也不改 <cite class="source">ddd/00 §三 INV-12</cite></td></tr>
+          <tr><th scope="row">投降（界面显示「弃局」）</th><td>弹确认框后放弃观战，推进到真实终局</td><td>不直接改写战斗终局字段；战役按推进至终局的真实结果结算，视图标记「弃局」 <cite class="source">ddd/00 §三 INV-12 · ddd/07 §五</cite></td></tr>
         </tbody>
       </table>
     </div>
@@ -172,7 +172,7 @@
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 2026-12-21 同步更新 · 纯静态版，手机/本地均可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-23 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>英雄 · 玩家 Wiki v3</title>
-<meta name="description" content="四名基准英雄的 HP、攻击、出手速率与天赋逐项列出，数值来自纸面原型基准实测；满编四人上场，买英雄只为针对敌方类型换人，不做人口扩张。">
+<meta name="description" content="四名基准验证英雄与 6 名 MVP 英雄的 HP、攻击、出手速率与天赋逐项列出；开局 1 人、上场 1..4 人、上限 4 人，可买齐 6 人做替补换位。">
 <link rel="stylesheet" href="style.css">
 <script src="entities.js" defer></script>
 <script src="app.js" defer></script>
@@ -55,25 +55,25 @@
 <main id="main" class="container">
   <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span>读懂设计</span><span class="sep" aria-hidden="true">›</span><span aria-current="page">英雄</span></nav>
 
-  <h1>四名基准英雄，满编四人上场</h1>
+  <h1>英雄名册：开局 1 人、上场 1..4 人</h1>
 
   <section id="baseline" aria-labelledby="baseline-title">
     <h2 id="baseline-title">先说口径</h2>
-    <p>下列为<strong>基准实测</strong>数值——纸面原型基准对局使用的四名英雄字面量，来自 <span class="mono mono-field">play/proto/battle-probe.cjs</span> 的 <span class="mono">HEROES</span> / <span class="mono">TALENTS</span>，与 <span class="mono">ddd/00</span> §五台账逐项一致。上场固定 4 人，不随轮次增长；买英雄的收益只在针对敌方类型换人，不是扩张人口。<cite class="source">ddd/00 §五 · ddd/07 §四</cite></p>
-    <p>字段读法：<span class="mono">hp</span> 生命、<span class="mono">atk</span> 普攻伤害、<span class="mono">rate</span> 机会量表增速（越高出手越频繁）、<span class="mono">range</span> 攻击距离（格数，封闭档 <span class="mono">{1,3,4}</span>）、天赋是随英雄发放、不可替换的槽 0 技能。四项均为纸面原型基准实测字面量，逐项有出处。<cite class="source">ddd/00 §二</cite> · <cite class="source">ddd/04 §八</cite> · <cite class="source">ddd/02 §六</cite> · <cite class="source">battle-probe.cjs L65–68</cite></p>
+    <p>下列为<strong>基准验证组</strong>字面量——正式客户端 <span class="mono mono-field">play/src/sim/content/legacy.ts</span> 中四名基准英雄与天赋资产，与 <span class="mono">docs/ddd/00</span> §五台账逐项一致，用于站位与对称门槛验证。当前战役名册为 6 名 MVP 英雄：<strong>开局免费三选一从 1 人起步，上场 1..4 人、上限 4 人</strong>；可在名册内上阵/下阵做替补换人，不会突破 4 人人口上限。<cite class="source">ddd/07 §四 · play/src/run/campaign.ts</cite></p>
+    <p>字段读法：<span class="mono">hp</span> 生命、<span class="mono">atk</span> 普攻伤害、<span class="mono">rate</span> 机会量表增速（越高出手越频繁）、<span class="mono">range</span> 攻击距离（格数，封闭档 <span class="mono">{1,3,4}</span>）、天赋是随英雄发放、不可替换的槽 0 技能。四项均为正式客户端基准资产字面量，逐项有出处。<cite class="source">ddd/00 §二</cite> · <cite class="source">ddd/04 §八</cite> · <cite class="source">ddd/02 §六</cite> · <cite class="source">play/src/sim/content/legacy.ts</cite></p>
     <aside class="note note--success">
       <span class="note-icon" aria-hidden="true">✓</span>
-      <div><strong>射程为定稿值</strong>　四名英雄射程依次 <span class="mono">1 / 4 / 3 / 1</span>（<span class="mono">range.normal</span>），与 HP / atk / rate 同批实测。<span class="mono">range.tight</span> 是消融变量，不作定稿值。<cite class="source">battle-probe.cjs L65–68</cite></div>
+      <div><strong>射程为定稿值</strong>　四名基准英雄射程依次 <span class="mono">1 / 4 / 3 / 1</span>，均落在封闭档 <span class="mono">{1,3,4}</span> 内，与 HP / 攻击 / 速率同批标定。<cite class="source">play/src/sim/content/legacy.ts · ddd/00 §五</cite></div>
     </aside>
   </section>
 
   <section id="mvp-heroes" aria-labelledby="mvp-heroes-title">
     <h2 id="mvp-heroes-title">首版去壳 MVP 英雄（3 派系 × 2 家族 = 6 名）</h2>
-    <p>来自 <span class="mono mono-field">play/proto/mvp-slice.cjs</span>：差异化白板轮廓、真实推/拉/换位、多状态独立叠层与自治触发（到期 / 每拍 / 受击），以及各自不同的 <span class="mono">L0 → L2 → L4</span> 派系基因链（30 种子镜像全 <span class="mono">0:0:30</span>、确定性复现通过）。<cite class="source">mvp-slice.cjs</cite></p>
+    <p>来自正式客户端 <span class="mono mono-field">play/src/sim/content/mvp.ts</span> 与 <span class="mono">index.ts</span>：差异化白板轮廓、真实推/拉/换位、多状态独立叠层与自治触发（到期 / 周期 / 受击），以及各自不同的 <span class="mono">L0 → L2 → L4</span> 专属链（30 种子镜像全 <span class="mono">0:0:30</span>、确定性复现通过）。卡面说明直接由运行时 <span class="mono">describeBranch</span> 数值拼装，范围技能显示折价后的每目标伤害。<cite class="source">play/src/sim/content/index.ts</cite></p>
     <div id="codex-mvp-heroes"></div>
     <aside class="note note--info">
       <span class="note-icon" aria-hidden="true">i</span>
-      <div><strong>调优提示</strong>　派系·柒双奶在原型测试中续航偏强（镜像打满 60 秒），迁入正式客户端时会回调治疗量；其余 6 个派系将按同一真机制标准逐个扩充。</div>
+      <div><strong>实装状态说明</strong>　6 名 MVP 英雄已直接迁入正式客户端模拟层，治疗、量表与状态触发均按 <span class="mono">StatusDef</span> 在拍边界结算，<strong>不存在「迁入时再回调治疗量」的待办补丁</strong>。敌方第 25 轮起由 L4 在同一装配位置替换 L2，不会同时塞入 L2 与 L4；敌方各阵容也不再重复上同名英雄。其余 6 个派系将在后续按同一真机制标准扩充。<cite class="source">play/src/run/enemy.ts · mvp.ts</cite></div>
     </aside>
   </section>
 
@@ -87,7 +87,7 @@
         <div class="stat-row"><span>rate</span><span class="val">16</span></div>
         <div class="stat-row"><span>射程</span><span class="val">1</span></div>
         <div class="stat-row"><span>天赋</span><span class="val">t1</span></div>
-        <p class="small">atk 四者最高、rate 中上、HP 中上。<cite class="source">battle-probe.cjs L65–68</cite></p>
+        <p class="small">atk 四者最高、rate 中上、HP 中上。<cite class="source">play/src/sim/content/legacy.ts</cite></p>
       </article>
       <article class="hero-card" id="hero-2">
         <h3>英雄·贰</h3>
@@ -96,7 +96,7 @@
         <div class="stat-row"><span>rate</span><span class="val">18</span></div>
         <div class="stat-row"><span>射程</span><span class="val">4</span></div>
         <div class="stat-row"><span>天赋</span><span class="val">t2</span></div>
-        <p class="small">rate 四者最高，出手最频繁。<cite class="source">battle-probe.cjs L65–68</cite></p>
+        <p class="small">rate 四者最高，出手最频繁。<cite class="source">play/src/sim/content/legacy.ts</cite></p>
       </article>
       <article class="hero-card" id="hero-3">
         <h3>英雄·叁</h3>
@@ -105,7 +105,7 @@
         <div class="stat-row"><span>rate</span><span class="val">14</span></div>
         <div class="stat-row"><span>射程</span><span class="val">3</span></div>
         <div class="stat-row"><span>天赋</span><span class="val">t3</span></div>
-        <p class="small">HP、atk 均为四者最低。<cite class="source">battle-probe.cjs L65–68</cite></p>
+        <p class="small">HP、atk 均为四者最低。<cite class="source">play/src/sim/content/legacy.ts</cite></p>
       </article>
       <article class="hero-card" id="hero-4">
         <h3>英雄·肆</h3>
@@ -114,7 +114,7 @@
         <div class="stat-row"><span>rate</span><span class="val">13</span></div>
         <div class="stat-row"><span>射程</span><span class="val">1</span></div>
         <div class="stat-row"><span>天赋</span><span class="val">t4</span></div>
-        <p class="small">HP 四者最高、rate 四者最低。<cite class="source">battle-probe.cjs L65–68</cite></p>
+        <p class="small">HP 四者最高、rate 四者最低。<cite class="source">play/src/sim/content/legacy.ts</cite></p>
       </article>
     </div>
 
@@ -138,30 +138,30 @@
         </tbody>
       </table>
     </div>
-    <p class="small">HP <span class="mono">300/184/168/340</span>、atk <span class="mono">13/11/8/9</span>、rate <span class="mono">16/18/14/13</span>、射程 <span class="mono">1/4/3/1</span> 见 <span class="mono mono-field">battle-probe.cjs L65–68</span>，与 <span class="mono">00</span> §五台账一致。<cite class="source">ddd/00 §五</cite> 定位描述只用已登记字段做客观排序对比，不写未定标签。</p>
-    <p>四名基准英雄的天赋缺省策略均为「常击（恒真）」，命中即写一条伤害；槽 0 不被后继替换。<cite class="source">battle-probe.cjs TALENTS · ddd/03 §四 · ddd/07 §三</cite> 天赋的伤害 / 冷却 / 能量数值作为「基准数值锚点」放在 <a href="skills.html#baseline-stats">技能页</a>，本页不重复。</p>
+    <p class="small">HP <span class="mono">300/184/168/340</span>、atk <span class="mono">13/11/8/9</span>、rate <span class="mono">16/18/14/13</span>、射程 <span class="mono">1/4/3/1</span> 见 <span class="mono mono-field">play/src/sim/content/legacy.ts</span>，与 <span class="mono">00</span> §五台账一致。<cite class="source">ddd/00 §五</cite> 定位描述只用已登记字段做客观排序对比，不写未定标签。</p>
+    <p>四名基准英雄的天赋缺省策略均为「常击（恒真）」，命中即写一条伤害；槽 0 不被后继替换。<cite class="source">play/src/sim/content/legacy.ts · ddd/03 §四 · ddd/07 §三</cite> 天赋的伤害 / 冷却 / 能量数值作为「基准数值锚点」放在 <a href="skills.html#baseline-stats">技能页</a>，本页不重复。</p>
 
     <aside class="pending-note">
-      英雄价格已追认结构等价复用阵型解锁价 <strong>[30, 50, 75]</strong>；完整英雄名册规模与强弱梯度仍 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>。<cite class="source">ddd/00 §五</cite>
+      当前英雄名册为上述 <strong>6 名 MVP 英雄</strong>，商店购买价前三笔 <strong>30 / 50 / 75</strong> 金、第 4 笔起沿用 <strong>75</strong> 金，支持全部买齐后做替补换位；50 轮整体强度标定与更多派系扩池属后续平衡工作。<cite class="source">play/src/run/config.ts · loadout.ts</cite>
     </aside>
   </section>
 
   <section id="team" aria-labelledby="team-title">
     <h2 id="team-title">阵容思想</h2>
-    <p>上场 4 人固定；针对特殊敌人，<strong>优先换上场英雄</strong>，其次才用技能对策（填剩余装配槽或升级覆盖主链节点），不为对策单开第 5 槽。<cite class="source">ddd/07 §三、§四</cite></p>
+    <p>上场 <strong>1..4 人、上限 4 人</strong>（开局 1 人起步）；针对特殊敌人，<strong>优先换上场英雄</strong>，其次才用技能对策（填剩余装配槽或升级覆盖主链节点），不为对策单开第 5 槽。<cite class="source">ddd/07 §三、§四</cite></p>
     <ul class="inline-list">
       <li>天赋数值锚点与技能装配 → <a href="skills.html#baseline-stats">技能页</a></li>
       <li>站位怎么影响谁先接战 → <a href="mechanics.html#hex-field">战场格盘</a></li>
     </ul>
   </section>
 
-  <section aria-labelledby="faction-codex-title">
+  <section aria-labelledby="faction-codex">
     <h2 id="faction-codex">九大派系</h2>
     <p>派系是风味与机制的分叉层：同一派系内的家族共享一组「共同信号」，但必须落在不同出手档才算合格分叉。下列 9 个派系取自 <span class="mono mono-field">ddd/08</span> §二，是设计定稿的命题与信号域。</p>
     <div class="codex-grid codex-grid--lore" id="codex-factions"></div>
   </section>
 
-  <section aria-labelledby="family-codex-title">
+  <section aria-labelledby="family-codex">
     <h2 id="family-codex">二十二家族</h2>
     <p>家族是派系内的机制位签名，回答「这个家族凭什么区别于同派系兄弟」。每行给出主机制位、命中动作、战前抉择与输面。命中动作标 ✱ 的动词属待定价层、实装前须定价。取自 <span class="mono mono-field">ddd/08</span> §三。</p>
     <div class="codex-grid codex-grid--lore" id="codex-families"></div>
@@ -195,7 +195,7 @@
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 2026-12-21 同步更新 · 纯静态版，手机/本地均可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-23 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

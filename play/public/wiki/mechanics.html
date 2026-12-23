@@ -74,7 +74,7 @@
       <section aria-labelledby="hex-field">
         <h2 id="hex-field">战场格盘</h2>
         <h3>先分两层</h3>
-        <p><strong>逻辑层</strong>用六边形格坐标 <span class="mono mono-field">axial(q,r)</span> 定地址，距离是格步数，用于索敌、射程、占位、移动、命中，并写进事件流。<strong>表现层</strong>把格中心换算成像素、做补间和 2.5D 阴影，只负责好看，不写回逻辑层。整数像素坐标 + 欧氏距离冒充「离散寻址」是错的。<cite class="source">ddd/02 §一</cite></p>
+        <p><strong>逻辑层</strong>用 even-r 偏移格坐标 <span class="mono mono-field">offset (col,row)</span> 定地址（偶数行水平对齐、奇数行左错半格），内部换算为 axial 后按 cube 格步数计距；坐标用于索敌、射程、占位、移动、命中，并以 <span class="mono">(col,row)</span> 写进事件流。<strong>表现层</strong>把格中心换算成像素、做补间和 2.5D 阴影，只负责好看，不写回逻辑层。整数像素坐标 + 欧氏距离冒充「离散寻址」是错的。<cite class="source">ddd/02 §一</cite></p>
 
         <h3>格盘规格</h3>
         <p class="scroll-hint">← 左右滑动查看完整表格</p>
@@ -84,23 +84,23 @@
             <thead><tr><th scope="col">项</th><th scope="col">值</th><th scope="col">出处</th></tr></thead>
             <tbody>
               <tr><th scope="row">格盘</th><td>9 列 × 12 行，每方 6 行 × 9 列 = 54 格</td><td><cite class="source">ddd/02 §二 · ddd/00 §五</cite></td></tr>
-              <tr><th scope="row">坐标</th><td><span class="mono mono-field">axial / cube (q,r)</span>，<span class="mono">s = −q−r</span></td><td><cite class="source">ddd/02 §二</cite></td></tr>
+              <tr><th scope="row">坐标</th><td>逻辑地址 <span class="mono mono-field">offset (col,row)</span>（col 0..8、row 0..11）；内部 axial/cube <span class="mono">q = col − floor((row+1)/2)</span>、<span class="mono">r = row</span>、<span class="mono">s = −q−r</span></td><td><cite class="source">ddd/02 §二 · play/src/sim/geometry.ts</cite></td></tr>
               <tr><th scope="row">格距</th><td><span class="mono mono-field">(abs Δq + abs Δr + abs Δs) / 2</span>，等价 <span class="mono mono-field">max(abs Δq, abs Δr, abs Δs)</span></td><td><cite class="source">ddd/02 §二 · ddd/00 §五</cite></td></tr>
-              <tr><th scope="row">中线</th><td>敌方 <span class="mono">r=0..5</span>，己方 <span class="mono">r=6..11</span></td><td><cite class="source">ddd/02 §二</cite></td></tr>
+              <tr><th scope="row">中线</th><td>敌方 <span class="mono">row=0..5</span>，己方 <span class="mono">row=6..11</span>；镜像 <span class="mono">(8−col, 11−row)</span> 等距</td><td><cite class="source">ddd/02 §二 · play/src/sim/geometry.ts</cite></td></tr>
               <tr><th scope="row">占位</th><td>一格一单位，占用即时更新</td><td><cite class="source">ddd/02 §二</cite></td></tr>
             </tbody>
           </table>
         </div>
 
         <figure>
-          <img src="assets/hex-field.svg" width="590" height="470" alt="六边形格盘 9 列 12 行，每方 54 格示意，含中线、双方前排与单位示例">
-          <figcaption>图：9 列 × 12 行蜂窝示意；中线以上为敌方半区 <span class="mono">r=0..5</span>，以下为己方半区 <span class="mono">r=6..11</span>，细描边格为双方前排，圆点为四名单位示例。格距按 cube 最少步数计算，像素位置只存在于表现层。</figcaption>
+          <img src="assets/hex-field.svg" width="590" height="490" alt="9 列 12 行 even-r 六边形格盘示意，奇数行左错半格，含中线、双方半区与坐标标注">
+          <figcaption>图：9 列 × 12 行 even-r 蜂窝格盘（590×490）；逻辑地址为 <span class="mono">(col,row)</span>，奇数行左错半格，中线以上为敌方半区 <span class="mono">row=0..5</span>、以下为己方半区 <span class="mono">row=6..11</span>。格距按内部 cube 最少步数计算，像素位置只存在于表现层。</figcaption>
         </figure>
 
         <h3>射程与站位</h3>
         <p>攻击距离是单位固有<strong>格数</strong>，封闭三档 <span class="mono">1（近战）/ 3（多数远程）/ 4（上限）</span>，射程内驻留、不越过目标。<cite class="source">ddd/02 §六 · ddd/00 §五</cite></p>
         <p><a href="glossary.html#line">阵线</a>在冻结时定死：前排 <span class="mono">line=0</span>、后排 <span class="mono">line=1</span>；后排落点与移动目标格只在本方半区（局部行 <span class="mono">lrow ≥ 6</span>），无合法落点时压到半区内离目标最近的格——这叫<strong>压线推进</strong>，防止双方后排隔盘僵持。<cite class="source">ddd/02 §五 · ddd/00 §五 INV-14</cite></p>
-        <p>占位扇面是占位分配、不是角度槽：在目标格射程环内按局部坐标破平取最近空格，后来者退到相邻空格，自然围成弧。<cite class="source">ddd/02 §四</cite> 四名基准英雄的逐项射程为 <span class="mono">1 / 4 / 3 / 1</span>（<span class="mono">range.normal</span>），见 <a href="heroes.html">英雄页</a>。<cite class="source">battle-probe.cjs L65–68</cite></p>
+        <p>占位扇面是占位分配、不是角度槽：在目标格射程环内按局部坐标破平取最近空格，后来者退到相邻空格，自然围成弧。<cite class="source">ddd/02 §四</cite> 四名基准英雄的逐项射程为 <span class="mono">1 / 4 / 3 / 1</span>（封闭射程档），见 <a href="heroes.html">英雄页</a>。<cite class="source">play/src/sim/content/legacy.ts</cite></p>
 
         <h3>索敌与移动</h3>
         <p><a href="glossary.html#sticky-target">粘滞目标</a>首次锁定格距最近敌人（相等按单位序号破平），之后保持到失效才重选；超出射程不触发重选。<cite class="source">ddd/02 §三 · INV-10</cite> 每 tick 在授予机会前走 1 格，速度差由 <span class="mono">rate</span> 表达，不另设移动速度。<cite class="source">ddd/02 §五</cite></p>
@@ -110,7 +110,7 @@
         <h2 id="band-five">出手策略</h2>
         <h3>机会与量表</h3>
         <p>每个单位攒满 <strong>75 点</strong>机会量表获得一次<a href="glossary.html#opportunity">机会</a>——有机会未必出手。出手速率由 <span class="mono">rate</span> 决定（基准英雄为 16 / 18 / 14 / 13），每 tick 加 <span class="mono">rate</span>、能量 +1、CD −1。<cite class="source">ddd/00 §五 · ddd/01 §三、§五</cite></p>
-        <p>tick 执行序：时钟 → 量表 → 单位 → 移动 → 机会授予 → 结算 → tick 边界击杀失活 → 终局判定，<strong>先推进世界再授予机会</strong>。<cite class="source">ddd/01 §三 · INV-04</cite></p>
+        <p>tick 执行序：时钟/相位推进 → 生命快照与量表/能量/冷却推进 → 护壁检查 → 移动 → 机会选择与起吟扣费/即时结算 → tick 边界（持续型状态与格域时长递减与到期登记、到期吟唱结算或作废、自治触发与非伤害效果落账、击杀统一失活）→ 终局判定，<strong>先推进世界再授予机会</strong>。吟唱起始拍不递减剩余拍数，<span class="mono">castTime=1</span> 在次拍结算前始终可被「敌方蓄力」读到。<cite class="source">ddd/01 §三 · play/src/sim/battle.ts</cite></p>
 
         <p class="scroll-hint">← 左右滑动查看完整表格</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="执行参数表，可横向滚动">
@@ -154,9 +154,10 @@
         <p><span class="mono">slotOrder</span> = 槽位号、天赋槽 0 恒最先，与每 tick 轮换的先手序是两套序、不混用。<cite class="source">ddd/03 §二 · ddd/01 §三</cite></p>
 
         <h3>条件谓词</h3>
-        <p>出手条件由封闭谓词拼成条件树，常用 <span class="mono mono-field">phase_is</span>（昼/夜）、<span class="mono mono-field">meter_compare</span>（影辉达阈）、<span class="mono mono-field">hp_percent</span>、<span class="mono mono-field">enemy_charging</span>、<span class="mono mono-field">in_range</span>、<span class="mono mono-field">distance_band</span>、<span class="mono mono-field">surrounded</span>、<span class="mono mono-field">in_zone</span>、<span class="mono mono-field">on_kill</span>、<span class="mono mono-field">has_status</span>、<span class="mono mono-field">has_category</span>。命中理由拼成可读句（例：<strong>夜相位 ∧ 影辉 5≥3</strong>）写进战报；<span class="mono">chance</span> 随机谓词禁用、注册为恒假。<cite class="source">ddd/03 §六 · ddd/05 §三</cite></p>
-        <aside class="pending-note">
-          结算批 <span class="mono">target</span> / <span class="mono">shape</span> 的形状折价系数 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>，须与实测量联标；本页不写数值。
+        <p>出手条件由注册式封闭谓词拼成条件树（<span class="mono">all_of / any_of / not</span> 组合）：局面类 <span class="mono mono-field">phase_is</span>（可指定昼/夜，默认昼）、<span class="mono mono-field">meter_compare</span>（读目标机会量表 gauge，三档阈值 30 / 40 / 55）、<span class="mono mono-field">shadow_compare</span>（读影辉）；单位类 <span class="mono mono-field">hp_percent</span>（三档生命比例阈值 &lt;65% / &lt;50% / &lt;35%，默认标准档 &lt;50%）、<span class="mono mono-field">self_hp_below</span>、<span class="mono mono-field">ally_hp_below</span>；行为与空间类 <span class="mono mono-field">enemy_charging</span>（读敌方意图预告与吟唱）、<span class="mono mono-field">in_range</span>、<span class="mono mono-field">distance_band</span>、<span class="mono mono-field">surrounded</span>、<span class="mono mono-field">facing_is</span>、<span class="mono mono-field">in_zone</span>、<span class="mono mono-field">target_selectable</span>、<span class="mono mono-field">target_displaced / target_not_displaced</span>；事件类 <span class="mono mono-field">on_kill / dead_count</span>；状态类别类 <span class="mono mono-field">has_status</span>、<span class="mono mono-field">has_category</span> 及 MVP 新增 <span class="mono mono-field">missing_category</span>、<span class="mono mono-field">category_below / category_eq</span>、<span class="mono mono-field">self_has_category / self_category_below / self_category_eq</span>、<span class="mono mono-field">has_ally_category / ally_missing_category</span>。条件求值只读不改状态；<span class="mono">chance</span> 显式注册为恒假。<a href="skills.html#slots">双相裁决 twin</a> 已启用两条分支与战场级 <span class="mono">shadow</span> sink 互斥。<cite class="source">ddd/03 §六 · play/src/sim/policy.ts</cite></p>
+        <aside class="note note--success">
+          <span class="note-icon" aria-hidden="true">✓</span>
+          <div><strong>形状折价已封档</strong>　按批级形状最大命中数计算 <span class="mono mono-field">per = round(dmg / min(byShape, limit))</span>，其中 ring 取 3、line 取 length、single 取 1；<span class="mono">limit=1</span> 时全额。范围技能即使本拍只命中单个目标，也按该上限折价，不再按实际命中数规避折价。<cite class="source">ddd/04 §六 · play/src/sim/effects.ts</cite></div>
         </aside>
       </section>
 
@@ -237,7 +238,7 @@
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 2026-12-21 同步更新 · 纯静态版，手机/本地均可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-23 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

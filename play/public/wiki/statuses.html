@@ -64,7 +64,7 @@
           <li><a href="#fields">StatusDef 字段</a></li>
           <li><a href="#triggers">六个触发时点</a></li>
           <li><a href="#lifecycle">duration 与 stacks</a></li>
-          <li><a href="#status-codex">状态图鉴 · 20 个</a></li>
+          <li><a href="#status-codex">状态图鉴 · 26 个</a></li>
         </ol>
       </nav>
     </details>
@@ -109,27 +109,27 @@
         <p>例子：受击回能 = <span class="mono">on_damaged</span> + <span class="mono">gauge_shift</span>，不需要第二条出手路径。<cite class="source">ddd/04 §六 · ddd/05 §一</cite></p>
         <ul class="inline-list">
           <li>触发信号来自哪些谓词 → <a href="mechanics.html#band-five">出手策略 · 条件谓词</a></li>
-          <li>写入契约的五种动词 → <a href="effects.html#five-types">五类效果逐条</a></li>
+          <li>写入契约的效果动词 → <a href="effects.html#five-types">实装效果动词逐条</a></li>
         </ul>
       </section>
 
       <section aria-labelledby="lifecycle">
         <h2 id="lifecycle">duration 与 stacks</h2>
-        <p>状态实例在 tick 边界写入；<span class="mono">duration</span> 决定它能被读多少 tick，<span class="mono">maxStacks</span> 与 <span class="mono">stackPolicy</span> 决定层数怎么加、怎么减。写而未读即过期算浪费，是状态设计的诊断信号。<cite class="source">ddd/04 §五 · ddd/09 §三</cite></p>
+        <p>状态实例在 tick 边界写入，自下一 tick 起进可见集；持续时长递减发生在该拍行动之后的 tick 边界，因此持续 <span class="mono">N</span> 的状态恰好完整可见 <span class="mono">N</span> 拍并在第 <span class="mono">N</span> 拍末触发到期。<span class="mono">duration</span> 决定它能被读多少 tick，<span class="mono">maxStacks</span> 与 <span class="mono">stackPolicy</span> 决定层数怎么加、怎么减。写而未读即过期算浪费，是状态设计的诊断信号。<cite class="source">ddd/04 §五 · ddd/09 §三</cite></p>
         <p>评分关联：状态产出 <span class="mono">StatusYield</span> 用 7 个子维单独定价，占技能效果链评分（D3）的一半；多状态按 <span class="mono">ΣS_k/√n</span> 次线性合分。完整口径见评分正源 <span class="mono">ddd/09</span> §三，本页不展开数值。<cite class="source">ddd/09 §三</cite></p>
         <aside class="pending-note">
-          状态内容表 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>；<span class="mono">category</span> 12 枚举 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>；<span class="mono">dispelable</span> / <span class="mono">charges</span> / <span class="mono">disallowActions</span> 字段缺口 <span class="pending"><span class="pending-pip" aria-hidden="true">◆</span>待定</span>。均须与实测量联标，不写数值、不冒充已实现。
+          <span class="mono">dispelable</span> / <span class="mono">charges</span> / <span class="mono">disallowActions</span> 等字段尚未纳入当前客户端的 <span class="mono">StatusDef</span> 字段集，不标为已实现；20 个旧保留状态的非空触发效果属于后续内容替换工作。<cite class="source">play/src/sim/types.ts · statuses.ts</cite>
         </aside>
       </section>
 
-      <section aria-labelledby="status-codex-title">
-        <h2 id="status-codex">状态图鉴 · 20 个</h2>
-        <p>当前定义池中的 20 个状态条目：其中 <strong>5 个已在 <span class="mono">mvp-slice.cjs</span> 原型中实装真实非空触发</strong>（标记为「MVP 已实装」），其余 15 个仍为供给型待定价条目。手机端自动切换为卡片列表，桌面端显示完整表格。</p>
+      <section aria-labelledby="status-codex">
+        <h2 id="status-codex">状态图鉴 · 26 个定义</h2>
+        <p>客户端 <span class="mono">STATUS_LIST</span> 当前共 <strong>26 个状态定义</strong>：<strong>20 个旧保留状态 + 6 个 MVP 状态</strong>（补齐此前漏列的第 6 个 MVP 状态「破壁标记」）。名称、类别、叠层文案与持续/层数/触发时点直接读取 <span class="mono">play/src/sim/content/</span> 与 <span class="mono">labels.ts</span>，不再把 MVP 数值强贴到旧状态行上。6 个 MVP 状态中 5 个带非空自治触发效果、破壁标记作为类别载体由敌方绝对护壁读取；20 个旧保留状态定义当前的触发效果列表为空，按类别或时点载体保留并在后续分批替换。手机端自动切换为卡片列表，桌面端显示完整表格。</p>
         <p class="scroll-hint status-scroll-hint">← 左右滑动查看完整表格</p>
         <div class="table-scroll status-table-wrap" tabindex="0" role="region" aria-label="状态图鉴表，可横向滚动">
           <table class="table--wide">
-            <caption>状态条目一览（20）</caption>
-            <thead><tr><th scope="col">状态</th><th scope="col">类别</th><th scope="col">持续</th><th scope="col">叠层上限</th><th scope="col">叠层策略</th><th scope="col">触发时点</th><th scope="col">产出技能</th><th scope="col">状态</th></tr></thead>
+            <caption>状态条目一览（26）</caption>
+            <thead><tr><th scope="col">状态</th><th scope="col">类别</th><th scope="col">持续</th><th scope="col">叠层上限</th><th scope="col">叠层策略</th><th scope="col">触发时点</th><th scope="col">产出技能</th><th scope="col">状态</th><th scope="col">触发效果 / 机制说明</th></tr></thead>
             <tbody id="codex-statuses-body"></tbody>
           </table>
         </div>
@@ -139,7 +139,7 @@
 
       <section class="related" aria-labelledby="related-title">
         <h2 id="related-title">相关条目</h2>
-        <p><a href="effects.html">五类效果</a> · <a href="skills.html#fields">SkillDef 字段表</a> · <a href="glossary.html">术语表</a></p>
+        <p><a href="effects.html">实装效果动词</a> · <a href="skills.html#fields">SkillDef 字段表</a> · <a href="glossary.html">术语表</a></p>
       </section>
     </div>
   </div>
@@ -167,7 +167,7 @@
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 2026-12-21 同步更新 · 纯静态版，手机/本地均可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-23 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

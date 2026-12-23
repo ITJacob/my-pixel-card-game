@@ -1,31 +1,48 @@
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Text } from 'pixi.js';
+import { COLS, ROWS } from '../sim/constants.js';
 import { cellKey, neighbors } from '../sim/geometry.js';
+import { resolveBatch, shapeKeys } from '../sim/targeting.js';
+import { unitById } from '../sim/policy.js';
 import type { Battle, Cell } from '../sim/types.js';
 import { hexPoints, hexToPixel } from './coordinates.js';
 import { PALETTE } from './palette.js';
 
+export function intentPreviewCells(battle: Battle, team: 0 | 1): Cell[] {
+  const keys = new Set<number>();
+  for (const unit of battle.units) {
+    if (!unit.alive || unit.team !== team || unit.intent.action !== 'skill') continue;
+    const skill = unit.skills.find((item) => item?.id === unit.intent.skillId);
+    if (!skill || (skill.shape !== 'ring' && skill.shape !== 'line')) continue;
+    const sticky = unitById(battle, unit.targetId) ?? unit;
+    for (const key of shapeKeys(unit, sticky, resolveBatch(skill))) keys.add(key);
+  }
+  return [...keys].map((key) => ({ col: key % COLS, row: Math.floor(key / COLS) }));
+}
+
 export class HexBoard {
   readonly container = new Container();
   private readonly overlay = new Graphics();
+  private readonly zoneLabels = new Container();
+  private readonly labelPool: Text[] = [];
   private highlights = new Map<number, number>();
 
   constructor() {
     const grid = new Graphics();
-    for (let row = 0; row < 12; row++) {
-      for (let col = 0; col < 9; col++) {
+    for (let row = 0; row < ROWS; row++) {
+      for (let col = 0; col < COLS; col++) {
         const point = hexToPixel({ col, row });
         grid.poly(hexPoints(point.x, point.y));
-        grid.fill(row < 6 ? 0xeadbc7 : PALETTE.paper);
+        grid.fill(row < ROWS / 2 ? 0xeadbc7 : PALETTE.paper);
         grid.stroke({ color: PALETTE.paperDark, width: 1.4 });
       }
     }
-    const left5 = hexToPixel({ col: 0, row: 5 });
-    const left6 = hexToPixel({ col: 0, row: 6 });
-    const right5 = hexToPixel({ col: 8, row: 5 });
-    const right6 = hexToPixel({ col: 8, row: 6 });
+    const left5 = hexToPixel({ col: 0, row: ROWS / 2 - 1 });
+    const left6 = hexToPixel({ col: 0, row: ROWS / 2 });
+    const right5 = hexToPixel({ col: COLS - 1, row: ROWS / 2 - 1 });
+    const right6 = hexToPixel({ col: COLS - 1, row: ROWS / 2 });
     const midY = (left5.y + left6.y) / 2;
     grid.moveTo(Math.min(left5.x, left6.x) - 34, midY).lineTo(Math.max(right5.x, right6.x) + 34, midY).stroke({ color: PALETTE.muted, width: 2 });
-    this.container.addChild(grid, this.overlay);
+    this.container.addChild(grid, this.overlay, this.zoneLabels);
     this.container.zIndex = 0;
   }
 
@@ -35,20 +52,44 @@ export class HexBoard {
 
   update(battle: Battle): void {
     this.overlay.clear();
+    const allyPreview = intentPreviewCells(battle, 0);
+    this.setHighlights(allyPreview, PALETTE.ally);
     const cells = new Map(this.highlights);
+    for (const cell of intentPreviewCells(battle, 1)) cells.set(cellKey(cell.col, cell.row), PALETTE.enemy);
     for (const zone of battle.zones) {
       for (const key of zone.cells) cells.set(key, zone.team === 0 ? PALETTE.ally : PALETTE.enemy);
     }
     for (const [key, color] of cells) {
-      const cell = { col: key % 9, row: Math.floor(key / 9) };
+      const cell = { col: key % COLS, row: Math.floor(key / COLS) };
       const point = hexToPixel(cell);
       this.overlay.poly(hexPoints(point.x, point.y)).fill({ color, alpha: 0.2 });
+      this.overlay.poly(hexPoints(point.x, point.y, 24)).stroke({ color, alpha: 0.45, width: 1.2 });
     }
     for (const unit of battle.units) {
       if (!unit.alive || !unit.intent.moveDest) continue;
       const point = hexToPixel(unit.intent.moveDest);
       this.overlay.poly(hexPoints(point.x, point.y, 25)).stroke({ color: unit.team === 0 ? PALETTE.ally : PALETTE.enemy, width: 2 });
     }
+
+    this.zoneLabels.removeChildren();
+    battle.zones.slice(0, 12).forEach((zone, index) => {
+      let label = this.labelPool[index];
+      if (!label) {
+        label = new Text({
+          text: '',
+          style: { fill: PALETTE.ink, fontSize: 10, fontFamily: 'sans-serif', fontWeight: 'bold', stroke: { color: PALETTE.paper, width: 3 } },
+        });
+        label.anchor.set(0.5);
+        this.labelPool[index] = label;
+      }
+      const keys = [...zone.cells];
+      const anchorKey = keys[Math.floor(keys.length / 2)] ?? 0;
+      const point = hexToPixel({ col: anchorKey % COLS, row: Math.floor(anchorKey / COLS) });
+      label.position.set(point.x, point.y);
+      label.text = `域 ${zone.remain}拍`;
+      label.visible = true;
+      this.zoneLabels.addChild(label);
+    });
   }
 
   neighborsOf(cell: Cell): Cell[] {

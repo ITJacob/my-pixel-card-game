@@ -1,7 +1,7 @@
 import { statusById } from './content/index.js';
-import { GAUGE } from './constants.js';
+import { COLS, ENERGY_MAX, GAUGE } from './constants.js';
 import { emit } from './events.js';
-import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf } from './geometry.js';
+import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf, ringCells } from './geometry.js';
 import { unitById } from './policy.js';
 import { getStacks, mountLegacyMark, mountStatus } from './statuses.js';
 import { maxHits, narrowBatch, resolveBatch, selectVictims } from './targeting.js';
@@ -9,9 +9,20 @@ import type {
   BatchSpec, Battle, Cell, Choice, Effect, PendingEffect, PendingTrigger, Unit,
 } from './types.js';
 
+export function isPendingDeath(battle: Battle, unitId: string): boolean {
+  return battle.pendingDeaths.includes(unitId);
+}
+
+function isDying(battle: Battle, unit: Unit): boolean {
+  return !unit.alive || unit.hp <= 0 || isPendingDeath(battle, unit.id);
+}
+
 function queueDeath(battle: Battle, attacker: Unit | null, victim: Unit): void {
-  if (victim.hp > 0) return;
-  if (!battle.pendingDeaths.includes(victim.id)) battle.pendingDeaths.push(victim.id);
+  if (victim.hp > 0 || !victim.alive) return;
+  if (!battle.pendingDeaths.includes(victim.id)) {
+    battle.pendingDeaths.push(victim.id);
+    if (attacker) battle.deathAttackers.set(victim.id, attacker.id);
+  }
   if (attacker) attacker.lastKillTick = battle.tick;
   if (battle.killMode === 'immediate') {
     victim.hp = 0;
@@ -33,7 +44,7 @@ export function dealDamage(battle: Battle, attacker: Unit, victim: Unit, damage:
   if (isReflect) battle.metrics[attacker.team].reflectDmg += damage;
   emit(battle, { type: 'DamageApplied', unitId: attacker.id, targetId: victim.id, team: attacker.team, value: damage });
   queueDeath(battle, attacker, victim);
-  if (!isReflect && attacker.alive) {
+  if (!isReflect && attacker.alive && victim.alive) {
     for (const status of victim.statuses) {
       const def = statusById(status.id);
       if (status.remain > 0 && def?.trigger === 'on_damaged') {
@@ -47,109 +58,210 @@ export function dealDamage(battle: Battle, attacker: Unit, victim: Unit, damage:
   return damage;
 }
 
-function displacementCell(battle: Battle, caster: Unit, target: Unit, effect: Effect,
-  occ: Set<number>, positions: Map<string, Cell>): Cell | 'swap' | null {
-  if (effect.dir === 'swap') return 'swap';
-  const casterPos = positions.get(caster.id);
-  const targetPos = positions.get(target.id);
-  if (!casterPos || !targetPos) return null;
-  const direction = effect.dir ?? 'push';
-  const currentDistance = hexDist(targetPos, casterPos);
-  const candidates = neighbors(targetPos.col, targetPos.row)
+type DisplacePlan =
+  | { kind: 'move'; path: Cell[] }
+  | { kind: 'swap' }
+  | null;
+
+function stepDisplaceOptions(target: Unit, cursor: Cell, casterPos: Cell, occ: Set<number>, direction: 'push' | 'pull'): Cell[] {
+  const currentDistance = hexDist(cursor, casterPos);
+  return neighbors(cursor.col, cursor.row)
     .filter((cell) => !occ.has(cellKey(cell.col, cell.row))
       && (direction === 'pull' ? hexDist(cell, casterPos) < currentDistance : hexDist(cell, casterPos) > currentDistance)
       && !(target.line === 1 && !ownHalf(target.team, cell.row)))
     .sort((a, b) => (direction === 'pull' ? hexDist(a, casterPos) - hexDist(b, casterPos) : hexDist(b, casterPos) - hexDist(a, casterPos))
       || lrow(target.team, a.row) - lrow(target.team, b.row)
       || lcol(target.team, a.col) - lcol(target.team, b.col));
-  return candidates[0] ?? null;
 }
 
-function commitDisplace(battle: Battle, pending: PendingEffect, plan: Cell | 'swap' | null): void {
+function planDisplacements(battle: Battle, pendings: PendingEffect[]): DisplacePlan[] {
+  const snapshotOcc = new Set(battle.occ);
+  const snapshotPositions = new Map<string, Cell>(battle.units.map((unit) => [unit.id, { col: unit.col, row: unit.row }]));
+  return pendings.map((pending) => {
+    if (pending.effect.type !== 'displace') return null;
+    const caster = unitById(battle, pending.unitId);
+    const target = unitById(battle, pending.targetId);
+    if (!caster?.alive || !target?.alive) return null;
+    const casterPos = snapshotPositions.get(caster.id);
+    const targetPos = snapshotPositions.get(target.id);
+    if (!casterPos || !targetPos) return null;
+    if (pending.effect.dir === 'swap') {
+      if (caster.id === target.id) return null;
+      if ((caster.line === 1 && !ownHalf(caster.team, targetPos.row))
+        || (target.line === 1 && !ownHalf(target.team, casterPos.row))) return null;
+      return { kind: 'swap' };
+    }
+    const direction = pending.effect.dir === 'pull' ? 'pull' : 'push';
+    const steps = Math.max(0, Math.floor(pending.effect.n ?? 1));
+    const localOcc = new Set(snapshotOcc);
+    const path: Cell[] = [];
+    let cursor = { ...targetPos };
+    for (let i = 0; i < steps; i++) {
+      const next = stepDisplaceOptions(target, cursor, casterPos, localOcc, direction)[0];
+      if (!next) break;
+      localOcc.delete(cellKey(cursor.col, cursor.row));
+      localOcc.add(cellKey(next.col, next.row));
+      cursor = next;
+      path.push({ ...next });
+    }
+    return path.length ? { kind: 'move', path } : null;
+  });
+}
+
+function commitDisplace(battle: Battle, pending: PendingEffect, plan: DisplacePlan): void {
   const caster = unitById(battle, pending.unitId);
   const target = unitById(battle, pending.targetId);
-  if (!caster || !target?.alive || !plan) return;
-  if (plan === 'swap') {
+  if (!caster?.alive || !target?.alive || !plan) return;
+  if (plan.kind === 'swap') {
     if (caster.id === target.id) return;
     if ((caster.line === 1 && !ownHalf(caster.team, target.row))
       || (target.line === 1 && !ownHalf(target.team, caster.row))) return;
-    const from = { col: caster.col, row: caster.row };
-    const to = { col: target.col, row: target.row };
-    caster.col = to.col;
-    caster.row = to.row;
-    target.col = from.col;
-    target.row = from.row;
+    const casterFrom = { col: caster.col, row: caster.row };
+    const casterDest = { col: target.col, row: target.row };
+    battle.occ.delete(cellKey(casterFrom.col, casterFrom.row));
+    battle.occ.delete(cellKey(casterDest.col, casterDest.row));
+    caster.col = casterDest.col;
+    caster.row = casterDest.row;
+    target.col = casterFrom.col;
+    target.row = casterFrom.row;
+    battle.occ.add(cellKey(caster.col, caster.row));
+    battle.occ.add(cellKey(target.col, target.row));
+    caster.displacedTick = battle.tick;
     target.displacedTick = battle.tick;
     battle.metrics[caster.team].swap++;
-    emit(battle, { type: 'UnitDisplaced', unitId: caster.id, targetId: target.id, team: caster.team, from, to, data: { dir: 'swap' } });
+    emit(battle, {
+      type: 'UnitDisplaced', unitId: caster.id, targetId: target.id, team: caster.team,
+      from: casterFrom, to: casterDest, data: { dir: 'swap' },
+    });
     return;
   }
-  const key = cellKey(plan.col, plan.row);
+  const destination = plan.path[plan.path.length - 1];
+  const key = cellKey(destination.col, destination.row);
   if (battle.occ.has(key)) return;
   const from = { col: target.col, row: target.row };
   battle.occ.delete(cellKey(target.col, target.row));
-  target.col = plan.col;
-  target.row = plan.row;
+  target.col = destination.col;
+  target.row = destination.row;
   battle.occ.add(key);
   target.displacedTick = battle.tick;
-  const direction = pending.effect.dir ?? 'push';
+  const direction = pending.effect.dir === 'pull' ? 'pull' : 'push';
   battle.metrics[caster.team][direction]++;
-  emit(battle, { type: 'UnitDisplaced', unitId: caster.id, targetId: target.id, team: caster.team, from, to: plan, data: { dir: direction } });
+  emit(battle, {
+    type: 'UnitDisplaced', unitId: caster.id, targetId: target.id, team: caster.team,
+    from, to: destination, cells: plan.path.map((cell) => ({ ...cell })),
+    data: { dir: direction, steps: plan.path.length },
+  });
 }
 
-function applyNonDamage(battle: Battle, pending: PendingEffect, plan?: Cell | 'swap' | null): void {
+function applyGaugeShift(target: Unit, effect: Effect, scale = 1): number {
+  const gauge = (effect.gauge ?? 0) * scale;
+  target.gauge = Math.max(0, Math.min(GAUGE, target.gauge + gauge));
+  if (effect.energy) target.energy = Math.max(0, Math.min(ENERGY_MAX, target.energy + effect.energy * scale));
+  if (effect.cd) {
+    const delta = effect.cd * scale;
+    if (effect.slot !== undefined) {
+      if (effect.slot >= 0 && effect.slot < target.cd.length) target.cd[effect.slot] = Math.max(0, target.cd[effect.slot] + delta);
+    } else {
+      for (let slot = 0; slot < target.cd.length; slot++) target.cd[slot] = Math.max(0, target.cd[slot] + delta);
+    }
+  }
+  return gauge;
+}
+
+function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePlan = null): void {
   const caster = unitById(battle, pending.unitId);
   const target = unitById(battle, pending.targetId);
   const effect = pending.effect;
   if (!caster || !target?.alive) return;
   if (effect.type === 'displace') {
-    commitDisplace(battle, pending, plan ?? null);
+    commitDisplace(battle, pending, plan);
   } else if (effect.type === 'hex_zone') {
-    const cells = new Set<number>([cellKey(target.col, target.row)]);
-    if ((effect.radius ?? 0) >= 1) {
-      for (const cell of neighbors(target.col, target.row)) cells.add(cellKey(cell.col, cell.row));
-    }
+    const radius = Math.max(0, effect.radius ?? 0);
+    const cells = new Set(ringCells(target, radius).map((cell) => cellKey(cell.col, cell.row)));
     battle.zones.push({ cells, remain: effect.ticks ?? 1, team: caster.team, tick: battle.tick, used: false });
-    emit(battle, { type: 'ZoneCreated', unitId: caster.id, team: caster.team, cells: [...cells].map((key) => ({ col: key % 9, row: Math.floor(key / 9) })) });
+    emit(battle, {
+      type: 'ZoneCreated', unitId: caster.id, team: caster.team,
+      cells: [...cells].map((key) => ({ col: key % COLS, row: Math.floor(key / COLS) })),
+      data: { remain: effect.ticks ?? 1 },
+    });
   } else if (effect.type === 'mark') {
     mountLegacyMark(battle, target, effect.category ?? 'mark', effect.ticks ?? 1);
   } else if (effect.type === 'mount_status') {
     mountStatus(battle, target, effect.statusId ?? '');
   } else if (effect.type === 'gauge_shift') {
-    target.gauge = Math.max(0, Math.min(GAUGE, target.gauge + (effect.gauge ?? 0)));
-    emit(battle, { type: 'GaugeShifted', unitId: target.id, team: target.team, value: effect.gauge ?? 0 });
+    const value = applyGaugeShift(target, effect);
+    emit(battle, {
+      type: 'GaugeShifted', unitId: target.id, team: target.team, value,
+      data: { energy: effect.energy ?? 0, cd: effect.cd ?? 0 },
+    });
   } else if (effect.type === 'heal') {
+    if (isDying(battle, target)) return;
     const gain = Math.min(target.maxHp - target.hp, effect.amount ?? 0);
     target.hp += gain;
     battle.metrics[caster.team].healing += gain;
     emit(battle, { type: 'HealApplied', unitId: caster.id, targetId: target.id, team: caster.team, value: gain });
+  } else if (effect.type === 'reflect_dmg') {
+    dealDamage(battle, caster, target, effect.amount ?? effect.dmg ?? 0, true);
+  } else if (effect.type === 'detonate_category') {
+    if (isDying(battle, target)) return;
+    const stacks = getStacks(target, effect.category ?? '');
+    if (stacks <= 0) return;
+    target.statuses = target.statuses.filter((status) => status.category !== effect.category);
+    const damage = (effect.baseDmg ?? 0) + stacks * (effect.perStackDmg ?? 0);
+    battle.metrics[caster.team].detonate++;
+    battle.metrics[caster.team].detonateDmg += damage;
+    emit(battle, {
+      type: 'StatusDetonated', unitId: caster.id, targetId: target.id, team: caster.team, value: stacks,
+      data: { category: effect.category ?? '', damage },
+    });
+    const dealt = dealDamage(battle, caster, target, damage);
+    if (pending.actionEvent) pending.actionEvent.value = (pending.actionEvent.value ?? 0) + dealt;
   }
 }
 
 export function flushEffects(battle: Battle): void {
-  const occ = new Set(battle.occ);
-  const positions = new Map(battle.units.map((unit) => [unit.id, { col: unit.col, row: unit.row }]));
-  const plans = battle.pendingEffects.map((pending) => {
-    const caster = unitById(battle, pending.unitId);
-    const target = unitById(battle, pending.targetId);
-    return pending.effect.type === 'displace' && caster && target
-      ? displacementCell(battle, caster, target, pending.effect, occ, positions) : null;
-  });
-  for (let i = 0; i < battle.pendingEffects.length; i++) {
-    applyNonDamage(battle, battle.pendingEffects[i], plans[i]);
-  }
-  battle.pendingEffects.length = 0;
+  const pendings = battle.pendingEffects.splice(0);
+  const plans = planDisplacements(battle, pendings);
+  for (let i = 0; i < pendings.length; i++) applyNonDamage(battle, pendings[i], plans[i]);
 }
 
 function immediateEffect(battle: Battle, pending: PendingEffect): void {
-  const caster = unitById(battle, pending.unitId);
-  const target = unitById(battle, pending.targetId);
-  if (!caster || !target) return;
-  const occ = new Set(battle.occ);
-  const positions = new Map(battle.units.map((unit) => [unit.id, { col: unit.col, row: unit.row }]));
-  const plan = pending.effect.type === 'displace'
-    ? displacementCell(battle, caster, target, pending.effect, occ, positions) : null;
-  applyNonDamage(battle, pending, plan);
+  flushEffectsForImmediate(battle, pending);
+}
+
+function flushEffectsForImmediate(battle: Battle, pending: PendingEffect): void {
+  const plans = planDisplacements(battle, [pending]);
+  applyNonDamage(battle, pending, plans[0]);
+}
+
+function scaleStatusEffect(effect: Effect, stacks: number): Effect {
+  if (effect.type === 'heal') return { ...effect, amount: (effect.amount ?? 0) * stacks };
+  if (effect.type === 'gauge_shift') return {
+    ...effect,
+    gauge: (effect.gauge ?? 0) * stacks,
+    energy: effect.energy === undefined ? undefined : effect.energy * stacks,
+    cd: effect.cd === undefined ? undefined : effect.cd * stacks,
+  };
+  return effect;
+}
+
+function triggerTargets(battle: Battle, holder: Unit, attacker: Unit | null, defTarget: BatchSpec['target'] | undefined,
+  defShape: BatchSpec['shape'] | undefined, effect: Effect, batch: BatchSpec): Unit[] {
+  if (effect.onAttacker) return attacker?.alive ? [attacker] : [];
+  if (effect.onSelf) return [holder];
+  if (!defTarget && !defShape && !effect.target && !effect.shape) return [holder];
+  const narrowed = narrowBatch(batch, effect);
+  let anchor: Unit;
+  if (narrowed.target.side === 'self') {
+    anchor = holder;
+  } else if (narrowed.target.side === 'ally') {
+    anchor = selectVictims(battle, holder, holder, {
+      ...narrowed, shape: 'single', target: { ...narrowed.target, limit: 1 },
+    })[0] ?? holder;
+  } else {
+    anchor = unitById(battle, holder.targetId) ?? attacker ?? holder;
+  }
+  return selectVictims(battle, holder, anchor, narrowed);
 }
 
 export function flushTriggers(battle: Battle): void {
@@ -163,28 +275,38 @@ export function flushTriggers(battle: Battle): void {
     if (trigger.kind === 'on_expire') metrics.expireTrig++;
     if (trigger.kind === 'on_tick') metrics.tickTrig++;
     if (trigger.kind === 'on_damaged') metrics.damagedTrig++;
-    emit(battle, { type: 'StatusTriggered', unitId: holder.id, team: holder.team, data: { statusId: def.id, trigger: trigger.kind, stacks: trigger.stacks } });
+    emit(battle, {
+      type: 'StatusTriggered', unitId: holder.id, team: holder.team,
+      targetId: trigger.attackerId ?? undefined,
+      data: { statusId: def.id, trigger: trigger.kind, stacks: trigger.stacks },
+    });
+    const batch: BatchSpec = {
+      target: def.target ? structuredClone(def.target) : { side: 'self', pick: 'stable', limit: 1 },
+      shape: def.shape ?? 'single',
+      radius: 1,
+      axis: null,
+      length: 3,
+    };
+    const attacker = unitById(battle, trigger.attackerId);
     for (const effect of def.effects) {
-      const target = effect.onAttacker ? unitById(battle, trigger.attackerId) : holder;
-      if (!target?.alive) continue;
-      if (effect.type === 'heal') {
-        const gain = Math.min(target.maxHp - target.hp, (effect.amount ?? 0) * trigger.stacks);
-        target.hp += gain;
-        metrics.healing += gain;
-        emit(battle, { type: 'HealApplied', unitId: holder.id, targetId: target.id, team: holder.team, value: gain });
-      } else if (effect.type === 'gauge_shift') {
-        const value = (effect.gauge ?? 0) * trigger.stacks;
-        target.gauge = Math.max(0, Math.min(GAUGE, target.gauge + value));
-        emit(battle, { type: 'GaugeShifted', unitId: target.id, team: target.team, value });
-      } else if (effect.type === 'reflect_dmg') {
-        dealDamage(battle, holder, target, (effect.amount ?? 0) * trigger.stacks, true);
+      const targets = triggerTargets(battle, holder, attacker, def.target, def.shape, effect, batch);
+      for (const target of targets) {
+        if (effect.type === 'reflect_dmg') {
+          dealDamage(battle, holder, target, (effect.amount ?? effect.dmg ?? 0) * trigger.stacks, true);
+        } else if (effect.type === 'damage') {
+          dealDamage(battle, holder, target, (effect.dmg ?? effect.amount ?? 0) * trigger.stacks);
+        } else {
+          const scaled = scaleStatusEffect(effect, trigger.stacks);
+          if (battle.immediateEffects) immediateEffect(battle, { unitId: holder.id, targetId: target.id, effect: scaled });
+          else battle.pendingEffects.push({ unitId: holder.id, targetId: target.id, effect: scaled });
+        }
       }
     }
   }
+  if (!battle.immediateEffects && battle.pendingEffects.length) flushEffects(battle);
 }
 
-function effectTargets(battle: Battle, unit: Unit, sticky: Unit, effect: Effect,
-  batch: BatchSpec, victims: Unit[]): Unit[] {
+function effectTargets(battle: Battle, unit: Unit, sticky: Unit, effect: Effect, batch: BatchSpec, victims: Unit[]): Unit[] {
   if (effect.onLowestAlly) {
     return selectVictims(battle, unit, sticky, {
       shape: 'single', target: { side: 'ally', area: { center: 'self', n: 99 }, pick: 'lowest_hp_percent', limit: 1 },
@@ -196,58 +318,69 @@ function effectTargets(battle: Battle, unit: Unit, sticky: Unit, effect: Effect,
   return selectVictims(battle, unit, sticky, narrowBatch(batch, effect));
 }
 
-export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTarget?: Unit | null): void {
-  const target = castTarget ?? unitById(battle, unit.targetId);
-  if (!target?.alive) return;
-  unit.energy -= choice.kind === 'skill' ? choice.skill?.cost ?? 0 : 0;
-  if (choice.slot >= 0 && choice.skill) {
+export function payChoice(battle: Battle, unit: Unit, choice: Choice): void {
+  for (const status of new Set(choice.statusRefs ?? [])) {
+    if (status.remain > 0) {
+      status.used = true;
+      battle.statusReads++;
+    }
+  }
+  for (const zone of new Set(choice.zoneRefs ?? [])) {
+    if (zone.remain <= 0) continue;
+    if (zone.tick === battle.tick) battle.sameTickReads++;
+    battle.statusReads++;
+    zone.used = true;
+  }
+  if (choice.kind === 'skill' && choice.skill && choice.slot >= 0) {
+    unit.energy = Math.max(0, unit.energy - choice.skill.cost);
     unit.cd[choice.slot] = choice.skill.cd;
-    battle.slotCasts[choice.slot]++;
+    battle.slotCasts[choice.slot] = (battle.slotCasts[choice.slot] ?? 0) + 1;
     battle.metrics[unit.team].castsBySkill[choice.skill.id] = (battle.metrics[unit.team].castsBySkill[choice.skill.id] ?? 0) + 1;
-  } else if (!battle.setup.noCdReset) {
+  } else if (choice.kind === 'basic' && !battle.setup.noCdReset) {
     unit.cd[0] = 0;
   }
+}
+
+export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTarget?: Unit | null, paid = false): void {
+  const target = castTarget ?? unitById(battle, unit.targetId);
+  if (!target?.alive) return;
+  if (!paid) payChoice(battle, unit, choice);
   const skill = choice.skill;
   const effects = skill?.effects ?? [{ type: 'damage' as const }];
   const batch = resolveBatch(skill);
   const victims = skill ? selectVictims(battle, unit, target, batch) : [target];
+  const queuedEffects: PendingEffect[] = [];
   let total = 0;
   for (const effect of effects) {
     const targets = effectTargets(battle, unit, target, effect, batch, victims);
     if (effect.type === 'damage') {
-      const raw = skill?.dmg ?? effect.dmg ?? unit.def.atk;
-      const source = skill?.dmg !== undefined ? skill.dmg : effect.dmg;
-      const divisor = skill?.dmg !== undefined ? maxHits(batch) : Math.max(1, targets.length);
-      const per = choice.kind === 'basic' ? unit.def.atk : Math.max(1, Math.round((source ?? raw) / divisor));
+      const raw = effect.dmg ?? skill?.dmg ?? unit.def.atk;
+      const per = choice.kind === 'basic'
+        ? unit.def.atk
+        : (raw <= 0 ? 0 : Math.max(1, Math.round(raw / maxHits(batch))));
       const stackBonus = effect.perSelfStack ? getStacks(unit, effect.perSelfStack.category) * effect.perSelfStack.bonus : 0;
       for (const victim of targets) {
         const categoryBonus = effect.bonusIfCategory && getStacks(victim, effect.bonusIfCategory) > 0 ? effect.bonusDmg ?? 0 : 0;
         if (categoryBonus > 0) battle.metrics[unit.team].preyBonusHits++;
         total += dealDamage(battle, unit, victim, per + stackBonus + categoryBonus);
       }
-    } else if (effect.type === 'detonate_category') {
-      for (const victim of targets) {
-        const stacks = getStacks(victim, effect.category ?? '');
-        if (stacks <= 0) continue;
-        const damage = (effect.baseDmg ?? 0) + stacks * (effect.perStackDmg ?? 0);
-        battle.metrics[unit.team].detonate++;
-        battle.metrics[unit.team].detonateDmg += damage;
-        victim.statuses = victim.statuses.filter((status) => status.category !== effect.category);
-        total += dealDamage(battle, unit, victim, damage);
-      }
     } else {
       for (const victim of targets) {
-        const pending = { unitId: unit.id, targetId: victim.id, effect };
+        const pending: PendingEffect = { unitId: unit.id, targetId: victim.id, effect };
         if (battle.immediateEffects) immediateEffect(battle, pending);
-        else battle.pendingEffects.push(pending);
+        else {
+          battle.pendingEffects.push(pending);
+          queuedEffects.push(pending);
+        }
       }
     }
   }
   if (battle.firstHit[unit.team] === null && total > 0) battle.firstHit[unit.team] = battle.tick;
-  emit(battle, {
+  const actionEvent = emit(battle, {
     type: 'ActionResolved', unitId: unit.id, targetId: target.id, team: unit.team,
     skillId: skill?.id ?? undefined, from: { col: unit.col, row: unit.row }, to: { col: target.col, row: target.row },
     cells: victims.map((victim) => ({ col: victim.col, row: victim.row })), value: total,
     reason: choice.reason, data: { action: choice.label, band: choice.band, slot: choice.slot },
   });
+  for (const pending of queuedEffects) pending.actionEvent = actionEvent;
 }

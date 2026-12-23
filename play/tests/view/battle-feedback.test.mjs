@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  ALL_SKILLS, describeSkill, MVP_HEROES, SEEDS, createBattle, describeBranch,
+  mvpSetup, policyBandValue, runToEnd, step,
+} from '../../.test-dist/sim/index.js';
+import { buildReport } from '../../.test-dist/sim/report.js';
+import { BattlePlayback } from '../../.test-dist/view/playback.js';
+import { intentPreviewCells } from '../../.test-dist/view/board.js';
+import { unitVisualProfile } from '../../.test-dist/view/appearance.js';
+import { consumeTickEvents } from '../../.test-dist/view/trajectory.js';
+import { endReasonLabel } from '../../.test-dist/view/labels.js';
+
+test('INV-11: every content skill has computed describe matching describeBranch and real effect numbers', () => {
+  assert.ok(ALL_SKILLS.length >= 60);
+  for (const skill of ALL_SKILLS) {
+    assert.equal(typeof skill.describe, 'string', skill.id);
+    assert.match(skill.describe, /档/);
+    assert.match(skill.describe, /\d/);
+    assert.equal(skill.describe, describeSkill(skill), skill.id);
+  }
+  const mvpRing = MVP_HEROES.h04A.chain[1];
+  const desc = describeBranch({ when: mvpRing.when, band: mvpRing.band }, mvpRing);
+  assert.match(desc, /10 点伤害/, '30 点 ring 伤害按 3 命中折价后描述应为 10');
+});
+
+test('report exposes representative action, zero-damage functional actions, key events and end reason', () => {
+  const battle = runToEnd(createBattle(4242, mvpSetup(MVP_HEROES.h14A ? [MVP_HEROES.h14A, MVP_HEROES.h04A] : [], [MVP_HEROES.h15A, MVP_HEROES.h05B])));
+  const report = buildReport(battle);
+  assert.match(endReasonLabel(report.reason), /全灭|生命|结束/);
+  assert.ok(report.topDamage.length > 0);
+  assert.ok(report.topDamage[0].representative, '伤害第一单位应有代表出手事件');
+  assert.ok(report.conditions.length > 0);
+  assert.ok(report.conditions.every((row) => row.cells !== undefined && row.targetId !== undefined));
+  assert.ok(Array.isArray(report.keyEvents));
+});
+
+test('policyBandValue maps five bands closed values and battle emits PhaseChanged/MeterGrown/BattleCreated setup', () => {
+  assert.deepEqual([policyBandValue('peril'), policyBandValue('always'), policyBandValue('night_shadow'), policyBandValue('other')], [0, 2, 3, 3]);
+  const battle = runToEnd(createBattle(SEEDS[0], mvpSetup([MVP_HEROES.h04A], [MVP_HEROES.h05B])));
+  assert.equal(battle.log[0].type, 'BattleCreated');
+  assert.ok(battle.log[0].data.setup);
+  assert.ok(battle.log.some((event) => event.type === 'PhaseChanged'));
+  assert.ok(battle.log.some((event) => event.type === 'ActionChosen'));
+  assert.ok(battle.log.every((event) => !(event.from && 'x' in event.from) && !(event.to && 'x' in event.to)));
+});
+
+test('intentPreviewCells yields ring/line previews only for matching skill intents and six heroes differ in shape/color', () => {
+  const hero = MVP_HEROES.h04A;
+  const ringSkill = { ...hero.talent, shape: 'ring', radius: 1, target: { side: 'enemy', limit: 2 } };
+  const setup = mvpSetup([hero], [MVP_HEROES.h05B], false);
+  setup.teams[0][0] = { ...setup.teams[0][0], skills: [ringSkill] };
+  const battle = createBattle(77, setup);
+  const unit = battle.units[0];
+  unit.targetId = battle.units[1].id;
+  unit.intent = { action: 'skill', skillId: ringSkill.id, band: 2, reason: '', targetId: unit.targetId, moveDest: null };
+  const previews = intentPreviewCells(battle, 0);
+  assert.ok(previews.length > 1, 'ring 意图应提供多格预览');
+  unit.intent = { ...unit.intent, skillId: 'unknown-single' };
+  unit.skills[0] = { ...ringSkill, id: 'single_shape', shape: 'single' };
+  unit.intent.skillId = 'single_shape';
+  assert.deepEqual(intentPreviewCells(battle, 0), []);
+
+  const profiles = ['h04A', 'h05B', 'h14A', 'h15A', 'h21A', 'h22B'].map((id) => unitVisualProfile(id, 0, 0));
+  assert.equal(new Set(profiles.map((p) => p.shape)).size, 6);
+  assert.equal(new Set(profiles.map((p) => p.color)).size, 6);
+});
+
+test('multi-cell displacement replay preserves every intermediate cell', () => {
+  const from = { col: 2, row: 8 };
+  const path = [{ col: 2, row: 7 }, { col: 2, row: 6 }];
+  const summary = consumeTickEvents([{
+    tick: 3, type: 'UnitDisplaced', unitId: 'a', targetId: 'b', from, to: path[1], cells: path, data: { dir: 'push' },
+  }]);
+  assert.deepEqual(summary.paths.get('b'), [from, path[0], path[1]]);
+  assert.equal(summary.displaced.get('b'), 'push');
+});
+
+test('BattlePlayback pauses both simulation ticks and frame FX callbacks until resumed', () => {
+  const battle = createBattle(123, mvpSetup([MVP_HEROES.h04A], [MVP_HEROES.h05B]));
+  const originalRaf = globalThis.requestAnimationFrame;
+  const originalCancel = globalThis.cancelAnimationFrame;
+  let callback = null;
+  globalThis.requestAnimationFrame = (cb) => { callback = cb; return 1; };
+  globalThis.cancelAnimationFrame = () => {};
+  const frames = [];
+  const playback = new BattlePlayback(battle, () => {}, (dt) => frames.push(dt), () => {});
+  try {
+    const t0 = performance.now();
+    playback.start();
+    callback(t0 + 100);
+    assert.equal(frames.length, 1);
+    playback.togglePause();
+    const tickAtPause = battle.tick;
+    callback(t0 + 220);
+    callback(t0 + 340);
+    assert.equal(battle.tick, tickAtPause);
+    assert.equal(frames.length, 1, '暂停时不得回调推进 PathMotion/tickFx');
+  } finally {
+    playback.destroy();
+    globalThis.requestAnimationFrame = originalRaf;
+    globalThis.cancelAnimationFrame = originalCancel;
+  }
+});
