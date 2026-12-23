@@ -1,13 +1,19 @@
 import { createBattle, summarize } from '../sim/battle.js';
-import { MVP_HEROES, skillById } from '../sim/content/index.js';
+import { MVP_HEROES, STATUS_LIST, skillById } from '../sim/content/index.js';
 import { BattleView } from '../view/battle-view.js';
 import {
+  HERO_PRICES, MAX_TEAM, PLAYABLE_CATALOG, PRICES, REFRESH_COST, UNRATED_PRICE,
   advanceAfterSettlement, buyHero, buySkill, chooseOpeningHero, createRun,
   prepareBattle, refreshShop, setHeroActive, setHeroPosition, settleBattle,
 } from '../run/index.js';
 import type { CommandResult, RunState } from '../run/types.js';
-import type { Battle } from '../sim/types.js';
+import type { Battle, Effect, SkillDef, StatusDef } from '../sim/types.js';
 import { installMode, onInstallAvailabilityChange, requestAppInstall, type AppInstallMode } from '../pwa.js';
+import {
+  browserStorage, buildRunRecord, clearRecords, clearSavedRun, createRunId,
+  loadRecords, loadSavedRun, rankRecords, saveRecord, saveRun, summarizeRecords,
+  type StorageLike,
+} from '../persistence.js';
 
 function node(tag: string, className = '', text = ''): HTMLElement {
   const element = document.createElement(tag);
@@ -16,313 +22,1391 @@ function node(tag: string, className = '', text = ''): HTMLElement {
   return element;
 }
 
-function button(text: string, action: () => void, disabled = false): HTMLButtonElement {
+function button(text: string, action: () => void, disabled = false, className = ''): HTMLButtonElement {
   const element = document.createElement('button');
+  element.type = 'button';
   element.textContent = text;
   element.onclick = action;
   element.disabled = disabled;
+  if (className) element.className = className;
   return element;
 }
 
-const heroName = (id: string): string => MVP_HEROES[id]?.name ?? id;
-const skillName = (id: string | null): string => {
-  if (!id) return '空槽';
-  const skill = skillById(id);
-  return skill.name ?? skill.displayName ?? id;
+const WIKI_URL = './wiki/';
+const BAND_NAMES = ['反制', '布设', '生产', '兑现', '基础'];
+const EFFECT_NAMES: Record<string, string> = {
+  damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态',
+  gauge_shift: '量表', heal: '治疗', reflect_dmg: '反震', detonate_category: '引爆',
 };
+
+type ScreenName = 'home' | 'opening' | 'battle' | 'preparation' | 'records' | 'codex' | 'run-end';
+type PrepTab = 'formation' | 'loadout' | 'hero-shop' | 'skill-shop' | 'intel';
+type CodexTab = 'heroes' | 'skills' | 'statuses';
+
+const PREP_TABS: Array<{ id: PrepTab; label: string; title: string }> = [
+  { id: 'formation', label: '布阵', title: '名册上阵与站位调整' },
+  { id: 'loadout', label: '装配', title: '查看英雄 4 槽技能与前置链' },
+  { id: 'hero-shop', label: '英雄', title: '英雄商店' },
+  { id: 'skill-shop', label: '技能', title: '技能商店与刷新' },
+  { id: 'intel', label: '情报', title: '敌方情报与站位' },
+];
+
+const heroName = (id: string): string => {
+  const hero = MVP_HEROES[id];
+  return hero ? hero.name ?? hero.displayName ?? hero.id : id;
+};
+
+const skillName = (id: string | null | undefined): string => {
+  if (!id) return '空槽';
+  try {
+    const skill = skillById(id);
+    return skill.name ?? skill.displayName ?? skill.id;
+  } catch {
+    return id;
+  }
+};
+
+const levelLabel = (skill: SkillDef): string => {
+  if (skill.chainLevel === 'L0') return '天赋';
+  return skill.chainLevel ?? (skill.prerequisite ? '进阶' : '基础');
+};
+
+const bandLabel = (skill: SkillDef): string => (
+  skill.band !== undefined ? `${BAND_NAMES[skill.band] ?? '基础'}档` : ''
+);
+
+function randomSeed(): number {
+  try {
+    const values = new Uint32Array(1);
+    crypto.getRandomValues(values);
+    return values[0];
+  } catch {
+    return Math.floor(Math.random() * 0xffffffff);
+  }
+}
+
+function formatTime(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) return '';
+  const date = new Date(ms);
+  const pad = (value: number): string => String(value).padStart(2, '0');
+  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function codexPageSize(tab: CodexTab, width: number, height: number): number {
+  const unit = tab === 'heroes' ? 200 : tab === 'skills' ? 135 : 125;
+  const cols = width >= 1000 ? 3 : width >= 640 ? 2 : 1;
+  const rows = Math.max(1, Math.floor((height - 235) / unit));
+  const max = tab === 'heroes' ? 6 : tab === 'skills' ? 15 : 21;
+  return Math.min(max, Math.max(cols, rows * cols));
+}
+
+function effectSummary(effect: Effect): string {
+  const label = EFFECT_NAMES[effect.type] ?? effect.type;
+  if (effect.type === 'damage' && effect.dmg !== undefined) return `伤害 ${effect.dmg}`;
+  if (effect.type === 'mount_status' && effect.statusId) return `附加 ${effect.statusId}`;
+  if (effect.type === 'mark' && effect.category) return `标记 ${effect.category}`;
+  if (effect.type === 'heal' && (effect.amount ?? effect.dmg) !== undefined) return `治疗 ${effect.amount ?? effect.dmg}`;
+  if (effect.type === 'displace') {
+    const dirName = effect.dir === 'push' ? '击退' : effect.dir === 'pull' ? '拉拽' : effect.dir === 'swap' ? '交换' : '位移';
+    return `${dirName} ${effect.n ?? 1} 格`;
+  }
+  if (effect.type === 'gauge_shift' && effect.gauge !== undefined) return `量表 ${effect.gauge > 0 ? '+' : ''}${effect.gauge}`;
+  return label;
+}
+
+function predicateSummary(when: SkillDef['when']): string {
+  if (!when) return '';
+  if (typeof when === 'string') return when === 'always' ? '恒真' : when;
+  switch (when.type) {
+    case 'always':
+    case 'always_in_range': return '恒真';
+    case 'target_displaced': return `目标近 ${when.window ?? ''} tick 被位移`;
+    case 'target_not_displaced': return '目标未处于位移窗口';
+    case 'distance_band': return `格距 ${when.min ?? 0}–${when.max ?? '∞'}`;
+    case 'self_hp_below': return `自身血量低于 ${when.pct ?? ''}%`;
+    case 'ally_hp_below': return `友方血量低于 ${when.pct ?? ''}%`;
+    case 'has_category': return `目标带有 ${when.category ?? '状态'}`;
+    case 'missing_category': return `目标缺少 ${when.category ?? '状态'}`;
+    case 'self_has_category': return `自身带有 ${when.category ?? '状态'}`;
+    case 'all_of': return (when.conditions ?? []).map(predicateSummary).filter(Boolean).join(' 且 ');
+    case 'any_of': return (when.conditions ?? []).map(predicateSummary).filter(Boolean).join(' 或 ');
+    default: return when.type;
+  }
+}
+
+function targetSummary(skill: SkillDef): string {
+  const target = skill.target;
+  if (!target) return '目标单位';
+  const sideName = target.side === 'enemy' ? '敌方' : target.side === 'ally' ? '友方' : '自身';
+  const area = target.area ? (target.area.center === 'self' ? `自身周围 ${target.area.n} 格` : `目标周围 ${target.area.n} 格`) : '';
+  const countText = target.side === 'self' && target.limit === 1 ? '' : target.limit > 1 ? `（至多 ${target.limit} 人）` : '';
+  const base = `${sideName}${countText}`;
+  return area ? `${area} 的${base}` : base;
+}
+
+function skillSummary(skill: SkillDef): string {
+  if (skill.describe && skill.describe.trim()) return skill.describe;
+  const cond = predicateSummary(skill.when) || (skill.defaultPolicy === 'peril' ? '危急/蓄力信号' : '满足条件时');
+  const head = `${bandLabel(skill) || '技能'}（${cond}）`;
+  const effects = skill.effects.map(effectSummary).join('、') || '执行技能效果';
+  return `${head}：${targetSummary(skill)} → ${effects}；冷却 ${skill.cd}、耗能量 ${skill.cost}。`;
+}
 
 export class App {
   private run: RunState;
+  private runId = createRunId();
+  private screen: ScreenName = 'home';
   private battleView: BattleView | null = null;
+  private battleToken = 0;
   private notice = '';
+  private noticeSeq = 0;
   private installHint = '';
-  private installHintEl: HTMLElement | null = null;
+  private prepTab: PrepTab = 'formation';
+  private selectedHeroId = '';
+  private loadoutHeroId = '';
+  private offerTargets: Record<string, { heroId: string; slot: number }> = {};
+  private prepBodyEl: HTMLElement | null = null;
+  private prepStatsEl: HTMLElement | null = null;
+  private prepMetaEl: HTMLElement | null = null;
+  private prepStartBtn: HTMLButtonElement | null = null;
+  private codexTab: CodexTab = 'heroes';
+  private codexPage = 1;
+  private codexQuery = '';
+  private codexLevel = '';
+  private codexResultsEl: HTMLElement | null = null;
+  private recordsPage = 1;
+  private recordsContentEl: HTMLElement | null = null;
+  private runEndPage = 1;
+  private storage: StorageLike | null;
 
-  constructor(private readonly root: HTMLElement, seed = 20261222) {
+  constructor(private readonly root: HTMLElement, seed = 20261222, storage?: StorageLike | null) {
     this.run = createRun(seed);
+    this.storage = storage !== undefined ? storage : browserStorage();
   }
 
   start(): void {
     onInstallAvailabilityChange(() => {
-      if (this.root.querySelector('.opening-screen')) this.renderOpening();
+      if (this.screen === 'home') this.renderHome();
     });
-    this.renderOpening();
+    window.addEventListener('resize', () => {
+      if (this.screen === 'codex') this.renderCodexResults();
+      else if (this.screen === 'records') this.renderRecordsContent();
+      else if (this.screen === 'run-end') this.renderRunEndHistory();
+    });
+    this.renderHome();
   }
 
-  private apply(result: CommandResult): void {
-    this.notice = result.ok ? '' : result.reason ?? '操作失败';
-    this.run = result.state;
-    this.renderPreparation();
+  private persist(): void {
+    saveRun(this.storage, this.run, this.runId);
+  }
+
+  private syncFinishedRecord(): void {
+    const record = buildRunRecord(this.run, this.runId);
+    if (record) saveRecord(this.storage, record);
+  }
+
+  private setNotice(message: string): void {
+    this.notice = message;
+    this.noticeSeq++;
   }
 
   private clearView(): void {
+    this.battleToken++;
     this.battleView?.destroy();
     this.battleView = null;
-    this.installHintEl = null;
+    this.prepBodyEl = null;
+    this.prepStatsEl = null;
+    this.prepMetaEl = null;
+    this.prepStartBtn = null;
+    this.codexResultsEl = null;
+    this.recordsContentEl = null;
     this.root.replaceChildren();
   }
 
-  private header(title: string): HTMLElement {
-    const header = node('header', 'app-header');
-    header.append(node('h1', '', title));
-    const stats = node('div', 'run-stats',
-      `轮次 ${this.run.round}/50 · 生命 ${this.run.life} · 金币 ${this.run.gold} · 出战 ${this.run.team.length}/4 · 种子 ${this.run.runSeed}`);
-    header.append(stats);
-    return header;
+  private apply(result: CommandResult): void {
+    this.setNotice(result.ok ? '' : result.reason ?? '操作失败');
+    this.run = result.state;
+    if (result.ok) this.persist();
+    if (this.screen === 'preparation') this.refreshPreparation();
   }
 
-  private renderOpening(): void {
+  private saveSummary(run: RunState): string {
+    if (run.mode === 'opening') return `开局选英雄 · 种子 ${run.runSeed}`;
+    if (run.mode === 'battle') return `第 ${run.round} 轮战斗（重播本轮）· 生命 ${run.life}`;
+    if (run.mode === 'preparation') return `第 ${run.round} 轮整备 · 生命 ${run.life} · 金币 ${run.gold}`;
+    if (run.mode === 'settlement') return `第 ${run.round} 轮已结算 · 生命 ${run.life}`;
+    return run.ended?.outcome === 'victory' ? `已通关第 ${run.round} 轮` : `战役结束 · 第 ${run.round} 轮`;
+  }
+
+  private wikiAnchor(label: string, className = ''): HTMLAnchorElement {
+    const link = document.createElement('a');
+    link.href = WIKI_URL;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.className = `wiki-link ${className}`.trim();
+    link.textContent = label;
+    return link;
+  }
+
+  private openHome(): void {
     this.clearView();
-    const screen = node('main', 'opening-screen');
-    screen.append(node('h1', '', '简笔画自动战斗构筑'));
-    screen.append(node('p', 'lede', '选择一名免费英雄开始。出战人数可以是 1–4 人，后续在整备期扩充名册与技能链。'));
-    const seedRow = node('label', 'seed-input', '主种子 ');
-    const input = document.createElement('input');
-    input.type = 'number';
-    input.value = String(this.run.runSeed);
-    input.onchange = () => {
-      this.run = createRun(Number(input.value) || 20261222);
-      this.renderOpening();
-    };
-    seedRow.append(input);
-    screen.append(seedRow);
-    const cards = node('div', 'hero-grid');
-    for (const heroId of this.run.opening) {
-      const hero = MVP_HEROES[heroId];
-      const card = node('article', 'hero-card');
-      card.append(node('h2', '', hero.name ?? hero.id));
-      card.append(node('p', 'tag', `${hero.faction} · ${hero.line === 0 ? '前排' : '后排'} · 射程 ${hero.range}`));
-      card.append(node('p', '', `生命 ${hero.hp} · 攻击 ${hero.atk} · 速率 ${hero.rate}`));
-      card.append(node('p', '', `天赋：${skillName(hero.talent.id)}`));
-      card.append(button('选择英雄', () => {
-        const result = chooseOpeningHero(this.run, heroId);
-        if (result.ok) {
-          this.run = result.state;
-          this.startBattle();
-        }
-      }));
-      cards.append(card);
+    this.setNotice('');
+    this.renderHome();
+  }
+
+  private leaveRunToHome(): void {
+    if (this.run.ended || this.run.mode === 'ended') {
+      this.syncFinishedRecord();
+      clearSavedRun(this.storage);
+    } else {
+      this.persist();
     }
-    screen.append(cards);
+    this.openHome();
+  }
+
+  private leaveEndedRunHome(): void {
+    this.syncFinishedRecord();
+    clearSavedRun(this.storage);
+    this.run = createRun(randomSeed());
+    this.runId = createRunId();
+    this.openHome();
+  }
+
+  private homeMenuItem(label: string, desc: string, action: () => void, extraClass = '', disabled = false): HTMLButtonElement {
+    const item = button('', action, disabled, `home-menu-item ${extraClass}`.trim());
+    item.append(node('span', 'menu-label', label), node('span', 'menu-desc', desc));
+    return item;
+  }
+
+  private renderHome(): void {
+    this.clearView();
+    this.screen = 'home';
+    const screen = node('main', 'screen home-screen');
+
+    const hero = node('div', 'home-hero');
+    hero.append(node('p', 'home-kicker', '六边形格盘 · 构筑自走棋'));
+    hero.append(node('h1', 'home-title', '简笔画自动战斗构筑'));
+    hero.append(node('p', 'home-subtitle', '随机三选一开局，装配四槽技能链，纯观战冲击第 50 轮。'));
+    screen.append(hero);
+
+    const saved = loadSavedRun(this.storage);
+    const records = loadRecords(this.storage);
+    const summary = summarizeRecords(records);
+
+    const menu = node('nav', 'home-menu');
+    menu.setAttribute('aria-label', '主菜单');
+    menu.append(
+      this.homeMenuItem('新游戏', '随机主种子重新开局，免费三选一选英雄', () => this.startNewGame(), 'menu-new'),
+      this.homeMenuItem(
+        '继续游戏',
+        saved ? this.saveSummary(saved.run) : '暂无本机存档',
+        () => this.continueGame(),
+        'menu-continue',
+        !saved,
+      ),
+      this.homeMenuItem(
+        '记录/排名',
+        summary.total > 0
+          ? `本机 ${summary.total} 场 · 通关 ${summary.victories} 次 · 最高第 ${summary.bestRound} 轮`
+          : '本机战役记录与最佳排名',
+        () => this.openRecords(),
+        'menu-records',
+      ),
+      this.homeMenuItem(
+        '图鉴',
+        `英雄 ${Object.keys(MVP_HEROES).length} · 技能 ${PLAYABLE_CATALOG.length} · 状态 ${STATUS_LIST.length}`,
+        () => this.openCodex('heroes'),
+        'menu-codex',
+      ),
+    );
+    const wikiItem = this.wikiAnchor('', 'home-menu-item wiki-menu-item');
+    wikiItem.append(node('span', 'menu-label', '跳转 Wiki'), node('span', 'menu-desc', '设计规格、机制与数值资料库 ↗'));
+    menu.append(wikiItem);
+    screen.append(menu);
+
+    const footer = node('div', 'home-footer');
+    footer.append(node('span', 'save-note', '进度与排名仅保存在本机浏览器'));
     const mode = installMode();
-    if (mode || this.installHint) {
-      const installRow = node('div', 'install-row');
-      if (mode) {
-        installRow.append(button(mode === 'prompt' ? '安装到手机桌面' : '安装为独立 App', () => {
-          void this.handleInstall(mode);
-        }));
-      }
-      this.installHintEl = node('p', 'install-hint', this.installHint);
-      this.installHintEl.hidden = !this.installHint;
-      installRow.append(this.installHintEl);
-      screen.append(installRow);
+    if (mode) {
+      footer.append(button(mode === 'prompt' ? '安装到手机桌面' : '安装为独立 App', () => {
+        void this.handleInstall(mode);
+      }, false, 'install-btn'));
     }
+    if (this.installHint) footer.append(node('p', 'install-hint', this.installHint));
+    screen.append(footer);
+
     this.root.append(screen);
   }
 
-  private showInstallHint(): void {
-    if (this.installHintEl?.isConnected) {
-      this.installHintEl.textContent = this.installHint;
-      this.installHintEl.hidden = !this.installHint;
+  private startNewGame(): void {
+    const existing = loadSavedRun(this.storage);
+    if (existing && existing.run.mode !== 'opening' && existing.run.mode !== 'ended') {
+      if (!window.confirm(`已有未完成的战役（第 ${existing.run.round} 轮）。开始新游戏会覆盖该进度，确定继续吗？`)) return;
     }
+    this.run = createRun(randomSeed());
+    this.runId = createRunId();
+    this.resetRunUiState();
+    this.persist();
+    this.renderOpening();
+  }
+
+  private resetRunUiState(): void {
+    this.setNotice('');
+    this.prepTab = 'formation';
+    this.selectedHeroId = '';
+    this.loadoutHeroId = '';
+    this.offerTargets = {};
+    this.runEndPage = 1;
+  }
+
+  private continueGame(): void {
+    const saved = loadSavedRun(this.storage);
+    if (!saved) {
+      this.renderHome();
+      return;
+    }
+    this.clearView();
+    this.run = saved.run;
+    this.runId = saved.runId;
+    this.resetRunUiState();
+    if (this.run.mode === 'opening') {
+      this.renderOpening();
+      return;
+    }
+    if (this.run.mode === 'preparation') {
+      this.renderPreparation();
+      return;
+    }
+    if (this.run.mode === 'settlement') {
+      try {
+        this.run = advanceAfterSettlement(this.run);
+        this.persist();
+      } catch (error) {
+        this.setNotice(error instanceof Error ? error.message : '无法进入下一轮');
+      }
+      this.renderPreparation();
+      return;
+    }
+    if (this.run.mode === 'battle' && this.run.team.length >= 1 && this.run.enemy) {
+      void this.startBattle();
+      return;
+    }
+    if (this.run.mode === 'ended') {
+      this.syncFinishedRecord();
+      this.renderRunEnd();
+      return;
+    }
+    this.renderOpening();
   }
 
   private async handleInstall(mode: AppInstallMode): Promise<void> {
     if (mode !== 'prompt') {
       this.installHint = '在 Safari 中点底部「分享」图标 → 下滑选择「添加到主屏幕」，即可像 App 一样独立打开。';
-      this.showInstallHint();
+      if (this.screen === 'home') this.renderHome();
       return;
     }
     this.installHint = '正在打开系统安装面板…';
-    this.showInstallHint();
+    if (this.screen === 'home') this.renderHome();
     const outcome = await requestAppInstall();
     this.installHint = outcome === 'accepted'
       ? '已添加到主屏幕，之后可直接从桌面图标启动。'
       : '已取消安装；也可在浏览器菜单中选择「安装应用」或「添加到主屏幕」。';
-    this.showInstallHint();
+    if (this.screen === 'home') this.renderHome();
+  }
+
+  private subTopbar(title: string, active: 'records' | 'codex'): HTMLElement {
+    const header = node('header', 'sub-topbar');
+    const left = node('div', 'sub-topbar-left');
+    left.append(
+      button('← 首页', () => this.openHome(), false, 'back-home-btn'),
+      node('h1', '', title),
+    );
+    const nav = node('nav', 'sub-nav');
+    nav.setAttribute('aria-label', '资料页面导航');
+    nav.append(
+      button('记录/排名', () => this.openRecords(), false, active === 'records' ? 'active' : ''),
+      button('图鉴', () => this.openCodex(this.codexTab), false, active === 'codex' ? 'active' : ''),
+      this.wikiAnchor('Wiki ↗', 'sub-nav-wiki'),
+    );
+    header.append(left, nav);
+    return header;
+  }
+
+  private renderOpening(): void {
+    this.clearView();
+    this.screen = 'opening';
+    const screen = node('main', 'screen opening-screen');
+
+    const top = node('header', 'opening-topbar');
+    top.append(button('← 返回首页', () => {
+      if (this.run.mode === 'opening') this.persist();
+      this.openHome();
+    }, false, 'back-home-btn'));
+    const seedBox = node('div', 'seed-controls');
+    const label = node('label', 'seed-label', '主种子');
+    label.setAttribute('for', 'opening-seed-input');
+    const input = document.createElement('input');
+    input.id = 'opening-seed-input';
+    input.type = 'number';
+    input.className = 'seed-input-field';
+    input.value = String(this.run.runSeed);
+    input.setAttribute('aria-label', '主种子');
+    input.onchange = () => {
+      const parsed = Number(input.value);
+      const nextSeed = input.value.trim() !== '' && Number.isFinite(parsed) ? Math.trunc(parsed) : randomSeed();
+      this.run = createRun(nextSeed);
+      this.setNotice('');
+      this.persist();
+      this.renderOpening();
+    };
+    const randomBtn = button('换一批', () => {
+      this.run = createRun(randomSeed());
+      this.setNotice('');
+      this.persist();
+      this.renderOpening();
+    }, false, 'seed-random-btn');
+    randomBtn.title = '使用新的随机主种子并重摇三名候选英雄';
+    seedBox.append(label, input, randomBtn);
+    top.append(seedBox);
+    screen.append(top);
+
+    const intro = node('div', 'opening-intro');
+    intro.append(node('h2', '', '选择一名免费英雄开始'), node('span', 'hint', '后续在整备期扩充名册与 4 槽技能链'));
+    screen.append(intro);
+
+    const cards = node('div', 'hero-grid');
+    for (const heroId of this.run.opening) {
+      const hero = MVP_HEROES[heroId];
+      const card = node('article', 'hero-card');
+      card.dataset.heroId = heroId;
+      const main = node('div', 'hero-card-main');
+      main.append(node('h3', 'hero-name', hero.name ?? hero.displayName ?? hero.id));
+      main.append(node('p', 'tag', `${hero.faction ?? ''} · ${hero.line === 0 ? '前排' : '后排'} · 射程 ${hero.range}`));
+      main.append(node('p', 'hero-stats-line', `生命 ${hero.hp} · 攻击 ${hero.atk} · 速率 ${hero.rate}`));
+      const talentBox = node('div', 'talent-box');
+      talentBox.append(
+        node('div', 'talent-name', `天赋 · ${skillName(hero.talent.id)}`),
+        node('div', 'talent-meta', `${bandLabel(hero.talent) || '天赋'} · 冷却 ${hero.talent.cd} · 能耗 ${hero.talent.cost}`),
+      );
+      const desc = node('p', 'talent-desc', skillSummary(hero.talent));
+      desc.title = skillSummary(hero.talent);
+      talentBox.append(desc);
+      main.append(talentBox);
+      if (hero.chain?.length) {
+        main.append(node('p', 'chain-preview', `连锁：${hero.chain.map((skill) => skillName(skill.id)).join(' → ')}`));
+        const chainDetails = node('div', 'opening-chain-details');
+        for (const chainSkill of hero.chain) {
+          const item = node('div', 'opening-chain-item');
+          item.append(
+            node('div', 'opening-chain-title', `${levelLabel(chainSkill)} · ${skillName(chainSkill.id)} · 冷却 ${chainSkill.cd} / 耗 ${chainSkill.cost}`),
+            node('p', 'opening-chain-desc', skillSummary(chainSkill)),
+          );
+          chainDetails.append(item);
+        }
+        main.append(chainDetails);
+      }
+      card.append(main);
+      card.append(button('选择英雄', () => {
+        const result = chooseOpeningHero(this.run, heroId);
+        if (!result.ok) {
+          this.setNotice(result.reason ?? '选择失败');
+          this.renderOpening();
+          return;
+        }
+        this.run = result.state;
+        this.selectedHeroId = heroId;
+        this.loadoutHeroId = heroId;
+        this.prepTab = 'formation';
+        this.setNotice('');
+        this.persist();
+        void this.startBattle();
+      }, false, 'choose-hero-btn'));
+      cards.append(card);
+    }
+    screen.append(cards);
+    if (this.notice) screen.append(this.noticeToast(this.notice));
+    this.root.append(screen);
+  }
+
+  private noticeToast(text: string): HTMLElement {
+    const seq = this.noticeSeq;
+    const toast = node('div', 'notice-toast', text);
+    toast.setAttribute('role', 'status');
+    toast.title = '点击关闭提示';
+    toast.onclick = () => {
+      if (this.noticeSeq === seq) this.setNotice('');
+      toast.remove();
+    };
+    window.setTimeout(() => {
+      if (this.noticeSeq === seq && toast.isConnected) {
+        this.setNotice('');
+        toast.remove();
+      }
+    }, 3200);
+    return toast;
   }
 
   private async startBattle(): Promise<void> {
     this.clearView();
-    const prepared = prepareBattle(this.run);
+    let prepared: ReturnType<typeof prepareBattle>;
+    try {
+      prepared = prepareBattle(this.run);
+    } catch (error) {
+      this.setNotice(error instanceof Error ? error.message : '当前无法开战');
+      if (this.run.mode === 'battle') this.run = { ...this.run, mode: 'preparation' };
+      this.renderPreparation();
+      return;
+    }
     this.run = prepared.state;
+    this.persist();
     const battle = createBattle(prepared.seed, prepared.setup);
-    const screen = node('main', 'battle-screen');
-    screen.append(this.header(`第 ${this.run.round} 轮 · ${this.run.enemy?.name ?? ''}`));
+    this.screen = 'battle';
+    const token = this.battleToken;
+
+    const screen = node('main', 'screen battle-screen');
+    const header = node('header', 'app-header battle-header');
+    const titleBox = node('div', 'battle-title-box');
+    titleBox.append(node('h1', '', `第 ${this.run.round} 轮 · ${this.run.enemy?.name ?? ''}`));
+    titleBox.append(node('div', 'run-stats', `生命 ${this.run.life} · 金币 ${this.run.gold} · 出战 ${this.run.team.length}/${MAX_TEAM} · 种子 ${this.run.runSeed}`));
+    header.append(titleBox);
+    header.append(button('保存回首页', () => {
+      if (this.run.mode === 'battle') this.persist();
+      this.openHome();
+    }, false, 'battle-home-btn'));
+    screen.append(header);
     const host = node('div', 'battle-host');
     screen.append(host);
     this.root.append(screen);
-    this.battleView = new BattleView(host, battle, (ended) => this.battleEnded(host, ended));
-    await this.battleView.init();
+
+    const view = new BattleView(host, battle, (ended) => this.battleEnded(host, ended, token));
+    this.battleView = view;
+    try {
+      await view.init();
+      if (token !== this.battleToken || this.battleView !== view) view.destroy();
+    } catch (error) {
+      if (token === this.battleToken) {
+        this.setNotice(error instanceof Error ? error.message : '战场初始化失败');
+        this.openHome();
+      }
+    }
   }
 
-  private battleEnded(host: HTMLElement, battle: Battle): void {
-    if (this.run.mode !== 'battle') return;
+  private battleEnded(host: HTMLElement, battle: Battle, token: number): void {
+    if (token !== this.battleToken || this.screen !== 'battle' || !host.isConnected || this.run.mode !== 'battle') return;
     this.run = settleBattle(this.run, summarize(battle));
+    this.persist();
+    if (this.run.ended) this.syncFinishedRecord();
     const settlement = this.run.lastSettlement;
     const bar = node('div', 'settlement-bar');
-    const summary = node('div', 'settlement-strip',
-      `结算：金币 +${(settlement?.baseGold ?? 0) + (settlement?.streakGold ?? 0) + (settlement?.interestGold ?? 0)}（利息 ${settlement?.interestGold ?? 0}）· 生命 -${settlement?.lifeLost ?? 0}`);
-    bar.append(summary);
-    bar.append(button(this.run.ended ? '查看战役结果' : '进入整备期', () => {
-      if (this.run.ended) this.renderRunEnd();
-      else {
+    bar.append(node('div', 'settlement-strip',
+      `结算：金币 +${(settlement?.baseGold ?? 0) + (settlement?.streakGold ?? 0) + (settlement?.interestGold ?? 0)}（利息 ${settlement?.interestGold ?? 0}）· 生命 -${settlement?.lifeLost ?? 0}`));
+    const actions = node('div', 'settlement-actions');
+    actions.append(button(this.run.ended ? '查看战役结果' : '进入整备期', () => {
+      if (this.run.ended) {
+        this.syncFinishedRecord();
+        this.renderRunEnd();
+      } else {
         this.run = advanceAfterSettlement(this.run);
+        this.resetRunUiStateForNextRound();
+        this.persist();
         this.renderPreparation();
       }
-    }));
+    }, false, 'settlement-next-btn'));
+    actions.append(button('返回首页', () => this.leaveRunToHome(), false, 'settlement-home-btn'));
+    bar.append(actions);
     host.append(bar);
+  }
+
+  private resetRunUiStateForNextRound(): void {
+    this.prepTab = 'formation';
+    this.setNotice('');
+    this.runEndPage = 1;
+    if (!this.run.team.includes(this.selectedHeroId)) this.selectedHeroId = this.run.team[0] ?? '';
   }
 
   private renderPreparation(): void {
     this.clearView();
-    const screen = node('main', 'preparation-screen');
-    screen.append(this.header(`第 ${this.run.round} 轮整备`));
-    if (this.notice) screen.append(node('div', 'notice', this.notice));
-    screen.append(this.enemyPanel());
-    const columns = node('div', 'prep-columns');
-    const left = node('div', 'prep-main');
-    left.append(this.formationPanel(), this.loadoutPanel());
-    const right = node('div', 'prep-side');
-    right.append(this.heroShopPanel(), this.skillShopPanel());
-    columns.append(left, right);
-    screen.append(columns);
-    screen.append(button('冻结 Setup 并开战', () => void this.startBattle(), this.run.team.length < 1));
+    this.screen = 'preparation';
+    const screen = node('main', 'screen preparation-screen');
+
+    const header = node('header', 'app-header prep-header');
+    const titleBox = node('div', 'prep-title-box');
+    titleBox.append(node('h1', '', `第 ${this.run.round} 轮整备`));
+    this.prepStatsEl = node('div', 'run-stats');
+    titleBox.append(this.prepStatsEl);
+    header.append(titleBox);
+    const headerActions = node('div', 'header-actions');
+    headerActions.append(button('返回首页', () => {
+      this.persist();
+      this.openHome();
+    }, false, 'prep-home-btn'));
+    this.prepStartBtn = button(`开战 · 第 ${this.run.round} 轮`, () => void this.startBattle(), this.run.team.length < 1, 'prep-start-btn');
+    this.prepStartBtn.title = '冻结 Setup 并开战';
+    headerActions.append(this.prepStartBtn);
+    header.append(headerActions);
+    screen.append(header);
+
+    const toolbar = node('div', 'prep-toolbar');
+    const tabs = node('nav', 'prep-tabs');
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', '整备页面导航');
+    for (const tab of PREP_TABS) {
+      const tabBtn = button(tab.label, () => {
+        this.prepTab = tab.id;
+        this.setNotice('');
+        this.refreshPreparation();
+      }, false, `prep-tab-btn prep-tab-${tab.id}`);
+      tabBtn.dataset.tab = tab.id;
+      tabBtn.title = tab.title;
+      tabBtn.setAttribute('role', 'tab');
+      tabs.append(tabBtn);
+    }
+    toolbar.append(tabs);
+    screen.append(toolbar);
+    this.prepMetaEl = node('div', 'prep-meta-line');
+    screen.append(this.prepMetaEl);
+
+    this.prepBodyEl = node('section', 'prep-body');
+    screen.append(this.prepBodyEl);
     this.root.append(screen);
+    this.refreshPreparation();
   }
 
-  private enemyPanel(): HTMLElement {
-    const panel = node('section', 'panel enemy-panel');
-    panel.append(node('h2', '', `敌方情报 · ${this.run.enemy?.name ?? ''}`));
-    const list = node('div', 'enemy-list');
-    for (const unit of this.run.enemy?.units ?? []) {
-      const row = node('div', 'enemy-unit');
-      row.append(node('strong', '', heroName(unit.heroId)));
-      row.append(node('span', '', ` (${unit.col},${unit.row}) · ${unit.skillIds.map(skillName).join(' / ')}`));
-      list.append(row);
+  private ensurePrepSelection(): void {
+    const rosterIds = Object.keys(this.run.roster);
+    if (!this.selectedHeroId || !this.run.roster[this.selectedHeroId]) {
+      this.selectedHeroId = this.run.team[0] ?? rosterIds[0] ?? '';
     }
-    panel.append(list);
-    return panel;
+    if (!this.loadoutHeroId || !this.run.roster[this.loadoutHeroId]) {
+      this.loadoutHeroId = this.selectedHeroId || rosterIds[0] || '';
+    }
+  }
+
+  private refreshPreparation(): void {
+    if (!this.prepBodyEl || !this.prepStatsEl || !this.prepMetaEl) return;
+    this.ensurePrepSelection();
+    this.prepStatsEl.textContent = `生命 ${this.run.life} · 金币 ${this.run.gold} · 出战 ${this.run.team.length}/${MAX_TEAM} · 种子 ${this.run.runSeed}`;
+    if (this.prepStartBtn) {
+      this.prepStartBtn.disabled = this.run.team.length < 1;
+      this.prepStartBtn.textContent = `开战 · 第 ${this.run.round} 轮`;
+    }
+    this.prepBodyEl.parentElement?.querySelectorAll<HTMLButtonElement>('.prep-tab-btn').forEach((tabBtn) => {
+      const active = tabBtn.dataset.tab === this.prepTab;
+      tabBtn.classList.toggle('active', active);
+      tabBtn.setAttribute('aria-selected', String(active));
+    });
+
+    const enemyName = this.run.enemy?.name ?? '未生成';
+    const settlement = this.run.lastSettlement;
+    const settlementText = settlement
+      ? `上轮结算：金币 +${settlement.baseGold + settlement.streakGold + settlement.interestGold} · 生命 -${settlement.lifeLost}`
+      : `当前阶段：整备期`;
+    this.prepMetaEl.textContent = `敌方：${enemyName} · ${settlementText}`;
+    this.prepMetaEl.title = settlement ? `上轮结果：${settlement.winner === 0 ? '胜利' : '失败'}（${settlement.reason}）` : enemyName;
+
+    const panel = this.buildPrepTabPanel();
+    this.prepBodyEl.replaceChildren(panel);
+    this.prepBodyEl.parentElement?.querySelector('.notice-toast')?.remove();
+    if (this.notice) this.prepBodyEl.parentElement?.append(this.noticeToast(this.notice));
+  }
+
+  private buildPrepTabPanel(): HTMLElement {
+    switch (this.prepTab) {
+      case 'formation': return this.formationPanel();
+      case 'loadout': return this.loadoutPanel();
+      case 'hero-shop': return this.heroShopPanel();
+      case 'skill-shop': return this.skillShopPanel();
+      case 'intel': return this.intelPanel();
+    }
+  }
+
+  private switchPrepTab(tab: PrepTab): void {
+    this.prepTab = tab;
+    this.setNotice('');
+    this.refreshPreparation();
   }
 
   private formationPanel(): HTMLElement {
-    const panel = node('section', 'panel');
-    panel.append(node('h2', '', `名册与站位 · ${this.run.team.length}/4`));
-    const roster = node('div', 'roster-list');
-    let selected = this.run.team[0];
+    const panel = node('section', 'tab-panel formation-tab');
+    const rosterBox = node('div', 'roster-box');
+    const rosterStrip = node('div', 'roster-strip');
     for (const heroId of Object.keys(this.run.roster)) {
       const active = this.run.team.includes(heroId);
-      const row = node('div', `roster-row${active ? ' active' : ''}`);
-      row.append(button(heroName(heroId), () => {
-        selected = heroId;
-        roster.querySelectorAll('.selected').forEach((item) => item.classList.remove('selected'));
-        row.classList.add('selected');
-      }));
-      row.append(button(active ? '下阵' : '上阵', () => this.apply(setHeroActive(this.run, heroId, !active))));
-      roster.append(row);
+      const chip = node('div', `roster-chip${active ? ' active' : ''}${this.selectedHeroId === heroId ? ' selected' : ''}`);
+      const nameBtn = button(heroName(heroId), () => {
+        this.selectedHeroId = heroId;
+        this.setNotice('');
+        this.refreshPreparation();
+      }, false, 'chip-name-btn');
+      nameBtn.title = `${heroName(heroId)} · (${this.run.roster[heroId].col},${this.run.roster[heroId].row})`;
+      const toggleBtn = button(active ? '下阵' : '上阵', () => {
+        this.apply(setHeroActive(this.run, heroId, !active));
+      }, false, 'chip-toggle-btn');
+      chip.append(nameBtn, toggleBtn);
+      rosterStrip.append(chip);
     }
-    panel.append(roster, node('p', 'hint', '先选英雄，再点击己方格位调整站位。'));
+    rosterBox.append(rosterStrip, node('p', 'hint roster-hint', '点名字选中 → 点己方空格移动站位；点已占位格切换选中。'));
+    panel.append(rosterBox);
+
+    const main = node('div', 'formation-main');
+    const boardPanel = node('div', 'panel formation-board-panel');
+    const boardHead = node('div', 'panel-head');
+    boardHead.append(node('h2', '', '己方站位'), node('span', 'tag', `选中：${this.selectedHeroId ? heroName(this.selectedHeroId) : '无'}`));
+    boardPanel.append(boardHead);
     const grid = node('div', 'formation-grid');
     for (let row = 6; row < 12; row++) {
       for (let col = 0; col < 9; col++) {
         const occupant = this.run.team.find((id) => this.run.roster[id].col === col && this.run.roster[id].row === row);
-        const cell = button(occupant ? heroName(occupant).slice(0, 2) : `${col},${row}`, () => {
-          this.apply(setHeroPosition(this.run, selected, col, row));
-        });
-        cell.className = occupant ? 'occupied' : '';
+        const label = occupant ? heroName(occupant).slice(0, 2) : `${col},${row}`;
+        const cell = button(label, () => {
+          if (occupant) {
+            this.selectedHeroId = occupant;
+            this.setNotice('');
+            this.refreshPreparation();
+            return;
+          }
+          if (!this.selectedHeroId || !this.run.team.includes(this.selectedHeroId)) {
+            this.setNotice('选中英雄未上阵，请先点「上阵」');
+            this.refreshPreparation();
+            return;
+          }
+          this.apply(setHeroPosition(this.run, this.selectedHeroId, col, row));
+        }, false, `formation-cell${occupant ? ' occupied' : ''}${occupant && occupant === this.selectedHeroId ? ' selected-cell' : ''}`);
+        cell.dataset.col = String(col);
+        cell.dataset.row = String(row);
+        cell.title = occupant
+          ? `${heroName(occupant)} · 格位 (${col},${row})`
+          : `空格 (${col},${row}) · 点击移动选中英雄到此`;
         grid.append(cell);
       }
     }
-    panel.append(grid);
+    boardPanel.append(grid);
+    main.append(boardPanel);
+
+    const detail = node('aside', 'panel selected-hero-panel');
+    if (this.selectedHeroId && this.run.roster[this.selectedHeroId]) {
+      const heroId = this.selectedHeroId;
+      const heroDef = MVP_HEROES[heroId];
+      const heroState = this.run.roster[heroId];
+      detail.append(
+        node('h2', '', heroName(heroId)),
+        node('p', 'tag', `${heroDef.faction ?? ''} · ${heroDef.line === 0 ? '前排' : '后排'} · 射程 ${heroDef.range} · (${heroState.col},${heroState.row})`),
+        node('p', 'hero-stats-line', `生命 ${heroDef.hp} · 攻击 ${heroDef.atk} · 速率 ${heroDef.rate}${this.run.team.includes(heroId) ? '' : ' · 未上阵'}`),
+      );
+      const slots = node('div', 'mini-slot-grid');
+      heroState.slots.forEach((skillId, index) => {
+        const slot = node('div', `mini-slot slot-${index}`);
+        slot.append(node('span', 'slot-index', index === 0 ? '天赋' : `槽${index}`), node('span', 'slot-skill', skillName(skillId)));
+        if (skillId) {
+          const skill = skillById(skillId);
+          slot.append(node('span', 'mini-slot-meta', `冷却 ${skill.cd} · 耗 ${skill.cost}`));
+        }
+        slots.append(slot);
+      });
+      detail.append(slots);
+      detail.append(node('p', 'selected-talent-desc', `天赋说明：${skillSummary(heroDef.talent)}`));
+      detail.append(button('查看装配与连锁 →', () => {
+        this.loadoutHeroId = heroId;
+        this.switchPrepTab('loadout');
+      }, false, 'goto-loadout-btn'));
+    }
+    main.append(detail);
+    panel.append(main);
     return panel;
   }
 
   private loadoutPanel(): HTMLElement {
-    const panel = node('section', 'panel');
-    panel.append(node('h2', '', '4 槽装配与前置链'));
-    for (const heroId of this.run.team) {
-      const hero = this.run.roster[heroId];
-      const row = node('div', 'loadout-row');
-      row.append(node('strong', '', heroName(heroId)));
-      const slots = node('div', 'slot-list');
-      hero.slots.forEach((skillId, index) => {
-        const skill = node('span', `slot slot-${index}`, `${index === 0 ? '天赋' : `槽 ${index}`} · ${skillName(skillId)}`);
-        slots.append(skill);
-      });
-      row.append(slots);
-      panel.append(row);
+    const panel = node('section', 'tab-panel loadout-tab');
+    const picker = node('div', 'hero-picker');
+    for (const heroId of Object.keys(this.run.roster)) {
+      const activeTeam = this.run.team.includes(heroId);
+      const state = this.run.roster[heroId];
+      const filled = state.slots.filter(Boolean).length;
+      const heroBtn = button(`${heroName(heroId)} · ${filled}/4${activeTeam ? '' : '（替补）'}`, () => {
+        this.loadoutHeroId = heroId;
+        this.setNotice('');
+        this.refreshPreparation();
+      }, false, `loadout-hero-btn${this.loadoutHeroId === heroId ? ' active' : ''}`);
+      picker.append(heroBtn);
     }
+    panel.append(picker);
+
+    const heroId = this.loadoutHeroId || this.selectedHeroId;
+    if (!heroId || !this.run.roster[heroId]) {
+      panel.append(node('p', 'hint', '名册暂无英雄'));
+      return panel;
+    }
+    const heroState = this.run.roster[heroId];
+    const heroDef = MVP_HEROES[heroId];
+    const box = node('div', 'loadout-detail');
+    const head = node('div', 'loadout-detail-head');
+    head.append(node('strong', 'loadout-hero-name', heroName(heroId)));
+    head.append(node('span', 'tag', `${heroDef.faction ?? ''} · ${heroDef.line === 0 ? '前排' : '后排'} · 射程 ${heroDef.range} · 位置 (${heroState.col},${heroState.row})`));
+    const jumpGroup = node('div', 'inline-actions');
+    jumpGroup.append(
+      button('去布阵', () => {
+        this.selectedHeroId = heroId;
+        this.switchPrepTab('formation');
+      }, false, 'loadout-to-formation'),
+      button('去技能商店', () => this.switchPrepTab('skill-shop'), false, 'loadout-to-skill-shop'),
+    );
+    head.append(jumpGroup);
+    box.append(head);
+
+    const slotsGrid = node('div', 'loadout-slot-grid');
+    heroState.slots.forEach((skillId, index) => {
+      const card = node('article', `loadout-slot-card slot-card-${index}`);
+      const titleRow = node('div', 'slot-card-head');
+      titleRow.append(node('span', 'slot-badge', index === 0 ? '槽 0 · 天赋（不可替换）' : `槽 ${index}`));
+      if (!skillId) {
+        card.append(
+          titleRow,
+          node('p', 'empty-slot-text', '空槽'),
+          node('p', 'hint empty-slot-hint', '基础技能可填入任意空槽；前置链后继需覆盖对应前置所在槽。'),
+        );
+        card.append(button('去技能商店购买 →', () => this.switchPrepTab('skill-shop'), false, 'empty-slot-go-btn'));
+      } else {
+        const skill = skillById(skillId);
+        titleRow.append(node('span', 'tag', `${levelLabel(skill)}${bandLabel(skill) ? ` · ${bandLabel(skill)}` : ''}`));
+        card.append(titleRow, node('h3', 'slot-skill-name', skillName(skillId)));
+        card.append(node('p', 'slot-meta', `冷却 ${skill.cd} · 能耗 ${skill.cost}`));
+        card.append(this.skillDescription(skill));
+        const chainLine = node('p', 'chain-hint');
+        const parts: string[] = [];
+        if (skill.prerequisite) parts.push(`前置：${skillName(skill.prerequisite)}`);
+        const nextSkills = PLAYABLE_CATALOG.filter((entry) => entry.skill.prerequisite === skillId).map((entry) => skillName(entry.skill.id));
+        if (nextSkills.length) parts.push(`可进阶：${nextSkills.join('、')}`);
+        chainLine.textContent = parts.length ? parts.join(' · ') : (index === 0 ? '天赋槽，后继技能需填入空槽' : '独立技能槽');
+        card.append(chainLine);
+      }
+      slotsGrid.append(card);
+    });
+    box.append(slotsGrid);
+    panel.append(box);
     return panel;
   }
 
+  private skillDescription(skill: SkillDef): HTMLElement {
+    const text = skillSummary(skill);
+    const desc = node('p', 'skill-desc', text);
+    desc.title = `${text}（点击展开/收起）`;
+    desc.onclick = () => desc.classList.toggle('expanded');
+    return desc;
+  }
+
   private heroShopPanel(): HTMLElement {
-    const panel = node('section', 'panel hero-shop-panel');
-    panel.append(node('h2', '', '英雄商店'));
-    panel.append(node('p', 'hint', '价格按已购买次数为 30 / 50 / 75；购买后需在名册中上阵。'));
+    const panel = node('section', 'tab-panel shop-tab hero-shop-tab');
+    const head = node('div', 'panel-head shop-head');
+    head.append(node('h2', '', '英雄商店'));
+    const price = HERO_PRICES[this.run.purchasedHeroes];
+    head.append(node('span', 'shop-price-info',
+      price !== undefined ? `下一档价格 ${price} 金 · 已购 ${this.run.purchasedHeroes}/3` : '购买档位已用完'));
+    head.append(button('去布阵上阵 →', () => this.switchPrepTab('formation'), false, 'shop-to-formation'));
+    panel.append(head);
+    panel.append(node('p', 'hint shop-hint', `价格按购买顺序为 ${HERO_PRICES.join(' / ')} 金，至多买 ${HERO_PRICES.length} 名；购买后需到「布阵」上阵。当前金币 ${this.run.gold}。`));
+
+    const list = node('div', 'hero-offer-list');
     for (const heroId of this.run.heroShop) {
-      const row = node('div', 'shop-row');
-      row.append(node('span', '', heroName(heroId)));
-      row.append(button('购买', () => this.apply(buyHero(this.run, heroId)), this.run.purchasedHeroes >= 3));
-      panel.append(row);
+      const hero = MVP_HEROES[heroId];
+      const row = node('div', 'hero-offer-card');
+      const info = node('div', 'hero-offer-info');
+      info.append(node('strong', 'offer-name', heroName(heroId)));
+      info.append(node('span', 'tag', `${hero.faction ?? ''} · ${hero.line === 0 ? '前排' : '后排'} · 射程 ${hero.range} · 生命 ${hero.hp} / 攻 ${hero.atk} / 速 ${hero.rate}`));
+      info.append(node('span', 'offer-talent', `天赋：${skillName(hero.talent.id)}`));
+      const buyBtn = button(price !== undefined ? `购买 · ${price} 金` : '已购满', () => {
+        this.apply(buyHero(this.run, heroId));
+      }, price === undefined || this.run.gold < price, 'buy-hero-btn');
+      row.append(info, buyBtn);
+      list.append(row);
     }
-    if (!this.run.heroShop.length) panel.append(node('p', '', '英雄已买齐'));
-    this.run.heroShop.length && this.run.purchasedHeroes >= 3 && panel.append(node('p', 'hint', '既有三档英雄价格已用完，其余内容留待后续扩展。'));
+    if (!this.run.heroShop.length) list.append(node('p', 'hint', '英雄已全部进入名册。'));
+    panel.append(list);
+
+    const rosterIds = Object.keys(this.run.roster);
+    const summaryStrip = node('div', 'roster-summary-strip');
+    const summaryHead = node('div', 'roster-summary-head');
+    summaryHead.append(
+      node('strong', '', `当前名册（${rosterIds.length}/${Object.keys(MVP_HEROES).length}）`),
+      node('span', 'hint', `出战 ${this.run.team.length}/${MAX_TEAM} · 点标签跳转布阵管理`),
+    );
+    summaryStrip.append(summaryHead);
+    const chips = node('div', 'roster-summary-chips');
+    for (const id of rosterIds) {
+      const inTeam = this.run.team.includes(id);
+      const filled = this.run.roster[id].slots.filter(Boolean).length;
+      chips.append(button(`${heroName(id)} · ${inTeam ? '出战' : '替补'} · ${filled}/4槽`, () => {
+        this.selectedHeroId = id;
+        this.switchPrepTab('formation');
+      }, false, `roster-jump-chip${inTeam ? ' in-team' : ''}`));
+    }
+    summaryStrip.append(chips);
+    panel.append(summaryStrip);
     return panel;
   }
 
   private skillShopPanel(): HTMLElement {
-    const panel = node('section', 'panel skill-shop');
-    const title = node('div', 'shop-title');
-    title.append(node('h2', '', '技能商店 · 4 槽'));
-    title.append(button('刷新 · 1 金', () => this.apply(refreshShop(this.run)), this.run.gold < 1));
-    panel.append(title);
+    const panel = node('section', 'tab-panel shop-tab skill-shop-tab');
+    const head = node('div', 'panel-head shop-head');
+    head.append(node('h2', '', '技能商店 · 4 槽'));
+    head.append(node('span', 'tag skill-shop-count', `在售 ${this.run.shop.length} 件 · 刷新可换一批`));
+    head.append(button(`刷新 · ${REFRESH_COST} 金`, () => this.apply(refreshShop(this.run)), this.run.gold < REFRESH_COST, 'refresh-shop-btn'));
+    panel.append(head);
+
+    const grid = node('div', 'skill-offer-grid');
     for (const offer of this.run.shop) {
       const skill = skillById(offer.skillId);
       const card = node('article', 'skill-offer');
-      card.append(node('h3', '', skillName(skill.id)));
-      card.append(node('p', 'tag', `${offer.rarity ?? '未定档'} · ${offer.price} 金 · ${skill.chainLevel ?? '基础'}`));
-      card.append(node('p', 'skill-desc', skill.describe ?? '机制说明待补充'));
+      card.dataset.offerId = offer.id;
+      const topRow = node('div', 'offer-top-row');
+      topRow.append(node('h3', '', skillName(skill.id)), node('span', 'offer-price', `${offer.price} 金`));
+      card.append(topRow);
+      card.append(node('p', 'tag offer-tag', `${levelLabel(skill)}${bandLabel(skill) ? ` · ${bandLabel(skill)}` : ''} · 冷却 ${skill.cd} · 能耗 ${skill.cost}`));
+      card.append(this.skillDescription(skill));
+
       const controls = node('div', 'buy-controls');
       const heroSelect = document.createElement('select');
+      heroSelect.className = 'buy-hero-select';
+      heroSelect.setAttribute('aria-label', '购买目标英雄');
+      const savedTarget = this.offerTargets[offer.id];
+      const defaultHero = savedTarget && this.run.team.includes(savedTarget.heroId) ? savedTarget.heroId : (this.run.team[0] ?? '');
       for (const heroId of this.run.team) {
         const option = document.createElement('option');
         option.value = heroId;
         option.textContent = heroName(heroId);
         heroSelect.append(option);
       }
+      heroSelect.value = defaultHero;
+
       const slotSelect = document.createElement('select');
+      slotSelect.className = 'buy-slot-select';
+      slotSelect.setAttribute('aria-label', '购买目标槽位');
       for (let slot = 1; slot <= 3; slot++) {
         const option = document.createElement('option');
         option.value = String(slot);
         option.textContent = `槽 ${slot}`;
         slotSelect.append(option);
       }
-      controls.append(heroSelect, slotSelect, button('购买', () => {
+      const initialSlot = savedTarget && savedTarget.slot >= 1 && savedTarget.slot <= 3 ? savedTarget.slot : 1;
+      slotSelect.value = String(initialSlot);
+
+      const rememberTarget = (): void => {
+        this.offerTargets[offer.id] = { heroId: heroSelect.value, slot: Number(slotSelect.value) };
+      };
+      heroSelect.onchange = rememberTarget;
+      slotSelect.onchange = rememberTarget;
+
+      const buyBtn = button(`购买 · ${offer.price}金`, () => {
+        rememberTarget();
         this.apply(buySkill(this.run, offer.id, heroSelect.value, Number(slotSelect.value)));
-      }));
+      }, this.run.gold < offer.price || this.run.team.length === 0, 'buy-skill-btn');
+      controls.append(heroSelect, slotSelect, buyBtn);
       card.append(controls);
-      panel.append(card);
+      grid.append(card);
     }
+    if (!this.run.shop.length) grid.append(node('p', 'hint', '商店已空，可花金币刷新。'));
+    panel.append(grid);
     return panel;
+  }
+
+  private intelPanel(): HTMLElement {
+    const panel = node('section', 'tab-panel intel-tab');
+    const enemy = this.run.enemy;
+    const head = node('div', 'panel-head intel-head');
+    head.append(node('h2', '', '敌方情报'));
+    const headTags = node('div', 'intel-head-tags');
+    headTags.append(node('span', 'tag', enemy?.name ?? ''));
+    if (enemy?.boss) headTags.append(node('span', 'boss-tag is-boss', 'Boss 轮'));
+    head.append(headTags);
+    panel.append(head);
+
+    const layout = node('div', 'intel-layout');
+    const mapPanel = node('div', 'enemy-map-panel');
+    mapPanel.append(node('p', 'hint', '敌方半场站位（格坐标 col,row）'));
+    const mapGrid = node('div', 'enemy-map-grid');
+    const units = enemy?.units ?? [];
+    for (let row = 0; row < 6; row++) {
+      for (let col = 0; col < 9; col++) {
+        const unit = units.find((item) => item.col === col && item.row === row);
+        const cell = node('div', `enemy-map-cell${unit ? ' enemy-occupied' : ''}`,
+          unit ? heroName(unit.heroId).slice(0, 2) : `${col},${row}`);
+        cell.title = unit
+          ? `${heroName(unit.heroId)} (${col},${row})：${unit.skillIds.map(skillName).join(' / ')}`
+          : `(${col},${row})`;
+        mapGrid.append(cell);
+      }
+    }
+    mapPanel.append(mapGrid);
+    const frontCount = units.filter((unit) => unit.line === 0).length;
+    mapPanel.append(node('p', 'enemy-map-summary', `前排 ${frontCount} 人 · 后排 ${units.length - frontCount} 人 · 共 ${units.length} 人（己方半区为下方行 6–11）`));
+    layout.append(mapPanel);
+
+    const list = node('div', `enemy-card-list count-${units.length}`);
+    for (const unit of units) {
+      const hero = MVP_HEROES[unit.heroId];
+      const card = node('article', 'enemy-unit-card');
+      card.append(node('h3', '', heroName(unit.heroId)));
+      card.append(node('p', 'tag', `${hero?.faction ?? ''} · ${unit.line === 0 ? '前排' : '后排'} · 格位 (${unit.col},${unit.row})`));
+      if (hero) card.append(node('p', 'enemy-hero-stats', `生命 ${hero.hp} · 攻击 ${hero.atk} · 速率 ${hero.rate} · 射程 ${hero.range}`));
+      const skillsBox = node('div', 'enemy-skill-list');
+      unit.skillIds.forEach((skillId, index) => {
+        const skill = skillById(skillId);
+        const line = node('div', 'enemy-skill-row');
+        line.title = skillSummary(skill);
+        line.append(
+          node('span', 'enemy-skill-name', `${index === 0 ? '天赋' : levelLabel(skill)} · ${skillName(skillId)}`),
+          node('span', 'enemy-skill-meta', `冷却 ${skill.cd} · 耗 ${skill.cost}`),
+        );
+        skillsBox.append(line);
+      });
+      card.append(skillsBox);
+      const details = document.createElement('details');
+      details.className = 'enemy-details';
+      details.append(node('summary', '', '展开技能说明'));
+      for (const skillId of unit.skillIds) {
+        const skill = skillById(skillId);
+        details.append(node('p', 'enemy-skill-desc', `${skillName(skillId)}：${skillSummary(skill)}`));
+      }
+      card.append(details);
+      list.append(card);
+    }
+    layout.append(list);
+    panel.append(layout);
+    return panel;
+  }
+
+  private openRecords(): void {
+    this.clearView();
+    this.screen = 'records';
+    this.recordsPage = 1;
+    const screen = node('main', 'screen records-screen');
+    screen.append(this.subTopbar('记录/排名', 'records'));
+
+    const records = loadRecords(this.storage);
+    const summary = summarizeRecords(records);
+    const stats = node('div', 'summary-cards');
+    const pct = `${(summary.clearRate * 100).toFixed(summary.clearRate > 0 && summary.clearRate < 1 ? 1 : 0)}%`;
+    stats.append(
+      this.statCard('总场次', String(summary.total)),
+      this.statCard('通关次数', String(summary.victories)),
+      this.statCard('最高轮次', summary.total ? `第 ${summary.bestRound} 轮` : '—'),
+      this.statCard('通关率', summary.total ? pct : '—'),
+    );
+    screen.append(stats);
+
+    const ruleBar = node('div', 'records-rule-bar');
+    ruleBar.append(node('span', 'hint', '排名规则：通关优先 → 轮次更高 → 剩余生命更多（本机已结束战役）'));
+    if (summary.total > 0) {
+      ruleBar.append(button('清空记录', () => {
+        if (!window.confirm('确定清空本机全部战役记录与排名吗？此操作不可恢复。')) return;
+        clearRecords(this.storage);
+        this.recordsPage = 1;
+        this.renderRecords();
+      }, false, 'clear-records-btn'));
+    }
+    screen.append(ruleBar);
+
+    this.recordsContentEl = node('div', 'records-content');
+    screen.append(this.recordsContentEl);
+    this.root.append(screen);
+    this.renderRecordsContent();
+  }
+
+  private statCard(label: string, value: string): HTMLElement {
+    const card = node('div', 'stat-card');
+    card.append(node('span', 'stat-value', value), node('span', 'stat-label', label));
+    return card;
+  }
+
+  private renderRecords(): void {
+    this.openRecords();
+  }
+
+  private renderRecordsContent(): void {
+    if (!this.recordsContentEl) return;
+    const ranked = rankRecords(loadRecords(this.storage));
+    const content = node('div', 'records-content-inner');
+    if (!ranked.length) {
+      const empty = node('div', 'empty-state');
+      empty.append(
+        node('p', 'empty-title', '还没有已完成的战役记录'),
+        node('p', 'hint', '通关第 50 轮或生命归零后，战役成绩会自动写入本机记录并参与排名。'),
+        button('去开新一局', () => this.startNewGame(), false, 'empty-new-game-btn'),
+      );
+      content.append(empty);
+      this.recordsContentEl.replaceChildren(content);
+      return;
+    }
+
+    const height = window.innerHeight || 800;
+    const pageSize = Math.max(2, Math.min(10, Math.floor((height - 300) / 62)));
+    const totalPages = Math.max(1, Math.ceil(ranked.length / pageSize));
+    if (this.recordsPage > totalPages) this.recordsPage = totalPages;
+    if (this.recordsPage < 1) this.recordsPage = 1;
+    const start = (this.recordsPage - 1) * pageSize;
+
+    const list = node('div', 'records-list');
+    ranked.slice(start, start + pageSize).forEach((record, index) => {
+      const rank = start + index + 1;
+      const row = node('div', `record-row${record.outcome === 'victory' ? ' is-victory' : ''}`);
+      row.append(node('span', `record-rank rank-${rank}`, `#${rank}`));
+      row.append(node('span', `record-outcome ${record.outcome === 'victory' ? 'outcome-victory' : 'outcome-defeat'}`,
+        record.outcome === 'victory' ? '通关' : '止步'));
+      const main = node('div', 'record-main');
+      main.append(node('div', 'record-line1', `第 ${record.round} 轮 · 生命 ${record.life} · ${record.wins} 胜 ${record.losses} 负`));
+      const teamText = (record.team.length ? record.team : record.rosterIds).map(heroName).join('、');
+      main.append(node('div', 'record-team', teamText || '—'));
+      const meta = node('div', 'record-meta');
+      meta.append(node('span', '', `种子 ${record.runSeed}`), node('span', '', formatTime(record.recordedAt)));
+      row.append(main, meta);
+      list.append(row);
+    });
+    content.append(list, this.pagerBar(this.recordsPage, totalPages, (page) => {
+      this.recordsPage = page;
+      this.renderRecordsContent();
+    }));
+    this.recordsContentEl.replaceChildren(content);
+  }
+
+  private pagerBar(page: number, totalPages: number, onChange: (page: number) => void): HTMLElement {
+    const bar = node('div', 'pager-bar');
+    bar.append(
+      button('上一页', () => onChange(page - 1), page <= 1, 'pager-prev'),
+      node('span', 'pager-info', `第 ${page} / ${totalPages} 页`),
+      button('下一页', () => onChange(page + 1), page >= totalPages, 'pager-next'),
+    );
+    return bar;
+  }
+
+  private openCodex(tab: CodexTab = 'heroes'): void {
+    this.codexTab = tab;
+    this.codexPage = 1;
+    this.codexQuery = '';
+    this.codexLevel = '';
+    this.clearView();
+    this.screen = 'codex';
+    const screen = node('main', 'screen codex-screen');
+    screen.append(this.subTopbar('图鉴', 'codex'));
+
+    const toolbar = node('div', 'codex-toolbar');
+    const tabs = node('div', 'codex-tabs');
+    const tabDefs: Array<{ id: CodexTab; label: string }> = [
+      { id: 'heroes', label: `英雄 ${Object.keys(MVP_HEROES).length}` },
+      { id: 'skills', label: `技能 ${PLAYABLE_CATALOG.length}` },
+      { id: 'statuses', label: `状态 ${STATUS_LIST.length}` },
+    ];
+    for (const def of tabDefs) {
+      const tabBtn = button(def.label, () => {
+        if (this.codexTab === def.id) return;
+        this.codexTab = def.id;
+        this.codexPage = 1;
+        this.codexQuery = '';
+        this.codexLevel = '';
+        const input = screen.querySelector<HTMLInputElement>('.codex-search');
+        if (input) input.value = '';
+        const levelSelect = screen.querySelector<HTMLSelectElement>('.codex-level-select');
+        if (levelSelect) levelSelect.value = '';
+        this.syncCodexToolbarState(screen);
+        this.renderCodexResults();
+      }, false, `codex-tab codex-tab-${def.id}`);
+      tabBtn.dataset.codexTab = def.id;
+      tabs.append(tabBtn);
+    }
+    toolbar.append(tabs);
+
+    const filters = node('div', 'codex-filters');
+    const levelSelect = document.createElement('select');
+    levelSelect.className = 'codex-level-select';
+    levelSelect.setAttribute('aria-label', '按技能层级筛选');
+    const levelOptions: Array<[string, string]> = [['', '全部层级'], ['L1', 'L1'], ['L2', 'L2'], ['L3', 'L3'], ['L4', 'L4']];
+    for (const [value, text] of levelOptions) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = text;
+      levelSelect.append(option);
+    }
+    levelSelect.onchange = () => {
+      this.codexLevel = levelSelect.value;
+      this.codexPage = 1;
+      this.renderCodexResults();
+    };
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.className = 'codex-search';
+    search.placeholder = '搜索名称 / 描述 / ID';
+    search.setAttribute('aria-label', '搜索图鉴');
+    search.oninput = () => {
+      this.codexQuery = search.value;
+      this.codexPage = 1;
+      this.renderCodexResults();
+    };
+    filters.append(levelSelect, search);
+    toolbar.append(filters);
+    screen.append(toolbar);
+
+    this.codexResultsEl = node('div', 'codex-results');
+    screen.append(this.codexResultsEl);
+    this.root.append(screen);
+    this.syncCodexToolbarState(screen);
+    this.renderCodexResults();
+  }
+
+  private syncCodexToolbarState(screen: HTMLElement): void {
+    screen.querySelectorAll<HTMLButtonElement>('.codex-tab').forEach((tabBtn) => {
+      tabBtn.classList.toggle('active', tabBtn.dataset.codexTab === this.codexTab);
+    });
+    const levelSelect = screen.querySelector<HTMLSelectElement>('.codex-level-select');
+    if (levelSelect) levelSelect.hidden = this.codexTab !== 'skills';
+  }
+
+  private renderCodexResults(): void {
+    if (!this.codexResultsEl) return;
+    const query = this.codexQuery.trim().toLowerCase();
+    const matchText = (text: string): boolean => !query || text.toLowerCase().includes(query);
+    const width = window.innerWidth || 1024;
+    const height = window.innerHeight || 800;
+    const pageSize = codexPageSize(this.codexTab, width, height);
+
+    let cards: HTMLElement[] = [];
+    if (this.codexTab === 'heroes') {
+      const heroes = Object.values(MVP_HEROES).filter((hero) => matchText([
+        hero.id, hero.name ?? '', hero.faction ?? '', hero.talent.name ?? '', hero.talent.describe ?? '',
+        ...(hero.chain ?? []).map((skill) => skill.name ?? skill.id),
+      ].join(' ')));
+      cards = heroes.map((hero) => {
+        const card = node('article', 'codex-card codex-hero-card');
+        card.append(node('h3', '', hero.name ?? hero.id));
+        card.append(node('p', 'tag', `${hero.faction ?? ''} · ${hero.line === 0 ? '前排' : '后排'} · 射程 ${hero.range}`));
+        card.append(node('p', 'codex-stats', `生命 ${hero.hp} · 攻击 ${hero.atk} · 速率 ${hero.rate}`));
+        card.append(node('p', 'codex-line', `天赋：${skillName(hero.talent.id)}`));
+        card.append(this.skillDescription(hero.talent));
+        if (hero.chain?.length) {
+          card.append(node('p', 'codex-chain', `连锁：${hero.chain.map((skill) => `${skillName(skill.id)}（${levelLabel(skill)}）`).join(' → ')}`));
+        }
+        return card;
+      });
+    } else if (this.codexTab === 'skills') {
+      const entries = PLAYABLE_CATALOG.filter((entry) => {
+        if (this.codexLevel && entry.chainLevel !== this.codexLevel) return false;
+        const skill = entry.skill;
+        return matchText(`${skill.id} ${skill.name ?? ''} ${skill.displayName ?? ''} ${skill.describe ?? ''} ${entry.chainLevel}`);
+      });
+      cards = entries.map((entry) => {
+        const skill = entry.skill;
+        const card = node('article', 'codex-card codex-skill-card');
+        const head = node('div', 'codex-card-head');
+        head.append(node('h3', '', skillName(skill.id)), node('span', 'codex-price', `${entry.rarity ? PRICES[entry.rarity] : UNRATED_PRICE} 金`));
+        card.append(head);
+        card.append(node('p', 'tag', `${levelLabel(skill)}${bandLabel(skill) ? ` · ${bandLabel(skill)}` : ''} · 冷却 ${skill.cd} · 能耗 ${skill.cost}`));
+        card.append(this.skillDescription(skill));
+        const foot = node('p', 'codex-foot');
+        foot.append(node('span', 'codex-id', skill.id));
+        if (skill.prerequisite) foot.append(node('span', 'codex-pre', `前置：${skillName(skill.prerequisite)}`));
+        card.append(foot);
+        return card;
+      });
+    } else {
+      const statuses = STATUS_LIST.filter((status) => matchText(`${status.id} ${status.category} ${status.trigger}`));
+      cards = statuses.map((status) => this.statusCard(status));
+    }
+
+    const totalPages = Math.max(1, Math.ceil(cards.length / pageSize));
+    if (this.codexPage > totalPages) this.codexPage = totalPages;
+    if (this.codexPage < 1) this.codexPage = 1;
+    const start = (this.codexPage - 1) * pageSize;
+
+    const wrap = node('div', `codex-grid codex-grid-${this.codexTab}`);
+    const pageCards = cards.slice(start, start + pageSize);
+    if (!pageCards.length) wrap.append(node('p', 'hint codex-empty', '没有匹配的条目，换个关键词或层级试试。'));
+    for (const card of pageCards) wrap.append(card);
+
+    const resultInner = node('div', 'codex-result-inner');
+    const countBar = node('div', 'codex-count-bar', `共 ${cards.length} 项${this.codexQuery ? ` · 筛选「${this.codexQuery}」` : ''}`);
+    resultInner.append(countBar, wrap, this.pagerBar(this.codexPage, totalPages, (page) => {
+      this.codexPage = page;
+      this.renderCodexResults();
+    }));
+    this.codexResultsEl.replaceChildren(resultInner);
+  }
+
+  private statusCard(status: StatusDef): HTMLElement {
+    const card = node('article', 'codex-card codex-status-card');
+    const head = node('div', 'codex-card-head');
+    head.append(node('h3', '', status.id), node('span', 'status-category', status.category));
+    card.append(head);
+    card.append(node('p', 'tag', `持续 ${status.duration} tick · 上限 ${status.maxStacks} 层 · ${status.stackPolicy === 'refresh' ? '刷新持续' : '独立叠层'}`));
+    const targetText = status.target
+      ? `${status.target.side === 'enemy' ? '敌方' : status.target.side === 'ally' ? '友方' : '自身'} ${status.shape ?? ''}${status.target.limit ? ` ×${status.target.limit}` : ''}`
+      : '按触发器自身口径';
+    card.append(node('p', 'codex-line', `触发：${status.trigger} · 目标：${targetText}`));
+    card.append(node('p', 'codex-effects', `效果：${status.effects.map(effectSummary).join('、') || '无数值批效果（状态载体）'}`));
+    return card;
   }
 
   private renderRunEnd(): void {
     this.clearView();
-    const screen = node('main', 'run-end-screen');
-    screen.append(node('h1', '', this.run.ended?.outcome === 'victory' ? '通关第 50 轮' : '战役结束'));
-    screen.append(node('p', 'lede', `${this.run.ended?.reason ?? ''} · 到达轮次 ${this.run.round} · 剩余生命 ${this.run.life}`));
-    screen.append(node('p', '', `购买英雄 ${this.run.stats.heroPurchases} · 购买技能 ${this.run.stats.skillPurchases} · 刷新 ${this.run.stats.refreshes}`));
-    const history = node('div', 'history-list');
-    for (const entry of this.run.history) {
-      history.append(node('div', '', `轮 ${entry.round} · ${entry.enemyType} · ${entry.winner === 0 ? '胜' : '负'} · ${entry.tick} tick · 生命 ${entry.lifeAfter}`));
-    }
-    screen.append(history);
-    screen.append(button('使用新种子重开', () => {
-      const values = new Uint32Array(1);
-      crypto.getRandomValues(values);
-      this.run = createRun(values[0]);
-      this.renderOpening();
-    }));
+    this.screen = 'run-end';
+    this.runEndPage = 1;
+    this.syncFinishedRecord();
+    this.persist();
+    const screen = node('main', 'screen run-end-screen');
+    const header = node('header', 'run-end-header');
+    const titleBox = node('div', '');
+    titleBox.append(
+      node('h1', '', this.run.ended?.outcome === 'victory' ? '通关第 50 轮' : '战役结束'),
+      node('p', 'lede', `${this.run.ended?.reason ?? ''} · 到达轮次 ${this.run.round} · 剩余生命 ${this.run.life}`),
+    );
+    header.append(titleBox);
+    screen.append(header);
+
+    const stats = node('div', 'summary-cards run-end-stats');
+    const wins = this.run.history.filter((entry) => entry.winner === 0).length;
+    stats.append(
+      this.statCard('到达轮次', `${this.run.round}`),
+      this.statCard('胜负场次', `${wins} / ${Math.max(0, this.run.history.length - wins)}`),
+      this.statCard('购买英雄', `${this.run.stats.heroPurchases}`),
+      this.statCard('购买技能', `${this.run.stats.skillPurchases}`),
+      this.statCard('商店刷新', `${this.run.stats.refreshes}`),
+    );
+    screen.append(stats);
+    screen.append(node('p', 'run-end-team hint', `阵容名册：${Object.keys(this.run.roster).map(heroName).join('、') || '无'}`));
+
+    const historyWrap = node('div', 'run-end-history');
+    historyWrap.dataset.role = 'run-end-history';
+    screen.append(historyWrap);
+
+    const actions = node('div', 'run-end-actions');
+    actions.append(
+      button('返回首页', () => this.leaveEndedRunHome(), false, 'run-end-home-btn'),
+      button('使用新种子再来一局', () => this.startNewGame(), false, 'run-end-new-btn'),
+    );
+    screen.append(actions);
     this.root.append(screen);
+    this.renderRunEndHistory();
+  }
+
+  private renderRunEndHistory(): void {
+    const wrap = this.root.querySelector<HTMLElement>('[data-role="run-end-history"]');
+    if (!wrap || this.screen !== 'run-end') return;
+    const height = window.innerHeight || 800;
+    const pageSize = Math.max(3, Math.min(14, Math.floor((height - 340) / 32)));
+    const totalPages = Math.max(1, Math.ceil(this.run.history.length / pageSize));
+    if (this.runEndPage > totalPages) this.runEndPage = totalPages;
+    if (this.runEndPage < 1) this.runEndPage = 1;
+    const start = (this.runEndPage - 1) * pageSize;
+
+    const box = node('div', 'run-end-history-inner');
+    const list = node('div', 'history-list');
+    const entries = this.run.history.slice(start, start + pageSize);
+    if (!entries.length) list.append(node('div', 'hint', '本局暂无已完成轮次记录'));
+    for (const entry of entries) {
+      const row = node('div', 'history-entry', `轮 ${entry.round} · ${entry.winner === 0 ? '胜' : '负'} · ${entry.tick} tick · 金币 ${entry.goldAfter} · 生命 ${entry.lifeAfter}`);
+      row.title = `${heroName(entry.team[0] ?? '')}${entry.team.length > 1 ? ` 等 ${entry.team.length} 人` : ''} · 签名 ${entry.signature}`;
+      list.append(row);
+    }
+    box.append(list, this.pagerBar(this.runEndPage, totalPages, (page) => {
+      this.runEndPage = page;
+      this.renderRunEndHistory();
+    }));
+    wrap.replaceChildren(box);
   }
 }

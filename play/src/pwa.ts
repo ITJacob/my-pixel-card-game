@@ -56,7 +56,7 @@ export async function requestAppInstall(): Promise<AppInstallOutcome> {
 
 function preventContextMenu(event: Event): void {
   const target = event.target as HTMLElement | null;
-  if (target?.closest?.('input, textarea')) return;
+  if (target?.closest?.('input, textarea, a')) return;
   event.preventDefault();
 }
 
