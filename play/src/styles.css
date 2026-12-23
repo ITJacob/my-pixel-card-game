@@ -321,7 +321,7 @@ h1, h2, h3, p { margin-top: 0; }
 .prep-toolbar { display: flex; align-items: center; margin-top: .5rem; flex: 0 0 auto; }
 .prep-tabs {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: .38rem;
   width: 100%;
 }
@@ -393,6 +393,16 @@ h1, h2, h3, p { margin-top: 0; }
 .formation-tab { overflow: hidden; }
 .formation-board-panel { display: flex; flex-direction: column; overflow: hidden; }
 .formation-board-panel .tag { font-size: .78rem; }
+.board-head-actions { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; min-width: 0; }
+.open-intel-btn {
+  font-size: .78rem;
+  font-weight: 700;
+  padding: .26rem .6rem;
+  background: #f6dfba;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 #282720;
+}
+.open-intel-btn:hover:not(:disabled) { background: #ead9b9; }
 
 /* 蜂窝六边形格盘（与战场共用 hexToPixel / hexPoints / PALETTE） */
 .hex-map-svg {
@@ -672,9 +682,37 @@ h1, h2, h3, p { margin-top: 0; }
   background: #c6dbcc;
 }
 
-/* 情报 */
-.intel-head { margin-bottom: .45rem; }
-.intel-head-tags { display: flex; align-items: center; gap: .45rem; }
+/* 情报弹窗（由布阵页打开） */
+.intel-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: rgba(40, 39, 32, .38);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: .6rem;
+}
+.intel-modal {
+  width: min(1180px, 100%);
+  height: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: .65rem .8rem;
+}
+.intel-modal:focus { outline: none; }
+.intel-modal-head {
+  flex: 0 0 auto;
+  margin-bottom: .5rem;
+  padding-bottom: .4rem;
+  border-bottom: 2px solid #d8ccb2;
+}
+.intel-modal-title { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; min-width: 0; }
+.intel-modal-title h2 { margin: 0; font-size: 1.05rem; }
+.intel-modal-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.close-intel-btn { font-size: .8rem; font-weight: 700; padding: .28rem .7rem; flex-shrink: 0; }
 .boss-tag { font-size: .76rem; font-weight: 700; padding: .15rem .45rem; border: 1px solid #282720; border-radius: 3px; background: #ead9b9; }
 .boss-tag.is-boss { background: #ecc5b8; }
 .intel-layout {
@@ -719,7 +757,6 @@ h1, h2, h3, p { margin-top: 0; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.intel-tab { overflow: hidden; }
 .enemy-card-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1134,6 +1171,16 @@ h1, h2, h3, p { margin-top: 0; }
   .selected-hero-panel .mini-slot { padding: .12rem .2rem; font-size: .64rem; }
   .selected-hero-panel .slot-index { font-size: .6rem; }
 
+  .selected-hero-tag { display: none; }
+  .open-intel-btn { font-size: .74rem; padding: .24rem .48rem; }
+  .intel-modal-backdrop { padding: .4rem; }
+  .intel-modal { padding: .45rem .55rem; }
+  .intel-modal-head { margin-bottom: .35rem; padding-bottom: .3rem; }
+  .intel-modal-title h2 { font-size: .94rem; }
+  .intel-modal-title .tag { font-size: .68rem; }
+  .boss-tag { font-size: .66rem; padding: .1rem .35rem; }
+  .close-intel-btn { font-size: .74rem; padding: .24rem .55rem; }
+
   .map-panel-head { font-size: .8rem; margin-bottom: .15rem; }
   .map-panel-head .hint { display: none; }
   .enemy-map-panel { padding: .4rem .45rem; }
@@ -1259,8 +1306,12 @@ h1, h2, h3, p { margin-top: 0; }
   .formation-board-panel { padding: .3rem .45rem; }
   .panel-head { margin-bottom: .25rem; }
   .panel-head h2 { font-size: .84rem; }
-  .intel-head { margin-bottom: .25rem; }
-  .intel-head h2 { font-size: .9rem; }
+  .open-intel-btn { font-size: .72rem; padding: .2rem .45rem; }
+  .intel-modal-backdrop { padding: .3rem; }
+  .intel-modal { padding: .35rem .5rem; }
+  .intel-modal-head { margin-bottom: .25rem; padding-bottom: .2rem; }
+  .intel-modal-title h2 { font-size: .88rem; }
+  .close-intel-btn { font-size: .72rem; padding: .2rem .5rem; }
   .intel-layout {
     grid-template-columns: minmax(210px, 1fr) minmax(0, 1.35fr);
     grid-template-rows: minmax(0, 1fr);

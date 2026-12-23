@@ -41,7 +41,7 @@ const EFFECT_NAMES: Record<string, string> = {
 };
 
 type ScreenName = 'home' | 'opening' | 'battle' | 'preparation' | 'records' | 'codex' | 'run-end';
-type PrepTab = 'formation' | 'loadout' | 'hero-shop' | 'skill-shop' | 'intel';
+type PrepTab = 'formation' | 'loadout' | 'hero-shop' | 'skill-shop';
 type CodexTab = 'heroes' | 'skills' | 'statuses';
 
 const PREP_TABS: Array<{ id: PrepTab; label: string; title: string }> = [
@@ -49,7 +49,6 @@ const PREP_TABS: Array<{ id: PrepTab; label: string; title: string }> = [
   { id: 'loadout', label: '装配', title: '查看英雄 4 槽技能与前置链' },
   { id: 'hero-shop', label: '英雄', title: '英雄商店' },
   { id: 'skill-shop', label: '技能', title: '技能商店与刷新' },
-  { id: 'intel', label: '情报', title: '敌方情报与站位' },
 ];
 
 const heroName = (id: string): string => {
@@ -166,6 +165,7 @@ export class App {
   private selectedHeroId = '';
   private loadoutHeroId = '';
   private intelFocusKey = '';
+  private intelModalOpen = false;
   private readonly intelOpenKeys = new Set<string>();
   private offerTargets: Record<string, { heroId: string; slot: number }> = {};
   private prepBodyEl: HTMLElement | null = null;
@@ -196,6 +196,12 @@ export class App {
       else if (this.screen === 'records') this.renderRecordsContent();
       else if (this.screen === 'run-end') this.renderRunEndHistory();
     });
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && this.intelModalOpen && this.screen === 'preparation') {
+        event.preventDefault();
+        this.closeIntelModal();
+      }
+    });
     this.renderHome();
   }
 
@@ -215,6 +221,7 @@ export class App {
 
   private clearView(): void {
     this.battleToken++;
+    this.intelModalOpen = false;
     this.battleView?.destroy();
     this.battleView = null;
     this.prepBodyEl = null;
@@ -359,6 +366,7 @@ export class App {
     this.selectedHeroId = '';
     this.loadoutHeroId = '';
     this.intelFocusKey = '';
+    this.intelModalOpen = false;
     this.intelOpenKeys.clear();
     this.offerTargets = {};
     this.runEndPage = 1;
@@ -626,6 +634,7 @@ export class App {
     this.prepTab = 'formation';
     this.setNotice('');
     this.intelFocusKey = '';
+    this.intelModalOpen = false;
     this.intelOpenKeys.clear();
     this.runEndPage = 1;
     if (!this.run.team.includes(this.selectedHeroId)) this.selectedHeroId = this.run.team[0] ?? '';
@@ -659,9 +668,7 @@ export class App {
     tabs.setAttribute('aria-label', '整备页面导航');
     for (const tab of PREP_TABS) {
       const tabBtn = button(tab.label, () => {
-        this.prepTab = tab.id;
-        this.setNotice('');
-        this.refreshPreparation();
+        this.switchPrepTab(tab.id);
       }, false, `prep-tab-btn prep-tab-${tab.id}`);
       tabBtn.dataset.tab = tab.id;
       tabBtn.title = tab.title;
@@ -718,6 +725,7 @@ export class App {
     this.prepBodyEl.replaceChildren(panel);
     this.prepBodyEl.parentElement?.querySelector('.notice-toast')?.remove();
     if (this.notice) this.prepBodyEl.parentElement?.append(this.noticeToast(this.notice));
+    this.syncIntelModal();
   }
 
   private buildPrepTabPanel(): HTMLElement {
@@ -726,14 +734,90 @@ export class App {
       case 'loadout': return this.loadoutPanel();
       case 'hero-shop': return this.heroShopPanel();
       case 'skill-shop': return this.skillShopPanel();
-      case 'intel': return this.intelPanel();
     }
   }
 
   private switchPrepTab(tab: PrepTab): void {
     this.prepTab = tab;
+    this.intelModalOpen = false;
     this.setNotice('');
     this.refreshPreparation();
+  }
+
+  private openIntelModal(focusKey = ''): void {
+    this.intelModalOpen = true;
+    if (focusKey) {
+      this.intelFocusKey = focusKey;
+      this.intelOpenKeys.add(focusKey);
+    }
+    this.setNotice('');
+    this.refreshPreparation();
+  }
+
+  private closeIntelModal(restoreFocus = true): void {
+    this.intelModalOpen = false;
+    this.syncIntelModal();
+    if (restoreFocus) this.root.querySelector<HTMLElement>('.open-intel-btn')?.focus({ preventScroll: true });
+  }
+
+  private syncIntelModal(): void {
+    const host = this.prepBodyEl?.parentElement;
+    if (!host) return;
+    const existing = host.querySelector<HTMLElement>('.intel-modal-backdrop');
+    if (!this.intelModalOpen || this.screen !== 'preparation') {
+      existing?.remove();
+      return;
+    }
+
+    if (!existing) {
+      const backdrop = node('div', 'intel-modal-backdrop');
+      backdrop.addEventListener('click', (event) => {
+        if (event.target === backdrop) this.closeIntelModal();
+      });
+
+      const dialog = node('div', 'panel intel-modal');
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-modal', 'true');
+      dialog.setAttribute('aria-label', '敌方情报');
+      dialog.tabIndex = -1;
+
+      const head = node('div', 'panel-head intel-modal-head');
+      const titleBox = node('div', 'intel-modal-title');
+      const enemy = this.run.enemy;
+      titleBox.append(node('h2', '', '敌方情报'), node('span', 'tag', enemy?.name ?? ''));
+      if (enemy?.boss) titleBox.append(node('span', 'boss-tag is-boss', 'Boss 轮'));
+      head.append(titleBox, button('关闭', () => this.closeIntelModal(), false, 'close-intel-btn'));
+
+      dialog.append(head, node('div', 'intel-modal-body'));
+      backdrop.append(dialog);
+      backdrop.addEventListener('keydown', (event) => {
+        if (event.key !== 'Tab') return;
+        const focusables = Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled), summary, [tabindex="0"]'))
+          .filter((el) => el.getClientRects().length > 0);
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+          event.preventDefault();
+          last.focus({ preventScroll: true });
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus({ preventScroll: true });
+        }
+      });
+      host.append(backdrop);
+      this.syncIntelModalBody();
+      dialog.focus({ preventScroll: true });
+      return;
+    }
+
+    this.syncIntelModalBody();
+  }
+
+  private syncIntelModalBody(): void {
+    if (!this.intelModalOpen) return;
+    const body = this.root.querySelector<HTMLElement>('.intel-modal-body');
+    if (body) body.replaceChildren(this.intelModalContent());
   }
 
   private formationPanel(): HTMLElement {
@@ -755,15 +839,23 @@ export class App {
       chip.append(nameBtn, toggleBtn);
       rosterStrip.append(chip);
     }
-    const rosterHint = node('p', 'hint roster-hint', '点棋子选中 → 点己方空格移动（上方为敌方预览）');
-    rosterHint.title = '三角轮廓=前排、方框轮廓=后排；点己方棋子或名册名字选中，再点己方半场空格移动站位；点已占位格切换选中。';
+    const rosterHint = node('p', 'hint roster-hint', '点棋子选中 → 点己方空格移动；点敌方棋子或右上按钮看情报');
+    rosterHint.title = '三角轮廓=前排、方框轮廓=后排；点己方棋子或名册名字选中，再点己方半场空格移动站位；点已占位格切换选中；点敌方棋子弹出情报详情。';
     rosterBox.append(rosterStrip, rosterHint);
     panel.append(rosterBox);
 
     const main = node('div', 'formation-main');
     const boardPanel = node('div', 'panel formation-board-panel');
     const boardHead = node('div', 'panel-head');
-    boardHead.append(node('h2', '', '己方站位'), node('span', 'tag', `选中：${this.selectedHeroId ? heroName(this.selectedHeroId) : '无'}`));
+    const boardActions = node('div', 'board-head-actions');
+    const enemyCount = this.run.enemy?.units.length ?? 0;
+    const intelBtn = button(`敌方情报（${enemyCount}）`, () => this.openIntelModal(), false, 'open-intel-btn');
+    intelBtn.title = '弹出敌方站位与技能详情';
+    boardActions.append(
+      node('span', 'tag selected-hero-tag', `选中：${this.selectedHeroId ? heroName(this.selectedHeroId) : '无'}`),
+      intelBtn,
+    );
+    boardHead.append(node('h2', '', '己方站位'), boardActions);
     boardPanel.append(boardHead);
 
     const tokens: Parameters<typeof renderHexMap>[0]['tokens'] = [];
@@ -801,18 +893,22 @@ export class App {
       enemyLabel: '敌方半场 · 站位预览',
       allyLabel: '己方半场 · 点空格布阵',
       extraCellClass: () => 'formation-cell',
-      isCellInteractive: (_col, row) => row >= 6 && row < 12,
+      isCellInteractive: (_col, row, token) => (row >= 6 && row < 12) || token?.team === 1,
       isCellPlaceable: (_col, row, token) => row >= 6 && row < 12 && !token,
       cellTitle: (col, row, token) => {
         if (token?.team === 0) return `${token.name} · 格位 (${col},${row}) · 点击选中`;
         if (token?.team === 1) {
           const intel = this.run.enemy?.units.find((item) => item.col === col && item.row === row);
           const skills = intel ? `：${intel.skillIds.map(skillName).join(' / ')}` : '';
-          return `敌方 ${token.name} (${col},${row})${skills}`;
+          return `敌方 ${token.name} (${col},${row})${skills} · 点击查看情报`;
         }
         return row >= 6 && row < 12 ? `空格 (${col},${row}) · 点击移动选中英雄到此` : `敌方半场 (${col},${row})`;
       },
       onCellClick: (col, row, token) => {
+        if (token && token.team === 1) {
+          this.openIntelModal(`${col},${row}`);
+          return;
+        }
         if (token && token.team === 0 && row >= 6 && row < 12) {
           this.selectedHeroId = token.key;
           this.setNotice('');
@@ -1055,17 +1151,8 @@ export class App {
     return panel;
   }
 
-  private intelPanel(): HTMLElement {
-    const panel = node('section', 'tab-panel intel-tab');
+  private intelModalContent(): HTMLElement {
     const enemy = this.run.enemy;
-    const head = node('div', 'panel-head intel-head');
-    head.append(node('h2', '', '敌方情报'));
-    const headTags = node('div', 'intel-head-tags');
-    headTags.append(node('span', 'tag', enemy?.name ?? ''));
-    if (enemy?.boss) headTags.append(node('span', 'boss-tag is-boss', 'Boss 轮'));
-    head.append(headTags);
-    panel.append(head);
-
     const layout = node('div', 'intel-layout');
     const mapPanel = node('div', 'enemy-map-panel');
     const mapHead = node('div', 'map-panel-head');
@@ -1124,7 +1211,7 @@ export class App {
         this.intelFocusKey = this.intelFocusKey === key ? '' : key;
         if (this.intelFocusKey) this.intelOpenKeys.add(this.intelFocusKey);
         this.setNotice('');
-        this.refreshPreparation();
+        this.syncIntelModalBody();
       },
     }));
 
@@ -1149,7 +1236,7 @@ export class App {
         this.intelFocusKey = this.intelFocusKey === cellKey ? '' : cellKey;
         if (this.intelFocusKey) this.intelOpenKeys.add(this.intelFocusKey);
         this.setNotice('');
-        this.refreshPreparation();
+        this.syncIntelModalBody();
       };
       card.append(cardTitle);
       card.append(node('p', 'tag', `${hero?.faction ?? ''} · ${unit.line === 0 ? '前排' : '后排'} · 格位 (${unit.col},${unit.row})`));
@@ -1183,7 +1270,6 @@ export class App {
       list.append(card);
     }
     layout.append(list);
-    panel.append(layout);
 
     if (focusedCard) {
       const target = focusedCard;
@@ -1195,7 +1281,7 @@ export class App {
         else if (cardTop + target.offsetHeight > viewBottom) list.scrollTop = cardTop + target.offsetHeight - list.clientHeight + 6;
       });
     }
-    return panel;
+    return layout;
   }
 
   private openRecords(): void {
