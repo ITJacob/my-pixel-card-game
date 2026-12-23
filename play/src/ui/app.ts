@@ -9,6 +9,7 @@ import {
 import type { CommandResult, RunState } from '../run/types.js';
 import type { Battle, Effect, SkillDef, StatusDef } from '../sim/types.js';
 import { installMode, onInstallAvailabilityChange, requestAppInstall, type AppInstallMode } from '../pwa.js';
+import { renderHexMap } from './hex-map.js';
 import {
   browserStorage, buildRunRecord, clearRecords, clearSavedRun, createRunId,
   loadRecords, loadSavedRun, rankRecords, saveRecord, saveRun, summarizeRecords,
@@ -164,6 +165,8 @@ export class App {
   private prepTab: PrepTab = 'formation';
   private selectedHeroId = '';
   private loadoutHeroId = '';
+  private intelFocusKey = '';
+  private readonly intelOpenKeys = new Set<string>();
   private offerTargets: Record<string, { heroId: string; slot: number }> = {};
   private prepBodyEl: HTMLElement | null = null;
   private prepStatsEl: HTMLElement | null = null;
@@ -355,6 +358,8 @@ export class App {
     this.prepTab = 'formation';
     this.selectedHeroId = '';
     this.loadoutHeroId = '';
+    this.intelFocusKey = '';
+    this.intelOpenKeys.clear();
     this.offerTargets = {};
     this.runEndPage = 1;
   }
@@ -620,6 +625,8 @@ export class App {
   private resetRunUiStateForNextRound(): void {
     this.prepTab = 'formation';
     this.setNotice('');
+    this.intelFocusKey = '';
+    this.intelOpenKeys.clear();
     this.runEndPage = 1;
     if (!this.run.team.includes(this.selectedHeroId)) this.selectedHeroId = this.run.team[0] ?? '';
   }
@@ -632,7 +639,7 @@ export class App {
     const header = node('header', 'app-header prep-header');
     const titleBox = node('div', 'prep-title-box');
     titleBox.append(node('h1', '', `第 ${this.run.round} 轮整备`));
-    this.prepStatsEl = node('div', 'run-stats');
+    this.prepStatsEl = node('div', 'run-stats prep-stats');
     titleBox.append(this.prepStatsEl);
     header.append(titleBox);
     const headerActions = node('div', 'header-actions');
@@ -685,7 +692,10 @@ export class App {
   private refreshPreparation(): void {
     if (!this.prepBodyEl || !this.prepStatsEl || !this.prepMetaEl) return;
     this.ensurePrepSelection();
-    this.prepStatsEl.textContent = `生命 ${this.run.life} · 金币 ${this.run.gold} · 出战 ${this.run.team.length}/${MAX_TEAM} · 种子 ${this.run.runSeed}`;
+    this.prepStatsEl.replaceChildren(
+      node('span', '', `生命 ${this.run.life} · 金币 ${this.run.gold} · 出战 ${this.run.team.length}/${MAX_TEAM}`),
+      node('span', 'run-seed', ` · 种子 ${this.run.runSeed}`),
+    );
     if (this.prepStartBtn) {
       this.prepStartBtn.disabled = this.run.team.length < 1;
       this.prepStartBtn.textContent = `开战 · 第 ${this.run.round} 轮`;
@@ -745,7 +755,9 @@ export class App {
       chip.append(nameBtn, toggleBtn);
       rosterStrip.append(chip);
     }
-    rosterBox.append(rosterStrip, node('p', 'hint roster-hint', '点名字选中 → 点己方空格移动站位；点已占位格切换选中。'));
+    const rosterHint = node('p', 'hint roster-hint', '点棋子选中 → 点己方空格移动（上方为敌方预览）');
+    rosterHint.title = '三角轮廓=前排、方框轮廓=后排；点己方棋子或名册名字选中，再点己方半场空格移动站位；点已占位格切换选中。';
+    rosterBox.append(rosterStrip, rosterHint);
     panel.append(rosterBox);
 
     const main = node('div', 'formation-main');
@@ -753,34 +765,69 @@ export class App {
     const boardHead = node('div', 'panel-head');
     boardHead.append(node('h2', '', '己方站位'), node('span', 'tag', `选中：${this.selectedHeroId ? heroName(this.selectedHeroId) : '无'}`));
     boardPanel.append(boardHead);
-    const grid = node('div', 'formation-grid');
-    for (let row = 6; row < 12; row++) {
-      for (let col = 0; col < 9; col++) {
-        const occupant = this.run.team.find((id) => this.run.roster[id].col === col && this.run.roster[id].row === row);
-        const label = occupant ? heroName(occupant).slice(0, 2) : `${col},${row}`;
-        const cell = button(label, () => {
-          if (occupant) {
-            this.selectedHeroId = occupant;
-            this.setNotice('');
-            this.refreshPreparation();
-            return;
-          }
-          if (!this.selectedHeroId || !this.run.team.includes(this.selectedHeroId)) {
-            this.setNotice('选中英雄未上阵，请先点「上阵」');
-            this.refreshPreparation();
-            return;
-          }
-          this.apply(setHeroPosition(this.run, this.selectedHeroId, col, row));
-        }, false, `formation-cell${occupant ? ' occupied' : ''}${occupant && occupant === this.selectedHeroId ? ' selected-cell' : ''}`);
-        cell.dataset.col = String(col);
-        cell.dataset.row = String(row);
-        cell.title = occupant
-          ? `${heroName(occupant)} · 格位 (${col},${row})`
-          : `空格 (${col},${row}) · 点击移动选中英雄到此`;
-        grid.append(cell);
-      }
-    }
-    boardPanel.append(grid);
+
+    const tokens: Parameters<typeof renderHexMap>[0]['tokens'] = [];
+    this.run.team.forEach((heroId, index) => {
+      const state = this.run.roster[heroId];
+      const heroDef = MVP_HEROES[heroId];
+      tokens.push({
+        key: heroId,
+        col: state.col,
+        row: state.row,
+        name: heroName(heroId),
+        team: 0,
+        line: heroDef?.line ?? state.line,
+        colorIndex: index,
+        selected: this.selectedHeroId === heroId,
+      });
+    });
+    (this.run.enemy?.units ?? []).forEach((unit, index) => {
+      tokens.push({
+        key: `enemy-${index}-${unit.heroId}`,
+        col: unit.col,
+        row: unit.row,
+        name: heroName(unit.heroId),
+        team: 1,
+        line: unit.line,
+        colorIndex: index,
+        ghost: true,
+      });
+    });
+
+    boardPanel.append(renderHexMap({
+      ariaLabel: '己方站位蜂窝六边形格盘',
+      className: 'formation-hex-map',
+      tokens,
+      enemyLabel: '敌方半场 · 站位预览',
+      allyLabel: '己方半场 · 点空格布阵',
+      extraCellClass: () => 'formation-cell',
+      isCellInteractive: (_col, row) => row >= 6 && row < 12,
+      isCellPlaceable: (_col, row, token) => row >= 6 && row < 12 && !token,
+      cellTitle: (col, row, token) => {
+        if (token?.team === 0) return `${token.name} · 格位 (${col},${row}) · 点击选中`;
+        if (token?.team === 1) {
+          const intel = this.run.enemy?.units.find((item) => item.col === col && item.row === row);
+          const skills = intel ? `：${intel.skillIds.map(skillName).join(' / ')}` : '';
+          return `敌方 ${token.name} (${col},${row})${skills}`;
+        }
+        return row >= 6 && row < 12 ? `空格 (${col},${row}) · 点击移动选中英雄到此` : `敌方半场 (${col},${row})`;
+      },
+      onCellClick: (col, row, token) => {
+        if (token && token.team === 0 && row >= 6 && row < 12) {
+          this.selectedHeroId = token.key;
+          this.setNotice('');
+          this.refreshPreparation();
+          return;
+        }
+        if (row < 6 || row >= 12) return;
+        if (!this.selectedHeroId || !this.run.team.includes(this.selectedHeroId)) {
+          this.setNotice('选中英雄未上阵，请先点「上阵」');
+          this.refreshPreparation();
+          return;
+        }
+        this.apply(setHeroPosition(this.run, this.selectedHeroId, col, row));
+      },
+    }));
     main.append(boardPanel);
 
     const detail = node('aside', 'panel selected-hero-panel');
@@ -1021,30 +1068,90 @@ export class App {
 
     const layout = node('div', 'intel-layout');
     const mapPanel = node('div', 'enemy-map-panel');
-    mapPanel.append(node('p', 'hint', '敌方半场站位（格坐标 col,row）'));
-    const mapGrid = node('div', 'enemy-map-grid');
+    const mapHead = node('div', 'map-panel-head');
+    mapHead.append(node('strong', '', '敌方站位图'), node('span', 'hint', '点敌方棋子定位卡片'));
+    mapPanel.append(mapHead);
+
     const units = enemy?.units ?? [];
-    for (let row = 0; row < 6; row++) {
-      for (let col = 0; col < 9; col++) {
-        const unit = units.find((item) => item.col === col && item.row === row);
-        const cell = node('div', `enemy-map-cell${unit ? ' enemy-occupied' : ''}`,
-          unit ? heroName(unit.heroId).slice(0, 2) : `${col},${row}`);
-        cell.title = unit
-          ? `${heroName(unit.heroId)} (${col},${row})：${unit.skillIds.map(skillName).join(' / ')}`
-          : `(${col},${row})`;
-        mapGrid.append(cell);
-      }
-    }
-    mapPanel.append(mapGrid);
+    const tokens: Parameters<typeof renderHexMap>[0]['tokens'] = [];
+    units.forEach((unit, index) => {
+      tokens.push({
+        key: `intel-enemy-${index}-${unit.heroId}`,
+        col: unit.col,
+        row: unit.row,
+        name: heroName(unit.heroId),
+        team: 1,
+        line: unit.line,
+        colorIndex: index,
+        selected: this.intelFocusKey === `${unit.col},${unit.row}`,
+      });
+    });
+    this.run.team.forEach((heroId, index) => {
+      const state = this.run.roster[heroId];
+      const heroDef = MVP_HEROES[heroId];
+      tokens.push({
+        key: `intel-ally-${heroId}`,
+        col: state.col,
+        row: state.row,
+        name: heroName(heroId),
+        team: 0,
+        line: heroDef?.line ?? state.line,
+        colorIndex: index,
+        ghost: true,
+      });
+    });
+
+    mapPanel.append(renderHexMap({
+      ariaLabel: '敌方情报蜂窝六边形格盘',
+      className: 'intel-hex-map',
+      tokens,
+      enemyLabel: '敌方半场 · 本轮敌方站位',
+      allyLabel: '己方半场 · 我方当前站位参考',
+      extraCellClass: (_col, _row, token) => (token?.team === 1 ? 'enemy-map-cell' : ''),
+      isCellInteractive: (_col, _row, token) => token?.team === 1,
+      cellTitle: (col, row, token) => {
+        if (token?.team === 1) {
+          const unit = units.find((item) => item.col === col && item.row === row);
+          const skills = unit ? `：${unit.skillIds.map(skillName).join(' / ')}` : '';
+          return `${token.name} (${col},${row})${skills} · 点击定位卡片`;
+        }
+        if (token?.team === 0) return `我方参考：${token.name} (${col},${row})`;
+        return `(${col},${row})`;
+      },
+      onCellClick: (col, row, token) => {
+        if (token?.team !== 1) return;
+        const key = `${col},${row}`;
+        this.intelFocusKey = this.intelFocusKey === key ? '' : key;
+        if (this.intelFocusKey) this.intelOpenKeys.add(this.intelFocusKey);
+        this.setNotice('');
+        this.refreshPreparation();
+      },
+    }));
+
     const frontCount = units.filter((unit) => unit.line === 0).length;
-    mapPanel.append(node('p', 'enemy-map-summary', `前排 ${frontCount} 人 · 后排 ${units.length - frontCount} 人 · 共 ${units.length} 人（己方半区为下方行 6–11）`));
+    const mapSummary = node('p', 'enemy-map-summary', `前排 ${frontCount} 人 · 后排 ${units.length - frontCount} 人 · 共 ${units.length} 人（上半敌方 / 下半我方参考）`);
+    mapSummary.title = mapSummary.textContent;
+    mapPanel.append(mapSummary);
     layout.append(mapPanel);
 
     const list = node('div', `enemy-card-list count-${units.length}`);
+    let focusedCard: HTMLElement | null = null;
     for (const unit of units) {
       const hero = MVP_HEROES[unit.heroId];
-      const card = node('article', 'enemy-unit-card');
-      card.append(node('h3', '', heroName(unit.heroId)));
+      const cellKey = `${unit.col},${unit.row}`;
+      const isFocused = this.intelFocusKey === cellKey;
+      const card = node('article', `enemy-unit-card${isFocused ? ' selected' : ''}`);
+      card.dataset.cellKey = cellKey;
+      const cardTitle = node('h3', '', heroName(unit.heroId));
+      cardTitle.style.cursor = 'pointer';
+      cardTitle.title = '点击在地图上高亮该单位';
+      cardTitle.onclick = () => {
+        this.intelFocusKey = this.intelFocusKey === cellKey ? '' : cellKey;
+        if (this.intelFocusKey) this.intelOpenKeys.add(this.intelFocusKey);
+        this.setNotice('');
+        this.refreshPreparation();
+      };
+      card.append(cardTitle);
       card.append(node('p', 'tag', `${hero?.faction ?? ''} · ${unit.line === 0 ? '前排' : '后排'} · 格位 (${unit.col},${unit.row})`));
       if (hero) card.append(node('p', 'enemy-hero-stats', `生命 ${hero.hp} · 攻击 ${hero.atk} · 速率 ${hero.rate} · 射程 ${hero.range}`));
       const skillsBox = node('div', 'enemy-skill-list');
@@ -1061,16 +1168,33 @@ export class App {
       card.append(skillsBox);
       const details = document.createElement('details');
       details.className = 'enemy-details';
+      details.open = this.intelOpenKeys.has(cellKey);
       details.append(node('summary', '', '展开技能说明'));
+      details.addEventListener('toggle', () => {
+        if (details.open) this.intelOpenKeys.add(cellKey);
+        else this.intelOpenKeys.delete(cellKey);
+      });
       for (const skillId of unit.skillIds) {
         const skill = skillById(skillId);
         details.append(node('p', 'enemy-skill-desc', `${skillName(skillId)}：${skillSummary(skill)}`));
       }
       card.append(details);
+      if (isFocused) focusedCard = card;
       list.append(card);
     }
     layout.append(list);
     panel.append(layout);
+
+    if (focusedCard) {
+      const target = focusedCard;
+      requestAnimationFrame(() => {
+        if (!target.isConnected) return;
+        const cardTop = target.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+        const viewBottom = list.scrollTop + list.clientHeight;
+        if (cardTop < list.scrollTop) list.scrollTop = Math.max(0, cardTop - 6);
+        else if (cardTop + target.offsetHeight > viewBottom) list.scrollTop = cardTop + target.offsetHeight - list.clientHeight + 6;
+      });
+    }
     return panel;
   }
 
