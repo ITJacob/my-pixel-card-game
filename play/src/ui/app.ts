@@ -795,7 +795,7 @@ export class App {
     const boardActions = node('div', 'board-head-actions');
     const enemyCount = this.run.enemy?.units.length ?? 0;
     const intelBtn = button(`敌方情报（${enemyCount}）`, () => this.openIntelModal(), false, 'open-intel-btn');
-    intelBtn.title = '弹出敌方站位与技能详情';
+    intelBtn.title = '弹出敌方情报与技能详情';
     boardActions.append(
       node('span', 'tag selected-hero-tag', `选中：${this.selectedHeroId ? heroName(this.selectedHeroId) : '无'}`),
       intelBtn,
@@ -1099,74 +1099,9 @@ export class App {
   private intelModalContent(): HTMLElement {
     const enemy = this.run.enemy;
     const layout = node('div', 'intel-layout');
-    const mapPanel = node('div', 'enemy-map-panel');
-    const mapHead = node('div', 'map-panel-head');
-    mapHead.append(node('strong', '', '敌方站位图'), node('span', 'hint', '点敌方棋子定位卡片'));
-    mapPanel.append(mapHead);
-
     const units = enemy?.units ?? [];
-    const tokens: Parameters<typeof renderHexMap>[0]['tokens'] = [];
-    units.forEach((unit, index) => {
-      tokens.push({
-        key: `intel-enemy-${index}-${unit.heroId}`,
-        col: unit.col,
-        row: unit.row,
-        name: heroName(unit.heroId),
-        team: 1,
-        line: unit.line,
-        colorIndex: index,
-        selected: this.intelFocusKey === `${unit.col},${unit.row}`,
-      });
-    });
-    this.run.team.forEach((heroId, index) => {
-      const state = this.run.roster[heroId];
-      const heroDef = MVP_HEROES[heroId];
-      tokens.push({
-        key: `intel-ally-${heroId}`,
-        col: state.col,
-        row: state.row,
-        name: heroName(heroId),
-        team: 0,
-        line: heroDef?.line ?? state.line,
-        colorIndex: index,
-        ghost: true,
-      });
-    });
 
-    mapPanel.append(renderHexMap({
-      ariaLabel: '敌方情报蜂窝六边形格盘',
-      className: 'intel-hex-map',
-      tokens,
-      enemyLabel: '敌方半场 · 本轮敌方站位',
-      allyLabel: '己方半场 · 我方当前站位参考',
-      extraCellClass: (_col, _row, token) => (token?.team === 1 ? 'enemy-map-cell' : ''),
-      isCellInteractive: (_col, _row, token) => token?.team === 1,
-      cellTitle: (col, row, token) => {
-        if (token?.team === 1) {
-          const unit = units.find((item) => item.col === col && item.row === row);
-          const skills = unit ? `：${unit.skillIds.map(skillName).join(' / ')}` : '';
-          return `${token.name} (${col},${row})${skills} · 点击定位卡片`;
-        }
-        if (token?.team === 0) return `我方参考：${token.name} (${col},${row})`;
-        return `(${col},${row})`;
-      },
-      onCellClick: (col, row, token) => {
-        if (token?.team !== 1) return;
-        const key = `${col},${row}`;
-        this.intelFocusKey = this.intelFocusKey === key ? '' : key;
-        if (this.intelFocusKey) this.intelOpenKeys.add(this.intelFocusKey);
-        this.setNotice('');
-        this.syncIntelModalBody();
-      },
-    }));
-
-    const frontCount = units.filter((unit) => unit.line === 0).length;
-    const mapSummary = node('p', 'enemy-map-summary', `前排 ${frontCount} 人 · 后排 ${units.length - frontCount} 人 · 共 ${units.length} 人（上半敌方 / 下半我方参考）`);
-    mapSummary.title = mapSummary.textContent;
-    mapPanel.append(mapSummary);
-    layout.append(mapPanel);
-
-    const list = node('div', `enemy-card-list count-${units.length}`);
+    const list = node('div', 'enemy-card-list');
     let focusedCard: HTMLElement | null = null;
     for (const unit of units) {
       const hero = MVP_HEROES[unit.heroId];
@@ -1174,16 +1109,7 @@ export class App {
       const isFocused = this.intelFocusKey === cellKey;
       const card = node('article', `enemy-unit-card${isFocused ? ' selected' : ''}`);
       card.dataset.cellKey = cellKey;
-      const cardTitle = node('h3', '', heroName(unit.heroId));
-      cardTitle.style.cursor = 'pointer';
-      cardTitle.title = '点击在地图上高亮该单位';
-      cardTitle.onclick = () => {
-        this.intelFocusKey = this.intelFocusKey === cellKey ? '' : cellKey;
-        if (this.intelFocusKey) this.intelOpenKeys.add(this.intelFocusKey);
-        this.setNotice('');
-        this.syncIntelModalBody();
-      };
-      card.append(cardTitle);
+      card.append(node('h3', '', heroName(unit.heroId)));
       card.append(node('p', 'tag', `${hero?.faction ?? ''} · ${unit.line === 0 ? '前排' : '后排'} · 格位 (${unit.col},${unit.row})`));
       if (hero) card.append(node('p', 'enemy-hero-stats', `生命 ${hero.hp} · 攻击 ${hero.atk} · 速率 ${hero.rate} · 射程 ${hero.range}`));
       const skillsBox = node('div', 'enemy-skill-list');
