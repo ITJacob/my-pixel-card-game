@@ -1,0 +1,388 @@
+import { DISPLACE_WINDOW } from '../sim/constants.js';
+import { skillById, statusById } from '../sim/content/index.js';
+import type { Effect, Predicate, SkillDef, TargetSpec } from '../sim/types.js';
+
+export const BAND_NAMES = ['反制', '布设', '生产', '兑现', '基础'];
+
+const EFFECT_NAMES: Record<string, string> = {
+  damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态',
+  gauge_shift: '量表', heal: '治疗', reflect_dmg: '反震', detonate_category: '引爆',
+};
+
+export const CATEGORY_LABELS: Record<string, string> = {
+  mark: '标记',
+  zone: '格域',
+  prey: '猎物',
+  dawn: '预服',
+  root: '根须',
+  sewage: '污水',
+  affliction: '苦难',
+  breach: '破壁',
+  ledger: '挂账',
+  vigil: '值守',
+  quarry: '围猎',
+  lease: '借约',
+  debt: '债约',
+  ban: '禁令',
+  hack: '扭曲',
+  appraise: '估价',
+  oath: '誓约',
+  shepherd: '追偿',
+  appetite: '仓位',
+  parts: '零件',
+};
+
+export const STATUS_NAMES: Record<string, string> = {
+  st_ledger_mark: '挂账标记',
+  st_ledger_zone: '挂账格域',
+  st_vigil_mark: '值守标记',
+  st_quarry_mark: '围猎标记',
+  st_pincer_zone: '夹击格域',
+  st_lease_mark: '借约',
+  st_debt_mark: '债务借约',
+  st_ban_mark: '禁令',
+  st_hack_mark: '扭曲标记',
+  st_appraise_mark: '估价标记',
+  st_factory_zone: '工厂格域',
+  st_dawn_mark: '预服标记',
+  st_root_mark: '根须标记',
+  st_growth_zone: '成长格域',
+  st_pipeline_zone: '流水线格域',
+  st_oath_mark: '誓约标记',
+  st_audience_zone: '观众席格域',
+  st_shepherd_mark: '追偿标记',
+  st_appetite_mark: '欲望仓位',
+  st_affliction_mark: '苦难标记',
+  st_prey: '猎物标记',
+  st_dawn: '预服增益',
+  st_root: '根须再生',
+  st_sewage: '污水层积',
+  st_affliction: '苦难反照',
+  st_breach: '破壁标记',
+};
+
+const CATEGORY_HINTS: Record<string, string> = {
+  mark: '供标记类条件读取的类别载体',
+  zone: '供格域类条件读取的类别载体',
+  prey: '供猎物加成伤害读取的标记层数',
+  dawn: '预服药剂叠层，到期结算回复与量表',
+  root: '根须叠层，按周期触发回复生命',
+  sewage: '污水叠层，供污水引爆结算层数',
+  affliction: '苦难叠层，受击时对攻击者反照',
+  breach: '破壁类别，用于破除绝对护壁',
+};
+
+const TRIGGER_LABELS: Record<string, string> = {
+  on_applied: '挂载时',
+  on_opportunity: '出手机会',
+  on_damaged: '受伤时',
+  on_tick: '周期计时',
+  on_expire: '到期时',
+  on_kill: '击杀时',
+};
+
+const SHAPE_LABELS: Record<string, string> = {
+  single: '单体',
+  ring: '环形范围',
+  line: '直线范围',
+};
+
+const STRING_WHEN_LABELS: Record<string, string> = {
+  always: '恒真',
+  always_in_range: '恒真（射程内）',
+  peril: '自身危急或敌方蓄力',
+  night_shadow: '夜相位且影辉 ≥ 3',
+  on_kill: '近期击杀窗口内',
+  dead_count: '己方存在阵亡',
+  distance_band: '距离落在默认档位',
+  surrounded: '目标六邻域内己方达到合围数',
+  target_displaced: '目标近期被位移',
+  facing_is: '与目标共线',
+  meter_compare: '目标量表达到阈值',
+  enemy_charging: '敌方正在蓄力',
+  has_status: '目标带有存活状态',
+  has_mark: '目标带有标记',
+  has_category: '目标带有类别标记',
+  hp_percent: '目标血量低于阈值档',
+  phase_is: '白昼相位',
+  in_zone: '目标处于格域内',
+};
+
+const REASON_LABELS: Record<string, string> = {
+  always: '恒真条件',
+  always_in_range: '恒真条件',
+  all_of: '复合条件全满足',
+  any_of: '复合条件满足其一',
+  not: '否定条件成立',
+  target_displaced: '目标近期被位移',
+  target_not_displaced: '目标未被位移',
+  distance_band: '距离落在档位',
+  has_category: '目标带类别标记',
+  missing_category: '目标缺类别标记',
+  category_below: '类别层数未达上限',
+  category_eq: '类别层数吻合',
+  self_has_category: '自身带类别标记',
+  self_category_below: '自身类别层数不足',
+  self_category_eq: '自身类别层数吻合',
+  self_hp_below: '自身血量偏低',
+  ally_hp_below: '友方血量偏低',
+  has_ally_category: '友方带类别标记',
+  ally_missing_category: '友方缺类别标记',
+  peril: '危急或敌方蓄力',
+  night_shadow: '夜影充足',
+  on_kill: '近期击杀',
+  dead_count: '己方有减员',
+  surrounded: '目标被合围',
+  facing_is: '与目标共线',
+  meter_compare: '目标量表达标',
+  enemy_charging: '敌方正在蓄力',
+  has_status: '目标带状态',
+  has_mark: '目标带标记',
+  hp_percent: '目标血量偏低',
+  phase_is: '白昼相位',
+  in_zone: '目标处于格域',
+};
+
+export function bandLabel(skill: SkillDef): string {
+  return skill.band !== undefined ? `${BAND_NAMES[skill.band] ?? '基础'}档` : '';
+}
+
+const hasCjk = (text: string): boolean => /[\u3400-\u9fff]/.test(text);
+
+export function categoryLabel(category: string | undefined): string {
+  if (!category) return '标记';
+  return CATEGORY_LABELS[category] ?? (hasCjk(category) ? category : '标记');
+}
+
+export function categoryHint(category: string | undefined): string {
+  if (!category) return '供条件读取的类别标记';
+  return CATEGORY_HINTS[category] ?? `供「${categoryLabel(category)}」相关条件读取的类别标记`;
+}
+
+export function statusName(statusId: string | undefined): string {
+  if (!statusId) return '状态';
+  if (STATUS_NAMES[statusId]) return STATUS_NAMES[statusId];
+  const def = statusById(statusId);
+  return def ? `${categoryLabel(def.category)}标记` : '特殊状态';
+}
+
+export function skillDisplayName(skillId: string | null | undefined): string {
+  if (!skillId) return '普攻';
+  try {
+    const skill = skillById(skillId);
+    return skill.name ?? skill.displayName ?? '技能';
+  } catch {
+    return '技能';
+  }
+}
+
+export function triggerLabel(trigger: string, interval?: number): string {
+  const base = TRIGGER_LABELS[trigger] ?? '特定时机';
+  if (trigger === 'on_tick') return `${base}（每 ${interval ?? 1} tick）`;
+  return base;
+}
+
+export function stackPolicyLabel(policy: string): string {
+  if (policy === 'refresh') return '刷新持续并叠层';
+  if (policy === 'independent') return '独立叠层、满额续期';
+  return '常规叠层';
+}
+
+export function shapeLabel(shape: string | undefined): string {
+  return SHAPE_LABELS[shape ?? 'single'] ?? '目标范围';
+}
+
+export function sideLabel(side: string | undefined): string {
+  if (side === 'ally') return '友方';
+  if (side === 'self') return '自身';
+  return '敌方';
+}
+
+export function pickLabel(pick: string | undefined): string {
+  if (pick === 'nearest') return '最近的 ';
+  if (pick === 'lowest_hp_percent') return '血量比例最低的 ';
+  if (pick === 'highest_hp_percent') return '血量比例最高的 ';
+  return '';
+}
+
+export function targetText(target?: TargetSpec | null, shape?: string, radius?: number): string {
+  if (!target) return '目标单位';
+  if (target.side === 'self') return '自身';
+  const limit = Math.max(1, target.limit || 1);
+  const countText = limit > 1 ? `至多 ${limit} 名` : '1 名';
+  const areaN = target.area?.n ?? 0;
+  let scope = '';
+  if (areaN > 0 && areaN < 99) scope = `${target.area?.center === 'self' ? '自身' : '目标'}周围 ${areaN} 格内的`;
+  else if (shape === 'ring') scope = `目标周围 ${radius && radius > 0 ? radius : 1} 环内的`;
+  else if (shape === 'line') scope = '共线方向上的';
+  return `${scope}${pickLabel(target.pick)}${sideLabel(target.side)} ${countText}`;
+}
+
+export function predicateSummary(when: SkillDef['when']): string {
+  if (!when) return '';
+  if (typeof when === 'string') return STRING_WHEN_LABELS[when] ?? (hasCjk(when) ? when : '满足条件');
+  const cat = categoryLabel(when.category);
+  switch (when.type) {
+    case 'always':
+    case 'always_in_range': return '恒真';
+    case 'all_of': return (when.conditions ?? []).map(predicateSummary).filter(Boolean).join(' 且 ');
+    case 'any_of': return (when.conditions ?? []).map(predicateSummary).filter(Boolean).join(' 或 ');
+    case 'not': return `非（${predicateSummary(when.condition ?? { type: 'always' })}）`;
+    case 'target_displaced': return `目标近 ${when.window ?? DISPLACE_WINDOW} tick 被位移`;
+    case 'target_not_displaced': return `目标近 ${when.window ?? DISPLACE_WINDOW} tick 未被位移`;
+    case 'distance_band': return `与目标格距 ${when.min ?? 0}–${when.max ?? '∞'}`;
+    case 'self_hp_below': return `自身血量低于 ${when.pct ?? ''}%`;
+    case 'ally_hp_below': return `有友方血量低于 ${when.pct ?? ''}%`;
+    case 'has_category': return (when.minStacks ?? 1) > 1 ? `目标「${cat}」至少 ${when.minStacks} 层` : `目标带有「${cat}」`;
+    case 'missing_category': return `目标缺少「${cat}」`;
+    case 'category_below': return `目标「${cat}」少于 ${when.maxStacks ?? 1} 层`;
+    case 'category_eq': return `目标「${cat}」恰好 ${when.stacks ?? 0} 层`;
+    case 'self_has_category': return `自身「${cat}」至少 ${when.minStacks ?? 1} 层`;
+    case 'self_category_below': return `自身「${cat}」少于 ${when.maxStacks ?? 1} 层`;
+    case 'self_category_eq': return `自身「${cat}」恰好 ${when.stacks ?? 0} 层`;
+    case 'has_ally_category': return `有友方带有「${cat}」`;
+    case 'ally_missing_category': return `有友方缺少「${cat}」`;
+    default: return STRING_WHEN_LABELS[when.type] ?? '满足条件';
+  }
+}
+
+export function reasonLabel(reason?: string | null): string {
+  if (!reason) return '';
+  if (hasCjk(reason)) return reason;
+  if (REASON_LABELS[reason]) return REASON_LABELS[reason];
+  if (STRING_WHEN_LABELS[reason]) return STRING_WHEN_LABELS[reason];
+  return '条件触发';
+}
+
+export function endReasonLabel(reason?: string | null): string {
+  if (!reason || reason === 'none') return '战斗结束';
+  if (reason === 'clear') return '一方全灭';
+  if (reason === 'timeout') return '超时按总生命判定';
+  if (hasCjk(reason)) return reason;
+  return '战斗结束';
+}
+
+function effectScopeSuffix(effect: Effect): string {
+  if (effect.onSelf) return '（作用于自身）';
+  if (effect.onAttacker) return '（作用于攻击者）';
+  if (effect.onLowestAlly) return '（作用于己方血量最低者）';
+  if (effect.target || effect.shape) return `（命中改为${targetText(effect.target, effect.shape)}）`;
+  return '';
+}
+
+export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): string {
+  let text: string;
+  switch (effect.type) {
+    case 'damage': {
+      text = `伤害 ${effect.dmg ?? skill?.dmg ?? '基础'}`;
+      const extras: string[] = [];
+      if (effect.bonusIfCategory) extras.push(`目标带「${categoryLabel(effect.bonusIfCategory)}」时额外 +${effect.bonusDmg ?? 0}`);
+      if (effect.perSelfStack) extras.push(`自身每层「${categoryLabel(effect.perSelfStack.category)}」额外 +${effect.perSelfStack.bonus}`);
+      if (extras.length) text += `（${extras.join('；')}）`;
+      break;
+    }
+    case 'displace': {
+      const dir = effect.dir === 'pull' ? '拉拽' : effect.dir === 'swap' ? '交换位置' : '击退';
+      text = dir === '交换位置' ? '与目标交换位置' : `${dir} ${effect.n ?? 1} 格`;
+      break;
+    }
+    case 'mount_status':
+      text = `附加「${statusName(effect.statusId)}」`;
+      break;
+    case 'mark':
+      text = `施加「${categoryLabel(effect.category ?? 'mark')}」标记（持续 ${effect.ticks ?? 1} tick）`;
+      break;
+    case 'hex_zone':
+      text = `在${(effect.radius ?? 0) >= 1 ? '目标周围 1 环' : '目标格'}写入格域（持续 ${effect.ticks ?? 1} tick）`;
+      break;
+    case 'gauge_shift':
+      text = `量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`;
+      break;
+    case 'heal':
+      text = `治疗 ${effect.amount ?? effect.dmg ?? 0}`;
+      break;
+    case 'reflect_dmg':
+      text = `反震 ${effect.amount ?? effect.dmg ?? 0} 伤害`;
+      break;
+    case 'detonate_category':
+      text = `引爆「${categoryLabel(effect.category)}」（基础 ${effect.baseDmg ?? 0} + 每层 ${effect.perStackDmg ?? 0} 伤害）`;
+      break;
+    default:
+      text = EFFECT_NAMES[effect.type] ?? '技能效果';
+  }
+  return `${text}${effectScopeSuffix(effect)}`;
+}
+
+export function statusEffectSummary(effect: Effect): string {
+  const stacksText = '×层数';
+  const onAttacker = Boolean(effect.onAttacker);
+  if (effect.type === 'heal') {
+    return `${onAttacker ? '攻击者' : '持有者'}回复生命 ${effect.amount ?? 0}${stacksText}`;
+  }
+  if (effect.type === 'gauge_shift') {
+    const value = effect.gauge ?? 0;
+    return `${onAttacker ? '攻击者' : '持有者'}量表 ${value >= 0 ? '+' : ''}${value}${stacksText}`;
+  }
+  if (effect.type === 'reflect_dmg') {
+    return `${onAttacker ? '攻击者' : '持有者'}受到反伤 ${effect.amount ?? 0}${stacksText}`;
+  }
+  return skillEffectSummary(effect);
+}
+
+const DESCRIBE_PHRASES: Array<[string, string]> = [
+  ['StatusDef.trigger=on_expire', '到期触发'],
+  ['StatusDef.trigger=on_damaged', '受击触发'],
+  ['StatusDef.trigger=on_tick', '周期触发'],
+  ['StatusDef', '状态定义'],
+  ['ledger 标记', '挂账标记'],
+  ['vigil 标记', '值守标记'],
+  ['quarry 标记', '围猎标记'],
+  ['lease 借约', '借约'],
+  ['debt 借约', '债务借约'],
+  ['ban 禁令', '禁令'],
+  ['hack 标记', '扭曲标记'],
+  ['appraise 标记', '估价标记'],
+  ['oath 誓约标记', '誓约标记'],
+  ['shepherd 追偿标记', '追偿标记'],
+  ['appetite 欲望仓位', '欲望仓位'],
+  ['affliction 苦难标记', '苦难标记'],
+  ['dawn 预服标记', '预服标记'],
+  ['root 成长标记', '根须成长标记'],
+  ['正午 day', '正午（白昼）'],
+  ['prerequisite=null', '无前置'],
+  ['Setup', '战前配置'],
+  ['maxStacks', '层数上限'],
+  ['stackPolicy', '叠层方式'],
+  ['effects[]', '效果项'],
+  ['slotOrder', '槽位顺序'],
+];
+
+function replaceWordAll(text: string, word: string, replacement: string): string {
+  return text.replace(new RegExp(`\\b${word}\\b`, 'g'), replacement);
+}
+
+export function localizeDescribe(text: string): string {
+  let out = text;
+  for (const [from, to] of DESCRIBE_PHRASES) out = out.split(from).join(to);
+  out = replaceWordAll(out, 'effects', '效果');
+  out = replaceWordAll(out, 'damage', '伤害');
+  out = replaceWordAll(out, 'cube', '立方坐标');
+  out = replaceWordAll(out, 'day', '白昼');
+  out = replaceWordAll(out, 'HP', '生命');
+  for (const tier of ['t1', 't2', 't3', 't4']) {
+    out = replaceWordAll(out, tier, `天赋${tier.slice(1)}`);
+  }
+  for (const [key, label] of Object.entries(CATEGORY_LABELS)) {
+    out = replaceWordAll(out, key, label);
+  }
+  return out;
+}
+
+export function skillSummary(skill: SkillDef): string {
+  if (skill.describe && skill.describe.trim()) return localizeDescribe(skill.describe);
+  const cond = predicateSummary(skill.when) || reasonLabel(skill.defaultPolicy) || '恒真';
+  const head = `${bandLabel(skill) || '技能'}（${cond}${skill.castTime ? `，吟唱 ${skill.castTime} tick` : ''}）`;
+  const effects = skill.effects.map((effect) => skillEffectSummary(effect, skill)).join('、') || '执行技能效果';
+  const batchTarget = skill.target ? targetText(skill.target, skill.shape, skill.radius) : '当前目标';
+  return `${head}：${batchTarget} → ${effects}；冷却 ${skill.cd}、耗能量 ${skill.cost}。`;
+}

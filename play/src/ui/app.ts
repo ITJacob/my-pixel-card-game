@@ -2,12 +2,16 @@ import { createBattle, summarize } from '../sim/battle.js';
 import { MVP_HEROES, STATUS_LIST, skillById } from '../sim/content/index.js';
 import { BattleView } from '../view/battle-view.js';
 import {
+  bandLabel, categoryHint, categoryLabel, endReasonLabel, skillSummary,
+  stackPolicyLabel, statusEffectSummary, statusName, triggerLabel,
+} from '../view/labels.js';
+import {
   HERO_PRICES, MAX_TEAM, PLAYABLE_CATALOG, PRICES, REFRESH_COST, UNRATED_PRICE,
   advanceAfterSettlement, buyHero, buySkill, chooseOpeningHero, createRun,
   prepareBattle, refreshShop, setHeroActive, setHeroPosition, settleBattle,
 } from '../run/index.js';
 import type { CommandResult, RunState } from '../run/types.js';
-import type { Battle, Effect, SkillDef, StatusDef } from '../sim/types.js';
+import type { Battle, SkillDef, StatusDef } from '../sim/types.js';
 import { installMode, onInstallAvailabilityChange, requestAppInstall, type AppInstallMode } from '../pwa.js';
 import { renderHexMap } from './hex-map.js';
 import {
@@ -34,11 +38,6 @@ function button(text: string, action: () => void, disabled = false, className = 
 }
 
 const WIKI_URL = './wiki/';
-const BAND_NAMES = ['反制', '布设', '生产', '兑现', '基础'];
-const EFFECT_NAMES: Record<string, string> = {
-  damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态',
-  gauge_shift: '量表', heal: '治疗', reflect_dmg: '反震', detonate_category: '引爆',
-};
 
 type ScreenName = 'home' | 'opening' | 'battle' | 'preparation' | 'records' | 'codex' | 'run-end';
 type PrepTab = 'formation' | 'loadout' | 'hero-shop' | 'skill-shop';
@@ -71,10 +70,6 @@ const levelLabel = (skill: SkillDef): string => {
   return skill.chainLevel ?? (skill.prerequisite ? '进阶' : '基础');
 };
 
-const bandLabel = (skill: SkillDef): string => (
-  skill.band !== undefined ? `${BAND_NAMES[skill.band] ?? '基础'}档` : ''
-);
-
 function randomSeed(): number {
   try {
     const values = new Uint32Array(1);
@@ -98,58 +93,6 @@ function codexPageSize(tab: CodexTab, width: number, height: number): number {
   const rows = Math.max(1, Math.floor((height - 235) / unit));
   const max = tab === 'heroes' ? 6 : tab === 'skills' ? 15 : 21;
   return Math.min(max, Math.max(cols, rows * cols));
-}
-
-function effectSummary(effect: Effect): string {
-  const label = EFFECT_NAMES[effect.type] ?? effect.type;
-  if (effect.type === 'damage' && effect.dmg !== undefined) return `伤害 ${effect.dmg}`;
-  if (effect.type === 'mount_status' && effect.statusId) return `附加 ${effect.statusId}`;
-  if (effect.type === 'mark' && effect.category) return `标记 ${effect.category}`;
-  if (effect.type === 'heal' && (effect.amount ?? effect.dmg) !== undefined) return `治疗 ${effect.amount ?? effect.dmg}`;
-  if (effect.type === 'displace') {
-    const dirName = effect.dir === 'push' ? '击退' : effect.dir === 'pull' ? '拉拽' : effect.dir === 'swap' ? '交换' : '位移';
-    return `${dirName} ${effect.n ?? 1} 格`;
-  }
-  if (effect.type === 'gauge_shift' && effect.gauge !== undefined) return `量表 ${effect.gauge > 0 ? '+' : ''}${effect.gauge}`;
-  return label;
-}
-
-function predicateSummary(when: SkillDef['when']): string {
-  if (!when) return '';
-  if (typeof when === 'string') return when === 'always' ? '恒真' : when;
-  switch (when.type) {
-    case 'always':
-    case 'always_in_range': return '恒真';
-    case 'target_displaced': return `目标近 ${when.window ?? ''} tick 被位移`;
-    case 'target_not_displaced': return '目标未处于位移窗口';
-    case 'distance_band': return `格距 ${when.min ?? 0}–${when.max ?? '∞'}`;
-    case 'self_hp_below': return `自身血量低于 ${when.pct ?? ''}%`;
-    case 'ally_hp_below': return `友方血量低于 ${when.pct ?? ''}%`;
-    case 'has_category': return `目标带有 ${when.category ?? '状态'}`;
-    case 'missing_category': return `目标缺少 ${when.category ?? '状态'}`;
-    case 'self_has_category': return `自身带有 ${when.category ?? '状态'}`;
-    case 'all_of': return (when.conditions ?? []).map(predicateSummary).filter(Boolean).join(' 且 ');
-    case 'any_of': return (when.conditions ?? []).map(predicateSummary).filter(Boolean).join(' 或 ');
-    default: return when.type;
-  }
-}
-
-function targetSummary(skill: SkillDef): string {
-  const target = skill.target;
-  if (!target) return '目标单位';
-  const sideName = target.side === 'enemy' ? '敌方' : target.side === 'ally' ? '友方' : '自身';
-  const area = target.area ? (target.area.center === 'self' ? `自身周围 ${target.area.n} 格` : `目标周围 ${target.area.n} 格`) : '';
-  const countText = target.side === 'self' && target.limit === 1 ? '' : target.limit > 1 ? `（至多 ${target.limit} 人）` : '';
-  const base = `${sideName}${countText}`;
-  return area ? `${area} 的${base}` : base;
-}
-
-function skillSummary(skill: SkillDef): string {
-  if (skill.describe && skill.describe.trim()) return skill.describe;
-  const cond = predicateSummary(skill.when) || (skill.defaultPolicy === 'peril' ? '危急/蓄力信号' : '满足条件时');
-  const head = `${bandLabel(skill) || '技能'}（${cond}）`;
-  const effects = skill.effects.map(effectSummary).join('、') || '执行技能效果';
-  return `${head}：${targetSummary(skill)} → ${effects}；冷却 ${skill.cd}、耗能量 ${skill.cost}。`;
 }
 
 export class App {
@@ -719,7 +662,9 @@ export class App {
       ? `上轮结算：金币 +${settlement.baseGold + settlement.streakGold + settlement.interestGold} · 生命 -${settlement.lifeLost}`
       : `当前阶段：整备期`;
     this.prepMetaEl.textContent = `敌方：${enemyName} · ${settlementText}`;
-    this.prepMetaEl.title = settlement ? `上轮结果：${settlement.winner === 0 ? '胜利' : '失败'}（${settlement.reason}）` : enemyName;
+    this.prepMetaEl.title = settlement
+      ? `上轮结果：${settlement.winner === 0 ? '胜利' : settlement.winner === 1 ? '失败' : '平局'}（${endReasonLabel(settlement.reason)}）`
+      : enemyName;
 
     const panel = this.buildPrepTabPanel();
     this.prepBodyEl.replaceChildren(panel);
@@ -1515,7 +1460,10 @@ export class App {
         return card;
       });
     } else {
-      const statuses = STATUS_LIST.filter((status) => matchText(`${status.id} ${status.category} ${status.trigger}`));
+      const statuses = STATUS_LIST.filter((status) => matchText([
+        statusName(status.id), categoryLabel(status.category), triggerLabel(status.trigger, status.interval),
+        categoryHint(status.category), status.id, status.category, status.trigger,
+      ].join(' ')));
       cards = statuses.map((status) => this.statusCard(status));
     }
 
@@ -1540,15 +1488,20 @@ export class App {
 
   private statusCard(status: StatusDef): HTMLElement {
     const card = node('article', 'codex-card codex-status-card');
+    card.title = `标识 ${status.id} · 原始类别 ${status.category}`;
     const head = node('div', 'codex-card-head');
-    head.append(node('h3', '', status.id), node('span', 'status-category', status.category));
+    head.append(node('h3', '', statusName(status.id)), node('span', 'status-category', categoryLabel(status.category)));
     card.append(head);
-    card.append(node('p', 'tag', `持续 ${status.duration} tick · 上限 ${status.maxStacks} 层 · ${status.stackPolicy === 'refresh' ? '刷新持续' : '独立叠层'}`));
-    const targetText = status.target
-      ? `${status.target.side === 'enemy' ? '敌方' : status.target.side === 'ally' ? '友方' : '自身'} ${status.shape ?? ''}${status.target.limit ? ` ×${status.target.limit}` : ''}`
-      : '按触发器自身口径';
-    card.append(node('p', 'codex-line', `触发：${status.trigger} · 目标：${targetText}`));
-    card.append(node('p', 'codex-effects', `效果：${status.effects.map(effectSummary).join('、') || '无数值批效果（状态载体）'}`));
+    card.append(node('p', 'tag', `持续 ${status.duration} tick · 上限 ${status.maxStacks} 层 · ${stackPolicyLabel(status.stackPolicy)}`));
+    const hasAttackerEffect = status.effects.some((effect) => effect.onAttacker);
+    const scopeNote = status.effects.length
+      ? (hasAttackerEffect ? '含作用于攻击者的效果' : '作用于状态持有者')
+      : '类别载体 · 无数值触发效果';
+    card.append(node('p', 'codex-line', `触发：${triggerLabel(status.trigger, status.interval)} · ${scopeNote}`));
+    const effectText = status.effects.length
+      ? status.effects.map(statusEffectSummary).join('、')
+      : categoryHint(status.category);
+    card.append(node('p', 'codex-effects', `效果：${effectText}`));
     return card;
   }
 

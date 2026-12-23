@@ -1,6 +1,7 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import type { Unit } from '../sim/types.js';
 import { FACTION_COLORS, PALETTE } from './palette.js';
+import { categoryLabel } from './labels.js';
 
 export class UnitView {
   readonly container = new Container();
@@ -54,7 +55,14 @@ export class UnitView {
     if (castRemain > 0) {
       this.bars.roundRect(-25, -62, 50 * Math.min(1, castRemain / 2), 4, 2).fill(PALETTE.night);
     }
-    this.hpText.text = `${Math.ceil(unit.hp)}${unit.statuses.length ? ' · ' + unit.statuses.map((status) => `${status.category}×${status.stacks}`).join(' ') : ''}`;
+    const totals = new Map<string, number>();
+    for (const status of unit.statuses) {
+      if (status.remain <= 0) continue;
+      totals.set(status.category, (totals.get(status.category) ?? 0) + status.stacks);
+    }
+    const entries = [...totals.entries()];
+    const statusText = entries.slice(0, 4).map(([category, stacks]) => `${categoryLabel(category)}×${stacks}`).join(' ');
+    this.hpText.text = `${Math.ceil(unit.hp)}${statusText ? ` · ${statusText}${entries.length > 4 ? ' …' : ''}` : ''}`;
   }
 
   flashDisplace(dir: string): void {

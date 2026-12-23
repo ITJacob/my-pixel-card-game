@@ -1,4 +1,5 @@
 import type { Battle } from '../sim/types.js';
+import { reasonLabel } from './labels.js';
 
 export interface HudActions {
   speed: () => void;
@@ -65,9 +66,9 @@ export class BattleHud {
     for (const unit of battle.units.filter((item) => item.alive)) {
       const row = document.createElement('div');
       const skill = unit.skills.find((item) => item.id === unit.intent.skillId);
-      const action = unit.intent.action === 'basic' ? '普攻' : skill?.name ?? skill?.displayName ?? unit.intent.action;
+      const action = unit.intent.action === 'basic' ? '普攻' : unit.intent.action === 'wait' ? '待命' : skill?.name ?? skill?.displayName ?? '技能';
       const move = unit.intent.moveDest ? ` → (${unit.intent.moveDest.col},${unit.intent.moveDest.row})` : '';
-      row.textContent = `${unit.team === 0 ? '我' : '敌'} ${unit.def.name ?? unit.def.id}：${action} · ${unit.intent.reason}${move}`;
+      row.textContent = `${unit.team === 0 ? '我' : '敌'} ${unit.def.name ?? unit.def.id}：${action} · ${reasonLabel(unit.intent.reason)}${move}`;
       this.intents.append(row);
     }
   }
