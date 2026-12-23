@@ -144,6 +144,7 @@ export interface StatusDef {
   interval?: number;
   target?: TargetSpec;
   shape?: Shape;
+  radius?: number;
   effects: Effect[];
 }
 

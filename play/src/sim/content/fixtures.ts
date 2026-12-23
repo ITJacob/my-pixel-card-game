@@ -69,7 +69,7 @@ export function baselineSetup(seed: number, picks: readonly BaselinePick[], opts
     });
     const occupied = new Set<string>();
     for (const pick of enemyPicks) {
-      while (occupied.has(`${pick.col},${pick.row}`)) pick.col = (pick.col + 1) % 9;
+      while (occupied.has(`${pick.col},${pick.row}`)) pick.col = (pick.col + 1) % COLS;
       occupied.add(`${pick.col},${pick.row}`);
     }
   }

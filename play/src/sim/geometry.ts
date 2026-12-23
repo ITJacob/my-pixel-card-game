@@ -58,12 +58,16 @@ export function ringCells(center: Cell, radius: number): Cell[] {
   return [...out].map((key) => ({ col: key % COLS, row: Math.floor(key / COLS) }));
 }
 
-function roundCube(q: number, r: number, preferred?: CubeAxis | null): { q: number; r: number; s: number } {
-  const s = -q - r;
-  let rq = Math.round(q);
-  let rr = Math.round(r);
-  let rs = Math.round(s);
-  const deltas = { q: Math.abs(rq - q), r: Math.abs(rr - r), s: Math.abs(rs - s) };
+function symRound(value: number): number {
+  return value < 0 ? -Math.floor(-value + 0.5) : Math.floor(value + 0.5);
+}
+
+function roundCubeDelta(dq: number, dr: number, preferred?: CubeAxis | null): { q: number; r: number; s: number } {
+  const ds = -dq - dr;
+  let rq = symRound(dq);
+  let rr = symRound(dr);
+  let rs = symRound(ds);
+  const deltas = { q: Math.abs(rq - dq), r: Math.abs(rr - dr), s: Math.abs(rs - ds) };
   const order: CubeAxis[] = preferred
     ? [preferred, ...(['q', 'r', 's'] as CubeAxis[]).filter((axis) => axis !== preferred)]
     : ['q', 'r', 's'];
@@ -84,8 +88,8 @@ export function lineCells(from: Cell, to: Cell, axis?: CubeAxis | null, length =
   const seen = new Set<number>([cellKey(from.col, from.row)]);
   for (let step = 1; step <= Math.max(limit, span); step++) {
     const t = step / span;
-    const cube = roundCube(a.q + (b.q - a.q) * t, a.r + (b.r - a.r) * t, axis);
-    const cell: Cell = { col: cube.q + Math.floor((cube.r + 1) / 2), row: cube.r };
+    const delta = roundCubeDelta((b.q - a.q) * t, (b.r - a.r) * t, axis);
+    const cell = fromAxial(a.q + delta.q, a.r + delta.r);
     if (!inBounds(cell.col, cell.row)) continue;
     const key = cellKey(cell.col, cell.row);
     const distance = hexDist(from, cell);

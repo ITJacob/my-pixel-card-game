@@ -2,7 +2,7 @@
 
 - 制定日期：2026-12-22
 - 当前状态：**四阶段游戏框架已完成；P0–P2 核心一致性、观战/整备闭环与 Wiki 整包同步已落地（2026-12-23）；正式稀有度定档、扩池、护壁 Boss 与 50 轮平衡标定留待 P3**
-- 核对基线：初版计划基线仓库 `88d2f2d`（当时 `play/src/` 为空）；**2026-12-23 回填基线**：审计提交 `4d46e10` 之后的未提交工作区（本轮改动未 commit），`npm test` 88/88、`test:sim` 30/30、`test:run` 16/16
+- 核对基线：初版计划基线仓库 `88d2f2d`（当时 `play/src/` 为空）；**2026-12-23 回填基线**：提交 `0f1da17` 及复检补修（基于 `4d46e10`），`npm test` 与 `npm run build` 全绿
 - 实施范围：`play/src/sim/` → `play/src/run/` → `play/src/view/` → 整备 UI 与 Pages 全量发布
 - 追踪方式：完成任务后把对应 `[ ]` 改为 `[x]`，并在文末“执行记录”补日期、提交、验证命令和结果；测试未过不得勾完成。
 
@@ -430,11 +430,12 @@ npm run build          # 阶段 4 起必须通过
 | 2026-12-22 | 六英雄 40 种子实测 | `RUN50|seeds=40|victories=0|averageRound=11.15|averageLife=0|averageGold=23.7|averageSkillPurchases=3.3|averageHeroPurchases=0.075|filledSlotsRound=5|firstL2Round=4.25|firstL4Round=16.5|allHeroesRound=null`；40/40 到达终局，作为未定档框架基线，不作平衡调参 |
 | 2026-12-22 | 阶段 3/4 实现 | Pixi 观战、四项控件、战报、开局/整备/终局 UI 与 Pages 全量工作流已接通；`npm run build` 已通过 |
 | 2026-12-22 | 最终验证 | `npm ci --prefer-offline --no-audit --no-fund` 成功；`npm test` 23/23；`npm run build` 成功；Edge 实测开局→观战控件→跳过→战报→整备→技能购买→刷新通过，控制台无错误；`/` 与 `/wiki/` 均 200 |
-| 2026-12-23 | 审计 P0 核心修复 | 未 commit（工作区迭代）：修复吟唱次拍边界结算/起吟扣能量 CD/每拍边界作废、边界治疗防复活、状态/格域完整 N 拍可见；ring center=self、射线 lineCells、多格推拉与换位、MVP maxHits 折价；稀疏槽与 unit.policies 覆盖；英雄可买满 6 人、6 张不可达旧链卡隔离、敌方 L4 替换 L2 与去重、连胜败首层对称、刷新保底清零；终局存档清理、历史行去 JSON、存档校验、Wiki 离线回退与事件补全。复验四门槛/五镜像/MIX/SKIP 全绿；WARD 测试改用无敌方输出的隔离变量对照盘验证破壁机制，避免与 MVP AoE 平衡耦合。 |
+| 2026-12-23 | 审计 P0 核心修复 | 提交 `0f1da17`：修复吟唱次拍边界结算/起吟扣能量 CD/每拍边界作废、边界治疗防复活、状态/格域完整 N 拍可见；ring center=self、射线 lineCells、多格推拉与换位、MVP maxHits 折价；稀疏槽与 unit.policies 覆盖；英雄可买满 6 人、6 张不可达旧链卡隔离、敌方 L4 替换 L2 与去重、连胜败首层对称、刷新保底清零；终局存档清理、历史行去 JSON、存档校验、Wiki 离线回退与事件补全。复验四门槛/五镜像/MIX/SKIP 全绿；WARD 测试改用无敌方输出的隔离变量对照盘验证破壁机制，避免与 MVP AoE 平衡耦合。 |
 | 2026-12-23 | 审计 P1 契约与体验闭环 | 注册式谓词表（chance 恒假、三档阈值、phase_is 参数化、enemy_charging 读 intent、target_selectable/targetLost 同源）、evalWhen 纯读（消费标记移到行为承诺时）、branches/sink/sinkScope/twin、动态 describeBranch；战报代表出手/零伤条件回放/keyEvents/终局原因；6 英雄造型配色、能量/冷却/状态剩余/吟唱倒计时、伤害治疗飘字、技能程序化 FX、退场动画、ring/line 意图预览、格域剩余标签、暂停冻结 FX、弃局确认与 ReportPanel 清理；整备距 L4 级数、策略覆盖含沿用缺省、商店稀有度/配额/保底/槽位原因、顶栏利息/连胜败/Boss/常驻情报、原子换位、结算拆奖与终局 4 槽。 |
 | 2026-12-23 | 审计 P2 Wiki 与文档同步 | 新建可追踪静态源 `wiki/` 与 `npm run build:wiki`；`build-wiki-entities.cjs` 直接读 `play/src/sim/content/`、`labels.ts` 与 `run/catalog.ts`，52 张技能图鉴（46 商店在售、含 12 张 MVP 链卡；6 张旧天赋链隔离）、26 个状态（补 st_breach，5 条数值冲突消除）、11 条 bandTag 与折价/时机文案修复、3 处 aria-labelledby 修复；even-r SVG 590×490 与坐标说明替换，生成后整目录替换 `play/public/wiki/`，104 条静态搜索索引 0 断链。同步 00/01/03/04/05/07/10 与 CLAUDE.md，并回填本计划。 |
 | 2026-12-23 | 本轮自动化验证与基准 | `npm run test:sim` 30/30；`npm run test:run` 16/16；`npm test` 88/88；`npm run build`（tsc --noEmit + vite build）通过；`benchmarkRun(BENCHMARK_SEEDS)`（40 种子真实 sim、单一 autoPrepare 策略）= `seeds=40, victories=0, averageRound=10.1, averageLife=0, averageGold=15.65, averageSkillPurchases=3.02, averageHeroPurchases=0, filledSlotsRound=6, firstL2Round=4, firstL4Round=7, allHeroesRound=null`（直接给足金币的 buyHero 单测已证明 6 人可买满且 allHeroesRound 可达；自动策略活不到攒够首档 30 金，50 轮曲线留 P3 标定）。浏览器端到端复验结果见下一条记录。 |
-| 2026-12-23 | 30 种子复现/分布与 Edge 端到端复验 | 未 commit：① 30 种子同种子双跑 + 种子派生随机停止点 `runToEnd` 的 `log`/`getSnapshot` 全等；基准分布 `[22,8,0]` 均 `131.13` 拍，`MIX_A vs MIX_B` 为 `[0,30,0]` 均 `71` 拍（分布记录，不作改值依据）；30 条自动战役同种子整条 Run 双跑 `serializeRun` 逐字节一致（终轮均值 `10.87`、范围 `10–35`）。② 本机 Edge `--headless=new` 经 CDP 对生产构建在模拟项目子路径 `/sub-mpcg-check/` 下跑通 **17/17 场景**（含 4 个原生 confirm 弹窗事件）：3 选 1 画布、倍速/暂停、弃局取消与确认、跳过与直接 sim 逐字段一致、顶栏/情报、策略覆盖与沿用缺省、商店适配校验一致、购买/刷新/买英雄/原子换位、L2→L4 与距 L4 联动、375×812 与 1280×900 布局、Wiki 子路径返回链接与动态图鉴（MVP 12/隔离 6/商店 46/26 状态）、连续两轮无残留 DOM/canvas、生命归零终局清档且首页继续禁用、第 50 轮 Boss 合法构筑真实胜利终局与 16 槽详情；浏览器 `console.error`/未捕获异常/HTTP≥400 响应均为 0。 |
+| 2026-12-23 | 30 种子复现/分布与 Edge 端到端复验 | 提交 `0f1da17`：① 30 种子同种子双跑 + 种子派生随机停止点 `runToEnd` 的 `log`/`getSnapshot` 全等；基准分布 `[22,8,0]` 均 `131.13` 拍，`MIX_A vs MIX_B` 为 `[0,30,0]` 均 `71` 拍（分布记录，不作改值依据）；30 条自动战役同种子整条 Run 双跑 `serializeRun` 逐字节一致（终轮均值 `10.87`、范围 `10–35`）。② 本机 Edge `--headless=new` 经 CDP 对生产构建在模拟项目子路径 `/sub-mpcg-check/` 下跑通 **17/17 场景**（含 4 个原生 confirm 弹窗事件）：3 选 1 画布、倍速/暂停、弃局取消与确认、跳过与直接 sim 逐字段一致、顶栏/情报、策略覆盖与沿用缺省、商店适配校验一致、购买/刷新/买英雄/原子换位、L2→L4 与距 L4 联动、375×812 与 1280×900 布局、Wiki 子路径返回链接与动态图鉴（MVP 12/隔离 6/商店 46/26 状态）、连续两轮无残留 DOM/canvas、生命归零终局清档且首页继续禁用、第 50 轮 Boss 合法构筑真实胜利终局与 16 槽详情；浏览器 `console.error`/未捕获异常/HTTP≥400 响应均为 0。 |
+| 2026-12-23 | `0f1da17` 复检补修 | 基于 `0f1da17` 补修 8 项残余问题（友方批级吟唱敌方覆盖落空、`settleBoundary` 失效吟唱当拍作废、`StatusDef.radius` 触发、`status.used` 追踪、镜像对称 `lineCells`、`describe` 收窄作用域、`% COLS`、混合评级商店防护；Pixi 轮廓闭合、吟唱 0-based+技能名与退场清字、吟唱期范围预览、战报零伤功能文案与档位、图鉴计数 52、布阵换位模式开关；`wiki/` 文案矛盾与重复句修正并重建）。 |
 
 
 ### 2026-12-23 未勾子项汇总（自动从上方 `[ ]` 收集，供 P3/人工验收追踪）

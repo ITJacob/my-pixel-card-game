@@ -130,10 +130,6 @@ interface EvalContext {
 
 type PredicateEvaluator = (ctx: EvalContext) => boolean;
 
-const activeCategory = (unit: Unit, category?: string): number => category
-  ? getStacks(unit, category)
-  : (hasAnyStatus(unit) ? 1 : 0);
-
 const thresholdTier = (when: Predicate | undefined, table: Record<'common' | 'normal' | 'rare', number>): number => {
   const rawTier = when?.tier ?? (typeof when?.value === 'string' ? when.value : undefined);
   const tier = rawTier === 'common' || rawTier === 'normal' || rawTier === 'rare' ? rawTier : 'normal';
@@ -212,16 +208,35 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
     && getStacks(target, when?.category ?? '') < 1),
   category_below: ({ target, when }) => Boolean(targetSelectable(target)
     && getStacks(target, when?.category ?? '') < (when?.maxStacks ?? 1)),
-  category_eq: ({ target, when }) => Boolean(targetSelectable(target)
-    && getStacks(target, when?.category ?? '') === (when?.stacks ?? 0)),
-  self_has_category: ({ unit, when }) => getStacks(unit, when?.category ?? '') >= (when?.minStacks ?? 1),
+  category_eq: ({ target, when, trace }) => {
+    if (!targetSelectable(target)) return false;
+    const expected = when?.stacks ?? 0;
+    if (getStacks(target, when?.category ?? '') !== expected) return false;
+    if (expected > 0) readStatus(trace, target, when?.category);
+    return true;
+  },
+  self_has_category: ({ unit, when, trace }) => {
+    if (getStacks(unit, when?.category ?? '') < (when?.minStacks ?? 1)) return false;
+    readStatus(trace, unit, when?.category);
+    return true;
+  },
   self_category_below: ({ unit, when }) => getStacks(unit, when?.category ?? '') < (when?.maxStacks ?? 1),
-  self_category_eq: ({ unit, when }) => getStacks(unit, when?.category ?? '') === (when?.stacks ?? 0),
+  self_category_eq: ({ unit, when, trace }) => {
+    const expected = when?.stacks ?? 0;
+    if (getStacks(unit, when?.category ?? '') !== expected) return false;
+    if (expected > 0) readStatus(trace, unit, when?.category);
+    return true;
+  },
   self_hp_below: ({ unit, when }) => unit.hpSnapshot * 100 < (when?.pct ?? 50) * unit.maxHp,
   ally_hp_below: ({ battle, unit, when }) => battle.units.some((ally) => ally.alive && ally.team === unit.team
     && ally.hpSnapshot * 100 < (when?.pct ?? 50) * ally.maxHp),
-  has_ally_category: ({ battle, unit, when }) => battle.units.some((ally) => ally.alive && ally.team === unit.team
-    && getStacks(ally, when?.category ?? '') >= (when?.minStacks ?? 1)),
+  has_ally_category: ({ battle, unit, when, trace }) => {
+    const minStacks = when?.minStacks ?? 1;
+    const allies = battle.units.filter((ally) => ally.alive && ally.team === unit.team
+      && getStacks(ally, when?.category ?? '') >= minStacks);
+    for (const ally of allies) readStatus(trace, ally, when?.category);
+    return allies.length > 0;
+  },
   ally_missing_category: ({ battle, unit, when }) => battle.units.some((ally) => ally.alive && ally.team === unit.team
     && getStacks(ally, when?.category ?? '') === 0),
   chance: () => false,

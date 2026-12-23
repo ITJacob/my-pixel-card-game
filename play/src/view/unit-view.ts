@@ -41,7 +41,7 @@ export class UnitView {
     else if (shape === 'pentagon') this.body.poly(polygonPoints(5, 21)).fill(color);
     else if (shape === 'downTriangle') this.body.poly(polygonPoints(3, 23, Math.PI / 2)).fill(color);
     else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
-    this.body.poly(this.shapeOutline(shape), false).stroke({ color: PALETTE.ink, width: 3 });
+    this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
 
     if (this.unit.def.line === 0) {
       this.body.moveTo(-21, 12).lineTo(0, -27).lineTo(21, 12).stroke({ color: PALETTE.ink, width: 2.5, alpha: 0.55 });
@@ -83,7 +83,7 @@ export class UnitView {
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 
-  update(unit: Unit, castRemain: number, castSlot = -1): void {
+  update(unit: Unit, castRemain: number, castSlot = -1, castSkillName = ''): void {
     this.unit = unit;
     if (unit.alive) {
       this.container.visible = true;
@@ -99,6 +99,9 @@ export class UnitView {
     this.bars.clear();
     if (!unit.alive) {
       this.castText.text = '';
+      this.hpText.text = '';
+      this.resourceText.text = '';
+      this.statusText.text = '';
       return;
     }
     this.bars.roundRect(-25, -37, 50, 5, 2).fill(PALETTE.paperDark);
@@ -108,7 +111,7 @@ export class UnitView {
 
     if (castRemain > 0) {
       this.bars.roundRect(-25, -64, 50 * Math.min(1, castRemain / 2), 3, 1).fill(PALETTE.night);
-      this.castText.text = `吟唱 槽${castSlot + 1} · 剩${castRemain}拍`;
+      this.castText.text = `吟唱${castSkillName ? `「${castSkillName}」` : ''} 槽${castSlot} · 剩${castRemain}拍`;
     } else {
       this.castText.text = '';
     }

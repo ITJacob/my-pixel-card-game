@@ -62,7 +62,7 @@ const SEARCH_INDEX = [
   { title: "一张技能就是一套出手声明", page: "skills", anchor: "#main", keywords: ["技能系统", "SkillDef", "技能是什么"] },
   { title: "技能是什么", page: "skills", anchor: "#what-is-skill", keywords: ["独立资产", "行为", "缺省出手策略", "不是第五类资产"] },
   { title: "SkillDef 字段表", page: "skills", anchor: "#fields", keywords: ["字段", "displayName", "dmg", "cd", "cost", "prerequisite", "describe", "defaultPolicy"] },
-  { title: "基准数值锚点", page: "skills", anchor: "#baseline-stats", keywords: ["t1", "t2", "t3", "t4", "22 19 30 18", "L74-78", "天赋数值"] },
+  { title: "基准数值锚点", page: "skills", anchor: "#baseline-stats", keywords: ["t1", "t2", "t3", "t4", "22 19 30 18", "天赋数值"] },
   { title: "4 槽与前置链", page: "skills", anchor: "#slots", keywords: ["天赋槽", "装配槽", "slotOrder", "槽位号", "四个槽"] },
   { title: "升级替换", page: "skills", anchor: "#slots", keywords: ["Upgrade", "后继", "前置", "覆盖", "不新增第五槽"] },
   { title: "链层", page: "skills", anchor: "#slots", keywords: ["Tier", "L0", "L1", "L2", "L3+", "不是稀有度层"] },

@@ -53,7 +53,7 @@ export function setHeroActive(source: RunState, heroId: string, active: boolean)
     if (state.team.length >= MAX_TEAM) return { ok: false, state: source, reason: '出战上限为 4 人' };
     const used = new Set(state.team.map((id) => `${state.roster[id].col},${state.roster[id].row}`));
     const hero = state.roster[heroId];
-    while (used.has(`${hero.col},${hero.row}`)) hero.col = (hero.col + 1) % 9;
+    while (used.has(`${hero.col},${hero.row}`)) hero.col = (hero.col + 1) % COLS;
     state.team.push(heroId);
   } else {
     if (index < 0) return { ok: true, state: source };

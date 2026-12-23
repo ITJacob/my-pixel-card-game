@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BASE_HEROES, BASE_TALENTS, GAUGE, MVP_HEROES, assertBand, choose, createBattle,
+  BASE_HEROES, BASE_TALENTS, GAUGE, MVP_HEROES, STATUS_BY_ID, assertBand, choose, createBattle,
   describeBranch, evalWhen, lineCells, narrowBatch, PREDICATE_REGISTRY, policyBranches, runBattle,
-  runToEnd, selectVictims, step, targetLost, toCube, hexDist,
+  runToEnd, selectVictims, skillById, step, targetLost, toCube, hexDist,
 } from '../../.test-dist/sim/index.js';
-import { flushEffects, resolveAction } from '../../.test-dist/sim/effects.js';
+import { flushEffects, flushTriggers, payChoice, resolveAction } from '../../.test-dist/sim/effects.js';
 import { maxHits, shapeKeys } from '../../.test-dist/sim/targeting.js';
 
 function duelSetup(skillA, skillB, opts = {}) {
@@ -319,4 +319,125 @@ test('policy contract: twin branches, battle sink mutual exclusion, chance=false
   evalWhen(battle, unit, { type: 'has_category', category: 'prey' });
   assert.deepEqual(unit.statuses.map((s) => s.used), usedBefore, 'evalWhen 不得改写 status.used');
   assert.equal(battle.statusReads, before.statusReads);
+});
+
+test('ally-batch castTime>0 skills still hit enemy override targets and log real ally anchor', () => {
+  const guardSkill = skillById('sk_f01_guard');
+  const vigilSkill = skillById('sk_f01_vigil');
+  const idleSkill = instantSkill('idle_noop', { cost: 99, effects: [] });
+  const setup = duelSetup(guardSkill, idleSkill);
+  setup.teams[0].push({
+    hero: { ...BASE_HEROES[1], range: 4, line: 0, talent: idleSkill },
+    col: 3, row: 6, line: 0, skills: [idleSkill], policies: [null],
+  });
+  const battle = createBattle(201, setup);
+  const caster = battle.units[0];
+  const ally = battle.units[1];
+  const enemy = battle.units[2];
+  caster.targetId = enemy.id;
+  const enemyHpBefore = enemy.hp;
+  resolveAction(battle, caster, {
+    band: 0, slot: 0, order: 0, kind: 'skill', skill: guardSkill,
+    label: guardSkill.name ?? guardSkill.id, reason: 'test',
+  }, ally, true);
+  assert.ok(enemy.hp < enemyHpBefore, 'sk_f01_guard 吟唱完成后敌方单体伤害覆盖必须命中敌方');
+  const guardLog = battle.log.find((e) => e.type === 'ActionResolved' && e.skillId === 'sk_f01_guard');
+  assert.equal(guardLog.targetId, ally.id, '友方批级技能事件 targetId 应记录实际友方锚点');
+
+  const battle2 = createBattle(202, duelSetup(vigilSkill, idleSkill));
+  const caster2 = battle2.units[0];
+  const enemy2 = battle2.units[1];
+  caster2.targetId = enemy2.id;
+  enemy2.gauge = 30;
+  resolveAction(battle2, caster2, {
+    band: 3, slot: 0, order: 0, kind: 'skill', skill: vigilSkill,
+    label: vigilSkill.name ?? vigilSkill.id, reason: 'test',
+  }, caster2, true);
+  flushEffects(battle2);
+  assert.equal(enemy2.gauge, 24, 'sk_f01_vigil 吟唱完成后敌方单体降量表覆盖必须命中敌方');
+});
+
+test('settleBoundary voids casts immediately when caster or target dies from deferred boundary damage', () => {
+  const detonateSkill = instantSkill('boundary_detonate', {
+    cost: 0, cd: 1,
+    effects: [{ type: 'detonate_category', category: 'sewage', baseDmg: 999, perStackDmg: 0 }],
+  });
+  const longCast = instantSkill('long_cast_2', { cost: 0, cd: 1, castTime: 2, effects: [{ type: 'damage', dmg: 10 }] });
+  const setup = duelSetup(detonateSkill, longCast);
+  const battle = createBattle(203, setup);
+  const attacker = battle.units[0];
+  const victim = battle.units[1];
+  victim.statuses.push({ id: 'st_sewage', category: 'sewage', stacks: 1, remain: 5, age: 0, used: false, mountedTick: 0 });
+  attacker.gauge = GAUGE;
+  victim.gauge = GAUGE;
+  victim.energy = 10;
+  step(battle);
+  assert.equal(victim.alive, false, '延迟引爆应在同拍边界击杀目标');
+  assert.equal(battle.casts.length, 0, '同拍边界死亡应立即作废在途吟唱');
+  assert.equal(victim.casting, -1, '失效施法者 casting 槽应归零');
+  assert.ok(battle.log.some((e) => e.type === 'CastVoided' && e.tick === battle.tick), 'CastVoided 应在击杀同拍发射');
+});
+
+test('flushTriggers honors StatusDef.radius > 1 for ring triggers', () => {
+  const ringStatusId = 'test_ring_radius_3';
+  const prev = STATUS_BY_ID.get(ringStatusId);
+  STATUS_BY_ID.set(ringStatusId, {
+    id: ringStatusId, category: 'test_ring', duration: 4, maxStacks: 1,
+    stackPolicy: 'refresh', trigger: 'on_tick', shape: 'ring', radius: 3,
+    target: { side: 'ally', area: { center: 'self', n: 3 }, pick: 'stable', limit: 3 },
+    effects: [{ type: 'heal', amount: 12 }],
+  });
+  try {
+    const idle = instantSkill('idle_ring_test', { cost: 99, effects: [] });
+    const setup = duelSetup(idle, idle);
+    setup.teams[0].push({
+      hero: { ...BASE_HEROES[1], range: 4, line: 0, talent: idle },
+      col: 4, row: 9, line: 0, skills: [idle], policies: [null],
+    });
+    const battle = createBattle(204, setup);
+    const holder = battle.units[0];
+    const farAlly = battle.units[1];
+    farAlly.hp = 50;
+    assert.equal(hexDist(holder, farAlly), 3);
+    battle.pendingTriggers.push({
+      kind: 'on_tick', holderId: holder.id, attackerId: null, statusId: ringStatusId, stacks: 1,
+    });
+    flushTriggers(battle);
+    assert.equal(farAlly.hp, 62, 'radius=3 环状状态触发应命中 3 格外的友方');
+  } finally {
+    if (prev) STATUS_BY_ID.set(ringStatusId, prev);
+    else STATUS_BY_ID.delete(ringStatusId);
+  }
+});
+
+test('MVP category predicates track status.used on payChoice and describe uses narrowed scope', () => {
+  const idle = instantSkill('idle_pred_test', { cost: 0, cd: 1, effects: [{ type: 'damage', dmg: 1 }] });
+  const setup = duelSetup(idle, idle);
+  const battle = createBattle(205, setup);
+  const unit = battle.units[0];
+  const enemy = battle.units[1];
+  unit.targetId = enemy.id;
+  for (const [pred, holder, category] of [
+    [{ type: 'self_has_category', category: 'root', minStacks: 1 }, unit, 'root'],
+    [{ type: 'self_category_eq', category: 'affliction', stacks: 1 }, unit, 'affliction'],
+    [{ type: 'category_eq', category: 'sewage', stacks: 1 }, enemy, 'sewage'],
+    [{ type: 'has_ally_category', category: 'dawn', minStacks: 1 }, unit, 'dawn'],
+  ]) {
+    const status = { id: `st_${category}`, category, stacks: 1, remain: 5, age: 0, used: false, mountedTick: 0 };
+    holder.statuses = [status];
+    unit.cd[0] = 0;
+    unit.energy = 10;
+    const skill = instantSkill(`sk_${pred.type}`, { when: pred });
+    unit.skills = [skill];
+    unit.policies = [null];
+    const choice = choose(battle, unit);
+    assert.ok(choice && choice.kind === 'skill', `${pred.type} 应命中`);
+    assert.equal(status.used, false, 'choose 阶段不得改写 status.used');
+    payChoice(battle, unit, choice);
+    assert.equal(status.used, true, `${pred.type} 在 payChoice 承诺后应标记 status.used=true`);
+  }
+
+  const reclaim = skillById('sk_f01_reclaim');
+  assert.doesNotMatch(reclaim.describe, /周围 2 格内/, 'describe 必须使用 narrowBatch 收窄后的作用域');
+  assert.match(reclaim.describe, /周围 1 格内/);
 });

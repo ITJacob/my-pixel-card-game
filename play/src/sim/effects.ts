@@ -283,7 +283,7 @@ export function flushTriggers(battle: Battle): void {
     const batch: BatchSpec = {
       target: def.target ? structuredClone(def.target) : { side: 'self', pick: 'stable', limit: 1 },
       shape: def.shape ?? 'single',
-      radius: 1,
+      radius: def.radius ?? def.target?.area?.n ?? 1,
       axis: null,
       length: 3,
     };
@@ -306,7 +306,8 @@ export function flushTriggers(battle: Battle): void {
   if (!battle.immediateEffects && battle.pendingEffects.length) flushEffects(battle);
 }
 
-function effectTargets(battle: Battle, unit: Unit, sticky: Unit, effect: Effect, batch: BatchSpec, victims: Unit[]): Unit[] {
+function effectTargets(battle: Battle, unit: Unit, sticky: Unit, effect: Effect, batch: BatchSpec, victims: Unit[],
+  enemySticky: Unit | null): Unit[] {
   if (effect.onLowestAlly) {
     return selectVictims(battle, unit, sticky, {
       shape: 'single', target: { side: 'ally', area: { center: 'self', n: 99 }, pick: 'lowest_hp_percent', limit: 1 },
@@ -315,7 +316,12 @@ function effectTargets(battle: Battle, unit: Unit, sticky: Unit, effect: Effect,
   if (effect.onSelf) return [unit];
   if (!effect.target && !effect.shape) return victims;
   battle.overrideCount++;
-  return selectVictims(battle, unit, sticky, narrowBatch(batch, effect));
+  const narrowed = narrowBatch(batch, effect);
+  if (narrowed.target.side === 'enemy') {
+    if (!enemySticky?.alive) return [];
+    return selectVictims(battle, unit, enemySticky, narrowed);
+  }
+  return selectVictims(battle, unit, sticky, narrowed);
 }
 
 export function payChoice(battle: Battle, unit: Unit, choice: Choice): void {
@@ -342,17 +348,18 @@ export function payChoice(battle: Battle, unit: Unit, choice: Choice): void {
 }
 
 export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTarget?: Unit | null, paid = false): void {
-  const target = castTarget ?? unitById(battle, unit.targetId);
+  const skill = choice.skill;
+  const batch = resolveBatch(skill);
+  const stickyEnemy = (castTarget && castTarget.team !== unit.team ? castTarget : null) ?? unitById(battle, unit.targetId);
+  const target = castTarget ?? stickyEnemy ?? (batch.target.side === 'self' ? unit : null);
   if (!target?.alive) return;
   if (!paid) payChoice(battle, unit, choice);
-  const skill = choice.skill;
   const effects = skill?.effects ?? [{ type: 'damage' as const }];
-  const batch = resolveBatch(skill);
   const victims = skill ? selectVictims(battle, unit, target, batch) : [target];
   const queuedEffects: PendingEffect[] = [];
   let total = 0;
   for (const effect of effects) {
-    const targets = effectTargets(battle, unit, target, effect, batch, victims);
+    const targets = effectTargets(battle, unit, target, effect, batch, victims, stickyEnemy);
     if (effect.type === 'damage') {
       const raw = effect.dmg ?? skill?.dmg ?? unit.def.atk;
       const per = choice.kind === 'basic'
@@ -376,9 +383,10 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
     }
   }
   if (battle.firstHit[unit.team] === null && total > 0) battle.firstHit[unit.team] = battle.tick;
+  const eventAnchor = batch.target.side === 'enemy' ? (stickyEnemy ?? target) : (victims[0] ?? target);
   const actionEvent = emit(battle, {
-    type: 'ActionResolved', unitId: unit.id, targetId: target.id, team: unit.team,
-    skillId: skill?.id ?? undefined, from: { col: unit.col, row: unit.row }, to: { col: target.col, row: target.row },
+    type: 'ActionResolved', unitId: unit.id, targetId: eventAnchor.id, team: unit.team,
+    skillId: skill?.id ?? undefined, from: { col: unit.col, row: unit.row }, to: { col: eventAnchor.col, row: eventAnchor.row },
     cells: victims.map((victim) => ({ col: victim.col, row: victim.row })), value: total,
     reason: choice.reason, data: { action: choice.label, band: choice.band, slot: choice.slot },
   });

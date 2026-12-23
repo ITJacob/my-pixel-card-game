@@ -111,6 +111,7 @@ export class App {
   private prepTab: PrepTab = 'formation';
   private selectedHeroId = '';
   private loadoutHeroId = '';
+  private formationSwapMode = false;
   private intelFocusKey = '';
   private intelModalOpen = false;
   private readonly intelOpenKeys = new Set<string>();
@@ -584,6 +585,7 @@ export class App {
 
   private resetRunUiStateForNextRound(): void {
     this.prepTab = 'formation';
+    this.formationSwapMode = false;
     this.setNotice('');
     this.intelFocusKey = '';
     this.intelModalOpen = false;
@@ -698,6 +700,7 @@ export class App {
 
   private switchPrepTab(tab: PrepTab): void {
     this.prepTab = tab;
+    this.formationSwapMode = false;
     this.intelModalOpen = false;
     this.setNotice('');
     this.refreshPreparation();
@@ -798,8 +801,10 @@ export class App {
       chip.append(nameBtn, toggleBtn);
       rosterStrip.append(chip);
     }
-    const rosterHint = node('p', 'hint roster-hint', '点己方棋子选中 → 点空格移动，或点另一名己方棋子原子换位；点敌方棋子看情报');
-    rosterHint.title = '三角轮廓=前排亲和、方框轮廓=后排亲和（随英雄固定）；点己方空格移动选中英雄，点另一名己方棋子与其交换格位；顶栏与布阵页均可直达敌方情报。';
+    const rosterHint = node('p', 'hint roster-hint', this.formationSwapMode
+      ? '换位模式已开启：点另一名已上阵己方棋子即可原子交换格位'
+      : '点己方棋子切换选中 → 点空格移动；开启「换位模式」后点另一名己方棋子原子换位；点敌方棋子看情报');
+    rosterHint.title = '三角轮廓=前排亲和、方框轮廓=后排亲和（随英雄固定）；默认点己方棋子切换选中，开启换位模式后点另一名己方棋子交换格位；顶栏与布阵页均可直达敌方情报。';
     rosterBox.append(rosterStrip, rosterHint);
     panel.append(rosterBox);
 
@@ -808,10 +813,18 @@ export class App {
     const boardHead = node('div', 'panel-head');
     const boardActions = node('div', 'board-head-actions');
     const enemyCount = this.run.enemy?.units.length ?? 0;
+    const swapModeBtn = button(this.formationSwapMode ? '换位模式：开' : '换位模式：关', () => {
+      this.formationSwapMode = !this.formationSwapMode;
+      this.setNotice(this.formationSwapMode ? '请点击另一名已上阵己方棋子完成原子换位' : '');
+      this.refreshPreparation();
+    }, this.run.team.length < 2, `swap-mode-btn${this.formationSwapMode ? ' active' : ''}`);
+    swapModeBtn.setAttribute('aria-pressed', String(this.formationSwapMode));
+    swapModeBtn.title = '开启后点击另一名已上阵己方棋子即可与其交换格位';
     const intelBtn = button(`敌方情报（${enemyCount}）`, () => this.openIntelModal(), false, 'open-intel-board-btn');
     intelBtn.title = '弹出敌方情报与技能详情';
     boardActions.append(
       node('span', 'tag selected-hero-tag', `选中：${this.selectedHeroId ? heroName(this.selectedHeroId) : '无'}`),
+      swapModeBtn,
       intelBtn,
     );
     boardHead.append(node('h2', '', '己方站位'), boardActions);
@@ -857,7 +870,9 @@ export class App {
       cellTitle: (col, row, token) => {
         if (token?.team === 0) {
           const role = token.line === 0 ? '前排亲和' : '后排亲和';
-          return `${token.name} · ${role} · 格位 (${col},${row}) · 点击选中或与其他己方棋子换位`;
+          return this.formationSwapMode && token.key !== this.selectedHeroId
+            ? `${token.name} · ${role} · 格位 (${col},${row}) · 点击与选中英雄交换格位`
+            : `${token.name} · ${role} · 格位 (${col},${row}) · 点击选中`;
         }
         if (token?.team === 1) {
           const intel = this.run.enemy?.units.find((item) => item.col === col && item.row === row);
@@ -872,11 +887,13 @@ export class App {
           return;
         }
         if (token && token.team === 0 && row >= 6 && row < 12) {
-          if (this.selectedHeroId !== token.key && this.run.team.includes(this.selectedHeroId) && this.run.team.includes(token.key)) {
+          if (this.formationSwapMode && this.selectedHeroId !== token.key && this.run.team.includes(this.selectedHeroId) && this.run.team.includes(token.key)) {
+            this.formationSwapMode = false;
             this.apply(swapHeroPositions(this.run, this.selectedHeroId, token.key));
             return;
           }
           this.selectedHeroId = token.key;
+          this.formationSwapMode = false;
           this.setNotice('');
           this.refreshPreparation();
           return;
@@ -1381,7 +1398,7 @@ export class App {
     const tabs = node('div', 'codex-tabs');
     const tabDefs: Array<{ id: CodexTab; label: string }> = [
       { id: 'heroes', label: `英雄 ${Object.keys(MVP_HEROES).length}` },
-      { id: 'skills', label: `技能 ${PLAYABLE_CATALOG.length}` },
+      { id: 'skills', label: `技能 ${CODEX_CATALOG.length}` },
       { id: 'statuses', label: `状态 ${STATUS_LIST.length}` },
     ];
     for (const def of tabDefs) {

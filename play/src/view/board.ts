@@ -16,6 +16,14 @@ export function intentPreviewCells(battle: Battle, team: 0 | 1): Cell[] {
     const sticky = unitById(battle, unit.targetId) ?? unit;
     for (const key of shapeKeys(unit, sticky, resolveBatch(skill))) keys.add(key);
   }
+  for (const cast of battle.casts) {
+    const unit = unitById(battle, cast.unitId);
+    if (!unit?.alive || unit.team !== team) continue;
+    const skill = cast.choice.skill;
+    if (!skill || (skill.shape !== 'ring' && skill.shape !== 'line')) continue;
+    const anchor = unitById(battle, cast.targetId) ?? unitById(battle, unit.targetId) ?? unit;
+    for (const key of shapeKeys(unit, anchor, resolveBatch(skill))) keys.add(key);
+  }
   return [...keys].map((key) => ({ col: key % COLS, row: Math.floor(key / COLS) }));
 }
 

@@ -365,3 +365,20 @@ test('buySkill rejects non-prep, wrong hero prerequisite, duplicate skill and oc
   state = buySkill(state, 's2', firstHero, 2).state;
   assert.equal(buySkill(state, 's3', firstHero, 2).reason, '基础技能只能填入空槽');
 });
+
+test('rollShop safely falls back to uniform draw on mixed rated and unrated pools', () => {
+  const baseSkill = (id) => ({
+    id, name: id, cd: 4, cost: 3, effects: [{ type: 'damage', dmg: 5 }], prerequisite: null,
+  });
+  const mixedCatalog = [
+    { skill: baseSkill('rated_one'), chainLevel: 'L1', rarity: 'T2' },
+    { skill: baseSkill('unrated_a'), chainLevel: 'L1', rarity: null },
+    { skill: baseSkill('unrated_b'), chainLevel: 'L1', rarity: null },
+    { skill: baseSkill('unrated_c'), chainLevel: 'L1', rarity: null },
+  ];
+  const state = preparation(303, 'h04A');
+  const rolled = rollShop(state, mixedCatalog);
+  assert.equal(rolled.shop.length, 4);
+  assert.equal(new Set(rolled.shop.map((offer) => offer.skillId)).size, 4);
+  assert.ok(rolled.shop.every((offer) => typeof offer.skillId === 'string' && Number.isFinite(offer.price)));
+});

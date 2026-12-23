@@ -116,7 +116,7 @@ function scopeText(target?: TargetSpec, shape?: string, limitFallback = 1): stri
 
 export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolveBatch(skill)): string {
   const narrowed = narrowBatch(batch, effect);
-  const narrowedScope = scopeText(effect.target ?? batch.target, effect.shape ?? batch.shape, narrowed.target.limit);
+  const narrowedScope = scopeText(narrowed.target, narrowed.shape, narrowed.target.limit);
   const prefix = effect.onSelf ? '作用于自身，' : effect.onAttacker ? '作用于攻击者，'
     : effect.onLowestAlly ? '作用于生命最低的友方，'
       : `对${effect.target || effect.shape ? narrowedScope : scopeText(batch.target, batch.shape, batch.target.limit)}`;

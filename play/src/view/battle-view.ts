@@ -247,7 +247,8 @@ export class BattleView {
       const dir = displaced.get(unit.id);
       if (dir) view.flashDisplace(dir);
       const casts = this.battle.casts.filter((item) => item.unitId === unit.id).sort((a, b) => a.remain - b.remain);
-      view.update(unit, casts[0]?.remain ?? 0, casts[0]?.choice.slot ?? -1);
+      const castSkill = casts[0]?.choice.skill;
+      view.update(unit, casts[0]?.remain ?? 0, casts[0]?.choice.slot ?? -1, castSkill ? (castSkill.name ?? castSkill.displayName ?? '') : '');
     }
     for (const event of events) this.consumeVisualEvent(event);
     this.board.update(this.battle);

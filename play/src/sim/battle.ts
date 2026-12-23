@@ -323,9 +323,8 @@ function syncCastingSlot(battle: Battle, unit: Unit | null): void {
   unit.casting = battle.casts.find((cast) => cast.unitId === unit.id)?.choice.slot ?? -1;
 }
 
-function processCasts(battle: Battle): void {
+function voidInvalidCasts(battle: Battle): void {
   const remaining = [];
-  const due = [];
   const touched = new Set<string>();
   for (const cast of battle.casts) {
     const unit = unitById(battle, cast.unitId);
@@ -342,6 +341,19 @@ function processCasts(battle: Battle): void {
       });
       continue;
     }
+    remaining.push(cast);
+  }
+  battle.casts = remaining;
+  for (const id of touched) syncCastingSlot(battle, unitById(battle, id));
+}
+
+function processCasts(battle: Battle): void {
+  voidInvalidCasts(battle);
+  const remaining = [];
+  const due = [];
+  const touched = new Set<string>();
+  for (const cast of battle.casts) {
+    touched.add(cast.unitId);
     if (cast.startedTick < battle.tick) cast.remain--;
     if (cast.remain <= 0) due.push(cast);
     else remaining.push(cast);
@@ -367,13 +379,9 @@ function settleBoundary(battle: Battle): void {
     flushTriggers(battle);
     flushEffects(battle);
     const died = processDeaths(battle);
+    voidInvalidCasts(battle);
     if (died === 0 && !battle.pendingTriggers.length && !battle.pendingEffects.length && !battle.pendingDeaths.length) break;
   }
-  flushEffects(battle);
-  processDeaths(battle);
-  flushTriggers(battle);
-  flushEffects(battle);
-  processDeaths(battle);
   for (const unit of battle.units) syncCastingSlot(battle, unit);
 }
 

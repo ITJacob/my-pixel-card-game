@@ -55,14 +55,13 @@ function drawRated(pool: CatalogEntry[], state: RunState, slot: number, forceHig
 export function rollShop(source: RunState, catalog: CatalogEntry[] = PLAYABLE_CATALOG, countPity = true): RunState {
   const state = structuredClone(source);
   let pool = visibleCatalog(state, catalog);
-  const ratedPool = pool.filter((entry) => entry.rarity !== null);
   const canPity = state.round >= MIN_ROUND.T4;
   const highPool = pool.filter((entry) => entry.rarity === 'T4' || entry.rarity === 'T5');
   const forceHigh = canPity && highPool.length > 0 && state.pityDry >= PITY_K;
   const offers: ShopOffer[] = [];
   for (let slot = 0; slot < SHOP_SLOTS && pool.length; slot++) {
     let entry: CatalogEntry;
-    if (ratedPool.length === 0) {
+    if (!pool.some((item) => item.rarity !== null)) {
       const salt = shopSaltBase(state) + state.refreshIndex * 16 + slot;
       entry = pool[derive(state.runSeed, state.round, salt) % pool.length];
     } else {

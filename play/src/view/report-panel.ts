@@ -62,12 +62,17 @@ export class ReportPanel {
     list.className = 'report-events';
     for (const event of report.conditions) {
       const row = document.createElement('p');
+      const reasonText = event.reason ? reasonLabel(event.reason) : '';
+      const bandText = event.band !== undefined && !reasonText.includes('档') ? `${BAND_NAMES[event.band] ?? '基础'}档` : '';
+      const targetText = event.damage > 0
+        ? `命中 ${unitLabel(event.targetId)}${event.cells.length ? `（${cellsText(event.cells)}）` : ''}`
+        : `作用于 ${unitLabel(event.targetId)}${event.cells.length ? `（${cellsText(event.cells)}）` : ''}`;
+      const outcomeText = event.damage > 0 ? `造成 ${event.damage} 点伤害` : '功能/状态生效';
       row.textContent = [
         `第 ${event.tick} 拍`, unitLabel(event.unitId),
-        event.reason ? reasonLabel(event.reason) : '',
+        bandText, reasonText,
         `→ ${event.skillId ? `「${skillDisplayName(event.skillId)}」` : '普攻'}`,
-        `命中 ${unitLabel(event.targetId)}${event.cells.length ? `（${cellsText(event.cells)}）` : ''}`,
-        `造成 ${event.damage} 点伤害`,
+        targetText, outcomeText,
       ].filter(Boolean).join(' · ');
       list.append(row);
     }

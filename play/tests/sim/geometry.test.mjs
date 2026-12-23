@@ -41,3 +41,21 @@ test('mirror is an isometry and shapes stay on the logical grid', () => {
   assert.equal(ringCells(a, 1).length, 7);
   assert.ok(lineCells({ col: 2, row: 6 }, { col: 6, row: 6 }).length > 0);
 });
+
+test('lineCells is mirror-symmetric across non-collinear even-step rays', () => {
+  const samplePairs = [
+    [{ col: 2, row: 6 }, { col: 4, row: 5 }],
+    [{ col: 1, row: 8 }, { col: 5, row: 4 }],
+    [{ col: 3, row: 9 }, { col: 5, row: 3 }],
+    [{ col: 0, row: 7 }, { col: 4, row: 5 }],
+  ];
+  for (const [from, to] of samplePairs) {
+    const forward = lineCells(from, to, null, 4).map((cell) => `${cell.col},${cell.row}`);
+    const mirrored = lineCells(mirrorCell(from), mirrorCell(to), null, 4)
+      .map((cell) => {
+        const back = mirrorCell(cell);
+        return `${back.col},${back.row}`;
+      });
+    assert.deepEqual(mirrored, forward, `ray (${from.col},${from.row})->(${to.col},${to.row}) must mirror symmetrically`);
+  }
+});

@@ -64,6 +64,15 @@ test('intentPreviewCells yields ring/line previews only for matching skill inten
   const profiles = ['h04A', 'h05B', 'h14A', 'h15A', 'h21A', 'h22B'].map((id) => unitVisualProfile(id, 0, 0));
   assert.equal(new Set(profiles.map((p) => p.shape)).size, 6);
   assert.equal(new Set(profiles.map((p) => p.color)).size, 6);
+
+  const castRing = { ...ringSkill, id: 'cast_ring_preview', shape: 'ring', castTime: 2 };
+  unit.skills[0] = castRing;
+  unit.intent = { action: 'wait', skillId: null, band: 4, reason: '', targetId: null, moveDest: null };
+  battle.casts = [{
+    unitId: unit.id, targetId: battle.units[1].id, remain: 1, startedTick: 0,
+    choice: { band: 3, slot: 0, order: 0, kind: 'skill', skill: castRing, label: 'cast_ring_preview', reason: '' },
+  }];
+  assert.ok(intentPreviewCells(battle, 0).length > 1, '多拍吟唱期间 ring 预览应持续可见');
 });
 
 test('multi-cell displacement replay preserves every intermediate cell', () => {
