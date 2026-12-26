@@ -85,7 +85,7 @@ test('L02 probe literal, explicit band/when and Chinese describe match approved 
   assert.deepEqual(probe.effects, [{ type: 'damage' }]);
   assert.equal(probe.defaultPolicy, undefined, 'defaultPolicy removed so enemy policies cannot override');
   assert.equal(probe.describe, describeSkill(probe));
-  assert.equal(probe.describe, '兑现档（目标近 5 拍内未被位移）：对敌方至多 1 名造成 20 点伤害；耗能量 3、冷却 6。');
+  assert.equal(probe.describe, '兑现档 · 当目标站稳了 5 拍时：对目标敌人造成 20 点伤害（耗 3 能量，冷却 6 拍）。');
 
   const branch = policyBranches(probe, null)[0];
   assert.equal(branch.band, 3);

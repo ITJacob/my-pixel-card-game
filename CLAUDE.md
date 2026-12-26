@@ -9,7 +9,7 @@
 3. **逻辑层是六边形格盘**：事件流记 offset 格坐标 `(col,row)`（`col∈0..8`，奇数行左错半格，内部按 `q = col − floor((row+1)/2)`、`r = row` 换算 axial/cube 计距与邻接），距离按格步数、攻击距离按格数；像素位置由格中心派生，不写回 `Battle`、不进事件流。`sim` 不得 import 任何 Pixi 模块；概率只在整备期与 `createBattle`（Setup 期）抽样。**整数化不等于格子**。
 4. 格盘规格：`9 列 × 12 行`、每方 `6×9` 格；射程封闭档 `{1,3,4}`；破平一律投影到阵营局部坐标；每 tick 轮换先手起点、击杀在 tick 边界失活；`line=1` 后排不越中线、够不到目标时压到本方半区边界（INV-14）。
 5. 数值锚点必须写 rationale 并登记 `docs/ddd/00-上下文地图.md` §五；**没有 rationale 的数不填**。
-6. 技能 `describe` 必须含触发条件 + 档位 + 效果数值，与 `policy` / `effects` / `triggers` 对齐；`effects[]` 成员覆盖批级 `target` / `shape` 时须逐成员写清命中口径，不一致按真实 bug 处理。
+6. 技能 `describe` 必须含触发条件 + 档位 + 效果数值，与 `policy` / `effects` / `triggers` 对齐；`effects[]` 成员覆盖批级 `target` / `shape` 时须逐成员写清命中口径，不一致按真实 bug 处理（INV-11 不变）。**文案与 UI 交互约定（2026-12-26 优化批）**：`describeSkill`/`describeBranch` 用自然句式（`XX档 · 当…时：…（耗 X 能量，冷却 Y 拍）`）合并同目标重复前缀，且 `mount_status`/`mark` 直接**内嵌真实状态/标记效果简述**（数据自动读 `StatusDef` 模板与全池消费者，不 import `content/index.ts` 防循环依赖）；`skillSummary`/`skillCardText` 为卡面精简正文（去掉重复冷却能耗尾）。UI 侧不再创建原生 `<select>`：槽位选择、策略覆盖、图鉴层级全部用自定义按钮组（`.slot-pick-btn`/`.policy-chip`/`.codex-level-btn`）；解释性长文、链族谱、商店规则、状态详情统一走 `src/ui/tips.ts` 弹窗浮层（`attachTip`/`tipChip`/`helpDot`，挂 `document.body`、支持悬停与点击钉住、Esc/外点关闭、切页 `closeTipsNow`），关联状态以 `.status-chip` 小标签附在技能卡旁（实色=本卡施加、虚线 `需·` 前缀=条件读取），不必跳状态页查；整备布阵/装配/商店与开局在桌面一屏内完整显示（不用滚动看正文），布阵点击即选/换位无「换位模式」开关。
 7. `archive/` 只读冻结；`play/public/wiki/` 是冻结发布快照，禁止在目录内逐文件手改，后续改动用整目录替换：静态页源放仓库根 `wiki/`，在 `play/` 运行 `npm run build:wiki`（数据由 `play/proto/build-wiki-entities.cjs` 直读 `play/src/sim/content/` 与 `labels.ts` 生成，SVG 取自 `docs/assets/hex-field.svg`），脚本自检后整目录替换快照。
 
 ## 架构大图

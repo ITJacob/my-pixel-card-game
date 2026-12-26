@@ -51,8 +51,8 @@ test('h04A single-chain literals and shop catalog entries match approved S01/S02
   assert.ok(!l4.effects.some((effect) => effect.type === 'displace'), 'L4 must not displace');
 
   assert.equal(l2.describe, describeSkill(l2));
-  assert.equal(l3.describe, '兑现档（目标近 5 拍内被位移）：对敌方至多 1 名造成 24 点伤害；对敌方至多 1 名施加面单标记 6 拍；耗能量 3、冷却 8。');
-  assert.equal(l4.describe, '兑现档（目标带面单标记）：对环形范围内最近的敌方至多 3 名引爆面单标记（基础 12 + 每层 24 点伤害）；耗能量 4、冷却 8。');
+  assert.equal(l3.describe, '兑现档 · 当目标近 5 拍被位移时：对目标敌人造成 24 点伤害，并施加「面单」标记 6 拍（可被引爆，最多 1 层）（耗 3 能量，冷却 8 拍）。');
+  assert.equal(l4.describe, '兑现档 · 当目标带「面单」时：对环形范围内最近的至多 3 名敌人引爆面单标记（基础 12 + 每层 24 点伤害）（耗 4 能量，冷却 8 拍）。');
 
   const entry3 = PLAYABLE_CATALOG.find((entry) => entry.skill.id === 'sk_l3_04A');
   assert.ok(entry3, 'L3 must enter PLAYABLE_CATALOG');

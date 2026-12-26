@@ -180,13 +180,8 @@ function createBuilderHelpers(src) {
 
   function buildSkillCopy(skill) {
     const batch = targeting.resolveBatch(skill);
-    const branches = policy.policyBranches(skill, null);
-    const cond = branches.map((branch) => branches.length > 1
-      ? `${describe.BAND_NAMES[branch.band]}档：${describe.predicateText(branch.when)}`
-      : describe.predicateText(branch.when)).join('；或 ');
     const rendered = skill.effects.map((effect) => compactEffect(effect, skill, batch));
-    const cast = (skill.castTime ?? 0) > 0 ? `、吟唱 ${skill.castTime} 拍` : '';
-    const playerDesc = `触发条件：${cond}；效果：${rendered.map((item) => item.text).join('，') || '不写入数值效果'}（耗能量 ${skill.cost}、冷却 ${skill.cd}${cast}）。`;
+    const playerDesc = describe.describeSkill(skill);
     const firstDamage = skill.effects.find((effect) => effect.type === 'damage');
     const detonate = skill.effects.find((effect) => effect.type === 'detonate_category');
     const rawDamage = firstDamage ? (firstDamage.dmg ?? skill.dmg ?? 0) : null;
@@ -296,20 +291,9 @@ function buildEntitiesPayload() {
     return names;
   }
 
-  function mvpStatusNote(statusDef, effectText) {
-    if (statusDef.id === 'st_breach') return '破壁类别载体：敌方绝对护壁在拍边界读到该类别即全队破防。';
-    if (statusDef.id === 'st_prey') return '猎物标记类别载体：状态定义本身的触发效果列表为空；h05B 已改为格域与围困定身链，本状态当前无直接产出技能，保留图鉴备查。';
-    if (statusDef.id === 'st_sewage') return '污水层数由引爆成员读取并清空；状态定义本身的触发效果列表为空。';
-    const triggerName = {
-      on_applied: '挂载', on_opportunity: '出手机会', on_damaged: '受击',
-      on_tick: `周期（每 ${statusDef.interval ?? 1} 拍）`, on_expire: '到期', on_kill: '击杀',
-    }[statusDef.trigger] || '条件';
-    return `${triggerName}触发：${effectText}。`;
-  }
-
   const statuses = content.STATUS_LIST.map((st) => {
     const mvp = mvpStatusIds.has(st.id);
-    const effectText = st.effects.map((effect) => labels.statusEffectSummary(effect)).join('、');
+    const effectText = labels.statusFullText(st);
     const producers = producersOf(st);
     const stackLabel = labels.stackPolicyLabel(st.stackPolicy);
     return {
@@ -324,12 +308,12 @@ function buildEntitiesPayload() {
       stackPolicyLabel: stackLabel,
       trigger: st.trigger,
       triggerLabel: labels.triggerLabel(st.trigger, st.interval),
-      effectText: effectText || '无数值触发效果（类别/时点载体）',
+      effectText,
       producedBy: producers.length ? producers.join('、') : '当前无直接产出',
       producedByIds: [],
       mvpImplemented: mvp,
       hasTriggerEffects: st.effects.length > 0,
-      mvpNote: mvp ? mvpStatusNote(st, effectText) : '旧保留状态定义的触发效果列表为空；实装按类别挂载，后续将分批替换为真状态。',
+      mvpNote: effectText,
       pending: !mvp,
       stackPolicyText: STACK_POLICY_CN[st.stackPolicy] || stackLabel,
     };
@@ -451,9 +435,9 @@ function runSelfChecks(payload, content) {
   const h14aL2 = skillById.get('sk_l2_14A');
   const h14aL3 = skillById.get('sk_l3_14A');
   const h14aL4 = skillById.get('sk_l4_14A');
-  assert(h14aL2 && h14aL2.inShop && h14aL2.price === 3 && h14aL2.chainLevel === 'L2' && h14aL2.playerDesc.includes('回复生命 22'), 'sk_l2_14A heal 22 in shop at 3 expected');
-  assert(h14aL3 && h14aL3.inShop && h14aL3.price === 5 && h14aL3.chainLevel === 'L3' && h14aL3.playerDesc.includes('36 点伤害') && h14aL3.playerDesc.includes('作用于自身'), 'sk_l3_14A 36 dmg + self gauge in shop at 5 expected');
-  assert(h14aL4 && h14aL4.inShop && h14aL4.price === 8 && h14aL4.chainLevel === 'L4' && h14aL4.playerDesc.includes('42 点伤害') && h14aL4.playerDesc.includes('作用于血量最低的友方'), 'sk_l4_14A 42 dmg + lowest ally gauge in shop at 8 expected');
+  assert(h14aL2 && h14aL2.inShop && h14aL2.price === 3 && h14aL2.chainLevel === 'L2' && h14aL2.playerDesc.includes('回复 22 点生命'), 'sk_l2_14A heal 22 in shop at 3 expected');
+  assert(h14aL3 && h14aL3.inShop && h14aL3.price === 5 && h14aL3.chainLevel === 'L3' && h14aL3.playerDesc.includes('36 点伤害') && h14aL3.playerDesc.includes('自身量表 +12'), 'sk_l3_14A 36 dmg + self gauge in shop at 5 expected');
+  assert(h14aL4 && h14aL4.inShop && h14aL4.price === 8 && h14aL4.chainLevel === 'L4' && h14aL4.playerDesc.includes('42 点伤害') && h14aL4.playerDesc.includes('量表 +24'), 'sk_l4_14A 42 dmg + lowest ally gauge in shop at 8 expected');
   assert(statusById.get('st_prey') && statusById.get('st_prey').producedBy === '当前无直接产出', 'st_prey should have no direct producer after H02 v2');
 
   for (const s of payload.skills) {

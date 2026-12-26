@@ -79,10 +79,10 @@ test('h14A literals, chain order, prerequisites, exact describes and pool counts
     },
   );
 
-  assert.equal(talent.describe, '布设档（有友方缺少预服标记）：对生命比例最低的友方至多 1 名附加「预服增益状态」；对生命比例最低的友方至多 1 名量表 +6；耗能量 3、冷却 7。');
-  assert.equal(l2.describe, '生产档（有友方生命比例低于 50%）：对生命比例最低的友方至多 1 名回复生命 22；耗能量 3、冷却 12。');
-  assert.equal(l3.describe, '兑现档（有友方带预服标记）：对敌方至多 1 名造成 36 点伤害；作用于自身，量表 +12；耗能量 3、冷却 8。');
-  assert.equal(l4.describe, '反制档（目标生命比例低于 50%）：对敌方至多 1 名造成 42 点伤害；作用于生命最低的友方，量表 +24；耗能量 4、冷却 10。');
+  assert.equal(talent.describe, '布设档 · 当有队友缺「预服药」时：给血量比例最低的队友挂上「预服药」（8 拍后到期时：量表 +14、回 8 血，按层数翻倍，最多 2 层），并使其量表 +6（耗 3 能量，冷却 7 拍）。');
+  assert.equal(l2.describe, '生产档 · 当有队友血量低于 50% 时：给血量比例最低的队友回复 22 点生命（耗 3 能量，冷却 12 拍）。');
+  assert.equal(l3.describe, '兑现档 · 当有队友带「预服药」时：对目标敌人造成 36 点伤害；自身量表 +12（耗 3 能量，冷却 8 拍）。');
+  assert.equal(l4.describe, '反制档 · 当目标血量低于 50% 时：对目标敌人造成 42 点伤害；给血量比例最低的队友量表 +24（耗 4 能量，冷却 10 拍）。');
   for (const skill of [talent, l2, l3, l4]) {
     assert.equal(skill.describe, describeSkill(skill));
     assert.doesNotMatch(predicateSummary(skill.when), /[A-Za-z]/);

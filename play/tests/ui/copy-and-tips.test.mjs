@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { MVP_HEROES, STATUS_LIST, describeSkill } from '../../.test-dist/sim/index.js';
+import { relatedStatuses, skillSummary, statusFullText, statusName } from '../../.test-dist/view/labels.js';
+
+const RAW_KEYS_RE = /\bst_[a-z0-9_]+|\bon_(applied|tick|expire|damaged|opportunity|kill)\b|\b(refresh|independent|stackPolicy|maxStacks|StatusDef)\b|\b[a-z]+_[a-z]+\b/;
+const STATUS_TOKEN_RE = /\b(prey|dawn|root|sewage|affliction|breach|ledger|vigil|quarry|lease|debt|ban|hack|appraise|oath|shepherd|appetite|snare|waybill)\b/;
+
+test('skill copy embeds potion/status/mark effects inline and uses natural wording', () => {
+  const h14Talent = MVP_HEROES.h14A.talent;
+  assert.match(skillSummary(h14Talent), /预服药/);
+  assert.match(skillSummary(h14Talent), /回 8 血/);
+  assert.match(skillSummary(h14Talent), /量表 \+14/);
+  assert.doesNotMatch(skillSummary(h14Talent), /预服增益状态/);
+
+  const h05L2 = MVP_HEROES.h05B.chain.find((s) => s.id === 'sk_l2_05B');
+  assert.match(h05L2.describe, /不能自主移动/);
+
+  const h21L4 = MVP_HEROES.h21A.chain.find((s) => s.id === 'sk_l4_21A');
+  assert.match(h21L4.describe, /污水/);
+  for (const hero of Object.values(MVP_HEROES)) {
+    for (const skill of [hero.talent, ...(hero.chain ?? [])]) {
+      assert.equal(skill.describe, describeSkill(skill));
+      assert.doesNotMatch(skillSummary(skill), RAW_KEYS_RE, `${skill.id} card text leaked raw key`);
+      assert.doesNotMatch(skillSummary(skill), STATUS_TOKEN_RE, `${skill.id} card text leaked category token`);
+      assert.doesNotMatch(skillSummary(skill), /间隔/);
+    }
+  }
+});
+
+test('relatedStatuses separates applied vs condition-read marks, deduplicates by category and stays Chinese', () => {
+  const talentRel = relatedStatuses(MVP_HEROES.h14A.talent);
+  const dawnItems = talentRel.filter((item) => item.name === '预服药');
+  assert.equal(dawnItems.length, 1, 'same potion applied and read by talent appears once');
+  assert.equal(dawnItems[0].role, 'apply');
+
+  const l3Rel = relatedStatuses(MVP_HEROES.h14A.chain.find((s) => s.id === 'sk_l3_14A'));
+  assert.ok(l3Rel.some((item) => item.name === '预服药' && item.role === 'read'), 'L3 marks potion as condition-read');
+  assert.match(l3Rel.find((item) => item.role === 'read').full, /自己不会挂上它/);
+
+  const h05TalentRel = relatedStatuses(MVP_HEROES.h05B.talent);
+  assert.ok(h05TalentRel.some((item) => item.kind === 'zone'), 'talent zone effect has zone related info');
+
+  for (const status of STATUS_LIST) {
+    const text = statusFullText(status);
+    assert.ok(text.includes(statusName(status.id)));
+    assert.ok(text.length >= 30);
+    assert.doesNotMatch(text, RAW_KEYS_RE);
+    assert.doesNotMatch(text, STATUS_TOKEN_RE);
+    assert.doesNotMatch(text, /间隔|tick/);
+  }
+  assert.match(statusFullText(STATUS_LIST.find((s) => s.id === 'st_sewage')), /仓爆清算/);
+});
+
+test('UI replaces native selects with custom pickers, embeds status chips and uses popover tips', () => {
+  const source = readFileSync('src/ui/app.ts', 'utf8');
+  assert.ok(!source.includes("createElement('select')"), 'app.ts must not create native <select> elements');
+  assert.ok(!source.includes('<select'), 'app.ts must not render <select> markup');
+  for (const marker of ['slot-pick-btn', 'policy-chip', 'codex-level-btn', 'relatedStatuses', 'statusFullText', 'attachTip', 'tipChip', 'helpDot', 'closeTipsNow']) {
+    assert.ok(source.includes(marker), `app.ts should wire ${marker}`);
+  }
+  for (const stale of ['shop-odds-line', 'shop-quota-line', 'shop-active-only-hint', 'rosterSummaryStrip', 'formationSwapMode', 'swap-mode-btn']) {
+    assert.ok(!source.includes(stale), `stale verbose block should be removed: ${stale}`);
+  }
+  const tipsSource = readFileSync('src/ui/tips.ts', 'utf8');
+  assert.ok(tipsSource.includes('document.body.append(popoverEl)'));
+  assert.ok(tipsSource.includes("event.key === 'Escape'"));
+  const css = readFileSync('src/styles.css', 'utf8');
+  for (const cls of ['.tip-popover', '.slot-pick-btn', '.policy-chip', '.tip-chip']) {
+    assert.ok(css.includes(cls), `styles.css should define ${cls}`);
+  }
+});

@@ -1,6 +1,8 @@
 import { DISPLACE_WINDOW, HP_TIERS, METER_TIERS, SURROUND_MIN } from './constants.js';
 import { maxHits, narrowBatch, resolveBatch } from './targeting.js';
-import type { Band, Effect, PolicyBranch, Predicate, SkillDef, TargetSpec } from './types.js';
+import { LEGACY_SKILLS, LEGACY_STATUSES } from './content/legacy.js';
+import { MVP_HERO_DATA, MVP_STATUS_DATA } from './content/mvp.js';
+import type { Band, Effect, PolicyBranch, Predicate, SkillDef, StatusDef, TargetSpec } from './types.js';
 
 export const BAND_NAMES = ['反制', '布设', '生产', '兑现', '基础'] as const;
 
@@ -11,40 +13,105 @@ export const POLICY_NAMES: Record<string, string> = {
   twin: '双相裁决',
 };
 
-const CATEGORY_NAMES: Record<string, string> = {
-  mark: '标记', zone: '格域', prey: '猎物', dawn: '预服', root: '根须', sewage: '污水',
+export const CATEGORY_NAMES: Record<string, string> = {
+  mark: '标记', zone: '格域', prey: '猎物', dawn: '预服药', root: '根须', sewage: '污水',
   affliction: '苦难', breach: '破壁', ledger: '挂账', vigil: '值守', quarry: '围猎',
   lease: '借约', debt: '债约', ban: '禁令', hack: '扭曲', appraise: '估价', oath: '誓约',
-  shepherd: '追偿', appetite: '欲望', exposed: '破绽', parts: '零件', waybill: '面单',
+  shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
   snare: '围困',
 };
 
 const STATUS_NAMES: Record<string, string> = {
-  st_prey: '猎物标记', st_dawn: '预服增益', st_root: '根须再生', st_sewage: '污水层积',
-  st_affliction: '苦难反照', st_breach: '破壁标记',
+  st_prey: '猎物', st_dawn: '预服药', st_root: '根须', st_sewage: '污水',
+  st_affliction: '苦难反照', st_breach: '破壁',
 };
 
 const STRING_TEXT: Record<string, string> = {
-  always: '恒真',
-  always_in_range: '射程内有目标',
+  always: '随时可放',
+  always_in_range: '敌人在射程内',
   night_shadow: '夜晚且影辉 ≥ 3',
-  peril: '自身生命低于 50% 或敌方正在蓄力',
-  on_kill: '近 3 拍内完成击杀',
-  dead_count: '己方存在阵亡单位',
-  distance_band: '目标格距处于 2–4 档',
-  surrounded: `目标邻域己方不少于 ${SURROUND_MIN} 名`,
-  target_displaced: '目标近期被位移',
+  peril: '自身危急或敌方正在蓄力',
+  on_kill: '近 3 拍内击杀过敌人',
+  dead_count: '己方有队友阵亡',
+  distance_band: '与目标格距在 2–4 格',
+  surrounded: `目标周围己方不少于 ${SURROUND_MIN} 名`,
+  target_displaced: '目标刚被位移过',
   facing_is: '与目标共线',
   meter_compare: `目标量表 ≥ ${METER_TIERS.normal}`,
   enemy_charging: '敌方正在蓄力',
   has_status: '目标带有存活状态',
   has_mark: '目标带有标记',
-  has_category: '目标带有状态类别',
-  hp_percent: `目标生命比例低于 ${HP_TIERS.normal}%`,
-  phase_is: '当前为白昼相位',
-  in_zone: '目标处于生效格域内',
-  not_in_zone: '目标不在生效格域内',
+  has_category: '目标带有标记',
+  hp_percent: `目标血量低于 ${HP_TIERS.normal}%`,
+  phase_is: '当前是白昼',
+  in_zone: '目标在格域内',
+  not_in_zone: '目标不在格域内',
 };
+
+const ALL_STATUS_DEFS: StatusDef[] = [
+  ...LEGACY_STATUSES,
+  ...Object.values(MVP_STATUS_DATA),
+] as unknown as StatusDef[];
+
+const ALL_POOL_SKILLS = [
+  ...LEGACY_SKILLS,
+  ...Object.values(MVP_HERO_DATA).flatMap((hero) => [hero.talent, ...(hero.chain ?? [])]),
+] as unknown as SkillDef[];
+
+const RAW_STATUS_BY_ID = new Map(ALL_STATUS_DEFS.map((def) => [def.id, def]));
+
+function templateForMarkCategory(category: string): StatusDef | undefined {
+  const categoryMatch = category !== 'mark' && category !== 'zone'
+    ? ALL_STATUS_DEFS.find((status) => status.category === category)
+    : undefined;
+  const idMatch = ALL_STATUS_DEFS.find((status) => status.id === `st_${category}_mark`)
+    ?? ALL_STATUS_DEFS.find((status) => status.id === `st_${category}_zone`);
+  return categoryMatch ?? idMatch;
+}
+
+interface CategoryUsage {
+  conditionReaders: number;
+  detonators: string[];
+  bonusReaders: string[];
+  stackReaders: string[];
+}
+
+let usageCache: Map<string, CategoryUsage> | null = null;
+
+function categoryUsage(category: string): CategoryUsage {
+  if (!usageCache) {
+    usageCache = new Map();
+    const ensure = (cat: string): CategoryUsage => {
+      let entry = usageCache!.get(cat);
+      if (!entry) {
+        entry = { conditionReaders: 0, detonators: [], bonusReaders: [], stackReaders: [] };
+        usageCache!.set(cat, entry);
+      }
+      return entry;
+    };
+    const scanWhen = (when: Predicate | string | undefined, readCats: Set<string>): void => {
+      if (!when || typeof when === 'string') return;
+      if (when.category && ['has_category', 'missing_category', 'category_below', 'category_eq', 'self_has_category', 'self_category_below', 'self_category_eq', 'has_ally_category', 'ally_missing_category'].includes(when.type)) {
+        readCats.add(when.category);
+      }
+      for (const sub of when.conditions ?? []) scanWhen(sub, readCats);
+      if (when.condition) scanWhen(when.condition, readCats);
+    };
+    for (const skill of ALL_POOL_SKILLS) {
+      const name = skill.name ?? skill.displayName ?? skill.id;
+      const readCats = new Set<string>();
+      scanWhen(skill.when, readCats);
+      for (const branch of skill.branches ?? []) scanWhen(branch.when, readCats);
+      for (const cat of readCats) ensure(cat).conditionReaders += 1;
+      for (const effect of skill.effects ?? []) {
+        if (effect.type === 'detonate_category' && effect.category) ensure(effect.category).detonators.push(name);
+        if (effect.bonusIfCategory) ensure(effect.bonusIfCategory).bonusReaders.push(name);
+        if (effect.perSelfStack?.category) ensure(effect.perSelfStack.category).stackReaders.push(name);
+      }
+    }
+  }
+  return usageCache.get(category) ?? { conditionReaders: 0, detonators: [], bonusReaders: [], stackReaders: [] };
+}
 
 export function policyBandValue(policy?: string | null): Band {
   return policy === 'peril' ? 0 : policy === 'always' ? 2 : 3;
@@ -55,9 +122,15 @@ export function assertBand(value: number): Band {
   return value as Band;
 }
 
-const catName = (category?: string): string => {
+export const catName = (category?: string): string => {
   if (!category) return '标记';
   return CATEGORY_NAMES[category] ?? category;
+};
+
+const statusShortName = (def: StatusDef): string => {
+  if (STATUS_NAMES[def.id]) return STATUS_NAMES[def.id];
+  if (def.category && def.category !== 'mark' && def.category !== 'zone') return catName(def.category);
+  return `${catName(def.category)}状态`;
 };
 
 function tierValue(when: Predicate | undefined, table: Record<'common' | 'normal' | 'rare', number>): number {
@@ -68,59 +141,253 @@ function tierValue(when: Predicate | undefined, table: Record<'common' | 'normal
 }
 
 export function predicateText(when: Predicate | string | undefined): string {
-  if (!when) return '恒真';
-  if (typeof when === 'string') return STRING_TEXT[when] ?? '满足条件';
+  if (!when) return '随时可放';
+  if (typeof when === 'string') {
+    if (when === 'always') return '随时可放';
+    return STRING_TEXT[when] ?? '满足条件';
+  }
   const cat = catName(when.category);
   switch (when.type) {
-    case 'all_of': return (when.conditions ?? []).map(predicateText).join(' 且 ') || '恒真';
-    case 'any_of': return (when.conditions ?? []).map(predicateText).join(' 或 ') || '恒假';
-    case 'not': return `非（${predicateText(when.condition ?? { type: 'always' })}）`;
+    case 'always': return '随时可放';
+    case 'all_of': return (when.conditions ?? []).map(predicateText).join('，且') || '随时可放';
+    case 'any_of': return (when.conditions ?? []).map(predicateText).join('，或') || '不满足';
+    case 'not': return `并非「${predicateText(when.condition ?? { type: 'always' })}」`;
     case 'phase_is': {
       const phase = when.phase ?? (when.value === 'night' ? 'night' : when.value === 'day' ? 'day' : 'day');
-      return phase === 'night' ? '当前为夜晚相位' : '当前为白昼相位';
+      return phase === 'night' ? '当前是夜晚' : '当前是白昼';
     }
-    case 'meter_compare': return `目标量表 ≥ ${tierValue(when, METER_TIERS)}`;
-    case 'shadow_compare': return `影辉 ≥ ${when.min ?? (typeof when.value === 'number' ? when.value : 3)}`;
-    case 'hp_percent': return `目标生命比例低于 ${when.pct ?? tierValue(when, HP_TIERS)}%`;
-    case 'self_hp_below': return `自身生命比例低于 ${when.pct ?? 50}%`;
-    case 'ally_hp_below': return `有友方生命比例低于 ${when.pct ?? 50}%`;
-    case 'distance_band': return `与目标格距 ${when.min ?? 2}–${when.max ?? 4}`;
-    case 'in_range': return '目标在攻击距离内';
-    case 'target_displaced': return `目标近 ${when.window ?? DISPLACE_WINDOW} 拍内被位移`;
-    case 'target_not_displaced': return `目标近 ${when.window ?? DISPLACE_WINDOW} 拍内未被位移`;
-    case 'target_selectable': return '目标可被选取';
-    case 'has_category': return (when.minStacks ?? 1) > 1 ? `目标带至少 ${when.minStacks} 层${cat}标记` : `目标带${cat}标记`;
-    case 'missing_category': return `目标缺少${cat}标记`;
-    case 'category_below': return `目标${cat}层数少于 ${when.maxStacks ?? 1}`;
-    case 'category_eq': return `目标${cat}层数等于 ${when.stacks ?? 0}`;
-    case 'self_has_category': return `自身带至少 ${when.minStacks ?? 1} 层${cat}标记`;
-    case 'self_category_below': return `自身${cat}层数少于 ${when.maxStacks ?? 1}`;
-    case 'self_category_eq': return `自身${cat}层数等于 ${when.stacks ?? 0}`;
-    case 'has_ally_category': return `有友方带${cat}标记`;
-    case 'ally_missing_category': return `有友方缺少${cat}标记`;
-    case 'chance': return '概率条件恒不触发';
-    default: return STRING_TEXT[when.type] ?? '满足封闭条件';
+    case 'meter_compare': return `目标量表达到 ${tierValue(when, METER_TIERS)}`;
+    case 'shadow_compare': return `影辉达到 ${when.min ?? (typeof when.value === 'number' ? when.value : 3)}`;
+    case 'hp_percent': return `目标血量低于 ${when.pct ?? tierValue(when, HP_TIERS)}%`;
+    case 'self_hp_below': return `自身血量低于 ${when.pct ?? 50}%`;
+    case 'ally_hp_below': return `有队友血量低于 ${when.pct ?? 50}%`;
+    case 'distance_band': return `与目标相隔 ${when.min ?? 2}–${when.max ?? 4} 格`;
+    case 'in_range': return '目标在射程内';
+    case 'target_displaced': return `目标近 ${when.window ?? DISPLACE_WINDOW} 拍被位移`;
+    case 'target_not_displaced': return `目标站稳了 ${when.window ?? DISPLACE_WINDOW} 拍`;
+    case 'target_selectable': return '目标可被选中';
+    case 'has_category': return (when.minStacks ?? 1) > 1 ? `目标带至少 ${when.minStacks} 层「${cat}」` : `目标带「${cat}」`;
+    case 'missing_category': return `目标没有「${cat}」`;
+    case 'category_below': return `目标「${cat}」少于 ${when.maxStacks ?? 1} 层`;
+    case 'category_eq': return `目标「${cat}」正好 ${when.stacks ?? 0} 层`;
+    case 'self_has_category': return (when.minStacks ?? 1) > 1 ? `自身带至少 ${when.minStacks} 层「${cat}」` : `自身带「${cat}」`;
+    case 'self_category_below': return `自身「${cat}」少于 ${when.maxStacks ?? 1} 层`;
+    case 'self_category_eq': return `自身「${cat}」正好 ${when.stacks ?? 0} 层`;
+    case 'has_ally_category': return `有队友带「${cat}」`;
+    case 'ally_missing_category': return `有队友缺「${cat}」`;
+    case 'chance': return '已停用';
+    default: return STRING_TEXT[when.type] ?? '满足条件';
   }
 }
 
-const sideName = (side?: string): string => side === 'ally' ? '友方' : side === 'self' ? '自身' : '敌方';
+function isTrivialWhen(when: Predicate | string | undefined): boolean {
+  return !when || when === 'always' || (typeof when === 'object' && when.type === 'always');
+}
+
+const sideShort = (side?: string): string => side === 'ally' ? '队友' : side === 'self' ? '自身' : '敌人';
 
 function scopeText(target?: TargetSpec, shape?: string, limitFallback = 1): string {
-  if (!target && !shape) return '';
+  if (!target && !shape) return '目标';
   if (target?.side === 'self') return '自身';
   const limit = Math.max(1, target?.limit ?? limitFallback);
-  const pick = target?.pick === 'nearest' ? '最近的' : target?.pick === 'lowest_hp_percent' ? '生命比例最低的' : target?.pick === 'highest_hp_percent' ? '生命比例最高的' : '';
+  const count = limit > 1 ? `至多 ${limit} 名` : '';
+  const pick = target?.pick === 'nearest' ? '最近的' : target?.pick === 'lowest_hp_percent' ? '血量比例最低的' : target?.pick === 'highest_hp_percent' ? '血量比例最高的' : '';
   const area = target?.area && target.area.n > 0 && target.area.n < 99
     ? `${target.area.center === 'self' ? '自身' : '目标'}周围 ${target.area.n} 格内` : '';
   const shapeText = shape === 'ring' ? '环形范围内' : shape === 'line' ? '直线方向上' : '';
-  return `${area}${shapeText}${pick}${sideName(target?.side)}至多 ${limit} 名`;
+  if (!area && !shapeText && !pick && limit === 1) return target?.side === 'enemy' ? '目标敌人' : target?.side === 'ally' ? '队友' : '自身';
+  return `${area}${shapeText}${pick}${count}${sideShort(target?.side)}`;
+}
+
+function stackRuleNote(def: StatusDef, forMark = false): string {
+  const cap = def.maxStacks ?? 1;
+  const policy = def.stackPolicy === 'independent'
+    ? (cap > 1 ? '每层各自独立计时' : '单实例计时')
+    : (cap > 1 ? '重挂刷新时间并叠层' : '重挂刷新剩余时间');
+  return `上限 ${cap} 层，${policy}`;
+}
+
+function statusEffectClause(effect: Effect): string {
+  const who = effect.onAttacker ? '攻击者' : '';
+  switch (effect.type) {
+    case 'heal': return `${who}回 ${effect.amount ?? effect.dmg ?? 0} 血`;
+    case 'gauge_shift': {
+      const parts = [`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`];
+      if (effect.energy) parts.push(`能量 ${effect.energy > 0 ? '+' : ''}${effect.energy}`);
+      return `${who}${parts.join('，')}`;
+    }
+    case 'reflect_dmg': return `${who ? '攻击者受' : '受'} ${effect.amount ?? effect.dmg ?? 0} 点反伤`;
+    case 'damage': return `${who || ''}受 ${effect.dmg ?? effect.amount ?? 0} 点伤害`;
+    default: return '触发附加效果';
+  }
+}
+
+function triggerPhrase(def: StatusDef, ticksOverride?: number): string {
+  const dur = ticksOverride ?? def.duration;
+  switch (def.trigger) {
+    case 'on_expire': return `${dur} 拍后到期时`;
+    case 'on_tick': return `每 ${def.interval ?? 1} 拍`;
+    case 'on_damaged': return '持有者受伤时';
+    case 'on_applied': return '刚挂上时';
+    case 'on_opportunity': return '每次获得出手机会时';
+    case 'on_kill': return '击杀敌人后';
+    default: return `持续 ${dur} 拍`;
+  }
+}
+
+function hasRealTriggerEffects(def: StatusDef): boolean {
+  return def.effects.length > 0 && def.trigger !== 'on_opportunity';
+}
+
+function pureMarkUseNote(category: string, def: StatusDef | undefined): { short: string; detail: string } {
+  if (category === 'breach' || def?.id === 'st_breach') {
+    return { short: '击破敌方护壁用', detail: '用于击破敌方绝对护壁（敌方有存活单位带破壁时，护壁立即失效）' };
+  }
+  const usage = categoryUsage(category);
+  const bits: string[] = [];
+  if (usage.detonators.length) bits.push(`可被「${usage.detonators.slice(0, 3).join('」「')}」引爆按层数结算伤害`);
+  if (usage.bonusReaders.length || usage.stackReaders.length) {
+    const names = [...new Set([...usage.bonusReaders, ...usage.stackReaders])].slice(0, 3).join('」「');
+    bits.push(`供「${names}」按层数加成`);
+  }
+  if (usage.conditionReaders > 0) bits.push(`供 ${usage.conditionReaders} 张技能的触发条件读取`);
+  if (bits.length) {
+    const firstShort = usage.detonators.length
+      ? `可被引爆，最多 ${def?.maxStacks ?? 1} 层`
+      : usage.bonusReaders.length || usage.stackReaders.length
+        ? '按层数给技能加成'
+        : '供技能条件读取';
+    return { short: firstShort, detail: bits.join('；') };
+  }
+  return { short: '纯记号，不掉血不回血', detail: '本身不造成伤害或治疗，当前卡池也暂无技能读取或引爆它' };
+}
+
+function inlineStatusText(def: StatusDef, ticksOverride?: number): string {
+  if (hasRealTriggerEffects(def)) {
+    const clauses = def.effects.map(statusEffectClause).join('、');
+    const scaleNote = (def.maxStacks ?? 1) > 1
+      ? (def.stackPolicy === 'independent' ? `，每层独立计时，最多 ${def.maxStacks} 层` : `，按层数翻倍，最多 ${def.maxStacks} 层`)
+      : '';
+    return `${triggerPhrase(def, ticksOverride)}：${clauses}${scaleNote}`;
+  }
+  const use = pureMarkUseNote(def.category, def);
+  return `持续 ${ticksOverride ?? def.duration} 拍，${use.short}`;
+}
+
+export interface RelatedStatusInfo {
+  key: string;
+  name: string;
+  kind: 'status' | 'mark' | 'zone';
+  role: 'apply' | 'read' | 'zone';
+  inline: string;
+  full: string;
+}
+
+export function statusExplainFull(def: StatusDef, displayName?: string): string {
+  const name = displayName ?? statusShortName(def);
+  if (hasRealTriggerEffects(def)) {
+    const clauses = def.effects.map(statusEffectClause).join('、');
+    return `「${name}」持续 ${def.duration} 拍，${triggerPhrase(def)}：${clauses}。${stackRuleNote(def)}。`;
+  }
+  const use = pureMarkUseNote(def.category, def);
+  const cap = def.maxStacks ?? 1;
+  return `「${name}」是持续 ${def.duration} 拍、最多 ${cap} 层的记号。${use.detail}。`;
+}
+
+function collectWhenCategories(when: Predicate | string | undefined, out: string[]): void {
+  if (!when || typeof when === 'string') return;
+  if (when.category) out.push(when.category);
+  for (const sub of when.conditions ?? []) collectWhenCategories(sub, out);
+  if (when.condition) collectWhenCategories(when.condition, out);
+}
+
+function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: number): RelatedStatusInfo {
+  const def = templateForMarkCategory(category);
+  if (role === 'apply') {
+    const t = ticks ?? def?.duration ?? 8;
+    if (category === 'snare') {
+      return {
+        key: `cat:${category}`, name: '围困', kind: 'mark', role: 'apply',
+        inline: `定身：不能自主移动，可原地出手`,
+        full: `「围困」持续 ${t} 拍、最多 1 层：持有期间不能自主移动（仍可原地出技能，量表能量照涨），外力推/拉/换位照常生效，到期恢复。`,
+      };
+    }
+    if (def && def.effects.length > 0 && def.trigger !== 'on_opportunity') {
+      return {
+        key: `cat:${category}`, name: catName(category), kind: 'mark', role: 'apply',
+        inline: inlineStatusText(def, t),
+        full: `「${catName(category)}」本次持续 ${t} 拍，${triggerPhrase(def, t)}：${def.effects.map(statusEffectClause).join('、')}。${stackRuleNote(def)}。`,
+      };
+    }
+    const use = pureMarkUseNote(category, def);
+    const cap = def?.maxStacks ?? 1;
+    return {
+      key: `cat:${category}`, name: catName(category), kind: 'mark', role: 'apply',
+      inline: use.short,
+      full: `「${catName(category)}」持续 ${t} 拍、最多 ${cap} 层。${use.detail}。`,
+    };
+  }
+  const name = catName(category);
+  const body = category === 'snare'
+    ? `「围困」的效果：持有期间不能自主移动，仍可原地出手。`
+    : def && hasRealTriggerEffects(def)
+      ? `「${name}」本身效果：${statusExplainFull(def)}`
+      : `「${name}」本身说明：${pureMarkUseNote(category, def).detail}。`;
+  return {
+    key: `cat:${category}`, name, kind: def && hasRealTriggerEffects(def) ? 'status' : 'mark', role: 'read',
+    inline: `条件读取「${name}」`,
+    full: `本技能只在触发条件里检查它，自己不会挂上它。${body}`,
+  };
+}
+
+export function relatedInfoForSkill(skill: SkillDef): RelatedStatusInfo[] {
+  const out: RelatedStatusInfo[] = [];
+  const byKey = new Map<string, RelatedStatusInfo>();
+  const pushApply = (key: string, item: RelatedStatusInfo) => {
+    if (byKey.has(key)) return;
+    byKey.set(key, item);
+    out.push(item);
+  };
+  for (const effect of skill.effects) {
+    if (effect.type === 'mount_status' && effect.statusId) {
+      const def = RAW_STATUS_BY_ID.get(effect.statusId);
+      if (!def) continue;
+      const key = def.category !== 'mark' && def.category !== 'zone' ? `cat:${def.category}` : `status:${def.id}`;
+      const name = statusShortName(def);
+      pushApply(key, {
+        key, name, kind: 'status', role: 'apply',
+        inline: inlineStatusText(def),
+        full: statusExplainFull(def, name),
+      });
+    } else if (effect.type === 'mark' && effect.category) {
+      const item = categoryRelatedItem(effect.category, 'apply', effect.ticks);
+      pushApply(item.key, item);
+    } else if (effect.type === 'hex_zone') {
+      pushApply('zone:hex', {
+        key: 'zone:hex', name: '地面格域', kind: 'zone', role: 'zone',
+        inline: `持续 ${effect.ticks ?? 1} 拍的地面区域`,
+        full: `「地面格域」：在目标周围地面铺出持续 ${effect.ticks ?? 1} 拍的区域，本身不自动掉血；站在区域内的单位会被「格域内」类条件识别。`,
+      });
+    }
+  }
+  const readCats: string[] = [];
+  collectWhenCategories(skill.when, readCats);
+  for (const branch of skill.branches ?? []) collectWhenCategories(branch.when, readCats);
+  for (const category of new Set(readCats)) {
+    const key = `cat:${category}`;
+    if (byKey.has(key)) continue;
+    const item = categoryRelatedItem(category, 'read');
+    byKey.set(key, item);
+    out.push(item);
+  }
+  return out;
 }
 
 export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolveBatch(skill)): string {
   const narrowed = narrowBatch(batch, effect);
   const narrowedScope = scopeText(narrowed.target, narrowed.shape, narrowed.target.limit);
   const prefix = effect.onSelf ? '作用于自身，' : effect.onAttacker ? '作用于攻击者，'
-    : effect.onLowestAlly ? '作用于生命最低的友方，'
+    : effect.onLowestAlly ? '作用于生命比例最低的队友，'
       : `对${effect.target || effect.shape ? narrowedScope : scopeText(batch.target, batch.shape, batch.target.limit)}`;
   const join = (text: string) => `${prefix}${text}`;
   switch (effect.type) {
@@ -128,8 +395,8 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
       const raw = effect.dmg ?? skill.dmg ?? 0;
       const per = raw <= 0 ? 0 : Math.max(1, Math.round(raw / maxHits(batch)));
       const extras = [
-        effect.bonusIfCategory ? `目标带${catName(effect.bonusIfCategory)}标记再 +${effect.bonusDmg ?? 0}` : '',
-        effect.perSelfStack ? `自身每层${catName(effect.perSelfStack.category)}标记 +${effect.perSelfStack.bonus}` : '',
+        effect.bonusIfCategory ? `目标带「${catName(effect.bonusIfCategory)}」再 +${effect.bonusDmg ?? 0}` : '',
+        effect.perSelfStack ? `自身每层「${catName(effect.perSelfStack.category)}」+${effect.perSelfStack.bonus}` : '',
       ].filter(Boolean);
       return join(`造成 ${per} 点伤害${extras.length ? `（${extras.join('，')}）` : ''}`);
     }
@@ -137,28 +404,101 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
       if (effect.dir === 'swap') return join('交换位置');
       return join(`${effect.dir === 'pull' ? '拉拽' : '击退'} ${effect.n ?? 1} 格`);
     }
-    case 'mount_status': return join(`附加「${STATUS_NAMES[effect.statusId ?? ''] ?? catName(effect.category)}状态」`);
-    case 'mark': return join(`施加${catName(effect.category)}标记 ${effect.ticks ?? 1} 拍`);
-    case 'hex_zone': return join(`写入持续 ${effect.ticks ?? 1} 拍的格域`);
+    case 'mount_status': {
+      const def = RAW_STATUS_BY_ID.get(effect.statusId ?? '');
+      if (def) return join(`挂上「${statusShortName(def)}」（${inlineStatusText(def)}）`);
+      return join(`附加「${STATUS_NAMES[effect.statusId ?? ''] ?? catName(effect.category)}」`);
+    }
+    case 'mark': {
+      const related = relatedInfoForSkill({ ...skill, effects: [effect] })[0];
+      if (related) {
+        if (related.name === '围困') return join(`施加「围困」${effect.ticks ?? 1} 拍（${related.inline}）`);
+        if (effect.category && templateForMarkCategory(effect.category)?.effects.length) {
+          return join(`挂上「${related.name}」（${related.inline}）`);
+        }
+        return join(`施加「${related.name}」标记 ${effect.ticks ?? 1} 拍（${related.inline}）`);
+      }
+      return join(`施加${catName(effect.category)}标记 ${effect.ticks ?? 1} 拍`);
+    }
+    case 'hex_zone': return join(`铺出持续 ${effect.ticks ?? 1} 拍的地面格域`);
     case 'gauge_shift': {
       const parts = [`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`];
       if (effect.energy) parts.push(`能量 ${effect.energy > 0 ? '+' : ''}${effect.energy}`);
       if (effect.cd) parts.push(`冷却 ${effect.cd > 0 ? '+' : ''}${effect.cd}`);
       return join(parts.join('，'));
     }
-    case 'heal': return join(`回复生命 ${effect.amount ?? 0}`);
+    case 'heal': return join(`回复 ${effect.amount ?? 0} 点生命`);
     case 'reflect_dmg': return join(`反震 ${effect.amount ?? effect.dmg ?? 0} 点伤害`);
     case 'detonate_category': return join(`引爆${catName(effect.category)}标记（基础 ${effect.baseDmg ?? 0} + 每层 ${effect.perStackDmg ?? 0} 点伤害）`);
     default: return join('结算效果');
   }
 }
 
+function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<typeof resolveBatch>): { subj: string; verb: string } {
+  const narrowed = narrowBatch(batch, effect);
+  const scope = scopeText(narrowed.target, narrowed.shape, narrowed.target.limit);
+  const side = narrowed.target?.side ?? batch.target?.side;
+  const healish = effect.type === 'heal' || (effect.type === 'gauge_shift' && (effect.gauge ?? 0) >= 0) || effect.type === 'mount_status';
+  const giveWord = side === 'enemy' && !effect.onLowestAlly ? '对' : healish ? '给' : '对';
+  if (effect.onSelf) {
+    if (effect.type === 'gauge_shift') {
+      const parts = [`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`];
+      if (effect.energy) parts.push(`能量 ${effect.energy > 0 ? '+' : ''}${effect.energy}`);
+      return { subj: '自身', verb: parts.join('，') };
+    }
+    if (effect.type === 'heal') return { subj: '', verb: `自身回复 ${effect.amount ?? 0} 点生命` };
+    return { subj: '', verb: effectNumberText(effect, skill, batch) };
+  }
+  if (effect.onLowestAlly) {
+    const lowestScope = '血量比例最低的队友';
+    if (effect.type === 'gauge_shift') return { subj: `给${lowestScope}`, verb: `量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}` };
+    if (effect.type === 'heal') return { subj: `为${lowestScope}`, verb: `回复 ${effect.amount ?? 0} 点生命` };
+    return { subj: `给${lowestScope}`, verb: effectNumberText(effect, skill, batch).replace(/^作用于生命比例最低的队友，/, '') };
+  }
+  if (effect.type === 'gauge_shift' && !effect.target && !effect.shape) {
+    return { subj: giveWord === '给' ? `给${scope}` : `对${scope}`, verb: `量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}` };
+  }
+  const targetPrefix = giveWord === '给' ? `${giveWord}${scope}` : `对${scope}`;
+  if (effect.type === 'heal' && side === 'enemy') {
+    return { subj: `为${scope}`, verb: `回复 ${effect.amount ?? 0} 点生命` };
+  }
+  return { subj: targetPrefix, verb: bareEffectVerb(effect, skill, batch) };
+}
+
+function bareEffectVerb(effect: Effect, skill: SkillDef, batch: ReturnType<typeof resolveBatch>): string {
+  const full = effectNumberText(effect, skill, batch);
+  const prefixes = [
+    '作用于自身，', '作用于攻击者，', '作用于生命比例最低的队友，',
+  ];
+  for (const p of prefixes) if (full.startsWith(p)) return full.slice(p.length);
+  const idx = full.indexOf('造成 ');
+  if (idx >= 0 && effect.type === 'damage') return full.slice(idx);
+  const m = full.match(/^(?:对|给)[^，；]*?(造成|回复|挂上|施加|铺出|引爆|交换位置|击退|拉拽|量表|反震)/);
+  if (m && m.index === 0) return full.slice(m[0].length - m[1].length);
+  return full;
+}
+
 export function describeBranch(branch: Pick<PolicyBranch, 'when' | 'band'>, skill: SkillDef): string {
   const batch = resolveBatch(skill);
-  const effects = skill.effects.map((effect) => effectNumberText(effect, skill, batch)).join('；') || '不写入效果';
+  const segments: Array<{ subj: string; text: string; count?: number }> = [];
+  for (const effect of skill.effects) {
+    const { subj, verb } = effectSubjAndVerb(effect, skill, batch);
+    const sentence = subj ? `${subj}${verb}` : verb;
+    const prev = segments[segments.length - 1];
+    if (prev && prev.subj === subj && subj) {
+      prev.count = (prev.count ?? 1) + 1;
+      if (prev.count === 2) prev.text += verb.startsWith('量表') ? `，并使其${verb}` : `，并${verb}`;
+      else prev.text += `，同时${verb}`;
+    } else {
+      segments.push({ subj, text: sentence, count: 1 });
+    }
+  }
+  const body = segments.map((item) => item.text).join('；') || '无附加效果';
   const cast = (skill.castTime ?? 0) > 0 ? `，吟唱 ${skill.castTime} 拍` : '';
-  const head = `${BAND_NAMES[assertBand(branch.band)]}档（${predicateText(branch.when)}${cast}）`;
-  return `${head}：${effects}；耗能量 ${skill.cost}、冷却 ${skill.cd}。`;
+  const bandText = `${BAND_NAMES[assertBand(branch.band)]}档`;
+  const condText = predicateText(branch.when).replace(/%$/, '% ').replace(/≥ (\d+)$/, '≥ $1 ');
+  const head = isTrivialWhen(branch.when) ? bandText : `${bandText} · 当${condText}时`;
+  return `${head}：${body}${cast}（耗 ${skill.cost} 能量，冷却 ${skill.cd} 拍）。`;
 }
 
 export function describeSkill(skill: SkillDef): string {
@@ -167,4 +507,18 @@ export function describeSkill(skill: SkillDef): string {
     ? assertBand(skill.band)
     : policyBandValue(skill.defaultPolicy);
   return describeBranch({ when: skill.when ?? skill.defaultPolicy ?? 'always', band }, skill);
+}
+
+export function skillCardText(skill: SkillDef): string {
+  const branches = policyBranchesForCard(skill);
+  return branches.map((branch) => {
+    const full = describeBranch(branch, skill);
+    return full.replace(/（耗 \d+ 能量，冷却 \d+ 拍）。$/, '。');
+  }).join(' / ');
+}
+
+function policyBranchesForCard(skill: SkillDef): Array<Pick<PolicyBranch, 'when' | 'band'>> {
+  if (skill.branches?.length) return skill.branches;
+  const band = skill.band !== undefined ? assertBand(skill.band) : policyBandValue(skill.defaultPolicy);
+  return [{ when: skill.when ?? skill.defaultPolicy ?? 'always', band }];
 }

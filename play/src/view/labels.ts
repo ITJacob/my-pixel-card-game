@@ -1,9 +1,12 @@
 import { DISPLACE_WINDOW } from '../sim/constants.js';
 import { skillById, statusById } from '../sim/content/index.js';
-import { BAND_NAMES as SIM_BAND_NAMES, describeBranch, policyBandValue } from '../sim/describe.js';
+import {
+  BAND_NAMES as SIM_BAND_NAMES, describeBranch, policyBandValue,
+  relatedInfoForSkill, skillCardText, statusExplainFull, type RelatedStatusInfo,
+} from '../sim/describe.js';
 import { policyBranches } from '../sim/policy.js';
 import { maxHits, resolveBatch } from '../sim/targeting.js';
-import type { Effect, SkillDef, TargetSpec } from '../sim/types.js';
+import type { Effect, SkillDef, StatusDef, TargetSpec } from '../sim/types.js';
 
 export const BAND_NAMES = ['反制', '布设', '生产', '兑现', '基础'];
 
@@ -17,7 +20,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   zone: '格域',
   prey: '猎物',
   snare: '围困',
-  dawn: '预服',
+  dawn: '预服药',
   root: '根须',
   sewage: '污水',
   affliction: '苦难',
@@ -58,12 +61,12 @@ export const STATUS_NAMES: Record<string, string> = {
   st_shepherd_mark: '追偿标记',
   st_appetite_mark: '欲望仓位',
   st_affliction_mark: '苦难标记',
-  st_prey: '猎物标记',
-  st_dawn: '预服增益',
-  st_root: '根须再生',
-  st_sewage: '污水层积',
+  st_prey: '猎物',
+  st_dawn: '预服药',
+  st_root: '根须',
+  st_sewage: '污水',
   st_affliction: '苦难反照',
-  st_breach: '破壁标记',
+  st_breach: '破壁',
 };
 
 const CATEGORY_HINTS: Record<string, string> = {
@@ -190,7 +193,7 @@ export function skillDisplayName(skillId: string | null | undefined): string {
 
 export function triggerLabel(trigger: string, interval?: number): string {
   const base = TRIGGER_LABELS[trigger] ?? '特定时机';
-  if (trigger === 'on_tick') return `${base}（每 ${interval ?? 1} tick）`;
+  if (trigger === 'on_tick') return `每 ${interval ?? 1} 拍触发一次`;
   return base;
 }
 
@@ -240,8 +243,8 @@ export function predicateSummary(when: SkillDef['when']): string {
     case 'all_of': return (when.conditions ?? []).map(predicateSummary).filter(Boolean).join(' 且 ');
     case 'any_of': return (when.conditions ?? []).map(predicateSummary).filter(Boolean).join(' 或 ');
     case 'not': return `非（${predicateSummary(when.condition ?? { type: 'always' })}）`;
-    case 'target_displaced': return `目标近 ${when.window ?? DISPLACE_WINDOW} tick 被位移`;
-    case 'target_not_displaced': return `目标近 ${when.window ?? DISPLACE_WINDOW} tick 未被位移`;
+    case 'target_displaced': return `目标近 ${when.window ?? DISPLACE_WINDOW} 拍被位移`;
+    case 'target_not_displaced': return `目标近 ${when.window ?? DISPLACE_WINDOW} 拍未被位移`;
     case 'distance_band': return `与目标格距 ${when.min ?? 0}–${when.max ?? '∞'}`;
     case 'self_hp_below': return `自身血量低于 ${when.pct ?? ''}%`;
     case 'ally_hp_below': return `有友方血量低于 ${when.pct ?? ''}%`;
@@ -311,10 +314,10 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       text = `附加「${statusName(effect.statusId)}」`;
       break;
     case 'mark':
-      text = `施加「${categoryLabel(effect.category ?? 'mark')}」标记（持续 ${effect.ticks ?? 1} tick）${effect.category === 'snare' ? '（持有期间不能自主移动）' : ''}`;
+      text = `施加「${categoryLabel(effect.category ?? 'mark')}」标记（持续 ${effect.ticks ?? 1} 拍）${effect.category === 'snare' ? '（持有期间不能自主移动）' : ''}`;
       break;
     case 'hex_zone':
-      text = `在${(effect.radius ?? 0) >= 1 ? '目标周围 1 环' : '目标格'}写入格域（持续 ${effect.ticks ?? 1} tick）`;
+      text = `在${(effect.radius ?? 0) >= 1 ? '目标周围 1 环' : '目标格'}铺出格域（持续 ${effect.ticks ?? 1} 拍）`;
       break;
     case 'gauge_shift':
       text = `量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`;
@@ -400,5 +403,13 @@ export function localizeDescribe(text: string): string {
 }
 
 export function skillSummary(skill: SkillDef): string {
-  return policyBranches(skill, null).map((branch) => describeBranch(branch, skill)).join(' / ');
+  return skillCardText(skill);
+}
+
+export function relatedStatuses(skill: SkillDef): RelatedStatusInfo[] {
+  return relatedInfoForSkill(skill);
+}
+
+export function statusFullText(status: StatusDef): string {
+  return statusExplainFull(status, statusName(status.id));
 }

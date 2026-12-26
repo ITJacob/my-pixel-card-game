@@ -142,7 +142,7 @@
     tr.appendChild(th);
     [
       s.category,
-      s.duration + ' tick',
+      s.duration + ' 拍',
       String(s.maxStacks),
       s.stackPolicyLabel || s.stackPolicy,
       s.triggerLabel || s.trigger,
@@ -157,7 +157,7 @@
       td.appendChild(pendingBadge('类别载体'));
     }
     tr.appendChild(td);
-    tr.appendChild(el('td', 'status-effect-cell', s.mvpImplemented ? s.mvpNote : (s.effectText + '。' + s.mvpNote)));
+    tr.appendChild(el('td', 'status-effect-cell', s.effectText));
     return tr;
   }
 
@@ -172,14 +172,8 @@
     head.appendChild(meta);
     art.appendChild(head);
 
-    var kv = el('p', 'codex-card__kv');
-    kv.textContent = '持续 ' + s.duration + ' tick · 上限 ' + s.maxStacks + ' 层（' + (s.stackPolicyLabel || s.stackPolicy) + '）· 触发：' + (s.triggerLabel || s.trigger)
-      + (s.interval ? ' · 周期 ' + s.interval + ' 拍' : '');
-    art.appendChild(kv);
-
-    art.appendChild(el('p', 'codex-card__kv', '触发效果：' + s.effectText));
-    art.appendChild(el('p', 'codex-card__signal', '产出 / 挂载来源：' + s.producedBy));
-    art.appendChild(el('p', 'codex-card__desc', s.mvpNote));
+    art.appendChild(el('p', 'codex-card__kv', s.effectText));
+    art.appendChild(el('p', 'codex-card__signal', '来源：' + s.producedBy));
     return art;
   }
 

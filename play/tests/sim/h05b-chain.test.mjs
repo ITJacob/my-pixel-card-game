@@ -86,10 +86,10 @@ test('h05B literals, chain order, prerequisites, exact describes and pool counts
   }
   assert.ok(!('bonusIfCategory' in l4.effects[0]) && !('bonusDmg' in l4.effects[0]));
 
-  assert.equal(talent.describe, '布设档（目标不在生效格域内）：对敌方至多 1 名造成 12 点伤害；对敌方至多 1 名写入持续 15 拍的格域；耗能量 3、冷却 7。');
-  assert.equal(l2.describe, '生产档（目标处于生效格域内 且 目标缺少围困标记）：对敌方至多 1 名造成 18 点伤害；对敌方至多 1 名施加围困标记 10 拍；耗能量 3、冷却 8。');
-  assert.equal(l3.describe, '兑现档（目标处于生效格域内）：对直线方向上敌方至多 3 名造成 22 点伤害；耗能量 3、冷却 14。');
-  assert.equal(l4.describe, '兑现档（目标处于生效格域内）：对敌方至多 1 名造成 36 点伤害；耗能量 4、冷却 18。');
+  assert.equal(talent.describe, '布设档 · 当目标不在格域内时：对目标敌人造成 12 点伤害，并铺出持续 15 拍的地面格域（耗 3 能量，冷却 7 拍）。');
+  assert.equal(l2.describe, '生产档 · 当目标在格域内，且目标没有「围困」时：对目标敌人造成 18 点伤害，并施加「围困」10 拍（定身：不能自主移动，可原地出手）（耗 3 能量，冷却 8 拍）。');
+  assert.equal(l3.describe, '兑现档 · 当目标在格域内时：对直线方向上至多 3 名敌人造成 22 点伤害（耗 3 能量，冷却 14 拍）。');
+  assert.equal(l4.describe, '兑现档 · 当目标在格域内时：对目标敌人造成 36 点伤害（耗 4 能量，冷却 18 拍）。');
   for (const skill of [talent, l2, l3, l4]) assert.equal(skill.describe, describeSkill(skill));
 
   assert.equal(predicateSummary(talent.when), '目标不在格域内');
