@@ -469,7 +469,7 @@ h1, h2, h3, p { margin-top: 0; }
 .sidebar-enemy-name { font-size: .8rem; }
 
 /* 图鉴敌方筛选按钮组 */
-.codex-tier-group { display: inline-flex; gap: .22rem; flex-wrap: nowrap; }
+.codex-tier-group { display: inline-flex; gap: .22rem; flex-wrap: nowrap; flex: 0 0 auto; }
 .codex-tier-group[hidden] { display: none !important; }
 .codex-tier-btn {
   padding: .24rem .48rem;
@@ -478,6 +478,8 @@ h1, h2, h3, p { margin-top: 0; }
   border-radius: 4px;
   background: #fffaf0;
   box-shadow: 1px 1px 0 #282720;
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 .codex-tier-btn.active { background: #c6dbcc; font-weight: 700; }
 .codex-enemy-card.tier-elite { border-color: #8f493d; }
@@ -1071,7 +1073,7 @@ h1, h2, h3, p { margin-top: 0; }
 .codex-tabs { display: flex; gap: .35rem; }
 .codex-tab { padding: .3rem .58rem; font-size: .82rem; font-weight: 600; }
 .codex-tab.active { background: #c6dbcc; }
-.codex-filters { display: flex; gap: .35rem; align-items: center; flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
+.codex-filters { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
 .codex-search { flex: 0 1 14rem; min-width: 7rem; width: 100%; font-size: .78rem; padding: .28rem .5rem; }
 .codex-level-select { font-size: .78rem; padding: .26rem .3rem; }
 .codex-level-select[hidden] { display: none; }
@@ -1669,7 +1671,7 @@ h1, h2, h3, p { margin-top: 0; }
 
 .codex-level-group { display: inline-flex; gap: .22rem; flex: 0 0 auto; }
 .codex-level-group[hidden] { display: none !important; }
-.codex-level-btn { font-size: .74rem; padding: .26rem .44rem; }
+.codex-level-btn { font-size: .74rem; padding: .26rem .44rem; white-space: nowrap; flex: 0 0 auto; }
 .codex-level-btn.active { background: #c6dbcc; font-weight: 700; }
 .codex-status-card .codex-effects { font-size: .76rem; line-height: 1.45; }
 
@@ -1797,14 +1799,105 @@ h1, h2, h3, p { margin-top: 0; }
 .clickable-card:hover { background: #fbf4e4; }
 .clickable-card:active { transform: translate(1px, 1px); box-shadow: 2px 2px 0 #282720; }
 .card-detail-hint { font-size: .66rem; font-weight: 700; color: #356d63; white-space: nowrap; }
-.card-inline-summary {
-  margin: 0;
-  font-size: .72rem;
-  line-height: 1.38;
-  color: #3d3a31;
-  min-height: 0;
-}
+.shop-detail-hint { margin-top: .08rem; }
 .slot-foot-hint { margin-top: auto; align-self: flex-end; }
+
+/* 统一单位选择器、单位卡、技能按钮与扁平静态状态标签 */
+.unit-selector-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .24rem;
+  padding: 2px;
+  flex: 0 0 auto;
+}
+.unit-detail-card {
+  display: flex;
+  flex-direction: column;
+  gap: .26rem;
+  border: 1.5px solid #c2b296;
+  border-radius: 5px;
+  background: #fffaf0;
+  padding: .36rem .46rem;
+  min-width: 0;
+}
+.codex-unit-card {
+  border: 2px solid #282720;
+  box-shadow: 3px 3px 0 #282720;
+  padding: .48rem .58rem;
+}
+.unit-role-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: .66rem;
+  font-weight: 700;
+  padding: .1rem .36rem;
+  border: 1.5px solid #282720;
+  border-radius: 4px;
+  background: #efe6d4;
+  color: #282720;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.unit-role-badge.role-ally { background: #c6dbcc; border-color: #356d63; color: #1f4d44; }
+.unit-role-badge.role-bench { background: #efe6d4; border-color: #766f61; color: #5a5345; }
+.unit-role-badge.tier-minion { background: #efe6d4; border-color: #766f61; }
+.unit-role-badge.tier-elite { background: #efd0be; border-color: #8f493d; color: #6e2318; }
+.unit-role-badge.tier-boss { background: #f2cf8d; border-color: #7a4b12; color: #4d2f07; }
+
+.unit-skill-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .22rem;
+  min-width: 0;
+}
+.unit-skill-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: .06rem;
+  min-width: 0;
+  padding: .2rem .34rem;
+  border: 1.5px solid #282720;
+  border-radius: 4px;
+  background: #f6efe0;
+  box-shadow: 1px 1px 0 #282720;
+  text-align: left;
+  cursor: pointer;
+}
+.unit-skill-btn:hover:not(:disabled) { background: #ead9b9; }
+.unit-skill-btn.is-talent { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: .35rem; background: #ead9b9; }
+.unit-skill-btn.is-empty { background: #fbf7ec; border-style: dashed; border-color: #9f937c; box-shadow: none; color: #766f61; }
+.unit-skill-prefix { font-size: .62rem; font-weight: 700; color: #5a5345; flex: 0 0 auto; }
+.unit-skill-name { font-size: .72rem; font-weight: 700; color: #282720; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unit-skill-btn.is-empty .unit-skill-name { font-weight: 600; color: #766f61; }
+
+.skill-status-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .2rem;
+  min-width: 0;
+}
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: .64rem;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: .12rem .36rem;
+  border-radius: 3px;
+  border: 1px solid #b8ab92;
+  background: #f3ead5;
+  color: #4f4a40;
+  cursor: default;
+  user-select: none;
+  box-shadow: none;
+}
+.status-badge.role-apply { background: #e8f1e6; border-color: #7ea38e; color: #23533d; }
+.status-badge.role-read { background: #f8f0df; border-style: dashed; border-color: #b59a6e; color: #6e5227; }
+.status-badge.role-zone { background: #e8eef5; border-color: #8ba0ba; color: #2f4b6e; }
 .slot-card-compact-body { display: flex; align-items: center; justify-content: space-between; gap: .4rem; flex-wrap: wrap; min-width: 0; }
 .loadout-tab { overflow: hidden; }
 .loadout-slot-grid {
@@ -1822,10 +1915,6 @@ h1, h2, h3, p { margin-top: 0; }
   }
 }
 .loadout-slot-card { justify-content: flex-start; min-height: 0; overflow: hidden; }
-.loadout-slot-card .card-inline-summary { flex: 0 1 auto; }
-@media (max-height: 720px) {
-  .loadout-slot-card .card-inline-summary { display: none; }
-}
 .loadout-slot-card.slot-card-talent { flex-direction: column; align-items: stretch; justify-content: center; gap: .26rem; padding: .46rem .62rem; }
 .loadout-slot-card .skill-status-chips { gap: .22rem; }
 .loadout-slot-card .tip-chip { font-size: .66rem; padding: .16rem .36rem; }
@@ -1852,7 +1941,6 @@ h1, h2, h3, p { margin-top: 0; }
   padding: .48rem .56rem;
 }
 .skill-offer > * { flex-shrink: 0; }
-.skill-offer .card-inline-summary { flex-shrink: 1; }
 .skill-offer .offer-top-row { align-items: center; gap: .28rem; }
 .skill-offer .offer-top-row h3 { font-size: .9rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .skill-offer .offer-tag { font-size: .68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

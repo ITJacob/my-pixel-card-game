@@ -103,10 +103,20 @@ test('native browser alert/confirm are replaced by styled game dialog and detail
     assert.ok(dialog.includes(marker), `dialog.ts should include ${marker}`);
   }
   const app = readFileSync('src/ui/app.ts', 'utf8');
-  for (const marker of ['showContentModal', 'openSkillDetailModal', 'openShopBuyModal', 'openHeroDetailModal', 'openEnemyDetailModal', 'enemy-unit-chips']) {
+  for (const marker of [
+    'showContentModal', 'openSkillDetailModal', 'openShopBuyModal', 'openHeroDetailModal', 'openEnemyDetailModal',
+    'enemy-unit-chips', 'buildCodexUnitCard', 'unitSkillButton', 'statusBadgesRow', 'unit-selector-strip', 'unit-detail-card',
+  ]) {
     assert.ok(app.includes(marker), `app.ts should wire ${marker}`);
   }
+  const inlineEnemySlice = app.slice(app.indexOf('private inlineEnemyPanel()'), app.indexOf('private openRecords()'));
+  assert.ok(!inlineEnemySlice.includes('sidebar-enemy-switcher'), 'inlineEnemyPanel must not duplicate top encounter difficulty switcher');
+  assert.ok(!app.includes('relatedStatusChips'), 'status tags must be flat non-popup badges, not separate tooltip chips');
   const css = readFileSync('src/styles.css', 'utf8');
+  for (const cls of ['.unit-skill-btn', '.unit-skill-grid', '.status-badge', '.unit-detail-card', '.unit-selector-strip', '.unit-role-badge']) {
+    assert.ok(css.includes(cls), `styles.css should define ${cls}`);
+  }
+  assert.ok(!css.includes('.card-inline-summary'), 'shop/loadout cards must not render overflowing inline summary paragraphs');
   assert.ok(css.includes('.game-dialog-backdrop') && css.includes('.game-dialog-confirm.is-danger'));
   assert.ok(css.includes('pointer-events: none !important'), 'tip popover must not intercept button clicks');
   assert.ok(css.includes('grid-template-rows: repeat(2, minmax(0, 1fr))'), 'shop grid must allocate equal non-overlapping 2x2 cells');
