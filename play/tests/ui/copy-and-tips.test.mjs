@@ -71,3 +71,20 @@ test('UI replaces native selects with custom pickers, embeds status chips and us
     assert.ok(css.includes(cls), `styles.css should define ${cls}`);
   }
 });
+
+test('native browser alert/confirm are replaced by styled game dialog and shop buttons cannot be clipped', () => {
+  for (const file of ['src/ui/app.ts', 'src/view/battle-view.ts', 'src/view/hud.ts', 'src/ui/dialog.ts', 'src/ui/tips.ts']) {
+    const text = readFileSync(file, 'utf8');
+    assert.ok(!text.includes('window.confirm'), `${file} must not use window.confirm`);
+    assert.ok(!text.includes('window.alert'), `${file} must not use window.alert`);
+    assert.ok(!text.includes('window.prompt'), `${file} must not use window.prompt`);
+  }
+  const dialog = readFileSync('src/ui/dialog.ts', 'utf8');
+  for (const marker of ['game-dialog-backdrop', 'game-dialog-confirm', 'game-dialog-cancel', 'Escape', 'confirmDialog']) {
+    assert.ok(dialog.includes(marker), `dialog.ts should include ${marker}`);
+  }
+  const css = readFileSync('src/styles.css', 'utf8');
+  assert.ok(css.includes('.game-dialog-backdrop') && css.includes('.game-dialog-confirm.is-danger'));
+  assert.ok(css.includes('pointer-events: none !important'), 'tip popover must not intercept button clicks');
+  assert.ok(css.includes('-webkit-line-clamp: 4'), 'shop skill description must be line-clamped so buy controls stay visible');
+});

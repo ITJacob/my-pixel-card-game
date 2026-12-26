@@ -1,5 +1,5 @@
 import {
-  DISPLACE_WINDOW, DISTANCE_BAND, EVENT_WINDOW, HP_TIERS, METER_TIERS,
+  DISPLACE_WINDOW, DISTANCE_BAND, EVENT_WINDOW, HP_TIERS, isHellPhase, METER_TIERS,
   SURROUND_MIN, TALENT_SLOT,
 } from './constants.js';
 import { assertBand, BAND_NAMES, describeBranch, predicateText, policyBandValue } from './describe.js';
@@ -153,8 +153,10 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
   any_of: ({ battle, unit, target, when, trace }) => (when?.conditions ?? []).some((item) => evalPredicate(battle, unit, target, item, trace)),
   not: ({ battle, unit, target, when, trace }) => !evalPredicate(battle, unit, target, when?.condition ?? { type: 'always' }, trace),
   phase_is: ({ battle, when }) => {
-    const phase = when?.phase ?? (when?.value === 'night' ? 'night' : when?.value === 'day' ? 'day' : 'day');
-    return battle.phase === phase;
+    const raw = when?.phase ?? when?.value;
+    const wanted = typeof raw === 'string' && raw ? raw : 'day';
+    if (wanted === 'hell') return isHellPhase(battle.phase);
+    return battle.phase === wanted;
   },
   meter_compare: ({ target, when }) => Boolean(targetSelectable(target)
     && target.gauge >= thresholdTier(when, METER_TIERS)),

@@ -257,7 +257,14 @@ export function predicateSummary(when: SkillDef['when']): string {
     case 'self_category_eq': return `自身「${cat}」恰好 ${when.stacks ?? 0} 层`;
     case 'has_ally_category': return `有友方带有「${cat}」`;
     case 'ally_missing_category': return `有友方缺少「${cat}」`;
-    case 'phase_is': return when.phase === 'night' || when.value === 'night' ? '当前为夜晚相位' : '当前为白昼相位';
+    case 'phase_is': {
+      const raw = when.phase ?? when.value;
+      if (raw === 'night') return '当前是黑夜';
+      if (raw === 'hell') return '当前处于炼狱';
+      if (raw === 'hell_day') return '当前是炼狱白天';
+      if (raw === 'hell_night') return '当前是炼狱黑夜';
+      return '当前是白天';
+    }
     case 'meter_compare': return `目标量表达到 ${when.value ?? (when.tier === 'common' ? 30 : when.tier === 'rare' ? 55 : 40)} 点阈值`;
     case 'hp_percent': return `目标生命比例低于 ${when.pct ?? (when.tier === 'common' ? 65 : when.tier === 'rare' ? 35 : 50)}%`;
     case 'shadow_compare': return `影辉至少 ${when.min ?? 3} 点`;

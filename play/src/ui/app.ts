@@ -18,6 +18,7 @@ import type { Battle, SkillDef, StatusDef } from '../sim/types.js';
 import { installMode, onInstallAvailabilityChange, requestAppInstall, type AppInstallMode } from '../pwa.js';
 import { renderHexMap } from './hex-map.js';
 import { attachTip, closeTipsNow, helpDot, tipChip } from './tips.js';
+import { closeGameDialog, confirmDialog } from './dialog.js';
 import { bossCountdownText, expectedInterest, runHistoryTitle, settlementGoldText } from './format.js';
 import {
   browserStorage, buildRunRecord, clearRecords, clearSavedRun, createRunId,
@@ -171,6 +172,7 @@ export class App {
 
   private clearView(): void {
     closeTipsNow();
+    closeGameDialog(false);
     this.battleToken++;
     this.intelModalOpen = false;
     this.battleView?.destroy();
@@ -248,7 +250,7 @@ export class App {
     const menu = node('nav', 'home-menu');
     menu.setAttribute('aria-label', '主菜单');
     menu.append(
-      this.homeMenuItem('新游戏', '', () => this.startNewGame(), 'menu-new'),
+      this.homeMenuItem('新游戏', '', () => void this.startNewGame(), 'menu-new'),
       this.homeMenuItem(
         '继续游戏',
         saved ? `第 ${saved.run.round} 轮 · 生命 ${saved.run.life}` : '',
@@ -281,10 +283,17 @@ export class App {
     this.root.append(screen);
   }
 
-  private startNewGame(): void {
+  private async startNewGame(): Promise<void> {
     const existing = loadSavedRun(this.storage);
     if (existing && existing.run.mode !== 'opening' && existing.run.mode !== 'ended') {
-      if (!window.confirm(`已有未完成的战役（第 ${existing.run.round} 轮）。开始新游戏会覆盖该进度，确定继续吗？`)) return;
+      const ok = await confirmDialog({
+        title: '开始新游戏？',
+        message: `已有一场未打完的战役（第 ${existing.run.round} 轮）。开始新游戏会覆盖当前进度。`,
+        confirmText: '覆盖并开新局',
+        cancelText: '继续旧战役',
+        danger: true,
+      });
+      if (!ok) return;
     }
     this.run = createRun(randomSeed());
     this.runId = createRunId();
@@ -1247,10 +1256,18 @@ export class App {
     ruleBar.append(node('span', 'hint', '排名规则：通关优先 → 轮次更高 → 剩余生命更多（本机已结束战役）'));
     if (summary.total > 0) {
       ruleBar.append(button('清空记录', () => {
-        if (!window.confirm('确定清空本机全部战役记录与排名吗？此操作不可恢复。')) return;
-        clearRecords(this.storage);
-        this.recordsPage = 1;
-        this.renderRecords();
+        void confirmDialog({
+          title: '清空全部记录？',
+          message: '本机保存的所有战役成绩与排名都会被删除，且无法恢复。',
+          confirmText: '确认清空',
+          cancelText: '取消',
+          danger: true,
+        }).then((ok) => {
+          if (!ok) return;
+          clearRecords(this.storage);
+          this.recordsPage = 1;
+          this.renderRecords();
+        });
       }, false, 'clear-records-btn'));
     }
     screen.append(ruleBar);
@@ -1280,7 +1297,7 @@ export class App {
       empty.append(
         node('p', 'empty-title', '还没有已完成的战役记录'),
         node('p', 'hint', '通关第 50 轮或生命归零后，战役成绩会自动写入本机记录并参与排名。'),
-        button('去开新一局', () => this.startNewGame(), false, 'empty-new-game-btn'),
+        button('去开新一局', () => void this.startNewGame(), false, 'empty-new-game-btn'),
       );
       content.append(empty);
       this.recordsContentEl.replaceChildren(content);
@@ -1548,7 +1565,7 @@ export class App {
     const actions = node('div', 'run-end-actions');
     actions.append(
       button('返回首页', () => this.leaveEndedRunHome(), false, 'run-end-home-btn'),
-      button('使用新种子再来一局', () => this.startNewGame(), false, 'run-end-new-btn'),
+      button('使用新种子再来一局', () => void this.startNewGame(), false, 'run-end-new-btn'),
     );
     screen.append(actions);
     this.root.append(screen);

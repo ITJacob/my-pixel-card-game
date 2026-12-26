@@ -153,7 +153,8 @@
               <tr id="visible-set"><th scope="row">可见集 <span class="mono">Visible</span></th><td>策略求值可读的战场快照上界</td><td>不含隐藏状态、不含插值</td><td><a href="mechanics.html#visible">可见集与意图预告</a></td></tr>
               <tr id="intent"><th scope="row">意图预告</th><td>下一机会将出手的声明，含条件理由与移动目标格</td><td>不是特效预播放</td><td><a href="mechanics.html#visible">可见集与意图预告</a></td></tr>
               <tr id="battle-report"><th scope="row">战报归因</th><td>把事件流翻译成「哪条条件决定了胜负」</td><td>不是伤害统计表本身</td><td><a href="mechanics.html#visible">战报归因</a></td></tr>
-              <tr id="night-phase"><th scope="row">夜相位</th><td>全局昼夜时钟每 60 tick 翻转一次中的夜晚阶段，用于解锁夜窗类技能条件</td><td>与双方阵营无关，开战后全局同步</td><td><a href="mechanics.html#determinism">相位时钟</a></td></tr>
+              <tr id="night-phase"><th scope="row">夜相位</th><td>前两个「30 秒白天 + 30 秒黑夜」轮回中的黑夜段：第 30–60 秒（第 151–300 拍）与第 90–120 秒（第 451–600 拍），期间每 12 拍双方影辉 +1，用于解锁夜窗类技能条件</td><td>与双方阵营无关，开战后全局同步，不受种子抖动影响</td><td><a href="mechanics.html#determinism">相位时钟</a></td></tr>
+              <tr id="hell-phase"><th scope="row">炼狱相位</th><td>一局最后 60 秒（第 601–900 拍）的决胜阶段，分为<strong>炼狱白天</strong>（第 601–750 拍，30 秒）与<strong>炼狱黑夜</strong>（第 751–900 拍，30 秒）两小段：两段内双方受到的所有伤害都提高 25%，影辉都继续每 12 拍 +1 增长</td><td>全局同步；两段均不计为普通夜相位（不触发「仅限黑夜」条件），可用 phase_is 单独指定或统称炼狱；第 900 拍（180 秒）到点按存活总生命裁定</td><td><a href="mechanics.html#determinism">相位时钟</a></td></tr>
               <tr id="shadow-glow"><th scope="row">影辉</th><td>夜相位期间每 12 tick 双方各 +1、上限 9 的全局量表</td><td>由时钟自动推进，不占出手机会</td><td><a href="mechanics.html#determinism">相位时钟</a></td></tr>
             </tbody>
           </table>

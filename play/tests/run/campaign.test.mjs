@@ -7,7 +7,7 @@ import {
   refreshShop, buySkill, setHeroPosition, swapHeroPositions, setPolicy, setTalentPolicy, prepareBattle, playerUnitSetups,
   settleBattle, advanceAfterSettlement, serializeRun, simulateAutoRun, benchmarkRun, autoPrepare,
   chainDepthProgress, inspectSkillPurchase, chainEligibleIds, shopSkillCandidates, visibleCatalogForHero,
-  heroPrice, HERO_OFFER_CHANCE_PERCENT,
+  heroPrice, HERO_OFFER_CHANCE_PERCENT, START_GOLD,
 } from '../../.test-dist/run/index.js';
 import { createBattle } from '../../.test-dist/sim/battle.js';
 
@@ -47,7 +47,14 @@ test('opening is deterministic, free and starts with exactly one hero', () => {
   assert.equal(new Set(a.opening).size, 3);
   const chosen = chooseOpeningHero(a, a.opening[0]);
   assert.equal(chosen.ok, true);
-  assert.equal(chosen.state.gold, 0);
+  assert.equal(START_GOLD, 10);
+  assert.equal(a.gold, 10, 'new run starts with 10 gold startup fund');
+  assert.equal(chosen.state.gold, 10, 'choosing opening hero is free and keeps startup gold');
+  assert.equal(chosen.state.mode, 'battle', 'opening flow unchanged: still enters round 1 battle directly');
+  const winAfterRound1 = settleBattle(chosen.state, { winner: 0, tick: 100, reason: 'clear', signature: 's-win' });
+  assert.equal(winAfterRound1.gold, 14, 'round 1 win: 10 startup + 3 base + 1 interest = 14');
+  const lossAfterRound1 = settleBattle(chosen.state, { winner: 1, tick: 100, reason: 'clear', signature: 's-loss' });
+  assert.equal(lossAfterRound1.gold, 11, 'round 1 loss: 10 startup + 0 base + 1 interest = 11');
   assert.equal(chosen.state.team.length, 1);
   assert.equal(Object.keys(chosen.state.roster).length, 1);
 });
@@ -296,7 +303,7 @@ test('battle uses real sim and economy has only life-zero and boss-win exits', (
   const result = runBattle(round.seed, round.setup);
   state = settleBattle(round.state, result);
   assert.equal(state.history.length, 1);
-  assert.equal(state.gold, result.winner === 0 ? 3 : 0);
+  assert.equal(state.gold, result.winner === 0 ? 14 : 11, 'includes 10 startup gold and its 1 gold interest');
   if (!state.ended) {
     state = advanceAfterSettlement(state);
     assert.equal(state.mode, 'preparation');

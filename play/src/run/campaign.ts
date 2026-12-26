@@ -1,7 +1,7 @@
 import { MVP_HEROES, skillById } from '../sim/content/index.js';
 import { runBattle } from '../sim/battle.js';
 import type { BattleSummary, UnitSetup } from '../sim/types.js';
-import { INTEREST_CAP, INTEREST_RATE, LIFE_START, ROUNDS, GOLD_LOSS, GOLD_WIN, STREAK_BONUS, STREAK_CAP } from './config.js';
+import { INTEREST_CAP, INTEREST_RATE, LIFE_START, START_GOLD, ROUNDS, GOLD_LOSS, GOLD_WIN, STREAK_BONUS, STREAK_CAP } from './config.js';
 import { createHeroState } from './loadout.js';
 import { generateEnemy, enemyUnitSetups } from './enemy.js';
 import { rollShop } from './shop.js';
@@ -17,7 +17,7 @@ export function createRun(runSeed: number): RunState {
     opening.push(...pool.splice(derive(runSeed, 0, SALT.opening + index) % pool.length, 1));
   }
   return {
-    runSeed, mode: 'opening', round: 1, life: LIFE_START, gold: 0,
+    runSeed, mode: 'opening', round: 1, life: LIFE_START, gold: START_GOLD,
     opening, roster: {}, team: [], policies: {}, heroShop: [...HERO_IDS], shop: [], enemy: null,
     quotaUsed: { T1: 0, T2: 0, T3: 0, T4: 0, T5: 0 },
     purchasedHeroes: 0, shopRefresh: 0, pityDry: 0, streakWin: 0, streakLoss: 0,

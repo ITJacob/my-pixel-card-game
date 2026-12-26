@@ -76,7 +76,7 @@
         <caption>战役循环五步（每步的定稿规则与出处）</caption>
         <thead><tr><th scope="col">步骤</th><th scope="col">发生什么</th><th scope="col">定稿数值与出处</th></tr></thead>
         <tbody>
-          <tr><th scope="row">① 开局</th><td>随机三选一，你<strong>免费</strong>选一个英雄（零金币），<a href="glossary.html#life">生命</a>置 10。</td><td>免费 · 生命 10 <cite class="source">ddd/00 §五</cite></td></tr>
+          <tr><th scope="row">① 开局</th><td>随机三选一，你<strong>免费</strong>选一个英雄（选英雄不扣金币），并自带 <strong>10 金</strong>启动资金（选完照常直接打第 1 轮，第 1 轮结算后进入整备即可在商店花掉；这笔本金也按规则计利息）；<a href="glossary.html#life">生命</a>置 10。</td><td>选英雄免费 · 启动 10 金 · 生命 10 <cite class="source">ddd/07 §一 · play/src/run/config.ts</cite></td></tr>
           <tr><th scope="row">② 对局</th><td>编队冻结后纯观战，零决策输入。</td><td><a href="glossary.html#battle">对局</a>内不接输入 <cite class="source">ddd/01 §一</cite></td></tr>
           <tr><th scope="row">③ 结算</th><td>胜 +3 金、败 +0 金；连胜与连败规则对称：从第 2 连胜/连败起每层边际 +1、最多计 3 层（首胜/首败均 +0，第 2 场 +1、第 3 场 +2、第 4 场起每轮 +3，封顶 +3），再按 <span class="mono">floor(金币×0.1)</span> 结算利息（上限 5）；败一次生命 −1。</td><td>基础 3 / 0；连胜败每层 1、截断 3 层（首层 0）；利息上限 5 <cite class="source">ddd/07 §五 · play/src/run/campaign.ts</cite></td></tr>
           <tr><th scope="row">④ 整备</th><td>先看下一轮敌方情报，再买英雄、买技能、调站位、按需刷新。</td><td>情报先于购买与站位公开 <cite class="source">ddd/07 §一</cite></td></tr>

@@ -18,11 +18,6 @@ function ensurePopover(): HTMLDivElement {
   popoverEl.className = 'tip-popover';
   popoverEl.setAttribute('role', 'tooltip');
   popoverEl.hidden = true;
-  popoverEl.addEventListener('mouseenter', () => clearCloseTimer());
-  popoverEl.addEventListener('mouseleave', () => {
-    if (!pinned) scheduleClose();
-  });
-  popoverEl.addEventListener('pointerdown', (event) => event.stopPropagation());
   document.body.append(popoverEl);
   bindGlobalListeners();
   return popoverEl;
@@ -48,9 +43,9 @@ function bindGlobalListeners(): void {
   document.addEventListener('pointerdown', (event) => {
     if (!popoverEl || popoverEl.hidden) return;
     const node = event.target as Node | null;
-    if (node && (popoverEl.contains(node) || activeTarget?.contains(node))) return;
+    if (node && activeTarget?.contains(node)) return;
     closeTipsNow();
-  });
+  }, true);
   window.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && popoverEl && !popoverEl.hidden) closeTipsNow();
   });
@@ -147,7 +142,7 @@ export function attachTip(target: HTMLElement, content: TipContent, options: Tip
   });
   target.addEventListener('mouseleave', () => {
     clearOpenTimer();
-    if (!pinned || activeTarget !== target) scheduleClose();
+    scheduleClose();
   });
   target.addEventListener('focus', () => {
     if (!pinned) showFor(target, false);

@@ -1,4 +1,5 @@
 import { Application, Container, Graphics, Text } from 'pixi.js';
+import { closeGameDialog, confirmDialog } from '../ui/dialog.js';
 import { TICK_MS } from '../sim/constants.js';
 import { skillById } from '../sim/content/index.js';
 import type { Battle, BattleEvent } from '../sim/types.js';
@@ -38,6 +39,7 @@ export class BattleView {
   private userMovedCamera = false;
   private initialized = false;
   private lastLogLength = 0;
+  private lastVisualPhase = '';
   private finished = false;
   private abandoned = false;
 
@@ -59,10 +61,17 @@ export class BattleView {
       skip: () => this.playback.skip(),
       surrender: () => {
         if (this.abandoned || this.finished) return;
-        if (window.confirm('确认弃局？将放弃观战，并按推进至真实终局的结果结算。')) {
+        void confirmDialog({
+          title: '弃局投降？',
+          message: '将放弃继续观战，按当前战局推进至真实结果结算。',
+          confirmText: '确认弃局',
+          cancelText: '继续战斗',
+          danger: true,
+        }).then((ok) => {
+          if (!ok || this.abandoned || this.finished) return;
           this.abandoned = true;
           this.playback.skip();
-        }
+        });
       },
       zoomIn: () => this.zoomBy(1.35),
       zoomOut: () => this.zoomBy(1 / 1.35),
@@ -251,6 +260,16 @@ export class BattleView {
       view.update(unit, casts[0]?.remain ?? 0, casts[0]?.choice.slot ?? -1, castSkill ? (castSkill.name ?? castSkill.displayName ?? '') : '');
     }
     for (const event of events) this.consumeVisualEvent(event);
+    if (this.battle.phase !== this.lastVisualPhase) {
+      this.lastVisualPhase = this.battle.phase;
+      this.app.renderer.background.color = this.battle.phase === 'night'
+        ? 0x273248
+        : this.battle.phase === 'hell_day'
+          ? 0x7d4328
+          : this.battle.phase === 'hell_night'
+            ? 0x3d1c22
+            : PALETTE.paper;
+    }
     this.board.update(this.battle);
     this.hud.update(this.battle, this.playback.speed, this.playback.paused);
   }
@@ -362,6 +381,7 @@ export class BattleView {
   private finish(): void {
     if (this.finished) return;
     this.finished = true;
+    closeGameDialog(false);
     this.playback.destroy();
     this.sync();
     for (const unit of this.battle.units) {

@@ -1,5 +1,5 @@
 import { statusById } from './content/index.js';
-import { COLS, ENERGY_MAX, GAUGE, TALENT_SLOT } from './constants.js';
+import { COLS, ENERGY_MAX, GAUGE, HELL_DAMAGE_MULT, isHellPhase, TALENT_SLOT } from './constants.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf, ringCells } from './geometry.js';
 import { unitById } from './policy.js';
@@ -34,15 +34,16 @@ function queueDeath(battle: Battle, attacker: Unit | null, victim: Unit): void {
 
 export function dealDamage(battle: Battle, attacker: Unit, victim: Unit, damage: number, isReflect = false): number {
   if (!victim.alive) return 0;
+  const applied = isHellPhase(battle.phase) && damage > 0 ? Math.max(1, Math.round(damage * HELL_DAMAGE_MULT)) : damage;
   if (battle.ward?.active && victim.team === 1) {
     battle.ward.blockedHits++;
-    emit(battle, { type: 'WardBlocked', unitId: attacker.id, targetId: victim.id, team: attacker.team, value: damage });
+    emit(battle, { type: 'WardBlocked', unitId: attacker.id, targetId: victim.id, team: attacker.team, value: applied });
     return 0;
   }
-  victim.hp -= damage;
-  battle.metrics[attacker.team].damage += damage;
-  if (isReflect) battle.metrics[attacker.team].reflectDmg += damage;
-  emit(battle, { type: 'DamageApplied', unitId: attacker.id, targetId: victim.id, team: attacker.team, value: damage });
+  victim.hp -= applied;
+  battle.metrics[attacker.team].damage += applied;
+  if (isReflect) battle.metrics[attacker.team].reflectDmg += applied;
+  emit(battle, { type: 'DamageApplied', unitId: attacker.id, targetId: victim.id, team: attacker.team, value: applied });
   queueDeath(battle, attacker, victim);
   if (!isReflect && attacker.alive && victim.alive) {
     for (const status of victim.statuses) {
@@ -55,7 +56,7 @@ export function dealDamage(battle: Battle, attacker: Unit, victim: Unit, damage:
       }
     }
   }
-  return damage;
+  return applied;
 }
 
 type DisplacePlan =

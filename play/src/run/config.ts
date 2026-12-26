@@ -2,6 +2,7 @@ import type { Rarity } from '../sim/types.js';
 
 export const ROUNDS = 50;
 export const LIFE_START = 10;
+export const START_GOLD = 10;
 export const MAX_TEAM = 4;
 export const SHOP_SLOTS = 4;
 export const GOLD_WIN = 3;

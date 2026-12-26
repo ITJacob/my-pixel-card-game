@@ -1579,3 +1579,102 @@ h1, h2, h3, p { margin-top: 0; }
   font-size: .8rem;
   min-height: 8rem;
 }
+
+.battle-summary[data-phase="night"] { background: #2d3a54; color: #f3ead5; }
+.battle-summary[data-phase="hell_day"] { background: #9c4e29; color: #fff6e8; }
+.battle-summary[data-phase="hell_night"] { background: #4a1d24; color: #ffe9e2; }
+
+/* 商店购买按钮可达性与自绘确认弹窗（替代原生 alert/confirm） */
+.tip-popover { pointer-events: none !important; }
+
+.skill-offer-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, auto);
+  align-content: start;
+  align-items: start;
+  gap: .55rem;
+}
+.skill-offer {
+  overflow: visible;
+  height: auto;
+}
+.skill-offer > * { flex-shrink: 0; }
+.skill-offer .skill-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.skill-offer .skill-status-chips { flex-wrap: nowrap; overflow: hidden; }
+.skill-offer .skill-status-chips .tip-chip { flex-shrink: 0; }
+.skill-offer .buy-controls { flex-shrink: 0; margin-top: .15rem; }
+.skill-offer .purchase-reason { flex-shrink: 0; }
+.shop-slot-empty { min-height: 5rem; align-self: start; }
+
+@media (max-width: 700px) {
+  .skill-offer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, auto); }
+}
+@media (max-width: 520px), (max-height: 640px) {
+  .skill-shop-tab { overflow-y: auto; }
+}
+
+.game-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  background: rgba(32, 29, 22, .46);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.game-dialog {
+  width: min(420px, 100%);
+  background: #fffaf0;
+  border: 3px solid #282720;
+  border-radius: 8px;
+  box-shadow: 6px 6px 0 #282720;
+  padding: .85rem 1rem .9rem;
+  color: #282720;
+  outline: none;
+}
+.game-dialog-head { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+.game-dialog-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  border: 2px solid #282720;
+  background: #f3d089;
+  font-weight: 800;
+  font-size: .85rem;
+  flex-shrink: 0;
+}
+.game-dialog-badge.is-danger { background: #e58b73; color: #fffaf0; }
+.game-dialog-title { margin: 0; font-size: 1.05rem; font-weight: 800; }
+.game-dialog-message {
+  margin: 0 0 .85rem;
+  font-size: .88rem;
+  line-height: 1.55;
+  color: #3d3a31;
+  white-space: pre-line;
+}
+.game-dialog-actions { display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
+.game-dialog-btn {
+  border: 2px solid #282720;
+  border-radius: 5px;
+  background: #fffaf0;
+  padding: .38rem .85rem;
+  font-size: .86rem;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 #282720;
+  cursor: pointer;
+}
+.game-dialog-btn:hover { background: #ead9b9; }
+.game-dialog-confirm { background: #c6dbcc; }
+.game-dialog-confirm:hover { background: #b4d1bc; }
+.game-dialog-confirm.is-danger { background: #d96b52; color: #fffaf0; }
+.game-dialog-confirm.is-danger:hover { background: #c45b42; }
+.game-dialog-btn:focus-visible { outline: 3px solid #d49a37; outline-offset: 2px; }

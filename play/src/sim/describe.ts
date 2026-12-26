@@ -153,8 +153,12 @@ export function predicateText(when: Predicate | string | undefined): string {
     case 'any_of': return (when.conditions ?? []).map(predicateText).join('，或') || '不满足';
     case 'not': return `并非「${predicateText(when.condition ?? { type: 'always' })}」`;
     case 'phase_is': {
-      const phase = when.phase ?? (when.value === 'night' ? 'night' : when.value === 'day' ? 'day' : 'day');
-      return phase === 'night' ? '当前是夜晚' : '当前是白昼';
+      const raw = when.phase ?? when.value;
+      if (raw === 'night') return '当前是黑夜';
+      if (raw === 'hell') return '当前处于炼狱';
+      if (raw === 'hell_day') return '当前是炼狱白天';
+      if (raw === 'hell_night') return '当前是炼狱黑夜';
+      return '当前是白天';
     }
     case 'meter_compare': return `目标量表达到 ${tierValue(when, METER_TIERS)}`;
     case 'shadow_compare': return `影辉达到 ${when.min ?? (typeof when.value === 'number' ? when.value : 3)}`;

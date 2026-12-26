@@ -1,5 +1,5 @@
 import {
-  BASE_PATTERN, COLS, ENERGY_MAX, ENERGY_START, GAUGE, MAX_TICKS, PHASE_TICKS,
+  BASE_PATTERN, COLS, ENERGY_MAX, ENERGY_START, GAUGE, MAX_TICKS, PHASE_SEGMENT_TICKS, PHASE_SEQUENCE, PHASE_VALUES,
   ROWS, SHADOW_MAX, TICK_MS,
 } from './constants.js';
 import { assertBand } from './describe.js';
@@ -206,18 +206,23 @@ function moveAll(battle: Battle, first: Team): void {
   }
 }
 
+export function phaseForTick(tick: number): Battle['phase'] {
+  const index = Math.min(PHASE_SEQUENCE.length - 1, Math.max(0, Math.floor((tick - 1) / PHASE_SEGMENT_TICKS)));
+  return PHASE_SEQUENCE[index];
+}
+
 function advanceClock(battle: Battle): void {
   battle.consumedSinks.clear();
   battle.tick++;
   const previousPhase = battle.phase;
-  battle.phase = Math.floor((battle.tick + battle.jitter) / PHASE_TICKS) % 2 === 0 ? 'day' : 'night';
+  battle.phase = phaseForTick(battle.tick);
   if (battle.phase !== previousPhase) {
     emit(battle, {
-      type: 'PhaseChanged', value: battle.phase === 'night' ? 1 : 0,
+      type: 'PhaseChanged', value: PHASE_VALUES[battle.phase],
       data: { phase: battle.phase },
     });
   }
-  if (battle.phase === 'night' && battle.tick % 12 === 0) {
+  if (battle.phase !== 'day' && battle.tick % 12 === 0) {
     const before: [number, number] = [...battle.shadow];
     battle.shadow[0] = Math.min(SHADOW_MAX, battle.shadow[0] + 1);
     battle.shadow[1] = Math.min(SHADOW_MAX, battle.shadow[1] + 1);

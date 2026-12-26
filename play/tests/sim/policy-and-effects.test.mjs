@@ -285,7 +285,7 @@ test('policy contract: twin branches, battle sink mutual exclusion, chance=false
     talent: neverSkill, skills: [talent, neverSkill, null, null], policies: ['twin', null, null, null],
   });
   const battle = createBattle(112, setup);
-  battle.phase = 'night';
+  battle.tick = 150;
   battle.shadow = [6, 6];
   for (const unit of battle.units.filter((u) => u.team === 0)) unit.gauge = GAUGE;
   step(battle);

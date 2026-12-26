@@ -330,7 +330,7 @@ export interface Battle {
   setup: BattleSetup;
   tick: number;
   jitter: number;
-  phase: 'day' | 'night';
+  phase: 'day' | 'night' | 'hell_day' | 'hell_night';
   shadow: [number, number];
   units: Unit[];
   occ: Set<number>;

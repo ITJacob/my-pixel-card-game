@@ -5,6 +5,13 @@ import {
   endReasonLabel, reasonLabel, skillDisplayName, statusName, triggerLabel,
 } from './labels.js';
 
+function battlePhaseLabel(phase: string): string {
+  if (phase === 'night') return '黑夜';
+  if (phase === 'hell_day') return '炼狱白天';
+  if (phase === 'hell_night') return '炼狱黑夜';
+  return '白天';
+}
+
 function cellsText(cells: Array<{ col: number; row: number }> | undefined): string {
   if (!cells?.length) return '';
   const shown = cells.slice(0, 4).map((cell) => `(${cell.col},${cell.row})`).join('、');
@@ -25,7 +32,7 @@ export class ReportPanel {
       const unit = id ? battle.units.find((item) => item.id === id) : undefined;
       return unit ? `${unit.team === 0 ? '我方' : '敌方'}「${unit.def.name ?? '单位'}」` : '目标单位';
     };
-    const phaseText = report.phase === 'day' ? '白昼' : report.phase === 'night' ? '夜晚' : '相位';
+    const phaseText = battlePhaseLabel(report.phase);
     const summary = document.createElement('p');
     summary.textContent = `终局原因：${endReasonLabel(report.reason)} · 总伤害 ${report.totalDamage[0]} : ${report.totalDamage[1]} · 出手 ${report.totalActions} 次 · 终局${phaseText} · 影辉 ${report.shadow.join('/')}`;
     this.element.append(summary);
