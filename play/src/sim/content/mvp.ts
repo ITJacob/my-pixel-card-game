@@ -32,7 +32,13 @@ export const MVP_HERO_DATA = {
         {
           "type": "displace",
           "n": 1,
-          "dir": "push"
+          "dir": "push",
+          "wallSlam": {
+            "dmg": 12,
+            "stunTicks": 4,
+            "markCategory": "waybill",
+            "markTicks": 6
+          }
         }
       ]
     },
@@ -75,11 +81,12 @@ export const MVP_HERO_DATA = {
         "band": 3,
         "cd": 8,
         "cost": 3,
-        "shape": "single",
+        "shape": "ring",
+        "radius": 1,
         "target": {
           "side": "enemy",
-          "pick": "stable",
-          "limit": 1
+          "pick": "nearest",
+          "limit": 3
         },
         "when": {
           "type": "target_displaced",
@@ -88,7 +95,7 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "damage",
-            "dmg": 24
+            "dmg": 54
           },
           {
             "type": "mark",
@@ -198,6 +205,11 @@ export const MVP_HERO_DATA = {
             "dmg": 18
           },
           {
+            "type": "displace",
+            "n": 1,
+            "dir": "pull"
+          },
+          {
             "type": "mark",
             "category": "snare",
             "ticks": 10
@@ -235,13 +247,14 @@ export const MVP_HERO_DATA = {
         "chainLevel": "L4",
         "prerequisite": "sk_l3_05B",
         "band": 3,
-        "cd": 18,
+        "cd": 16,
         "cost": 4,
-        "shape": "single",
+        "shape": "ring",
+        "radius": 1,
         "target": {
           "side": "enemy",
           "pick": "stable",
-          "limit": 1
+          "limit": 3
         },
         "when": {
           "type": "in_zone"
@@ -249,7 +262,14 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "damage",
-            "dmg": 36
+            "dmg": 66,
+            "bonusIfCategory": "snare",
+            "bonusDmg": 22
+          },
+          {
+            "type": "mark",
+            "category": "vulnerable",
+            "ticks": 8
           }
         ]
       }
@@ -287,7 +307,8 @@ export const MVP_HERO_DATA = {
         },
         {
           "type": "gauge_shift",
-          "gauge": 6
+          "gauge": 8,
+          "energy": 1
         }
       ]
     },
@@ -308,12 +329,17 @@ export const MVP_HERO_DATA = {
         },
         "when": {
           "type": "ally_hp_below",
-          "pct": 50
+          "pct": 55
         },
         "effects": [
           {
             "type": "heal",
-            "amount": 22
+            "amount": 18
+          },
+          {
+            "type": "shield",
+            "amount": 24,
+            "ticks": 8
           }
         ]
       },
@@ -338,7 +364,7 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "damage",
-            "dmg": 36
+            "dmg": 32
           },
           {
             "type": "gauge_shift",
@@ -353,27 +379,93 @@ export const MVP_HERO_DATA = {
         "chainLevel": "L4",
         "prerequisite": "sk_l3_14A",
         "band": 0,
-        "cd": 10,
+        "cd": 12,
         "cost": 4,
         "shape": "single",
         "target": {
-          "side": "enemy",
-          "pick": "stable",
-          "limit": 1
+          "side": "ally",
+          "pick": "lowest_hp_percent",
+          "limit": 3
         },
-        "when": {
-          "type": "hp_percent",
-          "pct": 50
-        },
+        "branches": [
+          {
+            "id": "full_moon",
+            "when": {
+              "type": "phase_is",
+              "phase": "night"
+            },
+            "band": 0,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 0,
+            "target": {
+              "side": "ally",
+              "pick": "lowest_hp_percent",
+              "limit": 3
+            },
+            "shape": "single",
+            "effects": [
+              {
+                "type": "shield",
+                "amount": 24,
+                "ticks": 8
+              },
+              {
+                "type": "gauge_shift",
+                "gauge": 24,
+                "energy": 1
+              }
+            ]
+          },
+          {
+            "id": "day_brew",
+            "when": {
+              "type": "all_of",
+              "conditions": [
+                {
+                  "type": "phase_is",
+                  "phase": "day"
+                },
+                {
+                  "type": "has_ally_category",
+                  "category": "dawn"
+                }
+              ]
+            },
+            "band": 0,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 1,
+            "target": {
+              "side": "enemy",
+              "pick": "stable",
+              "limit": 1
+            },
+            "shape": "single",
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 26
+              },
+              {
+                "type": "gauge_shift",
+                "gauge": 20,
+                "energy": 1,
+                "onLowestAlly": true
+              }
+            ]
+          }
+        ],
         "effects": [
           {
-            "type": "damage",
-            "dmg": 42
+            "type": "shield",
+            "amount": 24,
+            "ticks": 8
           },
           {
             "type": "gauge_shift",
             "gauge": 24,
-            "onLowestAlly": true
+            "energy": 1
           }
         ]
       }
@@ -681,7 +773,7 @@ export const MVP_STATUS_DATA = {
     "category": "dawn",
     "duration": 8,
     "maxStacks": 2,
-    "stackPolicy": "refresh",
+    "stackPolicy": "independent",
     "trigger": "on_expire",
     "effects": [
       {

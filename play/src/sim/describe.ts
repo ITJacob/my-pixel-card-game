@@ -1,5 +1,5 @@
 import { DISPLACE_WINDOW, HP_TIERS, METER_TIERS, SURROUND_MIN } from './constants.js';
-import { maxHits, narrowBatch, resolveBatch } from './targeting.js';
+import { effectiveSkillForBranch, maxHits, narrowBatch, resolveBatch } from './targeting.js';
 import { LEGACY_SKILLS, LEGACY_STATUSES } from './content/legacy.js';
 import { MVP_HERO_DATA, MVP_STATUS_DATA } from './content/mvp.js';
 import type { Band, Effect, PolicyBranch, Predicate, SkillDef, StatusDef, TargetSpec } from './types.js';
@@ -18,7 +18,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   affliction: '苦难', breach: '破壁', ledger: '挂账', vigil: '值守', quarry: '围猎',
   lease: '借约', debt: '债约', ban: '禁令', hack: '扭曲', appraise: '估价', oath: '誓约',
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
-  snare: '围困',
+  snare: '围困', vulnerable: '易伤', stun: '眩晕',
 };
 
 const STATUS_NAMES: Record<string, string> = {
@@ -316,6 +316,20 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
         full: `「围困」持续 ${t} 拍、最多 1 层：持有期间不能自主移动（仍可原地出技能，量表能量照涨），外力推/拉/换位照常生效，到期恢复。`,
       };
     }
+    if (category === 'stun') {
+      return {
+        key: `cat:${category}`, name: '眩晕', kind: 'mark', role: 'apply',
+        inline: `不能移动也不能出手`,
+        full: `「眩晕」持续 ${t} 拍、最多 1 层：持有期间不能自主移动，也不能普攻或施放技能（外力推/拉/换位照常生效），到期恢复。`,
+      };
+    }
+    if (category === 'vulnerable') {
+      return {
+        key: `cat:${category}`, name: '易伤', kind: 'mark', role: 'apply',
+        inline: `受到的非反伤伤害提高 25%`,
+        full: `「易伤」持续 ${t} 拍、最多 1 层：持有期间受到的非反伤伤害提高 25%（四舍五入取整），供全队集火放大伤害。`,
+      };
+    }
     if (def && def.effects.length > 0 && def.trigger !== 'on_opportunity') {
       return {
         key: `cat:${category}`, name: catName(category), kind: 'mark', role: 'apply',
@@ -334,9 +348,13 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
   const name = catName(category);
   const body = category === 'snare'
     ? `「围困」的效果：持有期间不能自主移动，仍可原地出手。`
-    : def && hasRealTriggerEffects(def)
-      ? `「${name}」本身效果：${statusExplainFull(def)}`
-      : `「${name}」本身说明：${pureMarkUseNote(category, def).detail}。`;
+    : category === 'stun'
+      ? `「眩晕」的效果：持有期间不能自主移动，也不能普攻或施放技能。`
+      : category === 'vulnerable'
+        ? `「易伤」的效果：持有期间受到的非反伤伤害提高 25%。`
+        : def && hasRealTriggerEffects(def)
+          ? `「${name}」本身效果：${statusExplainFull(def)}`
+          : `「${name}」本身说明：${pureMarkUseNote(category, def).detail}。`;
   return {
     key: `cat:${category}`, name, kind: def && hasRealTriggerEffects(def) ? 'status' : 'mark', role: 'read',
     inline: `条件读取「${name}」`,
@@ -352,7 +370,11 @@ export function relatedInfoForSkill(skill: SkillDef): RelatedStatusInfo[] {
     byKey.set(key, item);
     out.push(item);
   };
-  for (const effect of skill.effects) {
+  const allEffects = [
+    ...skill.effects,
+    ...(skill.branches ?? []).flatMap((branch) => branch.effects ?? []),
+  ];
+  for (const effect of allEffects) {
     if (effect.type === 'mount_status' && effect.statusId) {
       const def = RAW_STATUS_BY_ID.get(effect.statusId);
       if (!def) continue;
@@ -366,6 +388,21 @@ export function relatedInfoForSkill(skill: SkillDef): RelatedStatusInfo[] {
     } else if (effect.type === 'mark' && effect.category) {
       const item = categoryRelatedItem(effect.category, 'apply', effect.ticks);
       pushApply(item.key, item);
+    } else if (effect.type === 'shield') {
+      pushApply('effect:shield', {
+        key: 'effect:shield', name: '护盾', kind: 'status', role: 'apply',
+        inline: `抵挡伤害，持续 ${effect.ticks ?? 8} 拍`,
+        full: `「护盾」：提供持续 ${effect.ticks ?? 8} 拍的临时护盾，受到伤害时先扣护盾再扣生命，到期消散。`,
+      });
+    } else if (effect.type === 'displace' && effect.wallSlam) {
+      if (effect.wallSlam.stunTicks) {
+        const stunItem = categoryRelatedItem('stun', 'apply', effect.wallSlam.stunTicks);
+        pushApply(stunItem.key, stunItem);
+      }
+      if (effect.wallSlam.markCategory) {
+        const markItem = categoryRelatedItem(effect.wallSlam.markCategory, 'apply', effect.wallSlam.markTicks);
+        pushApply(markItem.key, markItem);
+      }
     } else if (effect.type === 'hex_zone') {
       pushApply('zone:hex', {
         key: 'zone:hex', name: '地面格域', kind: 'zone', role: 'zone',
@@ -406,7 +443,10 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     }
     case 'displace': {
       if (effect.dir === 'swap') return join('交换位置');
-      return join(`${effect.dir === 'pull' ? '拉拽' : '击退'} ${effect.n ?? 1} 格`);
+      const slam = effect.wallSlam
+        ? `（受阻壁咚：追加 ${effect.wallSlam.dmg} 点撞伤${effect.wallSlam.stunTicks ? `与 ${effect.wallSlam.stunTicks} 拍眩晕` : ''}${effect.wallSlam.markCategory ? `，并贴上「${catName(effect.wallSlam.markCategory)}」` : ''}）`
+        : '';
+      return join(`${effect.dir === 'pull' ? '拉拽' : '击退'} ${effect.n ?? 1} 格${slam}`);
     }
     case 'mount_status': {
       const def = RAW_STATUS_BY_ID.get(effect.statusId ?? '');
@@ -432,6 +472,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
       return join(parts.join('，'));
     }
     case 'heal': return join(`回复 ${effect.amount ?? 0} 点生命`);
+    case 'shield': return join(`提供 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）`);
     case 'reflect_dmg': return join(`反震 ${effect.amount ?? effect.dmg ?? 0} 点伤害`);
     case 'detonate_category': return join(`引爆${catName(effect.category)}标记（基础 ${effect.baseDmg ?? 0} + 每层 ${effect.perStackDmg ?? 0} 点伤害）`);
     default: return join('结算效果');
@@ -442,25 +483,36 @@ function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<ty
   const narrowed = narrowBatch(batch, effect);
   const scope = scopeText(narrowed.target, narrowed.shape, narrowed.target.limit);
   const side = narrowed.target?.side ?? batch.target?.side;
-  const healish = effect.type === 'heal' || (effect.type === 'gauge_shift' && (effect.gauge ?? 0) >= 0) || effect.type === 'mount_status';
+  const healish = effect.type === 'heal' || effect.type === 'shield' || (effect.type === 'gauge_shift' && (effect.gauge ?? 0) >= 0) || effect.type === 'mount_status';
   const giveWord = side === 'enemy' && !effect.onLowestAlly ? '对' : healish ? '给' : '对';
   if (effect.onSelf) {
     if (effect.type === 'gauge_shift') {
       const parts = [`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`];
       if (effect.energy) parts.push(`能量 ${effect.energy > 0 ? '+' : ''}${effect.energy}`);
+      if (effect.cd) parts.push(`冷却 ${effect.cd > 0 ? '+' : ''}${effect.cd}`);
       return { subj: '自身', verb: parts.join('，') };
     }
     if (effect.type === 'heal') return { subj: '', verb: `自身回复 ${effect.amount ?? 0} 点生命` };
+    if (effect.type === 'shield') return { subj: '', verb: `自身获得 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）` };
     return { subj: '', verb: effectNumberText(effect, skill, batch) };
   }
   if (effect.onLowestAlly) {
     const lowestScope = '血量比例最低的队友';
-    if (effect.type === 'gauge_shift') return { subj: `给${lowestScope}`, verb: `量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}` };
+    if (effect.type === 'gauge_shift') {
+      const parts = [`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`];
+      if (effect.energy) parts.push(`能量 ${effect.energy > 0 ? '+' : ''}${effect.energy}`);
+      if (effect.cd) parts.push(`冷却 ${effect.cd > 0 ? '+' : ''}${effect.cd}`);
+      return { subj: `给${lowestScope}`, verb: parts.join('，') };
+    }
     if (effect.type === 'heal') return { subj: `为${lowestScope}`, verb: `回复 ${effect.amount ?? 0} 点生命` };
+    if (effect.type === 'shield') return { subj: `给${lowestScope}`, verb: `提供 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）` };
     return { subj: `给${lowestScope}`, verb: effectNumberText(effect, skill, batch).replace(/^作用于生命比例最低的队友，/, '') };
   }
   if (effect.type === 'gauge_shift' && !effect.target && !effect.shape) {
-    return { subj: giveWord === '给' ? `给${scope}` : `对${scope}`, verb: `量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}` };
+    const parts = [`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`];
+    if (effect.energy) parts.push(`能量 ${effect.energy > 0 ? '+' : ''}${effect.energy}`);
+    if (effect.cd) parts.push(`冷却 ${effect.cd > 0 ? '+' : ''}${effect.cd}`);
+    return { subj: giveWord === '给' ? `给${scope}` : `对${scope}`, verb: parts.join('，') };
   }
   const targetPrefix = giveWord === '给' ? `${giveWord}${scope}` : `对${scope}`;
   if (effect.type === 'heal' && side === 'enemy') {
@@ -477,16 +529,17 @@ function bareEffectVerb(effect: Effect, skill: SkillDef, batch: ReturnType<typeo
   for (const p of prefixes) if (full.startsWith(p)) return full.slice(p.length);
   const idx = full.indexOf('造成 ');
   if (idx >= 0 && effect.type === 'damage') return full.slice(idx);
-  const m = full.match(/^(?:对|给)[^，；]*?(造成|回复|挂上|施加|铺出|引爆|交换位置|击退|拉拽|量表|反震)/);
+  const m = full.match(/^(?:对|给)[^，；]*?(造成|回复|提供|挂上|施加|铺出|引爆|交换位置|击退|拉拽|量表|反震)/);
   if (m && m.index === 0) return full.slice(m[0].length - m[1].length);
   return full;
 }
 
-export function describeBranch(branch: Pick<PolicyBranch, 'when' | 'band'>, skill: SkillDef): string {
-  const batch = resolveBatch(skill);
+export function describeBranch(branch: Pick<PolicyBranch, 'when' | 'band' | 'target' | 'shape' | 'radius' | 'length' | 'effects'>, skill: SkillDef): string {
+  const effSkill = effectiveSkillForBranch(skill, branch);
+  const batch = resolveBatch(effSkill);
   const segments: Array<{ subj: string; text: string; count?: number }> = [];
-  for (const effect of skill.effects) {
-    const { subj, verb } = effectSubjAndVerb(effect, skill, batch);
+  for (const effect of effSkill.effects) {
+    const { subj, verb } = effectSubjAndVerb(effect, effSkill, batch);
     const sentence = subj ? `${subj}${verb}` : verb;
     const prev = segments[segments.length - 1];
     if (prev && prev.subj === subj && subj) {
@@ -498,11 +551,11 @@ export function describeBranch(branch: Pick<PolicyBranch, 'when' | 'band'>, skil
     }
   }
   const body = segments.map((item) => item.text).join('；') || '无附加效果';
-  const cast = (skill.castTime ?? 0) > 0 ? `，吟唱 ${skill.castTime} 拍` : '';
+  const cast = (effSkill.castTime ?? 0) > 0 ? `，吟唱 ${effSkill.castTime} 拍` : '';
   const bandText = `${BAND_NAMES[assertBand(branch.band)]}档`;
   const condText = predicateText(branch.when).replace(/%$/, '% ').replace(/≥ (\d+)$/, '≥ $1 ');
   const head = isTrivialWhen(branch.when) ? bandText : `${bandText} · 当${condText}时`;
-  return `${head}：${body}${cast}（耗 ${skill.cost} 能量，冷却 ${skill.cd} 拍）。`;
+  return `${head}：${body}${cast}（耗 ${effSkill.cost} 能量，冷却 ${effSkill.cd} 拍）。`;
 }
 
 export function describeSkill(skill: SkillDef): string {
@@ -521,7 +574,7 @@ export function skillCardText(skill: SkillDef): string {
   }).join(' / ');
 }
 
-function policyBranchesForCard(skill: SkillDef): Array<Pick<PolicyBranch, 'when' | 'band'>> {
+function policyBranchesForCard(skill: SkillDef): Array<Pick<PolicyBranch, 'when' | 'band' | 'target' | 'shape' | 'radius' | 'length' | 'effects'>> {
   if (skill.branches?.length) return skill.branches;
   const band = skill.band !== undefined ? assertBand(skill.band) : policyBandValue(skill.defaultPolicy);
   return [{ when: skill.when ?? skill.defaultPolicy ?? 'always', band }];

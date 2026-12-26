@@ -89,7 +89,7 @@ export function mountLegacyMark(battle: Battle, target: Unit, category: string, 
   const def = statusDefForMarkCategory(category);
   if (def) return mountWithDef(battle, target, def, { category, duration: ticks });
   const fallback: StatusDef = {
-    id: 'legacy_mark', category, duration: ticks, maxStacks: 1,
+    id: `legacy_mark_${category}`, category, duration: ticks, maxStacks: 1,
     stackPolicy: 'refresh', trigger: 'on_opportunity', effects: [],
   };
   return mountWithDef(battle, target, fallback, { category, duration: ticks });

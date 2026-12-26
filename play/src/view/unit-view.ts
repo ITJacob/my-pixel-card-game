@@ -105,8 +105,12 @@ export class UnitView {
       this.statusText.text = '';
       return;
     }
+    const shieldTotal = unit.shields.reduce((sum, sh) => sum + (sh.remain > 0 ? sh.amount : 0), 0);
     this.bars.roundRect(-25, -37, 50, 5, 2).fill(PALETTE.paperDark);
     this.bars.roundRect(-25, -37, 50 * Math.max(0, unit.hp / unit.maxHp), 5, 2).fill(unit.team === 0 ? PALETTE.ally : PALETTE.enemy);
+    if (shieldTotal > 0) {
+      this.bars.roundRect(-25, -42, 50 * Math.min(1, shieldTotal / unit.maxHp), 3.5, 1.5).fill(0x5da9c8);
+    }
     this.bars.roundRect(-25, 33, 50, 3, 1).fill(PALETTE.paperDark);
     this.bars.roundRect(-25, 33, 50 * Math.min(1, unit.gauge / 75), 3, 1).fill(PALETTE.gold);
 
@@ -128,7 +132,7 @@ export class UnitView {
     }
     const entries = [...totals.entries()];
     this.statusText.text = entries.slice(0, 3).map(([category, info]) => `${categoryLabel(category)}×${info.stacks}·${info.remain}拍`).join(' ') + (entries.length > 3 ? '…' : '');
-    this.hpText.text = `${Math.ceil(unit.hp)}`;
+    this.hpText.text = shieldTotal > 0 ? `${Math.ceil(unit.hp)}+${Math.ceil(shieldTotal)}` : `${Math.ceil(unit.hp)}`;
     const cds = [unit.talentCd, ...unit.cd].filter((value) => value > 0).slice(0, 2);
     this.resourceText.text = `能 ${unit.energy} · 冷 ${cds.length ? cds.join('/') : '就绪'}`;
   }

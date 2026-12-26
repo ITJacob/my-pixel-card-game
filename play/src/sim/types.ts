@@ -34,7 +34,7 @@ export interface BatchSpec {
 }
 
 export type EffectType = 'damage' | 'displace' | 'hex_zone' | 'mark' | 'mount_status'
-  | 'gauge_shift' | 'heal' | 'reflect_dmg' | 'detonate_category';
+  | 'gauge_shift' | 'heal' | 'reflect_dmg' | 'detonate_category' | 'shield';
 
 export type ShapeSpec = Omit<BatchSpec, 'target'>;
 
@@ -63,6 +63,7 @@ export interface Effect {
   onAttacker?: boolean;
   onLowestAlly?: boolean;
   onSelf?: boolean;
+  wallSlam?: { dmg: number; stunTicks?: number; markCategory?: string; markTicks?: number };
 }
 
 export type PredicateType =
@@ -100,6 +101,11 @@ export interface PolicyBranch {
   sinkScope: SinkScope;
   order: number;
   label?: string;
+  target?: TargetSpec;
+  shape?: Shape;
+  radius?: number;
+  length?: number;
+  effects?: Effect[];
 }
 
 export interface Policy {
@@ -254,6 +260,7 @@ export interface Unit {
   lastKillTick: number;
   displacedTick: number;
   statuses: StatusInstance[];
+  shields: Array<{ amount: number; remain: number }>;
   casting: number;
   intent: Intent;
   moveDest: Cell | null;
@@ -330,7 +337,8 @@ export interface Battle {
   setup: BattleSetup;
   tick: number;
   jitter: number;
-  phase: 'day' | 'night' | 'hell_day' | 'hell_night';
+  phase: 'day' | 'night';
+  hell: boolean;
   shadow: [number, number];
   units: Unit[];
   occ: Set<number>;

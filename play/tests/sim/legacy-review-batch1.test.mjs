@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { MVP_HEROES, SKILL_BY_ID, choose, createBattle, step } from '../../.test-dist/sim/index.js';
 import { describeSkill } from '../../.test-dist/sim/describe.js';
 import { policyBranches } from '../../.test-dist/sim/policy.js';
+import { resolveAction, flushEffects } from '../../.test-dist/sim/effects.js';
+import { getStacks } from '../../.test-dist/sim/statuses.js';
 import { catalogPrice, chainLevelKey } from '../../.test-dist/run/shop.js';
 import {
   CODEX_CATALOG, PLAYABLE_CATALOG, SHOP_EXCLUDED_SKILL_IDS, UNRATED_CHAIN_WEIGHTS,
@@ -11,8 +13,7 @@ import {
 
 const probe = SKILL_BY_ID.get('sk_l1_probe');
 const hero = MVP_HEROES.h04A;
-const l2 = hero.chain.find((s) => s.id === 'sk_l2_04A');
-const l3 = hero.chain.find((s) => s.id === 'sk_l3_04A');
+const h14A = MVP_HEROES.h14A;
 
 function dummyHero(id = 'legacy_dummy') {
   const t = { ...hero.talent, id: id + '_t', cost: 99, when: { type: 'chance' } };
@@ -71,28 +72,38 @@ test('L01/L03 fields unchanged and excluded cards never enter shop candidates or
   assert.equal(inspectSkillPurchase(state, 'forged-bank', 0).reason, '技能不在当前池');
 });
 
-test('L02 probe literal, explicit band/when and Chinese describe match approved L02 card', () => {
+test('reworked sk_l1_probe is band 1 vulnerable setup with clean Chinese describe and zero defaultPolicy', () => {
   assert.equal(probe.chainLevel, 'L1');
   assert.equal(probe.prerequisite, null);
-  assert.equal(probe.band, 3);
-  assert.equal(probe.dmg, 20);
-  assert.equal(probe.cd, 6);
+  assert.equal(probe.band, 1);
+  assert.equal(probe.dmg, 12);
+  assert.equal(probe.cd, 10);
   assert.equal(probe.cost, 3);
   assert.equal(probe.castTime, 0);
   assert.equal(probe.shape, 'single');
   assert.deepEqual(probe.target, { side: 'enemy', pick: 'stable', limit: 1 });
-  assert.deepEqual(probe.when, { type: 'target_not_displaced', window: 5 });
-  assert.deepEqual(probe.effects, [{ type: 'damage' }]);
-  assert.equal(probe.defaultPolicy, undefined, 'defaultPolicy removed so enemy policies cannot override');
+  assert.deepEqual(probe.when, {
+    type: 'all_of',
+    conditions: [
+      { type: 'target_not_displaced', window: 5 },
+      { type: 'missing_category', category: 'vulnerable' },
+    ],
+  });
+  assert.deepEqual(probe.effects, [
+    { type: 'damage', dmg: 12 },
+    { type: 'mark', category: 'vulnerable', ticks: 8 },
+  ]);
+  assert.equal(probe.defaultPolicy, undefined);
   assert.equal(probe.describe, describeSkill(probe));
-  assert.equal(probe.describe, '兑现档 · 当目标站稳了 5 拍时：对目标敌人造成 20 点伤害（耗 3 能量，冷却 6 拍）。');
+  assert.match(probe.describe, /^布设档 · /);
+  assert.match(probe.describe, /易伤/);
+  assert.match(probe.describe, /25%/);
 
   const branch = policyBranches(probe, null)[0];
-  assert.equal(branch.band, 3);
-  assert.deepEqual(branch.when, { type: 'target_not_displaced', window: 5 });
+  assert.equal(branch.band, 1);
 });
 
-test('L02 probe window boundary is strict: diff 5 stays quiet, diff 6 fires, and probe never displaces or refreshes displacedTick', () => {
+test('sk_l1_probe applies vulnerable (+25% non-reflect damage), respects window boundary, and stops when already vulnerable', () => {
   const e = dummyHero();
   for (const [diff, shouldFire] of [[0, false], [5, false], [6, true], [10, true]]) {
     const battle = createBattle(50, {
@@ -109,69 +120,46 @@ test('L02 probe window boundary is strict: diff 5 stays quiet, diff 6 fires, and
     target.displacedTick = 20 - diff;
     const choice = choose(battle, unit);
     assert.equal(choice?.skill?.id === 'sk_l1_probe', shouldFire, `diff=${diff} probe fire expectation`);
-    if (choice?.skill) assert.equal(choice.slot, 0);
   }
 
-  // Full 100-tick battle: talent cadence unchanged (7 casts) and displacedTick only refreshed by talent pushes
-  const runBattleWith = (skills) => {
-    const b = createBattle(13, {
-      teams: [
-        [{ hero, col: 4, row: 9, line: 0, talent: hero.talent, skills }],
-        [{ hero: dummyHero(), col: 4, row: 4, line: 0, skills: [] }],
-      ],
-    });
-    while (!b.ended && b.tick < 100) step(b);
-    return { b, total: b.metrics[0].damage };
+  const battle = createBattle(51, {
+    teams: [
+      [{ hero: { ...hero, range: 3 }, col: 4, row: 8, line: 0, skills: [probe, null, null, null] }],
+      [{ hero: e, col: 4, row: 5, line: 0, skills: [] }],
+    ],
+  });
+  const [unit, target] = battle.units;
+  unit.targetId = target.id;
+  const hp0 = target.hp;
+  resolveAction(battle, unit, { band: 1, slot: 0, order: 0, kind: 'skill', skill: probe, label: probe.displayName, reason: '测试' }, target);
+  flushEffects(battle);
+  assert.equal(hp0 - target.hp, 12, 'first hit applies base 12 before vulnerable mounts');
+  assert.equal(getStacks(target, 'vulnerable'), 1);
+
+  unit.cd[0] = 0;
+  unit.energy = 10;
+  unit.talentCd = 99;
+  assert.equal(choose(battle, unit)?.skill?.id === 'sk_l1_probe', false, 'does not recast while target already vulnerable');
+
+  const strike = {
+    id: 'test_vuln_strike', name: '重斩', band: 2, cd: 2, cost: 0, shape: 'single',
+    target: { side: 'enemy', pick: 'stable', limit: 1 }, when: { type: 'always' },
+    effects: [{ type: 'damage', dmg: 40 }],
   };
-  const bare = runBattleWith([null, null, null, null]);
-  const withProbe = runBattleWith([probe, null, null, null]);
-  assert.equal(withProbe.b.metrics[0].castsBySkill.t04A, 7, 'talent still casts 7 times');
-  assert.equal(withProbe.b.metrics[0].castsBySkill.t04A, bare.b.metrics[0].castsBySkill.t04A);
-  assert.equal(withProbe.b.metrics[0].castsBySkill.sk_l1_probe, 6);
-  assert.equal(withProbe.total, 337);
-  assert.equal(bare.total, 295);
-  const displaceEvents = withProbe.b.log.filter((ev) => ev.type === 'UnitDisplaced' && ev.team === 0);
-  assert.equal(displaceEvents.length, 7, 'only 7 talent pushes displace target; probe causes zero displacements');
-  assert.ok(displaceEvents.every((ev) => ev.data?.dir === 'push'));
+  const hp1 = target.hp;
+  resolveAction(battle, unit, { band: 2, slot: 1, order: 0, kind: 'skill', skill: strike, label: strike.name, reason: '测试' }, target);
+  assert.equal(hp1 - target.hp, 50, 'vulnerable amplifies 40 damage by 25% to 50');
 });
 
-test('L02 probe fills missing-L4 slot in h04A mix to 390 with zero steals, invariant to equip order permutations', () => {
-  const perms = [
-    [l2, l3, probe],
-    [l2, probe, l3],
-    [l3, l2, probe],
-    [l3, probe, l2],
-    [probe, l2, l3],
-    [probe, l3, l2],
-  ];
-  const timelines = [];
-  for (const perm of perms) {
-    const b = createBattle(13, {
-      teams: [
-        [{ hero, col: 4, row: 9, line: 0, talent: hero.talent, skills: perm, policies: [null, null, null, null] }],
-        [{ hero: dummyHero(), col: 4, row: 4, line: 0, skills: [] }],
-      ],
-    });
-    const casts = [];
-    let total = 0;
-    let seen = 0;
-    while (!b.ended && b.tick < 100) {
-      step(b);
-      for (const ev of b.log.slice(seen)) {
-        if (ev.type === 'ActionResolved' && ev.team === 0) {
-          casts.push(`${ev.tick}:${ev.skillId ?? 'basic'}`);
-          total += ev.value || 0;
-        }
-      }
-      seen = b.log.length;
-    }
-    assert.equal(b.metrics[0].castsBySkill.t04A, 5);
-    assert.equal(b.metrics[0].castsBySkill.sk_l2_04A, 5);
-    assert.equal(b.metrics[0].castsBySkill.sk_l3_04A, 5);
-    assert.equal(b.metrics[0].castsBySkill.sk_l1_probe, 5);
-    assert.equal(b.metrics[0].castsBySkill.basic ?? 0, 0);
-    assert.equal(total, 390);
-    timelines.push(casts.join('|'));
-  }
-  assert.ok(timelines.every((t) => t === timelines[0]), 'all 6 permutations share identical timeline');
+test('sk_l1_probe in slot 0 no longer starves h14A exclusive L3 because probe is band 1 with cd 10 and self-stopping vulnerable condition', () => {
+  const l3 = h14A.chain.find((s) => s.id === 'sk_l3_14A');
+  const b = createBattle(13, {
+    teams: [
+      [{ hero: h14A, col: 4, row: 9, line: 1, talent: h14A.talent, skills: [probe, l3, null, null] }],
+      [{ hero: dummyHero('h14a_probe_dummy'), col: 4, row: 5, line: 1, skills: [] }],
+    ],
+  });
+  while (!b.ended && b.tick < 120) step(b);
+  assert.ok((b.metrics[0].castsBySkill.sk_l1_probe ?? 0) >= 2, 'probe casts regularly to keep vulnerable up');
+  assert.ok((b.metrics[0].castsBySkill.sk_l3_14A ?? 0) >= 4, 'probe never starves h14A L3 in later slot');
 });

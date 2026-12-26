@@ -77,15 +77,15 @@
 
       <section aria-labelledby="closed-set">
         <h2 id="closed-set">先定性：什么是闭集</h2>
-        <p>效果是「行为命中后写入什么」的封闭枚举，不是数值加成表。封闭的意义：新技能只能换<strong>机制动词</strong>，不能靠抬倍率造差异。下列 9 个效果类型与位移的换位形态均已在正式客户端 <span class="mono">play/src/sim/effects.ts</span> 实装。<cite class="source">play/src/sim/types.ts · effects.ts</cite></p>
+        <p>效果是「行为命中后写入什么」的封闭枚举，不是数值加成表。封闭的意义：新技能只能换<strong>机制动词</strong>，不能靠抬倍率造差异。下列 10 个效果类型（含护盾与壁咚碰撞）已在正式客户端 <span class="mono">play/src/sim/effects.ts</span> 实装。<cite class="source">play/src/sim/types.ts · effects.ts</cite></p>
       </section>
 
       <section aria-labelledby="five-types">
-        <h2 id="five-types">实装效果动词逐条（9 类 + 换位形态）</h2>
+        <h2 id="five-types">实装效果动词逐条（10 类 + 换位/壁咚）</h2>
         <p class="scroll-hint">← 左右滑动查看完整表格</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="已实装效果动词表，可横向滚动">
           <table class="table--wide">
-            <caption>当前客户端 9 类效果动词（写入 / 生效 / 约束）</caption>
+            <caption>当前客户端 10 类效果动词（写入 / 生效 / 约束）</caption>
             <thead><tr><th scope="col">效果</th><th scope="col">写入什么</th><th scope="col">何时生效</th><th scope="col">约束</th></tr></thead>
             <tbody>
               <tr>
@@ -98,7 +98,7 @@
                 <th scope="row"><span id="displace">displace</span> 位移</th>
                 <td>目标格坐标</td>
                 <td>tick 边界写入，下一 tick 移动阶段生效</td>
-                <td>沿六邻域按 <span class="mono">effect.n</span> 推/拉 N 格；<span class="mono">dir=swap</span> 时交换双方格位并要求施法者存活；越界或越阵线停在边界</td>
+                <td>沿六邻域按 <span class="mono">effect.n</span> 推/拉 N 格；<span class="mono">dir=swap</span> 时交换双方格位并要求施法者存活；越界或越阵线停在边界；携带 <span class="mono">wallSlam</span> 的击退受阻时触发壁咚（追加撞伤、眩晕与标记，仍写位移计时）</td>
               </tr>
               <tr>
                 <th scope="row"><span id="hex-zone">hex_zone</span> 格域</th>
@@ -129,6 +129,12 @@
                 <td>目标当前 HP（不超过生命上限）</td>
                 <td>tick 边界写入</td>
                 <td><strong>不能复活</strong>已进入待死亡队列（HP≤0）的单位；治疗量计入治疗统计</td>
+              </tr>
+              <tr>
+                <th scope="row"><span id="shield">shield</span> 护盾 <span class="tag tag--accent">临时生命</span></th>
+                <td>目标临时护盾池（<span class="mono">shields[]</span>）</td>
+                <td>tick 边界写入，受伤时先扣护盾再扣 HP</td>
+                <td>持续到期自动消散；不能复活待死亡单位；与治疗互补且不被重伤克制</td>
               </tr>
               <tr>
                 <th scope="row"><span id="reflect-dmg">reflect_dmg</span> 反震</th>

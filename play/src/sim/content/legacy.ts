@@ -1472,12 +1472,12 @@ export const LEGACY_SKILLS = [
     "id": "sk_l1_probe",
     "displayName": "斥候探针",
     "chainLevel": "L1",
-    "dmg": 20,
-    "cd": 6,
+    "dmg": 12,
+    "cd": 10,
     "cost": 3,
     "castTime": 0,
     "prerequisite": null,
-    "band": 3,
+    "band": 1,
     "target": {
       "side": "enemy",
       "pick": "stable",
@@ -1485,15 +1485,30 @@ export const LEGACY_SKILLS = [
     },
     "shape": "single",
     "when": {
-      "type": "target_not_displaced",
-      "window": 5
+      "type": "all_of",
+      "conditions": [
+        {
+          "type": "target_not_displaced",
+          "window": 5
+        },
+        {
+          "type": "missing_category",
+          "category": "vulnerable"
+        }
+      ]
     },
     "effects": [
       {
-        "type": "damage"
+        "type": "damage",
+        "dmg": 12
+      },
+      {
+        "type": "mark",
+        "category": "vulnerable",
+        "ticks": 8
       }
     ],
-    "describe": "兑现档（目标近 5 拍内未被位移）：对敌方至多 1 名造成 20 点伤害；耗能量 3、冷却 6。",
+    "describe": "布设档 · 当目标站稳了 5 拍，且目标没有「易伤」时：对目标敌人造成 12 点伤害，并施加「易伤」标记 8 拍（受到的非反伤伤害提高 25%）（耗 3 能量，冷却 10 拍）。",
     "presentation": {
       "fx": "bolt"
     }

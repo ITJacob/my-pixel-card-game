@@ -64,9 +64,15 @@ test('全部技能说明（含天赋兜底与 describe 内嵌词）不泄漏英�
 test('谓词摘要覆盖内容中出现的所有 when 类型与字符串谓词', () => {
   const whens = [];
   for (const hero of Object.values(MVP_HEROES)) {
-    for (const sk of [hero.talent, ...(hero.chain ?? [])]) if (sk.when) whens.push(sk.when);
+    for (const sk of [hero.talent, ...(hero.chain ?? [])]) {
+      if (sk.when) whens.push(sk.when);
+      for (const b of sk.branches ?? []) if (b.when) whens.push(b.when);
+    }
   }
-  for (const entry of PLAYABLE_CATALOG) if (entry.skill.when) whens.push(entry.skill.when);
+  for (const entry of PLAYABLE_CATALOG) {
+    if (entry.skill.when) whens.push(entry.skill.when);
+    for (const b of entry.skill.branches ?? []) if (b.when) whens.push(b.when);
+  }
   assert.ok(whens.length > 10);
   for (const when of whens) {
     const text = predicateSummary(when);

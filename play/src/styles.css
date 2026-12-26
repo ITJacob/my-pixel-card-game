@@ -1696,8 +1696,8 @@ h1, h2, h3, p { margin-top: 0; }
 }
 
 .battle-summary[data-phase="night"] { background: #2d3a54; color: #f3ead5; }
-.battle-summary[data-phase="hell_day"] { background: #9c4e29; color: #fff6e8; }
-.battle-summary[data-phase="hell_night"] { background: #4a1d24; color: #ffe9e2; }
+.battle-summary[data-hell="1"] { background: #9c4e29; color: #fff6e8; }
+.battle-summary[data-phase="night"][data-hell="1"] { background: #4a1d24; color: #ffe9e2; }
 
 /* 商店购买按钮可达性与自绘确认弹窗（替代原生 alert/confirm） */
 .tip-popover { pointer-events: none !important; }

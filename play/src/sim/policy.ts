@@ -1,11 +1,11 @@
 import {
-  DISPLACE_WINDOW, DISTANCE_BAND, EVENT_WINDOW, HP_TIERS, isHellPhase, METER_TIERS,
+  DISPLACE_WINDOW, DISTANCE_BAND, EVENT_WINDOW, HP_TIERS, METER_TIERS,
   SURROUND_MIN, TALENT_SLOT,
 } from './constants.js';
 import { assertBand, BAND_NAMES, describeBranch, predicateText, policyBandValue } from './describe.js';
 import { cellKey, hexDist, neighbors, toCube } from './geometry.js';
 import { getStacks, hasAnyStatus } from './statuses.js';
-import { resolveBatch, selectVictims } from './targeting.js';
+import { effectiveSkillForBranch, resolveBatch, selectVictims } from './targeting.js';
 import type {
   Band, Battle, Choice, Intent, PolicyBranch, PolicyId, Predicate, SkillDef, Unit,
 } from './types.js';
@@ -155,7 +155,9 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
   phase_is: ({ battle, when }) => {
     const raw = when?.phase ?? when?.value;
     const wanted = typeof raw === 'string' && raw ? raw : 'day';
-    if (wanted === 'hell') return isHellPhase(battle.phase);
+    if (wanted === 'hell') return battle.hell;
+    if (wanted === 'hell_day') return battle.hell && battle.phase === 'day';
+    if (wanted === 'hell_night') return battle.hell && battle.phase === 'night';
     return battle.phase === wanted;
   },
   meter_compare: ({ target, when }) => Boolean(targetSelectable(target)
@@ -290,6 +292,7 @@ export function primaryCastTarget(battle: Battle, unit: Unit, choice: Choice): U
 }
 
 export function choose(battle: Battle, unit: Unit, consumedSinks?: Set<string>): Choice | null {
+  if (unit.statuses.some((st) => st.remain > 0 && st.category === 'stun')) return null;
   const target = unitById(battle, unit.targetId);
   if (!targetSelectable(target) || hexDist(unit, target) > unit.def.range) return null;
   const choices: Choice[] = [];
@@ -318,11 +321,12 @@ export function choose(battle: Battle, unit: Unit, consumedSinks?: Set<string>):
       if (sink && sinkScope === 'battle' && consumedSinks?.has(sink)) continue;
       const trace: EvalTrace = { statuses: new Set(), zones: new Set() };
       if (!branchMatches(battle, unit, branch.when, trace)) continue;
-      const anchor = validSkillAnchor(battle, unit, skill, target);
+      const effSkill = effectiveSkillForBranch(skill, branch);
+      const anchor = validSkillAnchor(battle, unit, effSkill, target);
       if (!anchor) continue;
       const band = assertBand(branch.band);
       choices.push({
-        band, slot, slotOrder: slot, order: branch.order ?? index, kind: 'skill', skill,
+        band, slot, slotOrder: slot, order: branch.order ?? index, kind: 'skill', skill: effSkill,
         label: skill.displayName ?? skill.name ?? '技能',
         reason: `${BAND_NAMES[band]}档·${predicateText(branch.when)}`,
         policyId: pick ?? skill.defaultPolicy ?? null, branchId: branch.id,
@@ -345,11 +349,12 @@ export function choose(battle: Battle, unit: Unit, consumedSinks?: Set<string>):
 }
 
 export function intentFor(unit: Unit, choice: Choice | null): Intent {
+  const stunned = unit.statuses.some((st) => st.remain > 0 && st.category === 'stun');
   return {
     action: choice?.kind ?? 'wait',
     skillId: choice?.skill?.id ?? null,
     band: choice?.band ?? 4,
-    reason: choice?.reason ?? '目标不在射程内',
+    reason: choice?.reason ?? (stunned ? '处于眩晕中' : '目标不在射程内'),
     targetId: unit.targetId,
     moveDest: unit.moveDest ? { ...unit.moveDest } : null,
     slot: choice?.slot ?? -1,
@@ -357,4 +362,4 @@ export function intentFor(unit: Unit, choice: Choice | null): Intent {
   };
 }
 
-export { describeBranch };
+export { describeBranch, effectiveSkillForBranch };

@@ -1,5 +1,5 @@
 import {
-  BASE_PATTERN, COLS, ENERGY_MAX, ENERGY_START, GAUGE, MAX_ENEMY_UNITS, MAX_TICKS, PHASE_SEGMENT_TICKS, PHASE_SEQUENCE, PHASE_VALUES,
+  BASE_PATTERN, COLS, ENERGY_MAX, ENERGY_START, GAUGE, isHellTick, MAX_ENEMY_UNITS, MAX_TICKS, PHASE_SEGMENT_TICKS, PHASE_SEQUENCE, PHASE_VALUES,
   ROWS, SHADOW_MAX, TICK_MS,
 } from './constants.js';
 import { assertBand } from './describe.js';
@@ -65,7 +65,7 @@ function createUnit(source: UnitSetup, team: Team, idx: number): Unit {
     cd: [0, 0, 0, 0], skills,
     policies: Array.from({ length: 4 }, (_, slot) => source.policies?.[slot] ?? null),
     targetId: null, alive: true, lastKillTick: 0, displacedTick: -1,
-    statuses: [], casting: -1, moveDest: null,
+    statuses: [], shields: [], casting: -1, moveDest: null,
     intent: { action: 'wait', skillId: null, band: 4, reason: '尚未获得出手机会', targetId: null, moveDest: null, slot: -1, castTime: 0 },
   };
 }
@@ -86,7 +86,7 @@ export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
     ...setup.teams[1].map((unit, idx) => createUnit(unit, 1, idx)),
   ];
   const battle: Battle = {
-    seed, setup, tick: 0, jitter, phase: 'day', shadow: [0, 0], units,
+    seed, setup, tick: 0, jitter, phase: 'day', hell: false, shadow: [0, 0], units,
     occ: new Set(units.map((unit) => cellKey(unit.col, unit.row))), zones: [], log: [], ended: null,
     flip: setup.flip ?? false, killMode: setup.killMode ?? 'deferred',
     immediateEffects: setup.immediateEffects ?? false,
@@ -181,7 +181,7 @@ function moveAll(battle: Battle, first: Team): void {
   for (const unit of battle.units) {
     unit.moveDest = null;
     if (!unit.alive) continue;
-    if (unit.statuses.some((st) => st.remain > 0 && st.category === 'snare')) continue;
+    if (unit.statuses.some((st) => st.remain > 0 && (st.category === 'snare' || st.category === 'stun'))) continue;
     const target = unitById(battle, unit.targetId);
     if (!target) continue;
     const dest = pickDest(battle, unit, target, occupied);
@@ -225,13 +225,21 @@ function advanceClock(battle: Battle): void {
   battle.tick++;
   const previousPhase = battle.phase;
   battle.phase = phaseForTick(battle.tick);
+  const enteredHell = !battle.hell && isHellTick(battle.tick);
+  if (enteredHell) battle.hell = true;
   if (battle.phase !== previousPhase) {
     emit(battle, {
       type: 'PhaseChanged', value: PHASE_VALUES[battle.phase],
-      data: { phase: battle.phase },
+      data: { phase: battle.phase, hell: battle.hell },
     });
   }
-  if (battle.phase !== 'day' && battle.tick % 12 === 0) {
+  if (enteredHell) {
+    emit(battle, {
+      type: 'HellEntered', value: 1,
+      data: { hell: true, phase: battle.phase },
+    });
+  }
+  if (battle.phase === 'night' && battle.tick % 12 === 0) {
     const before: [number, number] = [...battle.shadow];
     battle.shadow[0] = Math.min(SHADOW_MAX, battle.shadow[0] + 1);
     battle.shadow[1] = Math.min(SHADOW_MAX, battle.shadow[1] + 1);
@@ -269,6 +277,10 @@ function processStatusBoundary(battle: Battle, order: Unit[]): void {
 
   for (const unit of order) {
     if (!unit.alive) continue;
+    if (unit.shields.length > 0) {
+      for (const sh of unit.shields) sh.remain--;
+      unit.shields = unit.shields.filter((sh) => sh.remain > 0 && sh.amount > 0);
+    }
     const next = [];
     for (const status of unit.statuses) {
       const def = statusById(status.id);
@@ -522,6 +534,7 @@ export function getSnapshot(battle: Battle) {
   return structuredClone({
     tick: battle.tick,
     phase: battle.phase,
+    hell: battle.hell,
     shadow: [...battle.shadow],
     ended: battle.ended ? { ...battle.ended } : null,
     occupiedCells: [...battle.occ].sort((a, b) => a - b).map((key) => ({ col: key % COLS, row: Math.floor(key / COLS) })),
@@ -534,7 +547,10 @@ export function getSnapshot(battle: Battle) {
       hp: unit.hp, maxHp: unit.maxHp, hpSnapshot: unit.hpSnapshot, gauge: unit.gauge, energy: unit.energy,
       talentId: unit.talent.id, talentCd: unit.talentCd, talentPolicy: unit.talentPolicy,
       cd: [...unit.cd], skills: unit.skills.map((skill) => skill?.id ?? null), policies: [...unit.policies],
-      targetId: unit.targetId, alive: unit.alive, statuses: unit.statuses, displacedTick: unit.displacedTick,
+      targetId: unit.targetId, alive: unit.alive, statuses: unit.statuses,
+      shield: unit.shields.reduce((sum, sh) => sum + (sh.remain > 0 ? sh.amount : 0), 0),
+      shields: unit.shields.map((sh) => ({ ...sh })),
+      displacedTick: unit.displacedTick,
       lastKillTick: unit.lastKillTick, casting: unit.casting, intent: unit.intent, moveDest: unit.moveDest,
     })),
     casts: battle.casts.map((cast) => ({

@@ -7,6 +7,7 @@ export interface BattleReport {
   totalDamage: [number, number];
   totalActions: number;
   phase: string;
+  hell: boolean;
   shadow: [number, number];
   topDamage: Array<{ unitId: string; team: Team; damage: number; representative: BattleEvent | null }>;
   conditions: Array<{
@@ -45,6 +46,7 @@ export function buildReport(battle: Battle): BattleReport {
     totalDamage: [battle.metrics[0].damage, battle.metrics[1].damage],
     totalActions: actions.length,
     phase: battle.phase,
+    hell: battle.hell,
     shadow: [...battle.shadow],
     topDamage,
     conditions: actions.slice(-30).map((event) => ({

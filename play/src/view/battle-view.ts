@@ -260,25 +260,36 @@ export class BattleView {
       view.update(unit, casts[0]?.remain ?? 0, casts[0]?.choice.slot ?? -1, castSkill ? (castSkill.name ?? castSkill.displayName ?? '') : '');
     }
     for (const event of events) this.consumeVisualEvent(event);
-    if (this.battle.phase !== this.lastVisualPhase) {
-      this.lastVisualPhase = this.battle.phase;
-      this.app.renderer.background.color = this.battle.phase === 'night'
-        ? 0x273248
-        : this.battle.phase === 'hell_day'
-          ? 0x7d4328
-          : this.battle.phase === 'hell_night'
-            ? 0x3d1c22
-            : PALETTE.paper;
+    const visualPhaseKey = `${this.battle.phase}:${this.battle.hell ? 1 : 0}`;
+    if (visualPhaseKey !== this.lastVisualPhase) {
+      this.lastVisualPhase = visualPhaseKey;
+      this.app.renderer.background.color = this.battle.hell
+        ? (this.battle.phase === 'night' ? 0x3d1c22 : 0x7d4328)
+        : (this.battle.phase === 'night' ? 0x273248 : PALETTE.paper);
     }
     this.board.update(this.battle);
     this.hud.update(this.battle, this.playback.speed, this.playback.paused);
   }
 
   private consumeVisualEvent(event: BattleEvent): void {
-    if (event.type === 'DamageApplied' && (event.value ?? 0) > 0) {
+    const absorbed = Number((event.data as { absorbed?: number } | undefined)?.absorbed ?? 0);
+    if (event.type === 'DamageApplied' && ((event.value ?? 0) > 0 || absorbed > 0)) {
       const view = event.targetId ? this.views.get(event.targetId) : undefined;
       if (view) {
-        this.spawnFloat(view.x, view.y - 30, `-${event.value}`, PALETTE.enemy);
+        if ((event.value ?? 0) > 0) {
+          this.spawnFloat(view.x, view.y - 30, `-${event.value}`, PALETTE.enemy);
+        } else {
+          this.spawnFloat(view.x, view.y - 30, `盾-${absorbed}`, 0x5da9c8);
+        }
+        view.flashHit();
+      }
+    } else if (event.type === 'ShieldApplied' && (event.value ?? 0) > 0) {
+      const view = event.targetId ? this.views.get(event.targetId) : undefined;
+      if (view) this.spawnFloat(view.x, view.y - 42, `护盾+${event.value}`, 0x5da9c8);
+    } else if (event.type === 'WallSlam' && (event.value ?? 0) > 0) {
+      const view = event.targetId ? this.views.get(event.targetId) : undefined;
+      if (view) {
+        this.spawnFloat(view.x, view.y - 48, `壁咚! -${event.value}`, PALETTE.gold);
         view.flashHit();
       }
     } else if (event.type === 'HealApplied' && (event.value ?? 0) > 0) {

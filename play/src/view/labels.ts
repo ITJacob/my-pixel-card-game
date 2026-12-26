@@ -12,7 +12,7 @@ export const BAND_NAMES = ['反制', '布设', '生产', '兑现', '基础'];
 
 const EFFECT_NAMES: Record<string, string> = {
   damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态',
-  gauge_shift: '量表', heal: '治疗', reflect_dmg: '反震', detonate_category: '引爆',
+  gauge_shift: '量表', heal: '治疗', shield: '护盾', reflect_dmg: '反震', detonate_category: '引爆',
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -20,6 +20,8 @@ export const CATEGORY_LABELS: Record<string, string> = {
   zone: '格域',
   prey: '猎物',
   snare: '围困',
+  vulnerable: '易伤',
+  stun: '眩晕',
   dawn: '预服药',
   root: '根须',
   sewage: '污水',
@@ -79,6 +81,8 @@ const CATEGORY_HINTS: Record<string, string> = {
   affliction: '苦难叠层，受击时对攻击者反照',
   breach: '破壁类别，用于破除绝对护壁',
   snare: '围困定身：持有期间不能自主移动（外力推拉仍生效）',
+  stun: '眩晕：持有期间不能自主移动，也不能普攻或施放技能',
+  vulnerable: '易伤：持有期间受到的非反伤伤害提高 25%',
 };
 
 const TRIGGER_LABELS: Record<string, string> = {
@@ -314,7 +318,10 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
     }
     case 'displace': {
       const dir = effect.dir === 'pull' ? '拉拽' : effect.dir === 'swap' ? '交换位置' : '击退';
-      text = dir === '交换位置' ? '与目标交换位置' : `${dir} ${effect.n ?? 1} 格`;
+      const slam = effect.wallSlam
+        ? `（受阻壁咚：追加 ${effect.wallSlam.dmg} 伤害${effect.wallSlam.stunTicks ? `与 ${effect.wallSlam.stunTicks} 拍眩晕` : ''}${effect.wallSlam.markCategory ? `并附加「${categoryLabel(effect.wallSlam.markCategory)}」` : ''}）`
+        : '';
+      text = dir === '交换位置' ? '与目标交换位置' : `${dir} ${effect.n ?? 1} 格${slam}`;
       break;
     }
     case 'mount_status':
@@ -331,6 +338,9 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       break;
     case 'heal':
       text = `治疗 ${effect.amount ?? effect.dmg ?? 0}`;
+      break;
+    case 'shield':
+      text = `护盾 ${effect.amount ?? 0}（持续 ${effect.ticks ?? 8} 拍）`;
       break;
     case 'reflect_dmg':
       text = `反震 ${effect.amount ?? effect.dmg ?? 0} 伤害`;

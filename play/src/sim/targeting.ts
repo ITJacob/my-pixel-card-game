@@ -1,6 +1,21 @@
 import { COLS, ROWS } from './constants.js';
 import { cellKey, hexDist, lcol, lineCells, lrow, ringCells } from './geometry.js';
-import type { BatchSpec, Battle, Effect, Shape, SkillDef, TargetSpec, Unit } from './types.js';
+import type { BatchSpec, Battle, Effect, PolicyBranch, Shape, SkillDef, TargetSpec, Unit } from './types.js';
+
+export function effectiveSkillForBranch(skill: SkillDef, branch?: Pick<PolicyBranch, 'target' | 'shape' | 'radius' | 'length' | 'effects'>): SkillDef {
+  if (!branch) return skill;
+  if (!branch.target && !branch.shape && branch.radius === undefined && branch.length === undefined && !branch.effects) {
+    return skill;
+  }
+  return {
+    ...skill,
+    target: branch.target ?? skill.target,
+    shape: branch.shape ?? skill.shape,
+    radius: branch.radius !== undefined ? branch.radius : skill.radius,
+    length: branch.length !== undefined ? branch.length : skill.length,
+    effects: branch.effects ?? skill.effects,
+  };
+}
 
 export const DEFAULT_TARGET: TargetSpec = {
   side: 'enemy',

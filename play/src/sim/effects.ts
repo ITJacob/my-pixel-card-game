@@ -1,5 +1,5 @@
 import { statusById } from './content/index.js';
-import { COLS, ENERGY_MAX, GAUGE, HELL_DAMAGE_MULT, isHellPhase, TALENT_SLOT } from './constants.js';
+import { COLS, ENERGY_MAX, GAUGE, HELL_DAMAGE_MULT, TALENT_SLOT } from './constants.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf, ringCells } from './geometry.js';
 import { unitById } from './policy.js';
@@ -34,18 +34,36 @@ function queueDeath(battle: Battle, attacker: Unit | null, victim: Unit): void {
 
 export function dealDamage(battle: Battle, attacker: Unit, victim: Unit, damage: number, isReflect = false): number {
   if (!victim.alive) return 0;
-  const applied = isHellPhase(battle.phase) && damage > 0 ? Math.max(1, Math.round(damage * HELL_DAMAGE_MULT)) : damage;
+  const hellMult = battle.hell ? HELL_DAMAGE_MULT : 1;
+  const vulnMult = !isReflect && getStacks(victim, 'vulnerable') > 0 ? 1.25 : 1;
+  const applied = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult)) : damage;
   if (battle.ward?.active && victim.team === 1) {
     battle.ward.blockedHits++;
     emit(battle, { type: 'WardBlocked', unitId: attacker.id, targetId: victim.id, team: attacker.team, value: applied });
     return 0;
   }
-  victim.hp -= applied;
-  battle.metrics[attacker.team].damage += applied;
-  if (isReflect) battle.metrics[attacker.team].reflectDmg += applied;
-  emit(battle, { type: 'DamageApplied', unitId: attacker.id, targetId: victim.id, team: attacker.team, value: applied });
-  queueDeath(battle, attacker, victim);
-  if (!isReflect && attacker.alive && victim.alive) {
+  let hpDamage = applied;
+  let absorbed = 0;
+  if (hpDamage > 0 && victim.shields.length > 0) {
+    for (const sh of victim.shields) {
+      if (hpDamage <= 0) break;
+      if (sh.remain <= 0 || sh.amount <= 0) continue;
+      const take = Math.min(sh.amount, hpDamage);
+      sh.amount -= take;
+      hpDamage -= take;
+      absorbed += take;
+    }
+    victim.shields = victim.shields.filter((sh) => sh.remain > 0 && sh.amount > 0);
+  }
+  victim.hp -= hpDamage;
+  battle.metrics[attacker.team].damage += hpDamage;
+  if (isReflect) battle.metrics[attacker.team].reflectDmg += hpDamage;
+  emit(battle, {
+    type: 'DamageApplied', unitId: attacker.id, targetId: victim.id, team: attacker.team, value: hpDamage,
+    ...(absorbed > 0 ? { data: { absorbed } } : {}),
+  });
+  if (hpDamage > 0) queueDeath(battle, attacker, victim);
+  if (!isReflect && applied > 0 && attacker.alive && victim.alive) {
     for (const status of victim.statuses) {
       const def = statusById(status.id);
       if (status.remain > 0 && def?.trigger === 'on_damaged') {
@@ -56,11 +74,11 @@ export function dealDamage(battle: Battle, attacker: Unit, victim: Unit, damage:
       }
     }
   }
-  return applied;
+  return hpDamage;
 }
 
 type DisplacePlan =
-  | { kind: 'move'; path: Cell[] }
+  | { kind: 'move'; path: Cell[]; wallSlam?: { blockedBy: 'wall' | 'unit'; blockerId?: string } }
   | { kind: 'swap' }
   | null;
 
@@ -105,6 +123,22 @@ function planDisplacements(battle: Battle, pendings: PendingEffect[]): DisplaceP
       cursor = next;
       path.push({ ...next });
     }
+    if (path.length < steps && direction === 'push' && pending.effect.wallSlam) {
+      const currentDistance = hexDist(cursor, casterPos);
+      const blockerCell = neighbors(cursor.col, cursor.row)
+        .filter((cell) => hexDist(cell, casterPos) > currentDistance && localOcc.has(cellKey(cell.col, cell.row)))
+        .sort((a, b) => hexDist(b, casterPos) - hexDist(a, casterPos)
+          || lrow(target.team, a.row) - lrow(target.team, b.row)
+          || lcol(target.team, a.col) - lcol(target.team, b.col))[0];
+      const blocker = blockerCell
+        ? battle.units.find((u) => u.alive && u.id !== target.id && u.col === blockerCell.col && u.row === blockerCell.row)
+        : undefined;
+      return {
+        kind: 'move',
+        path,
+        wallSlam: blocker ? { blockedBy: 'unit', blockerId: blocker.id } : { blockedBy: 'wall' },
+      };
+    }
     return path.length ? { kind: 'move', path } : null;
   });
 }
@@ -136,22 +170,46 @@ function commitDisplace(battle: Battle, pending: PendingEffect, plan: DisplacePl
     });
     return;
   }
-  const destination = plan.path[plan.path.length - 1];
-  const key = cellKey(destination.col, destination.row);
-  if (battle.occ.has(key)) return;
-  const from = { col: target.col, row: target.row };
-  battle.occ.delete(cellKey(target.col, target.row));
-  target.col = destination.col;
-  target.row = destination.row;
-  battle.occ.add(key);
-  target.displacedTick = battle.tick;
   const direction = pending.effect.dir === 'pull' ? 'pull' : 'push';
-  battle.metrics[caster.team][direction]++;
-  emit(battle, {
-    type: 'UnitDisplaced', unitId: caster.id, targetId: target.id, team: caster.team,
-    from, to: destination, cells: plan.path.map((cell) => ({ ...cell })),
-    data: { dir: direction, steps: plan.path.length },
-  });
+  if (plan.path.length > 0) {
+    const destination = plan.path[plan.path.length - 1];
+    const key = cellKey(destination.col, destination.row);
+    if (!battle.occ.has(key)) {
+      const from = { col: target.col, row: target.row };
+      battle.occ.delete(cellKey(target.col, target.row));
+      target.col = destination.col;
+      target.row = destination.row;
+      battle.occ.add(key);
+      target.displacedTick = battle.tick;
+      battle.metrics[caster.team][direction]++;
+      emit(battle, {
+        type: 'UnitDisplaced', unitId: caster.id, targetId: target.id, team: caster.team,
+        from, to: destination, cells: plan.path.map((cell) => ({ ...cell })),
+        data: { dir: direction, steps: plan.path.length },
+      });
+    }
+  }
+  if (plan.wallSlam && pending.effect.wallSlam) {
+    const slam = pending.effect.wallSlam;
+    target.displacedTick = battle.tick;
+    if (plan.path.length === 0) battle.metrics[caster.team].push++;
+    const targetDealt = dealDamage(battle, caster, target, slam.dmg);
+    if (pending.actionEvent) pending.actionEvent.value = (pending.actionEvent.value ?? 0) + targetDealt;
+    if (slam.stunTicks) mountLegacyMark(battle, target, 'stun', slam.stunTicks);
+    if (slam.markCategory) mountLegacyMark(battle, target, slam.markCategory, slam.markTicks ?? 6);
+    if (plan.wallSlam.blockedBy === 'unit' && plan.wallSlam.blockerId) {
+      const blocker = unitById(battle, plan.wallSlam.blockerId);
+      if (blocker?.alive && blocker.team !== caster.team) {
+        const blockerDealt = dealDamage(battle, caster, blocker, slam.dmg);
+        if (pending.actionEvent) pending.actionEvent.value = (pending.actionEvent.value ?? 0) + blockerDealt;
+        if (slam.markCategory) mountLegacyMark(battle, blocker, slam.markCategory, slam.markTicks ?? 6);
+      }
+    }
+    emit(battle, {
+      type: 'WallSlam', unitId: caster.id, targetId: target.id, team: caster.team, value: slam.dmg,
+      data: { blockedBy: plan.wallSlam.blockedBy, blockerId: plan.wallSlam.blockerId },
+    });
+  }
 }
 
 function applyGaugeShift(target: Unit, effect: Effect, scale = 1): number {
@@ -203,6 +261,17 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
     target.hp += gain;
     battle.metrics[caster.team].healing += gain;
     emit(battle, { type: 'HealApplied', unitId: caster.id, targetId: target.id, team: caster.team, value: gain });
+  } else if (effect.type === 'shield') {
+    if (isDying(battle, target)) return;
+    const amount = Math.max(0, Math.round(effect.amount ?? 0));
+    const ticks = Math.max(1, effect.ticks ?? 8);
+    if (amount > 0) {
+      target.shields.push({ amount, remain: ticks });
+      emit(battle, {
+        type: 'ShieldApplied', unitId: caster.id, targetId: target.id, team: caster.team, value: amount,
+        data: { ticks },
+      });
+    }
   } else if (effect.type === 'reflect_dmg') {
     dealDamage(battle, caster, target, effect.amount ?? effect.dmg ?? 0, true);
   } else if (effect.type === 'detonate_category') {

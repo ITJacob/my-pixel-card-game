@@ -10,7 +10,7 @@ import { flushTriggers } from '../../.test-dist/sim/effects.js';
 
 const EFFECT_TYPES = new Set([
   'damage', 'displace', 'hex_zone', 'mark', 'mount_status',
-  'gauge_shift', 'heal', 'reflect_dmg', 'detonate_category',
+  'gauge_shift', 'heal', 'shield', 'reflect_dmg', 'detonate_category',
 ]);
 
 test('catalog assets have unique ids, valid prerequisites, closed effect/band fields and complete describe', () => {

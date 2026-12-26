@@ -55,7 +55,7 @@ function loadRuntimeSources() {
 
 const EFFECT_CN = {
   damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态挂载',
-  gauge_shift: '量表', heal: '治疗', reflect_dmg: '反震', detonate_category: '类别引爆',
+  gauge_shift: '量表', heal: '治疗', shield: '护盾', reflect_dmg: '反震', detonate_category: '类别引爆',
 };
 
 const STACK_POLICY_CN = {
@@ -84,9 +84,9 @@ const POLICY_FAMILY = {
 };
 
 const HERO_SUMMARY = {
-  h04A: '近战单链：先推开制造位移，再接换位、重击贴面单并引爆收割。',
-  h05B: '中距猎场链：天赋圈定猎场铺格域，L2 套索定身（持有期间不能自主移动），L3 圈内直线穿刺，L4 圈内重锤收网。',
-  h14A: '远程养命单链（天赋独立槽 + 3 专属 + 第 4 通用槽）：天赋给缺药队友预服药（8 拍后到期回 8 血、量表 +14），L2 护药温汤在队友低于 50% 血时纯回血 22 护药，L3 月华药矢借队友带药之力对敌打 36 并推自身量表 12，L4 满月反哺在敌血低于 50% 时反制插队打 42 并给最低血友方推量表 24（不碰药层不刷药）。',
+  h04A: '近战单链：天赋推开附带壁咚碰撞（受阻追加撞伤、眩晕与双人面单），L2 折返换位，L3 一环群贴面单，L4 一环引爆多人收割。',
+  h05B: '中距猎场链：天赋圈定猎场铺格域，L2 套索拉拽 1 格并围困定身，L3 圈内直线穿刺，L4 圈内环爆（对围困追加重创）并挂 8 拍易伤。',
+  h14A: '远程养命单链（昼夜双形态）：st_dawn 独立计时不重置救命倒计时；天赋发药兼供能 +1，L2 护药温汤治疗 18 并套护盾 24 护过成熟窗，L3 月华药矢打 32 自推量表 12，L4 满月反哺白天压制反哺最低血队友、黑夜给至多 3 名队友套群盾推条并供能（炼狱环境内仍照常昼夜切换）。',
   h15A: '前排根须链：叠加根须层数，按周期回复生命并随层数强化反击。',
   h21A: '中距仓位链：叠加污水层数，达到层数门槛后清空引爆。',
   h22B: '前排反照链：主动叠苦难层数，受击时令攻击者掉量表并承受反震。',
@@ -147,9 +147,11 @@ function createBuilderHelpers(src) {
         return { text: `每名命中目标受到 ${per} 点伤害${extras.length ? `（${extras.join('；')}）` : ''}${scopeNote}`, step: `伤害 ${per}/人` };
       }
       case 'displace':
-        return effect.dir === 'swap'
-          ? { text: `与目标交换位置${scopeNote}`, step: '换位' }
-          : { text: `${effect.dir === 'pull' ? '拉拽' : '击退'} ${effect.n ?? 1} 格${scopeNote}`, step: `${effect.dir === 'pull' ? '拉' : '推'} ${effect.n ?? 1} 格` };
+        if (effect.dir === 'swap') return { text: `与目标交换位置${scopeNote}`, step: '换位' };
+        return {
+          text: `${effect.dir === 'pull' ? '拉拽' : '击退'} ${effect.n ?? 1} 格${effect.wallSlam ? `（壁咚 +${effect.wallSlam.dmg} 伤${effect.wallSlam.stunTicks ? `与 ${effect.wallSlam.stunTicks} 拍眩晕` : ''}）` : ''}${scopeNote}`,
+          step: `${effect.dir === 'pull' ? '拉' : '推'} ${effect.n ?? 1} 格${effect.wallSlam ? '·壁咚' : ''}`,
+        };
       case 'mark': {
         const ruleNote = effect.category === 'snare' ? '（持有期间不能自主移动）' : '';
         return { text: `施加「${labels.categoryLabel(effect.category)}」标记（${effect.ticks ?? 1} 拍）${ruleNote}${scopeNote}`, step: `${labels.categoryLabel(effect.category)} ${effect.ticks ?? 1}拍` };
@@ -166,6 +168,8 @@ function createBuilderHelpers(src) {
       }
       case 'heal':
         return { text: `回复生命 ${effect.amount ?? 0}${scopeNote}`, step: `治疗 ${effect.amount ?? 0}` };
+      case 'shield':
+        return { text: `提供护盾 ${effect.amount ?? 0}（持续 ${effect.ticks ?? 8} 拍）${scopeNote}`, step: `护盾 ${effect.amount ?? 0}` };
       case 'reflect_dmg':
         return { text: `反震 ${effect.amount ?? effect.dmg ?? 0} 点伤害${scopeNote}`, step: `反震 ${effect.amount ?? effect.dmg ?? 0}` };
       case 'detonate_category':
@@ -182,8 +186,10 @@ function createBuilderHelpers(src) {
     const batch = targeting.resolveBatch(skill);
     const rendered = skill.effects.map((effect) => compactEffect(effect, skill, batch));
     const playerDesc = describe.describeSkill(skill);
-    const firstDamage = skill.effects.find((effect) => effect.type === 'damage');
-    const detonate = skill.effects.find((effect) => effect.type === 'detonate_category');
+    const allEffects = [...skill.effects, ...(skill.branches ?? []).flatMap((b) => b.effects ?? [])];
+    const firstDamage = allEffects.find((effect) => effect.type === 'damage');
+    const detonate = allEffects.find((effect) => effect.type === 'detonate_category');
+    const firstShield = allEffects.find((effect) => effect.type === 'shield');
     const rawDamage = firstDamage ? (firstDamage.dmg ?? skill.dmg ?? 0) : null;
     const perHitDamage = rawDamage === null || rawDamage <= 0
       ? 0
@@ -195,7 +201,7 @@ function createBuilderHelpers(src) {
       perHitDamage,
       damageLabel: rawDamage !== null
         ? `${perHitDamage} 点/目标`
-        : (detonate ? `${perDetonate} 点（引爆/层）` : '功能型'),
+        : (detonate ? `${perDetonate} 点（引爆/层）` : (firstShield ? `护盾 ${firstShield.amount ?? 0}` : '功能型')),
     };
   }
 
@@ -457,13 +463,15 @@ function runSelfChecks(payload, content) {
     const s = skillById.get(id);
     assert(s && s.band === 0 && s.bandTag.includes('反制'), `${id} bandTag must be 反制`);
   }
-  for (let i = 0; i < 9; i++) {
-    const s = payload.skills.find((item) => item.id.startsWith('sk_l1_') && item.id === [
-      'sk_l1_probe', 'sk_l1_line', 'sk_l1_reap', 'sk_l1_execute', 'sk_l1_charge',
-      'sk_l1_phase', 'sk_l1_siege', 'sk_l1_surge', 'sk_l1_nightfall',
-    ][i]);
+  for (const id of [
+    'sk_l1_line', 'sk_l1_reap', 'sk_l1_execute', 'sk_l1_charge',
+    'sk_l1_phase', 'sk_l1_siege', 'sk_l1_surge', 'sk_l1_nightfall',
+  ]) {
+    const s = skillById.get(id);
     assert(s && s.band === 3 && s.bandTag.includes('兑现') && s.chainTag === '链层 L1', `L1 band/chain separation ${s?.id}`);
   }
+  const probe = skillById.get('sk_l1_probe');
+  assert(probe && probe.band === 1 && probe.bandTag.includes('布设') && probe.chainTag === '链层 L1' && probe.playerDesc.includes('易伤'), 'sk_l1_probe must be setup band vulnerable marker');
 
   for (const id of ['sk_f01_ledger', 'sk_l1_siege', 'sk_l1_surge']) {
     const s = skillById.get(id);
@@ -473,14 +481,16 @@ function runSelfChecks(payload, content) {
   assert(pawn && !pawn.playerDesc.includes('到期') && pawn.playerDesc.includes('量表 -6'), 'sk_f04_pawn timing/gauge mismatch');
   const h05bL2 = skillById.get('sk_l2_05B');
   const h05bL3 = skillById.get('sk_l3_05B');
-  assert(h05bL2 && h05bL2.inShop && h05bL2.price === 3 && h05bL2.playerDesc.includes('不能自主移动'), 'sk_l2_05B snare rule note missing');
+  const h05bL4 = skillById.get('sk_l4_05B');
+  assert(h05bL2 && h05bL2.inShop && h05bL2.price === 3 && h05bL2.playerDesc.includes('不能自主移动') && h05bL2.playerDesc.includes('拉拽'), 'sk_l2_05B pull + snare note missing');
   assert(h05bL3 && h05bL3.inShop && h05bL3.price === 5 && h05bL3.playerDesc.includes('22 点伤害'), 'sk_l3_05B per-target damage 22 expected');
+  assert(h05bL4 && h05bL4.inShop && h05bL4.price === 8 && h05bL4.playerDesc.includes('易伤') && h05bL4.playerDesc.includes('围困'), 'sk_l4_05B ring snare bonus + vulnerable expected');
   const h14aL2 = skillById.get('sk_l2_14A');
   const h14aL3 = skillById.get('sk_l3_14A');
   const h14aL4 = skillById.get('sk_l4_14A');
-  assert(h14aL2 && h14aL2.inShop && h14aL2.price === 3 && h14aL2.chainLevel === 'L2' && h14aL2.playerDesc.includes('回复 22 点生命'), 'sk_l2_14A heal 22 in shop at 3 expected');
-  assert(h14aL3 && h14aL3.inShop && h14aL3.price === 5 && h14aL3.chainLevel === 'L3' && h14aL3.playerDesc.includes('36 点伤害') && h14aL3.playerDesc.includes('自身量表 +12'), 'sk_l3_14A 36 dmg + self gauge in shop at 5 expected');
-  assert(h14aL4 && h14aL4.inShop && h14aL4.price === 8 && h14aL4.chainLevel === 'L4' && h14aL4.playerDesc.includes('42 点伤害') && h14aL4.playerDesc.includes('量表 +24'), 'sk_l4_14A 42 dmg + lowest ally gauge in shop at 8 expected');
+  assert(h14aL2 && h14aL2.inShop && h14aL2.price === 3 && h14aL2.chainLevel === 'L2' && h14aL2.playerDesc.includes('回复 18 点生命') && h14aL2.playerDesc.includes('护盾'), 'sk_l2_14A heal 18 + shield 24 in shop at 3 expected');
+  assert(h14aL3 && h14aL3.inShop && h14aL3.price === 5 && h14aL3.chainLevel === 'L3' && h14aL3.playerDesc.includes('32 点伤害') && h14aL3.playerDesc.includes('自身量表 +12'), 'sk_l3_14A 32 dmg + self gauge in shop at 5 expected');
+  assert(h14aL4 && h14aL4.inShop && h14aL4.price === 8 && h14aL4.chainLevel === 'L4' && h14aL4.playerDesc.includes('护盾') && h14aL4.playerDesc.includes('黑夜') && h14aL4.playerDesc.includes('白天'), 'sk_l4_14A dual-phase branches in shop at 8 expected');
   assert(statusById.get('st_prey') && statusById.get('st_prey').producedBy === '当前无直接产出', 'st_prey should have no direct producer after H02 v2');
 
   for (const s of payload.skills) {
