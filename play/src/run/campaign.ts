@@ -3,7 +3,7 @@ import { runBattle } from '../sim/battle.js';
 import type { BattleSummary, UnitSetup } from '../sim/types.js';
 import { INTEREST_CAP, INTEREST_RATE, LIFE_START, START_GOLD, ROUNDS, GOLD_LOSS, GOLD_WIN, STREAK_BONUS, STREAK_CAP } from './config.js';
 import { createHeroState } from './loadout.js';
-import { generateEnemy, enemyUnitSetups } from './enemy.js';
+import { generateEnemyChoices, enemyUnitSetups } from './enemy.js';
 import { rollShop } from './shop.js';
 import { derive, SALT } from './seed.js';
 import type { CommandResult, RoundBattle, RunState, Settlement } from './types.js';
@@ -18,7 +18,8 @@ export function createRun(runSeed: number): RunState {
   }
   return {
     runSeed, mode: 'opening', round: 1, life: LIFE_START, gold: START_GOLD,
-    opening, roster: {}, team: [], policies: {}, heroShop: [...HERO_IDS], shop: [], enemy: null,
+    opening, roster: {}, team: [], policies: {}, heroShop: [...HERO_IDS], shop: [],
+    enemyChoices: [], selectedEnemyId: null, enemy: null,
     quotaUsed: { T1: 0, T2: 0, T3: 0, T4: 0, T5: 0 },
     purchasedHeroes: 0, shopRefresh: 0, pityDry: 0, streakWin: 0, streakLoss: 0,
     history: [], lastSettlement: null,
@@ -39,8 +40,23 @@ export function chooseOpeningHero(source: RunState, heroId: string): CommandResu
   state.team = [heroId];
   state.policies[heroId] = [null, null, null, null];
   state.heroShop = state.heroShop.filter((id) => id !== heroId);
-  state.enemy = generateEnemy(state.runSeed, 1);
-  state.mode = 'battle';
+  state.enemyChoices = generateEnemyChoices(state.runSeed, 1);
+  state.selectedEnemyId = null;
+  state.enemy = null;
+  state.mode = 'choose_enemy';
+  return { ok: true, state };
+}
+
+export function chooseEnemy(source: RunState, encounterId: string): CommandResult {
+  if (source.mode !== 'choose_enemy' && source.mode !== 'preparation') {
+    return { ok: false, state: source, reason: '当前阶段不可选择对手' };
+  }
+  const chosen = source.enemyChoices.find((item) => item.id === encounterId);
+  if (!chosen) return { ok: false, state: source, reason: '对手选项无效' };
+  const state = structuredClone(source);
+  state.enemy = structuredClone(chosen);
+  state.selectedEnemyId = chosen.id;
+  if (source.mode === 'choose_enemy') state.mode = 'battle';
   return { ok: true, state };
 }
 
@@ -87,12 +103,13 @@ export function settleBattle(source: RunState, result: BattleSummary): RunState 
     ? Math.min(Math.max(0, state.streakWin - 1), STREAK_CAP) * STREAK_BONUS
     : Math.min(Math.max(0, state.streakLoss - 1), STREAK_CAP) * STREAK_BONUS;
   const interestGold = Math.min(INTEREST_CAP, Math.floor(state.gold * INTEREST_RATE + 1e-9));
-  state.gold += baseGold + streakGold + interestGold;
+  const bonusGold = win ? (state.enemy?.bonusGold ?? 0) : 0;
+  state.gold += baseGold + streakGold + interestGold + bonusGold;
   const lifeLost = win ? 0 : 1;
   state.life -= lifeLost;
   const settlement: Settlement = {
     round: state.round, winner: result.winner, reason: result.reason,
-    baseGold, streakGold, interestGold, lifeLost,
+    baseGold, streakGold, interestGold, bonusGold, lifeLost,
   };
   state.lastSettlement = settlement;
   state.history.push({
@@ -117,7 +134,9 @@ export function advanceAfterSettlement(source: RunState): RunState {
   let state = structuredClone(source);
   if (state.round < ROUNDS) state.round++;
   state.shopRefresh = 0;
-  state.enemy = generateEnemy(state.runSeed, state.round);
+  state.enemyChoices = generateEnemyChoices(state.runSeed, state.round);
+  state.enemy = structuredClone(state.enemyChoices[0]);
+  state.selectedEnemyId = state.enemy.id;
   state.mode = 'preparation';
   state = rollShop(state);
   return state;

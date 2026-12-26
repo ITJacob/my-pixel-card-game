@@ -1,8 +1,8 @@
-import { MVP_HEROES, SKILL_BY_ID } from './sim/content/index.js';
+import { ENEMY_SKILLS, ENEMY_UNITS, MVP_HEROES, SKILL_BY_ID } from './sim/content/index.js';
 import { COLS, ROWS } from './sim/constants.js';
 import { ownHalf } from './sim/geometry.js';
 import { isPolicyId } from './sim/policy.js';
-import { MAX_TEAM, ROUNDS } from './run/config.js';
+import { MAX_ENEMY_UNITS, MAX_TEAM, ROUNDS } from './run/config.js';
 import type { RunMode, RunState } from './run/types.js';
 
 export interface StorageLike {
@@ -41,10 +41,10 @@ export interface RecordSummary {
 
 export const SAVE_KEY = 'mpcg:save:v1';
 export const RECORDS_KEY = 'mpcg:records:v1';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const MAX_RECORDS = 100;
 
-const RUN_MODES = new Set<RunMode>(['opening', 'battle', 'settlement', 'preparation', 'ended']);
+const RUN_MODES = new Set<RunMode>(['opening', 'choose_enemy', 'battle', 'settlement', 'preparation', 'ended']);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -56,6 +56,15 @@ function isFiniteNumber(value: unknown): value is number {
 
 function isHeroId(value: unknown): value is string {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(MVP_HEROES, value);
+}
+
+function isEnemyUnitId(value: unknown): value is string {
+  return typeof value === 'string' && (Object.prototype.hasOwnProperty.call(ENEMY_UNITS, value)
+    || Object.prototype.hasOwnProperty.call(MVP_HEROES, value));
+}
+
+function isKnownEnemySkillId(value: unknown): value is string {
+  return typeof value === 'string' && (SKILL_BY_ID.has(value) || Object.prototype.hasOwnProperty.call(ENEMY_SKILLS, value));
 }
 
 function isKnownSkillId(value: unknown): value is string {
@@ -77,16 +86,23 @@ function isHeroRunState(value: unknown, key: string): boolean {
 }
 
 function isEnemyIntel(value: unknown): boolean {
-  if (!isRecord(value) || typeof value.type !== 'string' || typeof value.name !== 'string' || typeof value.boss !== 'boolean') return false;
-  if (!Array.isArray(value.units) || value.units.length > MAX_TEAM) return false;
+  if (!isRecord(value) || typeof value.id !== 'string' || typeof value.type !== 'string'
+    || typeof value.name !== 'string' || typeof value.boss !== 'boolean'
+    || typeof value.summary !== 'string' || !isFiniteNumber(value.bonusGold)
+    || (value.formation !== 'swarm' && value.formation !== 'elite' && value.formation !== 'mixed' && value.formation !== 'boss')
+    || (value.risk !== 'normal' && value.risk !== 'high' && value.risk !== 'boss')) return false;
+  if (!Array.isArray(value.units) || value.units.length < 1 || value.units.length > MAX_ENEMY_UNITS) return false;
   const cells = new Set<string>();
   for (const unit of value.units) {
-    if (!isRecord(unit) || !isHeroId(unit.heroId) || !isBoardPosition(unit.col, unit.row, 1)) return false;
+    if (!isRecord(unit) || !isEnemyUnitId(unit.heroId) || !isBoardPosition(unit.col, unit.row, 1)) return false;
     if (unit.line !== 0 && unit.line !== 1) return false;
+    if (unit.hp !== undefined && (!isFiniteNumber(unit.hp) || unit.hp <= 0)) return false;
+    if (unit.atk !== undefined && (!isFiniteNumber(unit.atk) || unit.atk < 0)) return false;
+    if (unit.dmgScalePct !== undefined && (!isFiniteNumber(unit.dmgScalePct) || unit.dmgScalePct <= 0)) return false;
     const key = `${unit.col},${unit.row}`;
     if (cells.has(key)) return false;
     cells.add(key);
-    if (!Array.isArray(unit.skillIds) || !unit.skillIds.length || unit.skillIds.length > 4 || !unit.skillIds.every(isKnownSkillId)) return false;
+    if (!Array.isArray(unit.skillIds) || !unit.skillIds.length || unit.skillIds.length > 5 || !unit.skillIds.every(isKnownEnemySkillId)) return false;
     if (unit.policies !== undefined && (!Array.isArray(unit.policies) || unit.policies.length !== unit.skillIds.length
       || !unit.policies.every((policy) => policy === null || isPolicyId(policy)))) return false;
   }
@@ -109,7 +125,9 @@ function isSettlement(value: unknown): boolean {
     && Number.isInteger(value.round) && (value.round as number) >= 1 && (value.round as number) <= ROUNDS
     && (value.winner === 0 || value.winner === 1 || value.winner === 2) && typeof value.reason === 'string'
     && isFiniteNumber(value.baseGold) && isFiniteNumber(value.streakGold)
-    && isFiniteNumber(value.interestGold) && isFiniteNumber(value.lifeLost);
+    && isFiniteNumber(value.interestGold)
+    && (value.bonusGold === undefined || isFiniteNumber(value.bonusGold))
+    && isFiniteNumber(value.lifeLost);
 }
 
 export function isValidRunState(value: unknown): value is RunState {
@@ -147,6 +165,8 @@ export function isValidRunState(value: unknown): value is RunState {
     return false;
   })) return false;
   if (!Number.isInteger(value.shopRefresh) || (value.shopRefresh as number) < 0) return false;
+  if (!Array.isArray(value.enemyChoices) || value.enemyChoices.length > 2 || !value.enemyChoices.every(isEnemyIntel)) return false;
+  if (value.selectedEnemyId !== null && typeof value.selectedEnemyId !== 'string') return false;
   if (value.enemy !== null && !isEnemyIntel(value.enemy)) return false;
   if (!Array.isArray(value.history) || !value.history.every(isHistoryEntry)) return false;
   if (value.lastSettlement !== null && !isSettlement(value.lastSettlement)) return false;

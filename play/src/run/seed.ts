@@ -1,6 +1,8 @@
 export const SALT = {
   opening: 101,
   enemy: 201,
+  enemyOption: 202,
+  bossOrder: 203,
   battle: 301,
   shop: 401,
   shopCard: 501,

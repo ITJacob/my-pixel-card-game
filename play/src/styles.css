@@ -309,6 +309,100 @@ h1, h2, h3, p { margin-top: 0; }
 }
 .choose-hero-btn:hover:not(:disabled) { background: #b4d1bc; }
 
+/* 首战对手二选一 & 整备对手切换 */
+.choose-enemy-screen .encounter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  flex: 1 1 auto;
+  align-items: center;
+  min-height: 0;
+  max-width: 920px;
+  width: 100%;
+  margin: 0 auto;
+}
+.encounter-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: .75rem;
+  border: 3px solid #282720;
+  border-radius: 6px;
+  background: #fffaf0;
+  box-shadow: 4px 4px 0 #282720;
+  padding: 1rem;
+  min-height: 15.5rem;
+}
+.encounter-card.risk-high {
+  background: #fff4ec;
+  border-color: #7d3428;
+}
+.encounter-card-body { display: flex; flex-direction: column; gap: .45rem; }
+.encounter-card-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.encounter-title { font-size: 1.18rem; margin: 0; line-height: 1.25; }
+.encounter-summary { font-size: .84rem; line-height: 1.48; color: #3d3a31; margin: 0; }
+.risk-badge {
+  display: inline-block;
+  font-size: .74rem;
+  font-weight: 700;
+  padding: .16rem .45rem;
+  border: 2px solid #282720;
+  border-radius: 4px;
+  background: #e4d5b8;
+  color: #282720;
+}
+.risk-badge.is-high { background: #f3c4b5; color: #6e2318; border-color: #7d3428; }
+.risk-badge.is-boss { background: #d49a37; color: #282720; }
+.choose-enemy-btn {
+  width: 100%;
+  padding: .55rem;
+  font-weight: 700;
+  font-size: .92rem;
+  background: #c6dbcc;
+}
+.choose-enemy-btn.is-high { background: #efc2b1; }
+.choose-enemy-btn:hover:not(:disabled) { filter: brightness(.95); }
+
+.encounter-picker { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+.encounter-choice-btn, .encounter-boss-pill, .intel-choice-tab {
+  font-size: .76rem;
+  padding: .24rem .55rem;
+  border: 2px solid #282720;
+  border-radius: 4px;
+  background: #fffaf0;
+  color: #282720;
+  box-shadow: 2px 2px 0 #282720;
+  white-space: nowrap;
+}
+.encounter-choice-btn.active, .intel-choice-tab.active {
+  background: #c6dbcc;
+  font-weight: 700;
+}
+.encounter-choice-btn.risk-high.active, .intel-choice-tab.risk-high.active {
+  background: #efc2b1;
+  border-color: #7d3428;
+}
+.encounter-boss-pill.is-boss {
+  background: #f0d7a0;
+  font-weight: 700;
+}
+.intel-choice-tabs { display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; }
+.intel-summary-line { font-size: .8rem; color: #5a5345; margin: 0 0 .5rem; line-height: 1.4; }
+.enemy-card-head-row { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+.enemy-tier-badge, .enemy-tier-chip {
+  font-size: .7rem;
+  font-weight: 700;
+  padding: .1rem .36rem;
+  border: 1.5px solid #282720;
+  border-radius: 4px;
+  background: #efe6d4;
+}
+.enemy-tier-badge.tier-elite, .enemy-tier-chip.tier-elite { background: #efd0be; border-color: #8f493d; }
+.enemy-tier-badge.tier-boss, .enemy-tier-chip.tier-boss { background: #f2cf8d; border-color: #7a4b12; }
+@media (max-width: 720px) {
+  .choose-enemy-screen .encounter-grid { grid-template-columns: 1fr; }
+}
+
 /* 整备页 */
 .prep-header { flex-wrap: wrap; flex: 0 0 auto; }
 .prep-title-box { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; min-width: 0; }

@@ -1,5 +1,5 @@
 import {
-  BASE_PATTERN, COLS, ENERGY_MAX, ENERGY_START, GAUGE, MAX_TICKS, PHASE_SEGMENT_TICKS, PHASE_SEQUENCE, PHASE_VALUES,
+  BASE_PATTERN, COLS, ENERGY_MAX, ENERGY_START, GAUGE, MAX_ENEMY_UNITS, MAX_TICKS, PHASE_SEGMENT_TICKS, PHASE_SEQUENCE, PHASE_VALUES,
   ROWS, SHADOW_MAX, TICK_MS,
 } from './constants.js';
 import { assertBand } from './describe.js';
@@ -27,7 +27,10 @@ function makeMetrics(): TeamMetrics {
 function validateSetup(setup: BattleSetup): void {
   for (let teamIndex = 0; teamIndex < setup.teams.length; teamIndex++) {
     const team = setup.teams[teamIndex];
-    if (team.length < 1 || team.length > 4) throw new Error('每方上场人数必须为 1 至 4 人');
+    const maxUnits = teamIndex === 0 ? 4 : MAX_ENEMY_UNITS;
+    if (team.length < 1 || team.length > maxUnits) {
+      throw new Error(teamIndex === 0 ? '我方上场人数必须为 1 至 4 人' : `敌方上场人数必须为 1 至 ${maxUnits} 人`);
+    }
     const occupied = new Set<string>();
     for (const unit of team) {
       if (!Number.isInteger(unit.col) || !Number.isInteger(unit.row)
@@ -116,6 +119,12 @@ function ordered(battle: Battle, first: Team): Unit[] {
     const team = (pattern ^ first) as Team;
     const unit = teams[team].shift();
     if (unit) out.push(unit);
+  }
+  let turn: Team = first;
+  while (teams[0].length || teams[1].length) {
+    const next = teams[turn].shift() ?? teams[1 - turn].shift();
+    if (next) out.push(next);
+    turn = (1 - turn) as Team;
   }
   return out;
 }

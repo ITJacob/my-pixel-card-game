@@ -1,6 +1,8 @@
 import type { BattleSetup, BattleSummary, Line, Rarity, SkillDef } from '../sim/types.js';
 
-export type RunMode = 'opening' | 'battle' | 'settlement' | 'preparation' | 'ended';
+export type RunMode = 'opening' | 'choose_enemy' | 'battle' | 'settlement' | 'preparation' | 'ended';
+export type EnemyFormationKind = 'swarm' | 'elite' | 'mixed' | 'boss';
+export type EncounterRisk = 'normal' | 'high' | 'boss';
 
 export interface HeroRunState {
   heroId: string;
@@ -40,17 +42,27 @@ export type ShopOffer = SkillShopOffer | HeroShopOffer;
 
 export interface EnemyUnitIntel {
   heroId: string;
+  tier?: 'minion' | 'elite' | 'boss';
   col: number;
   row: number;
   line: Line;
+  hp?: number;
+  atk?: number;
+  dmgScalePct?: number;
   skillIds: string[];
   policies?: Array<string | null>;
 }
 
 export interface EnemyIntel {
+  id: string;
   type: string;
   name: string;
+  formation: EnemyFormationKind;
+  risk: EncounterRisk;
   boss: boolean;
+  bossStage?: 'mid' | 'final';
+  bonusGold: number;
+  summary: string;
   units: EnemyUnitIntel[];
 }
 
@@ -61,6 +73,7 @@ export interface Settlement {
   baseGold: number;
   streakGold: number;
   interestGold: number;
+  bonusGold: number;
   lifeLost: number;
 }
 
@@ -98,6 +111,8 @@ export interface RunState {
   policies: Record<string, Array<string | null>>;
   heroShop: string[];
   shop: ShopOffer[];
+  enemyChoices: EnemyIntel[];
+  selectedEnemyId: string | null;
   enemy: EnemyIntel | null;
   quotaUsed: Record<Rarity, number>;
   purchasedHeroes: number;

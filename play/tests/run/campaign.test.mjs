@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MVP_HEROES, runBattle } from '../../.test-dist/sim/index.js';
 import {
-  CODEX_CATALOG, PLAYABLE_CATALOG, PITY_K, generateEnemy, enemyUnitSetups,
-  createRun, chooseOpeningHero, buyHero, setHeroActive, rollShop, createHeroState,
+  CODEX_CATALOG, PLAYABLE_CATALOG, PITY_K, generateEnemy, generateEnemyChoices, enemyUnitSetups,
+  createRun, chooseOpeningHero, chooseEnemy, buyHero, setHeroActive, rollShop, createHeroState,
   refreshShop, buySkill, setHeroPosition, swapHeroPositions, setPolicy, setTalentPolicy, prepareBattle, playerUnitSetups,
   settleBattle, advanceAfterSettlement, serializeRun, simulateAutoRun, benchmarkRun, autoPrepare,
   chainDepthProgress, inspectSkillPurchase, chainEligibleIds, shopSkillCandidates, visibleCatalogForHero,
@@ -11,15 +11,17 @@ import {
 } from '../../.test-dist/run/index.js';
 import { createBattle } from '../../.test-dist/sim/battle.js';
 
-function selectedRun(seed = 12345) {
+function selectedRun(seed = 12345, enemyIndex = 0) {
   const created = createRun(seed);
-  return chooseOpeningHero(created, created.opening[0]).state;
+  const picked = chooseOpeningHero(created, created.opening[0]).state;
+  return chooseEnemy(picked, picked.enemyChoices[enemyIndex].id).state;
 }
 
 function preparation(seed = 12345, heroId) {
   let state = selectedRun(seed);
   if (heroId && heroId !== state.team[0]) {
-    state = chooseOpeningHero(createRun(seed), heroId).state;
+    const picked = chooseOpeningHero(createRun(seed), heroId).state;
+    state = chooseEnemy(picked, picked.enemyChoices[0].id).state;
   }
   state.mode = 'preparation';
   state.gold = 1000;
@@ -50,13 +52,17 @@ test('opening is deterministic, free and starts with exactly one hero', () => {
   assert.equal(START_GOLD, 10);
   assert.equal(a.gold, 10, 'new run starts with 10 gold startup fund');
   assert.equal(chosen.state.gold, 10, 'choosing opening hero is free and keeps startup gold');
-  assert.equal(chosen.state.mode, 'battle', 'opening flow unchanged: still enters round 1 battle directly');
-  const winAfterRound1 = settleBattle(chosen.state, { winner: 0, tick: 100, reason: 'clear', signature: 's-win' });
-  assert.equal(winAfterRound1.gold, 14, 'round 1 win: 10 startup + 3 base + 1 interest = 14');
-  const lossAfterRound1 = settleBattle(chosen.state, { winner: 1, tick: 100, reason: 'clear', signature: 's-loss' });
+  assert.equal(chosen.state.mode, 'choose_enemy', 'opening hero selection leads to round 1 enemy choice');
+  assert.equal(chosen.state.enemyChoices.length, 2, 'round 1 offers two weak enemy options');
+  const entered = chooseEnemy(chosen.state, chosen.state.enemyChoices[0].id);
+  assert.equal(entered.ok, true);
+  assert.equal(entered.state.mode, 'battle', 'choosing round 1 enemy enters battle directly');
+  const winAfterRound1 = settleBattle(entered.state, { winner: 0, tick: 100, reason: 'clear', signature: 's-win' });
+  assert.equal(winAfterRound1.gold, 14, 'round 1 normal win: 10 startup + 3 base + 1 interest = 14');
+  const lossAfterRound1 = settleBattle(entered.state, { winner: 1, tick: 100, reason: 'clear', signature: 's-loss' });
   assert.equal(lossAfterRound1.gold, 11, 'round 1 loss: 10 startup + 0 base + 1 interest = 11');
-  assert.equal(chosen.state.team.length, 1);
-  assert.equal(Object.keys(chosen.state.roster).length, 1);
+  assert.equal(entered.state.team.length, 1);
+  assert.equal(Object.keys(entered.state.roster).length, 1);
 });
 
 test('roster may grow while active team stays within 1..4 and positions stay legal', () => {
@@ -389,25 +395,20 @@ test('PLAYABLE_CATALOG isolates unreachable t1..t4 chains and legacy-excluded ca
   }
 });
 
-test('enemy lineups have no duplicate hero and L4 replaces L2 instead of coexisting', () => {
+test('enemy encounters progress with dual choices, boss rounds, unique elites and up to 6 minions', () => {
   for (let round = 1; round <= 50; round++) {
-    for (let seed = 1; seed <= 12; seed++) {
-      const enemy = generateEnemy(seed * 977, round);
-      const ids = enemy.units.map((unit) => unit.heroId);
-      assert.equal(new Set(ids).size, ids.length, `round ${round} duplicate heroes`);
-      for (const unit of enemy.units) {
-        const hero = MVP_HEROES[unit.heroId];
-        const l2 = hero.chain[0].id;
-        const l4 = hero.chain[hero.chain.length - 1].id;
-        assert.equal(unit.skillIds.includes(l2) && unit.skillIds.includes(l4), false);
-        if (round >= 25) assert.ok(unit.skillIds.includes(l4), `round ${round} should equip L4`);
-        else assert.equal(unit.skillIds.includes(l4), false);
-        if (round >= 25 && hero.id === 'h04A') {
-          assert.ok(unit.skillIds.includes('sk_l3_04A'), `round ${round} h04A L4 must keep L3 mark feeder`);
-        }
+    for (let seed = 1; seed <= 8; seed++) {
+      const choices = generateEnemyChoices(seed * 977, round);
+      const isBoss = round % 10 === 0;
+      assert.equal(choices.length, isBoss ? 1 : 2, `round ${round} choice count`);
+      for (const enemy of choices) {
+        assert.ok(enemy.units.length >= 1 && enemy.units.length <= 6);
+        assert.equal(enemy.boss, isBoss);
+        const eliteIds = enemy.units.filter((u) => u.tier === 'elite').map((u) => u.heroId);
+        assert.equal(new Set(eliteIds).size, eliteIds.length, `round ${round} duplicate elites`);
+        const battle = createBattle(seed, { teams: [playerUnitSetups(selectedRun(seed)), enemyUnitSetups(enemy)] });
+        assert.ok(battle.units.length >= 2);
       }
-      const battle = createBattle(seed, { teams: [playerUnitSetups(selectedRun(seed)), enemyUnitSetups(enemy)] });
-      assert.ok(battle.units.length >= 2);
     }
   }
 });

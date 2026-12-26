@@ -1,5 +1,5 @@
 import { createBattle, summarize } from '../sim/battle.js';
-import { MVP_HEROES, STATUS_LIST, skillById } from '../sim/content/index.js';
+import { MVP_HEROES, STATUS_LIST, anySkillById, anyUnitDef, anyUnitName, skillById } from '../sim/content/index.js';
 import { BattleView } from '../view/battle-view.js';
 import {
   bandLabel, categoryLabel, endReasonLabel, relatedStatuses, skillSummary,
@@ -7,13 +7,13 @@ import {
 } from '../view/labels.js';
 import {
   CODEX_CATALOG, HERO_OFFER_CHANCE_PERCENT, HERO_PRICES, MAX_TEAM, MIN_ROUND, PITY_K, PLAYABLE_CATALOG, QUOTAS, REFRESH_COST,
-  advanceAfterSettlement, buyHero, buySkill, catalogPrice, chainDepthProgress, chooseOpeningHero, createRun,
-  heroPrice, inspectSkillPurchase, prepareBattle, refreshShop, setHeroActive, setHeroPosition, setPolicy,
+  advanceAfterSettlement, buyHero, buySkill, catalogPrice, chainDepthProgress, chooseEnemy, chooseOpeningHero, createRun,
+  heroPrice, inspectSkillPurchase, prepareBattle, refreshShop, scaledEnemySkill, setHeroActive, setHeroPosition, setPolicy,
   setTalentPolicy, settleBattle, swapHeroPositions,
 } from '../run/index.js';
 import { POLICY_OPTIONS, policyBranches } from '../sim/policy.js';
 import { describeBranch, describeSkill } from '../sim/describe.js';
-import type { CommandResult, RunState } from '../run/types.js';
+import type { CommandResult, EnemyIntel, RunState } from '../run/types.js';
 import type { Battle, SkillDef, StatusDef } from '../sim/types.js';
 import { installMode, onInstallAvailabilityChange, requestAppInstall, type AppInstallMode } from '../pwa.js';
 import { renderHexMap } from './hex-map.js';
@@ -45,7 +45,7 @@ function button(text: string, action: () => void, disabled = false, className = 
 
 const WIKI_URL = './wiki/';
 
-type ScreenName = 'home' | 'opening' | 'battle' | 'preparation' | 'records' | 'codex' | 'run-end';
+type ScreenName = 'home' | 'opening' | 'choose-enemy' | 'battle' | 'preparation' | 'records' | 'codex' | 'run-end';
 type PrepTab = 'formation' | 'loadout' | 'skill-shop';
 type CodexTab = 'heroes' | 'skills' | 'statuses';
 
@@ -55,20 +55,31 @@ const PREP_TABS: Array<{ id: PrepTab; label: string; title: string }> = [
   { id: 'skill-shop', label: '商店', title: '技能与新英雄共用 4 格货架；买技能时直接点选目标槽位' },
 ];
 
-const heroName = (id: string): string => {
-  const hero = MVP_HEROES[id];
-  return hero ? hero.name ?? hero.displayName ?? '未命名英雄' : '未知英雄';
-};
+const heroName = (id: string): string => anyUnitName(id);
 
 const skillName = (id: string | null | undefined): string => {
   if (!id) return '空槽';
   try {
-    const skill = skillById(id);
+    const skill = anySkillById(id);
     return skill.name ?? skill.displayName ?? '未命名技能';
   } catch {
     return '未知技能';
   }
 };
+
+const tierBadgeText = (tier?: string): string => (
+  tier === 'boss' ? 'Boss' : tier === 'elite' ? '精英' : tier === 'minion' ? '小怪' : '敌方'
+);
+
+const riskBadgeText = (enemy: EnemyIntel): string => (
+  enemy.risk === 'boss'
+    ? (enemy.bossStage === 'final' ? '终局 Boss' : '中段 Boss')
+    : enemy.risk === 'high' ? `高危 +${enemy.bonusGold}金` : '常规'
+);
+
+const formationBadgeText = (formation: EnemyIntel['formation']): string => (
+  formation === 'boss' ? '首领战' : formation === 'swarm' ? '群怪' : formation === 'elite' ? '精英' : '精英+群怪'
+);
 
 const levelLabel = (skill: SkillDef): string => {
   if (skill.chainLevel === 'L0') return '天赋';
@@ -327,6 +338,10 @@ export class App {
       this.renderOpening();
       return;
     }
+    if (this.run.mode === 'choose_enemy') {
+      this.renderChooseEnemy();
+      return;
+    }
     if (this.run.mode === 'preparation') {
       this.renderPreparation();
       return;
@@ -466,11 +481,82 @@ export class App {
         this.prepTab = 'formation';
         this.setNotice('');
         this.persist();
-        void this.startBattle();
+        if (this.run.mode === 'choose_enemy') this.renderChooseEnemy();
+        else void this.startBattle();
       }, false, 'choose-hero-btn'));
       cards.append(card);
     }
     screen.append(cards);
+    if (this.notice) screen.append(this.noticeToast(this.notice));
+    this.root.append(screen);
+  }
+
+  private renderChooseEnemy(): void {
+    this.clearView();
+    this.screen = 'choose-enemy';
+    const screen = node('main', 'screen choose-enemy-screen');
+
+    const top = node('header', 'opening-topbar');
+    top.append(button('← 返回首页', () => {
+      this.persist();
+      this.openHome();
+    }, false, 'back-home-btn'));
+    const chosenId = this.run.team[0];
+    if (chosenId) {
+      top.append(node('span', 'tag', `出战：${heroName(chosenId)} · 生命 ${this.run.life} · 金币 ${this.run.gold}`));
+    }
+    screen.append(top);
+
+    const intro = node('div', 'opening-intro');
+    intro.append(
+      node('h2', '', `第 ${this.run.round} 轮 · 选择首战对手`),
+      helpDot('每轮普通遭遇提供两个选项：常规更稳健，高危更难但胜利额外奖励金币。点击单位标签可查看技能与属性详情。', '遭遇规则'),
+    );
+    screen.append(intro);
+
+    const grid = node('div', 'encounter-grid');
+    for (const enemy of this.run.enemyChoices) {
+      const card = node('article', `encounter-card risk-${enemy.risk}`);
+      card.dataset.enemyId = enemy.id;
+      const head = node('div', 'encounter-card-head');
+      head.append(
+        node('span', `risk-badge is-${enemy.risk}`, riskBadgeText(enemy)),
+        node('span', 'tag', `${formationBadgeText(enemy.formation)} · ${enemy.units.length} 敌`),
+      );
+      const body = node('div', 'encounter-card-body');
+      body.append(head, node('h3', 'encounter-title', enemy.name), node('p', 'encounter-summary', enemy.summary));
+      const chips = node('div', 'enemy-skill-chips');
+      for (const unit of enemy.units) {
+        const def = anyUnitDef(unit.heroId);
+        const label = `${tierBadgeText(unit.tier)}·${heroName(unit.heroId)}`;
+        chips.append(tipChip(label, () => {
+          const box = node('div', 'tip-skill-box');
+          box.append(node('div', 'tip-title', `${heroName(unit.heroId)}（${tierBadgeText(unit.tier)}）`));
+          box.append(node('p', 'tip-line', `${unit.line === 0 ? '前排' : '后排'} · 生命 ${unit.hp ?? def?.hp ?? '-'} · 攻 ${unit.atk ?? def?.atk ?? '-'} · 速 ${def?.rate ?? '-'}`));
+          for (const skillId of unit.skillIds) {
+            const sk = scaledEnemySkill(skillId, unit.dmgScalePct);
+            box.append(node('p', 'tip-line', `${skillName(skillId)}：${describeSkill(sk)}`));
+          }
+          return box;
+        }, `enemy-tier-chip tier-${unit.tier ?? 'minion'}`));
+      }
+      body.append(chips);
+      card.append(body);
+      card.append(button(enemy.bonusGold > 0 ? `挑战（胜奖 +${enemy.bonusGold}金）` : '挑战此敌', () => {
+        const result = chooseEnemy(this.run, enemy.id);
+        if (!result.ok) {
+          this.setNotice(result.reason ?? '选择对手失败');
+          this.renderChooseEnemy();
+          return;
+        }
+        this.run = result.state;
+        this.setNotice('');
+        this.persist();
+        void this.startBattle();
+      }, false, `choose-enemy-btn${enemy.risk === 'high' ? ' is-high' : ''}`));
+      grid.append(card);
+    }
+    screen.append(grid);
     if (this.notice) screen.append(this.noticeToast(this.notice));
     this.root.append(screen);
   }
@@ -649,12 +735,64 @@ export class App {
       tabBtn.setAttribute('aria-selected', String(active));
     });
 
-    const enemyName = this.run.enemy?.name ?? '';
+    const choices = this.run.enemyChoices;
     const settlement = this.run.lastSettlement;
-    this.prepMetaEl.textContent = enemyName ? `对手：${enemyName}` : '';
-    attachTip(this.prepMetaEl, settlement
-      ? `上轮结果：${settlement.winner === 0 ? '胜利' : settlement.winner === 1 ? '失败' : '平局'}（${endReasonLabel(settlement.reason)}）\n${settlementGoldText(settlement)}`
-      : `${enemyName}\n本轮整备：调好站位与装配、买好技能后点右上「开战」。`);
+    this.prepMetaEl.replaceChildren();
+    if (choices.length >= 2) {
+      const picker = node('div', 'encounter-picker');
+      picker.setAttribute('role', 'group');
+      picker.setAttribute('aria-label', '选择本轮对手');
+      for (const option of choices) {
+        const active = this.run.enemy?.id === option.id;
+        const btn = button(
+          `${riskBadgeText(option)} · ${formationBadgeText(option.formation)} ${option.units.length}敌`,
+          () => {
+            if (active) {
+              this.openIntelModal();
+              return;
+            }
+            this.apply(chooseEnemy(this.run, option.id));
+          },
+          false,
+          `encounter-choice-btn risk-${option.risk}${active ? ' active' : ''}`,
+        );
+        btn.dataset.enemyId = option.id;
+        btn.setAttribute('aria-pressed', String(active));
+        attachTip(btn, () => {
+          const box = node('div', 'tip-skill-box');
+          box.append(node('div', 'tip-title', `${option.name}（${riskBadgeText(option)}）`));
+          box.append(node('p', 'tip-line', option.summary));
+          if (settlement) box.append(node('p', 'tip-line', `上轮结算：${settlementGoldText(settlement)}`));
+          return box;
+        });
+        picker.append(btn);
+      }
+      this.prepMetaEl.append(picker);
+    } else {
+      const enemy = this.run.enemy;
+      const bossBtn = button(
+        enemy ? `${riskBadgeText(enemy)} · ${enemy.name}` : '查看对手',
+        () => this.openIntelModal(),
+        false,
+        `encounter-boss-pill${enemy?.boss ? ' is-boss' : ''}`,
+      );
+      if (enemy) {
+        attachTip(bossBtn, () => {
+          const box = node('div', 'tip-skill-box');
+          box.append(node('div', 'tip-title', enemy.name));
+          box.append(node('p', 'tip-line', enemy.summary));
+          if (settlement) box.append(node('p', 'tip-line', `上轮结算：${settlementGoldText(settlement)}`));
+          return box;
+        });
+      }
+      this.prepMetaEl.append(bossBtn);
+    }
+    if (settlement) {
+      this.prepMetaEl.append(helpDot(
+        `上轮结果：${settlement.winner === 0 ? '胜利' : settlement.winner === 1 ? '失败' : '平局'}（${endReasonLabel(settlement.reason)}）\n${settlementGoldText(settlement)}`,
+        '上轮结算',
+      ));
+    }
 
     const panel = this.buildPrepTabPanel();
     this.prepBodyEl.replaceChildren(panel);
@@ -714,9 +852,6 @@ export class App {
 
       const head = node('div', 'panel-head intel-modal-head');
       const titleBox = node('div', 'intel-modal-title');
-      const enemy = this.run.enemy;
-      titleBox.append(node('h2', '', '敌方情报'), node('span', 'tag', enemy?.name ?? ''));
-      if (enemy?.boss) titleBox.append(node('span', 'boss-tag is-boss', 'Boss 轮'));
       head.append(titleBox, button('关闭', () => this.closeIntelModal(), false, 'close-intel-btn'));
 
       dialog.append(head, node('div', 'intel-modal-body'));
@@ -747,6 +882,29 @@ export class App {
 
   private syncIntelModalBody(): void {
     if (!this.intelModalOpen) return;
+    const titleBox = this.root.querySelector<HTMLElement>('.intel-modal-title');
+    if (titleBox) {
+      const enemy = this.run.enemy;
+      titleBox.replaceChildren(node('h2', '', '敌方情报'));
+      if (this.run.enemyChoices.length >= 2) {
+        const tabs = node('div', 'intel-choice-tabs');
+        for (const choice of this.run.enemyChoices) {
+          const active = enemy?.id === choice.id;
+          const btn = button(
+            `${riskBadgeText(choice)} · ${formationBadgeText(choice.formation)}`,
+            () => this.apply(chooseEnemy(this.run, choice.id)),
+            false,
+            `intel-choice-tab risk-${choice.risk}${active ? ' active' : ''}`,
+          );
+          btn.setAttribute('aria-pressed', String(active));
+          tabs.append(btn);
+        }
+        titleBox.append(tabs);
+      } else if (enemy) {
+        titleBox.append(node('span', 'tag', enemy.name));
+        if (enemy.boss) titleBox.append(node('span', 'boss-tag is-boss', riskBadgeText(enemy)));
+      }
+    }
     const body = this.root.querySelector<HTMLElement>('.intel-modal-body');
     if (body) body.replaceChildren(this.intelModalContent());
   }
@@ -1206,19 +1364,28 @@ export class App {
 
   private intelModalContent(): HTMLElement {
     const enemy = this.run.enemy;
+    const wrap = node('div', 'intel-modal-wrap');
+    if (enemy?.summary) wrap.append(node('p', 'intel-summary-line', enemy.summary));
     const list = node('div', 'enemy-card-list');
     const units = enemy?.units ?? [];
     for (const unit of units) {
-      const hero = MVP_HEROES[unit.heroId];
+      const hero = anyUnitDef(unit.heroId);
       const cellKey = `${unit.col},${unit.row}`;
       const card = node('article', `enemy-unit-card${this.intelFocusKey === cellKey ? ' selected' : ''}`);
       card.dataset.cellKey = cellKey;
-      card.append(node('h3', '', heroName(unit.heroId)));
+      const headRow = node('div', 'enemy-card-head-row');
+      headRow.append(
+        node('h3', '', heroName(unit.heroId)),
+        node('span', `enemy-tier-badge tier-${unit.tier ?? 'minion'}`, tierBadgeText(unit.tier)),
+      );
+      card.append(headRow);
       card.append(node('p', 'tag', `${unit.line === 0 ? '前排' : '后排'} · 格位 (${unit.col},${unit.row})`));
-      if (hero) card.append(node('p', 'enemy-hero-stats', `生命 ${hero.hp} · 攻 ${hero.atk} · 速 ${hero.rate}`));
+      const hp = unit.hp ?? hero?.hp;
+      const atk = unit.atk ?? hero?.atk;
+      if (hero) card.append(node('p', 'enemy-hero-stats', `生命 ${hp} · 攻 ${atk} · 速 ${hero.rate}`));
       const skillsBox = node('div', 'enemy-skill-chips');
       unit.skillIds.forEach((skillId, index) => {
-        const skill = skillById(skillId);
+        const skill = scaledEnemySkill(skillId, unit.dmgScalePct);
         const policyId = unit.policies?.[index] ?? null;
         const strategyLabel = policyId ? POLICY_OPTIONS.find((item) => item.id === policyId)?.label ?? '覆盖策略' : '缺省';
         skillsBox.append(tipChip(index === 0 ? `天赋·${skillName(skillId)}` : skillName(skillId), () => {
@@ -1230,7 +1397,8 @@ export class App {
       card.append(skillsBox);
       list.append(card);
     }
-    return list;
+    wrap.append(list);
+    return wrap;
   }
 
   private openRecords(): void {

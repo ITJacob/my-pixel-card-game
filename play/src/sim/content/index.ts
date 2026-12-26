@@ -5,6 +5,9 @@ import {
   LEGACY_STATUSES, COUNTER_TALENT, COUNTER_WARD_TALENT,
 } from './legacy.js';
 import { MVP_HERO_DATA, MVP_STATUS_DATA, COUNTER_BREACH_DATA, NO_BREACH_CTRL_DATA } from './mvp.js';
+import { ENEMY_UNITS, ENEMY_SKILLS, enemyUnitById, enemySkillById } from './enemies.js';
+
+export * from './enemies.js';
 
 const runtimeSkill = (skill: unknown): SkillDef => {
   const value = structuredClone(skill) as SkillDef;
@@ -84,6 +87,21 @@ export function skillById(id: string): SkillDef {
   const skill = SKILL_BY_ID.get(id);
   if (!skill) throw new Error('未知技能资产');
   return skill;
+}
+
+export function anySkillById(id: string): SkillDef {
+  const skill = SKILL_BY_ID.get(id) ?? enemySkillById(id);
+  if (!skill) throw new Error('未知技能资产');
+  return skill;
+}
+
+export function anyUnitDef(id: string): HeroDef | undefined {
+  return MVP_HEROES[id] ?? enemyUnitById(id);
+}
+
+export function anyUnitName(id: string): string {
+  const def = MVP_HEROES[id] ?? ENEMY_UNITS[id];
+  return def ? def.name ?? def.displayName ?? id : '未知单位';
 }
 
 export function statusById(id: string): StatusDef | undefined {

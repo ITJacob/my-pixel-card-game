@@ -250,7 +250,7 @@ test('same hero can never be bought twice in Run and hero offers never repeat ow
 
   for (let round = 1; round <= 50; round++) {
     const enemy = generateEnemy(777, round);
-    const ids = enemy.units.map((unit) => unit.heroId);
-    assert.equal(new Set(ids).size, ids.length);
+    const elites = enemy.units.filter((unit) => unit.tier === 'elite').map((unit) => unit.heroId);
+    assert.equal(new Set(elites).size, elites.length);
   }
 });

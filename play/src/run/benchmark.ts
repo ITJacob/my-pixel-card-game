@@ -1,5 +1,5 @@
 import { runBattle } from '../sim/battle.js';
-import { advanceAfterSettlement, chooseOpeningHero, createRun, prepareBattle, settleBattle } from './campaign.js';
+import { advanceAfterSettlement, chooseEnemy, chooseOpeningHero, createRun, prepareBattle, settleBattle } from './campaign.js';
 import { buyHero, buySkill, setHeroActive } from './loadout.js';
 import { PLAYABLE_CATALOG } from './catalog.js';
 import type { RunState } from './types.js';
@@ -45,7 +45,9 @@ export function simulateAutoRun(runSeed: number): RunState {
   let state = chooseOpeningHero(createRun(runSeed), createRun(runSeed).opening[0]).state;
   let guard = 0;
   while (!state.ended && guard++ < 200) {
-    if (state.mode === 'battle') {
+    if (state.mode === 'choose_enemy') {
+      state = chooseEnemy(state, state.enemyChoices[0].id).state;
+    } else if (state.mode === 'battle') {
       const battle = prepareBattle(state);
       state = settleBattle(battle.state, runBattle(battle.seed, battle.setup));
     } else if (state.mode === 'settlement') {

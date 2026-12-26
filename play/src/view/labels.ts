@@ -1,5 +1,5 @@
 import { DISPLACE_WINDOW } from '../sim/constants.js';
-import { skillById, statusById } from '../sim/content/index.js';
+import { anySkillById, statusById } from '../sim/content/index.js';
 import {
   BAND_NAMES as SIM_BAND_NAMES, describeBranch, policyBandValue,
   relatedInfoForSkill, skillCardText, statusExplainFull, type RelatedStatusInfo,
@@ -184,7 +184,7 @@ export function statusName(statusId: string | undefined): string {
 export function skillDisplayName(skillId: string | null | undefined): string {
   if (!skillId) return '普攻';
   try {
-    const skill = skillById(skillId);
+    const skill = anySkillById(skillId);
     return skill.name ?? skill.displayName ?? '技能';
   } catch {
     return '技能';

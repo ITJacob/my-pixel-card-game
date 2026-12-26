@@ -1,9 +1,12 @@
 import type { Rarity } from '../sim/types.js';
 
 export const ROUNDS = 50;
+export const BOSS_INTERVAL = 10;
+export const isBossRound = (round: number): boolean => round > 0 && round % BOSS_INTERVAL === 0;
 export const LIFE_START = 10;
 export const START_GOLD = 10;
 export const MAX_TEAM = 4;
+export const MAX_ENEMY_UNITS = 6;
 export const SHOP_SLOTS = 4;
 export const GOLD_WIN = 3;
 export const GOLD_LOSS = 0;

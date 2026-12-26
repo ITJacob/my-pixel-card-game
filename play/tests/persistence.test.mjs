@@ -6,7 +6,7 @@ import {
   loadRecords, saveRecord, clearRecords, buildRunRecord, rankRecords, summarizeRecords,
 } from '../.test-dist/persistence.js';
 import {
-  createRun, chooseOpeningHero, setHeroPosition, settleBattle, advanceAfterSettlement,
+  createRun, chooseOpeningHero, chooseEnemy, setHeroPosition, settleBattle, advanceAfterSettlement,
 } from '../.test-dist/run/index.js';
 
 class MemoryStorage {
@@ -26,7 +26,8 @@ class MemoryStorage {
 
 function startedRun(seed = 20261222) {
   const created = createRun(seed);
-  return chooseOpeningHero(created, created.opening[0]).state;
+  const picked = chooseOpeningHero(created, created.opening[0]).state;
+  return chooseEnemy(picked, picked.enemyChoices[0].id).state;
 }
 
 function endedDefeatRun(seed = 20261222) {

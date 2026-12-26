@@ -21,4 +21,5 @@ export const HP_TIERS = { common: 65, normal: 50, rare: 35 } as const;
 export const METER_BAND = METER_TIERS.normal;
 export const HP_BAND = HP_TIERS.normal;
 export const BASE_PATTERN = [0, 1, 1, 0, 0, 1, 1, 0] as const;
+export const MAX_ENEMY_UNITS = 6;
 export const SEEDS = Array.from({ length: 30 }, (_, i) => i * 7919 + 13);
