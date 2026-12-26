@@ -26,6 +26,25 @@ export const unitById = (battle: Battle, id: string | null | undefined): Unit | 
   id ? battle.units.find((unit) => unit.id === id) ?? null : null
 );
 
+export function totalShield(unit: Unit): number {
+  let sum = 0;
+  for (const sh of unit.shields) {
+    if (sh.remain > 0 && sh.amount > 0) sum += sh.amount;
+  }
+  return sum;
+}
+
+export function activeTaunter(battle: Battle, unit: Unit): Unit | null {
+  for (const status of unit.statuses) {
+    if (status.remain <= 0 || status.category !== 'taunt') continue;
+    if (!status.sourceId) return null;
+    const source = unitById(battle, status.sourceId);
+    if (source?.alive && source.team !== unit.team) return source;
+    status.remain = 0;
+  }
+  return null;
+}
+
 export const targetSelectable = (unit: Unit | null | undefined): unit is Unit => Boolean(unit?.alive);
 
 export function targetLost(battle: Battle, unit: Unit, target: Unit | null = unitById(battle, unit.targetId)): boolean {
@@ -245,6 +264,7 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
   },
   ally_missing_category: ({ battle, unit, when }) => battle.units.some((ally) => ally.alive && ally.team === unit.team
     && getStacks(ally, when?.category ?? '') === 0),
+  self_has_shield: ({ unit, when }) => unit.shieldSnapshot >= (when?.min ?? 1),
   chance: () => false,
 };
 
@@ -301,6 +321,10 @@ export function choose(battle: Battle, unit: Unit, consumedSinks?: Set<string>):
       band: 4, slot: -1, slotOrder: -1, order: 0, kind: 'basic', skill: null,
       label: '普攻', reason: `${BAND_NAMES[4]}档·射程内有目标`, sink: null, sinkScope: 'unit',
     });
+  }
+  if (activeTaunter(battle, unit)) {
+    const basic = choices[0];
+    return basic ? { ...basic, reason: `${BAND_NAMES[4]}档·被嘲讽强制普攻` } : null;
   }
   const skillSlots: Array<{ skill: SkillDef | null; slot: number; cd: number; pick: string | null }> = [
     { skill: unit.talent, slot: TALENT_SLOT, cd: unit.talentCd, pick: unit.talentPolicy ?? null },

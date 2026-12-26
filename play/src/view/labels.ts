@@ -22,6 +22,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   snare: '围困',
   vulnerable: '易伤',
   stun: '眩晕',
+  taunt: '嘲讽',
   dawn: '预服药',
   root: '根须',
   sewage: '污水',
@@ -82,6 +83,7 @@ const CATEGORY_HINTS: Record<string, string> = {
   breach: '破壁类别，用于破除绝对护壁',
   snare: '围困定身：持有期间不能自主移动（外力推拉仍生效）',
   stun: '眩晕：持有期间不能自主移动，也不能普攻或施放技能',
+  taunt: '嘲讽：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻',
   vulnerable: '易伤：持有期间受到的非反伤伤害提高 25%',
 };
 
@@ -122,6 +124,7 @@ const STRING_WHEN_LABELS: Record<string, string> = {
   not_in_zone: '目标不在格域内',
   target_selectable: '目标可被选取',
   shadow_compare: '影辉达到阈值',
+  self_has_shield: '自身拥有足够护盾',
   chance: '概率条件恒不触发',
 };
 
@@ -159,6 +162,7 @@ const REASON_LABELS: Record<string, string> = {
   phase_is: '白昼相位',
   in_zone: '目标处于格域',
   not_in_zone: '目标不在格域内',
+  self_has_shield: '自身护盾达标',
 };
 
 export function bandLabel(skill: SkillDef): string {
@@ -261,6 +265,7 @@ export function predicateSummary(when: SkillDef['when']): string {
     case 'self_category_eq': return `自身「${cat}」恰好 ${when.stacks ?? 0} 层`;
     case 'has_ally_category': return `有友方带有「${cat}」`;
     case 'ally_missing_category': return `有友方缺少「${cat}」`;
+    case 'self_has_shield': return (when.min ?? 1) > 1 ? `自身护盾至少 ${when.min} 点` : '自身拥有护盾';
     case 'phase_is': {
       const raw = when.phase ?? when.value;
       if (raw === 'night') return '当前是黑夜';
@@ -313,6 +318,7 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       const extras: string[] = [];
       if (effect.bonusIfCategory) extras.push(`目标带「${categoryLabel(effect.bonusIfCategory)}」时额外 +${effect.bonusDmg ?? 0}`);
       if (effect.perSelfStack) extras.push(`自身每层「${categoryLabel(effect.perSelfStack.category)}」额外 +${effect.perSelfStack.bonus}`);
+      if (effect.perSelfShieldPct) extras.push(`外加自身当前护盾 ${effect.perSelfShieldPct}% 的伤害`);
       if (extras.length) text += `（${extras.join('；')}）`;
       break;
     }
@@ -327,9 +333,17 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
     case 'mount_status':
       text = `附加「${statusName(effect.statusId)}」`;
       break;
-    case 'mark':
-      text = `施加「${categoryLabel(effect.category ?? 'mark')}」标记（持续 ${effect.ticks ?? 1} 拍）${effect.category === 'snare' ? '（持有期间不能自主移动）' : ''}`;
+    case 'mark': {
+      const note = effect.category === 'snare'
+        ? '（持有期间不能自主移动）'
+        : effect.category === 'stun'
+          ? '（不能移动也不能出手）'
+          : effect.category === 'taunt'
+            ? '（打断吟唱，强制锁目标且只用普攻）'
+            : '';
+      text = `施加「${categoryLabel(effect.category ?? 'mark')}」标记（持续 ${effect.ticks ?? 1} 拍）${note}`;
       break;
+    }
     case 'hex_zone':
       text = `在${(effect.radius ?? 0) >= 1 ? '目标周围 1 环' : '目标格'}铺出格域（持续 ${effect.ticks ?? 1} 拍）`;
       break;

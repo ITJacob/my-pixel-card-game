@@ -126,7 +126,7 @@
 
       <section aria-labelledby="status-codex">
         <h2 id="status-codex">状态图鉴 · 26 个定义</h2>
-        <p>客户端 <span class="mono">STATUS_LIST</span> 当前共 <strong>26 个状态定义</strong>（<strong>20 个旧保留状态 + 6 个 MVP 状态</strong>），名称、持续、叠层与触发时点直接读取 <span class="mono">play/src/sim/content/</span>。下面每条说明都用大白话直接写清「挂在你身上会发生什么、谁能利用它」：<strong>预服药</strong>（每层独立计时，不再被重喂重置救命倒计时）到期给吃药者本人回血推量表、<strong>根须</strong>每 4 拍按层回血、<strong>苦难反照</strong>挨打时反伤扣攻击者量表、<strong>污水</strong>本身不发作但可被「仓爆清算」引爆、<strong>破壁</strong>用于击破敌方绝对护壁、<strong>猎物</strong>当前无技能直接产出仅留图鉴备查；其余旧保留状态多数本身不自动发作，说明里也会如实写明当前有没有技能读取或引爆它。另注：<strong>「围困」</strong>（不能自主移动，可原地出手）、<strong>「眩晕」</strong>（不能自主移动也不能出手）与<strong>「易伤」</strong>（受到的非反伤伤害提高 25%）均为轻量功能标记（不占 26 个状态定义名额）。游戏端看技能时，卡面也会直接内嵌这些状态说明、并提供悬浮详情，不必专门跑来状态页查。</p>
+        <p>客户端 <span class="mono">STATUS_LIST</span> 当前共 <strong>26 个状态定义</strong>（<strong>20 个旧保留状态 + 6 个 MVP 状态</strong>），名称、持续、叠层与触发时点直接读取 <span class="mono">play/src/sim/content/</span>。下面每条说明都用大白话直接写清「挂在你身上会发生什么、谁能利用它」：<strong>预服药</strong>（每层独立计时，不再被重喂重置救命倒计时）到期给吃药者本人回血推量表、<strong>根须</strong>每 4 拍按层回血、<strong>苦难反照</strong>挨打时反伤扣攻击者量表、<strong>污水</strong>本身不发作但可被「仓爆清算」引爆、<strong>破壁</strong>用于击破敌方绝对护壁、<strong>猎物</strong>当前无技能直接产出仅留图鉴备查；其余旧保留状态多数本身不自动发作，说明里也会如实写明当前有没有技能读取或引爆它。另注：<strong>「围困」</strong>（不能自主移动，可原地出手）、<strong>「眩晕」</strong>（不能自主移动也不能出手）、<strong>「嘲讽」</strong>（打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻）与<strong>「易伤」</strong>（受到的非反伤伤害提高 25%）均为轻量功能标记（不占 26 个状态定义名额）。游戏端看技能时，卡面也会直接内嵌这些状态说明、并提供悬浮详情，不必专门跑来状态页查。</p>
         <p class="scroll-hint status-scroll-hint">← 左右滑动查看完整表格</p>
         <div class="table-scroll status-table-wrap" tabindex="0" role="region" aria-label="状态图鉴表，可横向滚动">
           <table class="table--wide">

@@ -8,7 +8,7 @@ import {
 } from './effects.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf } from './geometry.js';
-import { choose, intentFor, nearestEnemy, primaryCastTarget, targetLost, unitById } from './policy.js';
+import { activeTaunter, choose, intentFor, nearestEnemy, primaryCastTarget, targetLost, totalShield, unitById } from './policy.js';
 import { lcg } from './rng.js';
 import { getStacks, queueStatusTrigger } from './statuses.js';
 import { statusById } from './content/index.js';
@@ -59,7 +59,7 @@ function createUnit(source: UnitSetup, team: Team, idx: number): Unit {
   return {
     id: `${team}-${source.hero.id}-${idx}`,
     team, idx, def: source.hero, col: source.col, row: source.row, line: source.line,
-    hp: source.hero.hp, maxHp: source.hero.hp, hpSnapshot: source.hero.hp,
+    hp: source.hero.hp, maxHp: source.hero.hp, hpSnapshot: source.hero.hp, shieldSnapshot: 0,
     gauge: 0, energy: ENERGY_START,
     talent, talentCd: 0, talentPolicy: source.talentPolicy ?? null,
     cd: [0, 0, 0, 0], skills,
@@ -169,6 +169,11 @@ function pickDest(battle: Battle, unit: Unit, target: Unit, occupied: Set<number
 function moveAll(battle: Battle, first: Team): void {
   for (const unit of battle.units) {
     if (!unit.alive) continue;
+    const taunter = activeTaunter(battle, unit);
+    if (taunter) {
+      unit.targetId = taunter.id;
+      continue;
+    }
     let target = unitById(battle, unit.targetId);
     if (targetLost(battle, unit, target)) {
       if (!target && unit.targetId !== null) battle.switches++;
@@ -256,6 +261,7 @@ function advanceUnits(battle: Battle, order: Unit[]): void {
   for (const unit of order) {
     if (!unit.alive) continue;
     unit.hpSnapshot = unit.hp;
+    unit.shieldSnapshot = totalShield(unit);
     const categories = new Set(unit.statuses.map((status) => status.category));
     battle.maxDistinctCategoriesOnUnit = Math.max(battle.maxDistinctCategoriesOnUnit, categories.size);
     if (categories.size >= 2) anyCoexist = true;
@@ -357,13 +363,15 @@ function voidInvalidCasts(battle: Battle): void {
     const unit = unitById(battle, cast.unitId);
     const target = unitById(battle, cast.targetId);
     touched.add(cast.unitId);
+    const taunted = Boolean(unit && activeTaunter(battle, unit));
     const invalid = !unit?.alive || unit.hp <= 0 || isPendingDeath(battle, unit.id)
+      || taunted
       || !target || targetLost(battle, unit, target) || target.hp <= 0 || isPendingDeath(battle, target.id);
     if (invalid) {
       battle.castVoid++;
       emit(battle, {
         type: 'CastVoided', unitId: cast.unitId, targetId: cast.targetId, team: unit?.team,
-        skillId: cast.choice.skill?.id ?? undefined, reason: '施法者或目标已失效',
+        skillId: cast.choice.skill?.id ?? undefined, reason: taunted ? '被嘲讽打断' : '施法者或目标已失效',
         data: { slot: cast.choice.slot },
       });
       continue;

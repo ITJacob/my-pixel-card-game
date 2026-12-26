@@ -30,6 +30,7 @@ export function queueStatusTrigger(
 export interface MountOptions {
   category?: string;
   duration?: number;
+  sourceId?: string;
 }
 
 function mountWithDef(battle: Battle, target: Unit, def: StatusDef, options: MountOptions = {}): StatusInstance | null {
@@ -44,12 +45,14 @@ function mountWithDef(battle: Battle, target: Unit, def: StatusDef, options: Mou
     existing.category = category;
     existing.stacks = Math.min(def.maxStacks, existing.stacks + 1);
     existing.used = false;
+    if (options.sourceId !== undefined) existing.sourceId = options.sourceId;
     instance = existing;
   } else if (def.stackPolicy === 'independent' && active.length >= def.maxStacks) {
     const oldest = [...active].sort((a, b) => a.remain - b.remain || a.mountedTick - b.mountedTick)[0];
     oldest.remain = duration;
     oldest.category = category;
     oldest.used = false;
+    if (options.sourceId !== undefined) oldest.sourceId = options.sourceId;
     instance = oldest;
   } else {
     instance = {
@@ -60,6 +63,7 @@ function mountWithDef(battle: Battle, target: Unit, def: StatusDef, options: Mou
       age: 0,
       used: false,
       mountedTick: battle.tick,
+      ...(options.sourceId !== undefined ? { sourceId: options.sourceId } : {}),
     };
     target.statuses.push(instance);
   }
@@ -85,12 +89,13 @@ export function statusDefForMarkCategory(category: string): StatusDef | undefine
   return categoryMatch ?? idMatch;
 }
 
-export function mountLegacyMark(battle: Battle, target: Unit, category: string, ticks: number): StatusInstance | null {
+export function mountLegacyMark(battle: Battle, target: Unit, category: string, ticks: number, sourceId?: string): StatusInstance | null {
   const def = statusDefForMarkCategory(category);
-  if (def) return mountWithDef(battle, target, def, { category, duration: ticks });
+  const opts: MountOptions = { category, duration: ticks, ...(sourceId !== undefined ? { sourceId } : {}) };
+  if (def) return mountWithDef(battle, target, def, opts);
   const fallback: StatusDef = {
     id: `legacy_mark_${category}`, category, duration: ticks, maxStacks: 1,
     stackPolicy: 'refresh', trigger: 'on_opportunity', effects: [],
   };
-  return mountWithDef(battle, target, fallback, { category, duration: ticks });
+  return mountWithDef(battle, target, fallback, opts);
 }

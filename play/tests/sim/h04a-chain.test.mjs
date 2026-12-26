@@ -70,8 +70,8 @@ test('h04A single-chain literals include wallSlam on talent and ring waybill spr
   const entry3 = PLAYABLE_CATALOG.find((entry) => entry.skill.id === 'sk_l3_04A');
   assert.ok(entry3 && entry3.chainLevel === 'L3' && entry3.chainRoot === 't04A');
   assert.equal(catalogPrice(entry3), 5);
-  assert.equal(PLAYABLE_CATALOG.length, 47);
-  assert.equal(CODEX_CATALOG.length, 55);
+  assert.equal(PLAYABLE_CATALOG.length, 48);
+  assert.equal(CODEX_CATALOG.length, 56);
 });
 
 test('talent push wallSlam triggers on wall or blocking enemy, sets displacedTick, stuns target and splashes waybill onto blocker', () => {

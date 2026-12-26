@@ -229,6 +229,28 @@ function applyGaugeShift(target: Unit, effect: Effect, scale = 1): number {
   return gauge;
 }
 
+function interruptUnitCasts(battle: Battle, unit: Unit, reason: string): void {
+  const remaining = [];
+  let changed = false;
+  for (const cast of battle.casts) {
+    if (cast.unitId === unit.id) {
+      changed = true;
+      battle.castVoid++;
+      emit(battle, {
+        type: 'CastVoided', unitId: unit.id, targetId: cast.targetId, team: unit.team,
+        skillId: cast.choice.skill?.id ?? undefined, reason,
+        data: { slot: cast.choice.slot },
+      });
+      continue;
+    }
+    remaining.push(cast);
+  }
+  if (changed) {
+    battle.casts = remaining;
+    unit.casting = -1;
+  }
+}
+
 function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePlan = null): void {
   const caster = unitById(battle, pending.unitId);
   const target = unitById(battle, pending.targetId);
@@ -246,7 +268,11 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
       data: { remain: effect.ticks ?? 1 },
     });
   } else if (effect.type === 'mark') {
-    mountLegacyMark(battle, target, effect.category ?? 'mark', effect.ticks ?? 1);
+    mountLegacyMark(battle, target, effect.category ?? 'mark', effect.ticks ?? 1, caster.id);
+    if (effect.category === 'taunt' && caster.alive && caster.team !== target.team) {
+      target.targetId = caster.id;
+      interruptUnitCasts(battle, target, '被嘲讽打断');
+    }
   } else if (effect.type === 'mount_status') {
     mountStatus(battle, target, effect.statusId ?? '');
   } else if (effect.type === 'gauge_shift') {
@@ -442,10 +468,11 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
         ? unit.def.atk
         : (raw <= 0 ? 0 : Math.max(1, Math.round(raw / maxHits(batch))));
       const stackBonus = effect.perSelfStack ? getStacks(unit, effect.perSelfStack.category) * effect.perSelfStack.bonus : 0;
+      const shieldBonus = effect.perSelfShieldPct ? Math.round(unit.shieldSnapshot * effect.perSelfShieldPct / 100) : 0;
       for (const victim of targets) {
         const categoryBonus = effect.bonusIfCategory && getStacks(victim, effect.bonusIfCategory) > 0 ? effect.bonusDmg ?? 0 : 0;
         if (categoryBonus > 0) battle.metrics[unit.team].preyBonusHits++;
-        total += dealDamage(battle, unit, victim, per + stackBonus + categoryBonus);
+        total += dealDamage(battle, unit, victim, per + stackBonus + shieldBonus + categoryBonus);
       }
     } else {
       for (const victim of targets) {

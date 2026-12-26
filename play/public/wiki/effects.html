@@ -92,7 +92,7 @@
                 <th scope="row"><span id="damage">damage</span> 伤害 <span class="tag tag--accent">直接伤害</span></th>
                 <td>目标 HP 与伤害统计</td>
                 <td>技能结算期扣 HP；失活在 tick 边界统一落账</td>
-                <td>按目标与形状命中；每目标按 <span class="mono">round(dmg / min(byShape, limit))</span> 折价，受绝对护壁阻挡时免疫并记格挡</td>
+                <td>按目标与形状命中；每目标按 <span class="mono">round(dmg / min(byShape, limit))</span> 折价，支持 <span class="mono">bonusIfCategory</span> / <span class="mono">perSelfStack</span> / <span class="mono">perSelfShieldPct</span>（按自身当前护盾百分比额外追加伤害），受绝对护壁阻挡时免疫并记格挡</td>
               </tr>
               <tr>
                 <th scope="row"><span id="displace">displace</span> 位移</th>

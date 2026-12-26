@@ -87,7 +87,7 @@ const HERO_SUMMARY = {
   h04A: '近战单链：天赋推开附带壁咚碰撞（受阻追加撞伤、眩晕与双人面单），L2 折返换位，L3 一环群贴面单，L4 一环引爆多人收割。',
   h05B: '中距猎场链：天赋圈定猎场铺格域，L2 套索拉拽 1 格并围困定身，L3 圈内直线穿刺，L4 圈内环爆（对围困追加重创）并挂 8 拍易伤。',
   h14A: '远程养命单链（昼夜双形态）：st_dawn 独立计时不重置救命倒计时；天赋发药兼供能 +1，L2 护药温汤治疗 18 并套护盾 24 护过成熟窗，L3 月华药矢打 32 自推量表 12，L4 满月反哺白天压制反哺最低血队友、黑夜给至多 3 名队友套群盾推条并供能（炼狱环境内仍照常昼夜切换）。',
-  h15A: '前排根须链：叠加根须层数，按周期回复生命并随层数强化反击。',
+  h15A: '前排护盾嘲讽坦：天赋扎根并套 18 点护盾；L2 根墙引火震伤 2 格内至多 3 敌并施加 8 拍嘲讽（打断吟唱、强制锁目标且只用普攻）+ 套 28 点厚盾；L3 棘根震地 1 格贴身群伤 22（目标带嘲讽 +10）；L4 磐石盾撞在自身护盾至少 20 点时轰出 20 + 当前护盾 100% 重击并眩晕 4 拍。',
   h21A: '中距仓位链：叠加污水层数，达到层数门槛后清空引爆。',
   h22B: '前排反照链：主动叠苦难层数，受击时令攻击者掉量表并承受反震。',
 };
@@ -143,6 +143,7 @@ function createBuilderHelpers(src) {
         const extras = [
           effect.bonusIfCategory ? `目标带${labels.categoryLabel(effect.bonusIfCategory)}时再 +${effect.bonusDmg ?? 0}` : '',
           effect.perSelfStack ? `自身每层${labels.categoryLabel(effect.perSelfStack.category)} +${effect.perSelfStack.bonus}` : '',
+          effect.perSelfShieldPct ? `外加自身当前护盾 ${effect.perSelfShieldPct}%` : '',
         ].filter(Boolean);
         return { text: `每名命中目标受到 ${per} 点伤害${extras.length ? `（${extras.join('；')}）` : ''}${scopeNote}`, step: `伤害 ${per}/人` };
       }
@@ -153,7 +154,13 @@ function createBuilderHelpers(src) {
           step: `${effect.dir === 'pull' ? '拉' : '推'} ${effect.n ?? 1} 格${effect.wallSlam ? '·壁咚' : ''}`,
         };
       case 'mark': {
-        const ruleNote = effect.category === 'snare' ? '（持有期间不能自主移动）' : '';
+        const ruleNote = effect.category === 'snare'
+          ? '（持有期间不能自主移动）'
+          : effect.category === 'stun'
+            ? '（不能移动也不能出手）'
+            : effect.category === 'taunt'
+              ? '（打断吟唱，强制锁目标且只用普攻）'
+              : '';
         return { text: `施加「${labels.categoryLabel(effect.category)}」标记（${effect.ticks ?? 1} 拍）${ruleNote}${scopeNote}`, step: `${labels.categoryLabel(effect.category)} ${effect.ticks ?? 1}拍` };
       }
       case 'mount_status':
@@ -433,8 +440,8 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 55, `skills=${payload.skills.length} (expected 55)`);
-  assert(payload.meta.shopSkillCount === 47 && payload.meta.isolatedSkillCount === 8, 'shop pool must be 47 in shop + 8 outside shop');
+  assert(payload.skills.length === 56, `skills=${payload.skills.length} (expected 56)`);
+  assert(payload.meta.shopSkillCount === 48 && payload.meta.isolatedSkillCount === 8, 'shop pool must be 48 in shop + 8 outside shop');
   assert(payload.mvpHeroes.length === 6, 'mvpHeroes must be 6');
   assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
   for (const enemy of payload.enemies) {
@@ -491,6 +498,12 @@ function runSelfChecks(payload, content) {
   assert(h14aL2 && h14aL2.inShop && h14aL2.price === 3 && h14aL2.chainLevel === 'L2' && h14aL2.playerDesc.includes('回复 18 点生命') && h14aL2.playerDesc.includes('护盾'), 'sk_l2_14A heal 18 + shield 24 in shop at 3 expected');
   assert(h14aL3 && h14aL3.inShop && h14aL3.price === 5 && h14aL3.chainLevel === 'L3' && h14aL3.playerDesc.includes('32 点伤害') && h14aL3.playerDesc.includes('自身量表 +12'), 'sk_l3_14A 32 dmg + self gauge in shop at 5 expected');
   assert(h14aL4 && h14aL4.inShop && h14aL4.price === 8 && h14aL4.chainLevel === 'L4' && h14aL4.playerDesc.includes('护盾') && h14aL4.playerDesc.includes('黑夜') && h14aL4.playerDesc.includes('白天'), 'sk_l4_14A dual-phase branches in shop at 8 expected');
+  const h15aL2 = skillById.get('sk_l2_15A');
+  const h15aL3 = skillById.get('sk_l3_15A');
+  const h15aL4 = skillById.get('sk_l4_15A');
+  assert(h15aL2 && h15aL2.inShop && h15aL2.price === 3 && h15aL2.chainLevel === 'L2' && h15aL2.playerDesc.includes('嘲讽') && h15aL2.playerDesc.includes('护盾'), 'sk_l2_15A taunt + shield in shop at 3 expected');
+  assert(h15aL3 && h15aL3.inShop && h15aL3.price === 5 && h15aL3.chainLevel === 'L3' && h15aL3.playerDesc.includes('22 点伤害') && h15aL3.playerDesc.includes('嘲讽'), 'sk_l3_15A ring + taunt bonus in shop at 5 expected');
+  assert(h15aL4 && h15aL4.inShop && h15aL4.price === 8 && h15aL4.chainLevel === 'L4' && h15aL4.playerDesc.includes('护盾') && h15aL4.playerDesc.includes('眩晕'), 'sk_l4_15A shield slam + stun in shop at 8 expected');
   assert(statusById.get('st_prey') && statusById.get('st_prey').producedBy === '当前无直接产出', 'st_prey should have no direct producer after H02 v2');
 
   for (const s of payload.skills) {

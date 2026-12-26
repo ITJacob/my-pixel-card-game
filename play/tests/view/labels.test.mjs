@@ -83,7 +83,8 @@ test('谓词摘要覆盖内容中出现的所有 when 类型与字符串谓词',
   assert.match(skillSummary(MVP_HEROES.h14A.talent), /预服/);
   assert.doesNotMatch(skillSummary(MVP_HEROES.h14A.talent), /ally_missing_category|st_dawn/);
   const rootL2 = MVP_HEROES.h15A.chain.find((s) => s.id === 'sk_l2_15A');
-  assert.match(skillSummary(rootL2), /作用于自身/);
+  assert.match(skillSummary(rootL2), /嘲讽/);
+  assert.match(skillSummary(rootL2), /护盾/);
 });
 
 test('HUD/战报 reason 标签对所有策略与实战日志原因均输出中文', () => {

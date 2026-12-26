@@ -63,6 +63,7 @@ export interface Effect {
   onAttacker?: boolean;
   onLowestAlly?: boolean;
   onSelf?: boolean;
+  perSelfShieldPct?: number;
   wallSlam?: { dmg: number; stunTicks?: number; markCategory?: string; markTicks?: number };
 }
 
@@ -73,7 +74,8 @@ export type PredicateType =
   | 'target_displaced' | 'target_not_displaced' | 'target_selectable'
   | 'on_kill' | 'dead_count' | 'has_status' | 'has_mark' | 'has_category' | 'missing_category'
   | 'category_below' | 'category_eq' | 'self_has_category' | 'self_category_below' | 'self_category_eq'
-  | 'self_hp_below' | 'ally_hp_below' | 'has_ally_category' | 'ally_missing_category' | 'chance';
+  | 'self_hp_below' | 'ally_hp_below' | 'has_ally_category' | 'ally_missing_category'
+  | 'self_has_shield' | 'chance';
 
 interface PredicateFields {
   window?: number;
@@ -198,6 +200,7 @@ export interface StatusInstance {
   age: number;
   used: boolean;
   mountedTick: number;
+  sourceId?: string;
 }
 
 export interface ZoneInstance {
@@ -247,6 +250,7 @@ export interface Unit {
   hp: number;
   maxHp: number;
   hpSnapshot: number;
+  shieldSnapshot: number;
   gauge: number;
   energy: number;
   talent: SkillDef;

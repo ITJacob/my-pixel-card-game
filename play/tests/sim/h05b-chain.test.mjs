@@ -76,8 +76,8 @@ test('h05B reworked literals restore pull on L2 and make L4 a snare-bonus ring f
   assert.equal(predicateSummary(l2.when), '目标处于格域内 且 目标缺少「围困」');
   assert.doesNotMatch(predicateSummary(l2.when), /[A-Za-z]/);
 
-  assert.equal(CODEX_CATALOG.length, 55);
-  assert.equal(PLAYABLE_CATALOG.length, 47);
+  assert.equal(CODEX_CATALOG.length, 56);
+  assert.equal(PLAYABLE_CATALOG.length, 48);
   assert.equal(STATUS_LIST.length, 26);
   assert.ok(statusById('st_prey'));
   assert.equal(catalogPrice(PLAYABLE_CATALOG.find((entry) => entry.skill.id === l2.id)), 3);

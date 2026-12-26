@@ -495,54 +495,103 @@ export const MVP_HERO_DATA = {
       "when": {
         "type": "self_category_below",
         "category": "root",
-        "maxStacks": 2
+        "maxStacks": 1
       },
       "effects": [
         {
           "type": "mount_status",
           "statusId": "st_root"
+        },
+        {
+          "type": "shield",
+          "amount": 18,
+          "ticks": 10
         }
       ]
     },
     "chain": [
       {
         "id": "sk_l2_15A",
-        "name": "根须抽枝",
+        "name": "根墙引火",
+        "chainLevel": "L2",
+        "prerequisite": "t15A",
         "band": 2,
-        "cd": 7,
+        "cd": 11,
         "cost": 3,
-        "shape": "single",
+        "shape": "ring",
+        "radius": 2,
         "target": {
           "side": "enemy",
-          "pick": "stable",
-          "limit": 1
+          "area": {
+            "center": "self",
+            "n": 2
+          },
+          "pick": "nearest",
+          "limit": 3
         },
         "when": {
-          "type": "self_category_eq",
+          "type": "self_has_category",
           "category": "root",
-          "stacks": 1
+          "minStacks": 1
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 18,
-            "perSelfStack": {
-              "category": "root",
-              "bonus": 6
-            }
+            "dmg": 36
           },
           {
-            "type": "mount_status",
-            "statusId": "st_root",
+            "type": "mark",
+            "category": "taunt",
+            "ticks": 8
+          },
+          {
+            "type": "shield",
+            "amount": 28,
+            "ticks": 10,
             "onSelf": true
           }
         ]
       },
       {
-        "id": "sk_l4_15A",
-        "name": "丰收绽放",
+        "id": "sk_l3_15A",
+        "name": "棘根震地",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_15A",
         "band": 3,
-        "cd": 6,
+        "cd": 9,
+        "cost": 3,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "enemy",
+          "area": {
+            "center": "self",
+            "n": 1
+          },
+          "pick": "nearest",
+          "limit": 3
+        },
+        "when": {
+          "type": "self_has_category",
+          "category": "root",
+          "minStacks": 1
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 66,
+            "bonusIfCategory": "taunt",
+            "bonusDmg": 10
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_15A",
+        "name": "磐石盾撞",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_15A",
+        "band": 0,
+        "cd": 20,
         "cost": 4,
         "shape": "single",
         "target": {
@@ -551,18 +600,19 @@ export const MVP_HERO_DATA = {
           "limit": 1
         },
         "when": {
-          "type": "self_has_category",
-          "category": "root",
-          "minStacks": 2
+          "type": "self_has_shield",
+          "min": 20
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 30,
-            "perSelfStack": {
-              "category": "root",
-              "bonus": 12
-            }
+            "dmg": 20,
+            "perSelfShieldPct": 100
+          },
+          {
+            "type": "mark",
+            "category": "stun",
+            "ticks": 4
           }
         ]
       }

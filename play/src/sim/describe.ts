@@ -18,7 +18,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   affliction: '苦难', breach: '破壁', ledger: '挂账', vigil: '值守', quarry: '围猎',
   lease: '借约', debt: '债约', ban: '禁令', hack: '扭曲', appraise: '估价', oath: '誓约',
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
-  snare: '围困', vulnerable: '易伤', stun: '眩晕',
+  snare: '围困', vulnerable: '易伤', stun: '眩晕', taunt: '嘲讽',
 };
 
 const STATUS_NAMES: Record<string, string> = {
@@ -179,6 +179,7 @@ export function predicateText(when: Predicate | string | undefined): string {
     case 'self_category_eq': return `自身「${cat}」正好 ${when.stacks ?? 0} 层`;
     case 'has_ally_category': return `有队友带「${cat}」`;
     case 'ally_missing_category': return `有队友缺「${cat}」`;
+    case 'self_has_shield': return (when.min ?? 1) > 1 ? `自身护盾至少达到 ${when.min} 点` : '自身拥有护盾';
     case 'chance': return '已停用';
     default: return STRING_TEXT[when.type] ?? '满足条件';
   }
@@ -330,6 +331,13 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
         full: `「易伤」持续 ${t} 拍、最多 1 层：持有期间受到的非反伤伤害提高 25%（四舍五入取整），供全队集火放大伤害。`,
       };
     }
+    if (category === 'taunt') {
+      return {
+        key: `cat:${category}`, name: '嘲讽', kind: 'mark', role: 'apply',
+        inline: '打断吟唱，强制锁目标且只用普攻',
+        full: `「嘲讽」持续 ${t} 拍、最多 1 层：挂上时打断目标正在进行的吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻（嘲讽者阵亡或到期立即解除）。`,
+      };
+    }
     if (def && def.effects.length > 0 && def.trigger !== 'on_opportunity') {
       return {
         key: `cat:${category}`, name: catName(category), kind: 'mark', role: 'apply',
@@ -352,7 +360,9 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
       ? `「眩晕」的效果：持有期间不能自主移动，也不能普攻或施放技能。`
       : category === 'vulnerable'
         ? `「易伤」的效果：持有期间受到的非反伤伤害提高 25%。`
-        : def && hasRealTriggerEffects(def)
+        : category === 'taunt'
+          ? `「嘲讽」的效果：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻。`
+          : def && hasRealTriggerEffects(def)
           ? `「${name}」本身效果：${statusExplainFull(def)}`
           : `「${name}」本身说明：${pureMarkUseNote(category, def).detail}。`;
   return {
@@ -414,6 +424,9 @@ export function relatedInfoForSkill(skill: SkillDef): RelatedStatusInfo[] {
   const readCats: string[] = [];
   collectWhenCategories(skill.when, readCats);
   for (const branch of skill.branches ?? []) collectWhenCategories(branch.when, readCats);
+  for (const effect of allEffects) {
+    if (effect.bonusIfCategory) readCats.push(effect.bonusIfCategory);
+  }
   for (const category of new Set(readCats)) {
     const key = `cat:${category}`;
     if (byKey.has(key)) continue;
@@ -438,6 +451,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
       const extras = [
         effect.bonusIfCategory ? `目标带「${catName(effect.bonusIfCategory)}」再 +${effect.bonusDmg ?? 0}` : '',
         effect.perSelfStack ? `自身每层「${catName(effect.perSelfStack.category)}」+${effect.perSelfStack.bonus}` : '',
+        effect.perSelfShieldPct ? `外加自身当前护盾 ${effect.perSelfShieldPct}% 的伤害` : '',
       ].filter(Boolean);
       return join(`造成 ${per} 点伤害${extras.length ? `（${extras.join('，')}）` : ''}`);
     }
@@ -456,7 +470,9 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     case 'mark': {
       const related = relatedInfoForSkill({ ...skill, effects: [effect] })[0];
       if (related) {
-        if (related.name === '围困') return join(`施加「围困」${effect.ticks ?? 1} 拍（${related.inline}）`);
+        if (related.name === '围困' || related.name === '眩晕' || related.name === '嘲讽') {
+          return join(`施加「${related.name}」${effect.ticks ?? 1} 拍（${related.inline}）`);
+        }
         if (effect.category && templateForMarkCategory(effect.category)?.effects.length) {
           return join(`挂上「${related.name}」（${related.inline}）`);
         }
