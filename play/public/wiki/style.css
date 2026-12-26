@@ -595,3 +595,27 @@ figcaption{margin-top:var(--sp-2);font-size:14px;line-height:1.6;color:var(--ink
 /* 2026-12-23 同步：链层与档位双标签、商店范围筛选、状态效果说明列 */
 .status-effect-cell { font-size: 12px; line-height: 1.5; min-width: 230px; }
 .codex-num__v { font-size: 14px; }
+
+/* 2026-12-26：内联图标属性条、自定义筛选胶囊、敌方卡片 */
+.wiki-istat-row { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .65rem; margin:.25rem 0; }
+.wiki-istat { display:inline-flex; align-items:center; gap:.18rem; font-size:.8rem; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.wiki-istat svg { width:13px; height:13px; flex:0 0 auto; }
+.wiki-istat--hp { color:#a44b3f; }
+.wiki-istat--atk { color:#5b3b2e; }
+.wiki-istat--rate { color:#9c6a12; }
+.wiki-istat--range { color:#356d63; }
+.wiki-istat--front { color:#4b5563; }
+.wiki-istat--back { color:#4e5278; }
+.wiki-istat--cd { color:#4e5278; }
+.wiki-istat--cost { color:#2f6c78; }
+.wiki-istat--cast { color:#8c4a2e; }
+.wiki-istat--gold { color:#9c6a12; }
+.wiki-istat--dmg { color:#a44b3f; }
+.wiki-pill-row { display:flex; flex-wrap:wrap; gap:.35rem; align-items:center; }
+.wiki-pill { padding:.28rem .62rem; font:inherit; font-size:.82rem; border:2px solid #282720; border-radius:999px; background:#fffaf0; color:#282720; cursor:pointer; }
+.wiki-pill.is-active { background:#c6dbcc; font-weight:700; }
+.wiki-search-input { padding:.3rem .6rem; font:inherit; font-size:.84rem; border:2px solid #282720; border-radius:6px; background:#fffaf0; color:#282720; min-width:11rem; }
+.codex-enemy-card--elite { border-color:#8f493d; }
+.codex-enemy-card--boss { border-color:#7a4b12; background:#fff8ea; }
+.codex-chip--tier-elite { background:#efd0be; border-color:#8f493d; }
+.codex-chip--tier-boss { background:#f2cf8d; border-color:#7a4b12; }

@@ -1,5 +1,7 @@
 import { createBattle, summarize } from '../sim/battle.js';
-import { MVP_HEROES, STATUS_LIST, anySkillById, anyUnitDef, anyUnitName, skillById } from '../sim/content/index.js';
+import {
+  ENEMY_UNIT_LIST, MVP_HEROES, STATUS_LIST, anySkillById, anyUnitDef, anyUnitName, skillById,
+} from '../sim/content/index.js';
 import { BattleView } from '../view/battle-view.js';
 import {
   bandLabel, categoryLabel, endReasonLabel, relatedStatuses, skillSummary,
@@ -8,11 +10,10 @@ import {
 import {
   CODEX_CATALOG, HERO_OFFER_CHANCE_PERCENT, HERO_PRICES, MAX_TEAM, MIN_ROUND, PITY_K, PLAYABLE_CATALOG, QUOTAS, REFRESH_COST,
   advanceAfterSettlement, buyHero, buySkill, catalogPrice, chainDepthProgress, chooseEnemy, chooseOpeningHero, createRun,
-  heroPrice, inspectSkillPurchase, prepareBattle, refreshShop, scaledEnemySkill, setHeroActive, setHeroPosition, setPolicy,
-  setTalentPolicy, settleBattle, swapHeroPositions,
+  heroPrice, inspectSkillPurchase, prepareBattle, refreshShop, scaledEnemySkill, setHeroActive, setHeroPosition,
+  settleBattle, swapHeroPositions,
 } from '../run/index.js';
-import { POLICY_OPTIONS, policyBranches } from '../sim/policy.js';
-import { describeBranch, describeSkill } from '../sim/describe.js';
+import { describeSkill } from '../sim/describe.js';
 import type { CommandResult, EnemyIntel, RunState } from '../run/types.js';
 import type { Battle, SkillDef, StatusDef } from '../sim/types.js';
 import { installMode, onInstallAvailabilityChange, requestAppInstall, type AppInstallMode } from '../pwa.js';
@@ -20,6 +21,7 @@ import { renderHexMap } from './hex-map.js';
 import { attachTip, closeTipsNow, helpDot, tipChip } from './tips.js';
 import { closeGameDialog, confirmDialog } from './dialog.js';
 import { bossCountdownText, expectedInterest, runHistoryTitle, settlementGoldText } from './format.js';
+import { iconStat, iconStatRow, skillMetaBar, unitStatsBar } from './icons.js';
 import {
   browserStorage, buildRunRecord, clearRecords, clearSavedRun, createRunId,
   loadRecords, loadSavedRun, rankRecords, saveRecord, saveRun, summarizeRecords,
@@ -47,11 +49,11 @@ const WIKI_URL = './wiki/';
 
 type ScreenName = 'home' | 'opening' | 'choose-enemy' | 'battle' | 'preparation' | 'records' | 'codex' | 'run-end';
 type PrepTab = 'formation' | 'loadout' | 'skill-shop';
-type CodexTab = 'heroes' | 'skills' | 'statuses';
+type CodexTab = 'heroes' | 'enemies' | 'skills' | 'statuses';
 
 const PREP_TABS: Array<{ id: PrepTab; label: string; title: string }> = [
   { id: 'formation', label: '布阵', title: '调整上阵名册与站位：点选己子后点另一己子换位、点空格移动' },
-  { id: 'loadout', label: '装配', title: '查看独立天赋、4 个装配槽与出手策略；点技能或状态标签看详情' },
+  { id: 'loadout', label: '装配', title: '查看独立天赋与 4 个装配槽；点技能或状态标签看详情' },
   { id: 'skill-shop', label: '商店', title: '技能与新英雄共用 4 格货架；买技能时直接点选目标槽位' },
 ];
 
@@ -104,10 +106,10 @@ function formatTime(ms: number): string {
 }
 
 function codexPageSize(tab: CodexTab, width: number, height: number): number {
-  const unit = tab === 'heroes' ? 200 : tab === 'skills' ? 135 : 125;
+  const unit = tab === 'heroes' ? 200 : tab === 'enemies' ? 165 : tab === 'skills' ? 135 : 125;
   const cols = width >= 1000 ? 3 : width >= 640 ? 2 : 1;
   const rows = Math.max(1, Math.floor((height - 235) / unit));
-  const max = tab === 'heroes' ? 6 : tab === 'skills' ? 15 : 21;
+  const max = tab === 'heroes' ? 6 : tab === 'enemies' ? 9 : tab === 'skills' ? 15 : 21;
   return Math.min(max, Math.max(cols, rows * cols));
 }
 
@@ -124,7 +126,7 @@ export class App {
   private selectedHeroId = '';
   private loadoutHeroId = '';
   private intelFocusKey = '';
-  private intelModalOpen = false;
+  private sidePanelMode: 'ally' | 'enemy' = 'ally';
   private offerSlots: Record<string, number> = {};
   private prepBodyEl: HTMLElement | null = null;
   private prepStatsEl: HTMLElement | null = null;
@@ -134,6 +136,7 @@ export class App {
   private codexPage = 1;
   private codexQuery = '';
   private codexLevel = '';
+  private codexEnemyTier = '';
   private codexResultsEl: HTMLElement | null = null;
   private recordsPage = 1;
   private recordsContentEl: HTMLElement | null = null;
@@ -153,12 +156,6 @@ export class App {
       if (this.screen === 'codex') this.renderCodexResults();
       else if (this.screen === 'records') this.renderRecordsContent();
       else if (this.screen === 'run-end') this.renderRunEndHistory();
-    });
-    window.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && this.intelModalOpen && this.screen === 'preparation') {
-        event.preventDefault();
-        this.closeIntelModal();
-      }
     });
     this.renderHome();
   }
@@ -185,7 +182,6 @@ export class App {
     closeTipsNow();
     closeGameDialog(false);
     this.battleToken++;
-    this.intelModalOpen = false;
     this.battleView?.destroy();
     this.battleView = null;
     this.prepBodyEl = null;
@@ -319,7 +315,7 @@ export class App {
     this.selectedHeroId = '';
     this.loadoutHeroId = '';
     this.intelFocusKey = '';
-    this.intelModalOpen = false;
+    this.sidePanelMode = 'ally';
     this.offerSlots = {};
     this.runEndPage = 1;
   }
@@ -451,8 +447,8 @@ export class App {
       card.dataset.heroId = heroId;
       const main = node('div', 'hero-card-main');
       main.append(node('h3', 'hero-name', hero.name ?? hero.displayName ?? hero.id));
-      main.append(node('p', 'tag', `${hero.faction ?? ''} · ${hero.line === 0 ? '前排' : '后排'} · 射程 ${hero.range}`));
-      main.append(node('p', 'hero-stats-line', `生命 ${hero.hp} · 攻 ${hero.atk} · 速 ${hero.rate}`));
+      main.append(node('p', 'tag', hero.faction ?? ''));
+      main.append(unitStatsBar({ hp: hero.hp, atk: hero.atk, rate: hero.rate, range: hero.range, line: hero.line }));
       const talentBox = node('div', 'talent-box');
       talentBox.append(node('div', 'talent-name', `天赋 · ${skillName(hero.talent.id)}`));
       talentBox.append(node('p', 'talent-desc', skillSummary(hero.talent)));
@@ -503,7 +499,11 @@ export class App {
     }, false, 'back-home-btn'));
     const chosenId = this.run.team[0];
     if (chosenId) {
-      top.append(node('span', 'tag', `出战：${heroName(chosenId)} · 生命 ${this.run.life} · 金币 ${this.run.gold}`));
+      const chip = iconStatRow([
+        { kind: 'hp', value: this.run.life, label: '生命' },
+        { kind: 'gold', value: this.run.gold, label: '金币' },
+      ], 'opening-stats-bar');
+      top.append(node('span', 'tag', heroName(chosenId)), chip);
     }
     screen.append(top);
 
@@ -532,9 +532,10 @@ export class App {
         chips.append(tipChip(label, () => {
           const box = node('div', 'tip-skill-box');
           box.append(node('div', 'tip-title', `${heroName(unit.heroId)}（${tierBadgeText(unit.tier)}）`));
-          box.append(node('p', 'tip-line', `${unit.line === 0 ? '前排' : '后排'} · 生命 ${unit.hp ?? def?.hp ?? '-'} · 攻 ${unit.atk ?? def?.atk ?? '-'} · 速 ${def?.rate ?? '-'}`));
+          box.append(unitStatsBar({ hp: unit.hp ?? def?.hp, atk: unit.atk ?? def?.atk, rate: def?.rate, range: def?.range, line: unit.line }));
           for (const skillId of unit.skillIds) {
             const sk = scaledEnemySkill(skillId, unit.dmgScalePct);
+            box.append(skillMetaBar(sk));
             box.append(node('p', 'tip-line', `${skillName(skillId)}：${describeSkill(sk)}`));
           }
           return box;
@@ -601,7 +602,10 @@ export class App {
     const header = node('header', 'app-header battle-header');
     const titleBox = node('div', 'battle-title-box');
     titleBox.append(node('h1', '', `第 ${this.run.round} 轮 · ${this.run.enemy?.name ?? ''}`));
-    titleBox.append(node('div', 'run-stats', `生命 ${this.run.life} · 金币 ${this.run.gold}`));
+    titleBox.append(iconStatRow([
+      { kind: 'hp', value: this.run.life, label: '生命' },
+      { kind: 'gold', value: this.run.gold, label: '金币' },
+    ], 'run-stats'));
     header.append(titleBox);
     header.append(button('保存回首页', () => {
       if (this.run.mode === 'battle') this.persist();
@@ -655,7 +659,7 @@ export class App {
     this.prepTab = 'formation';
     this.setNotice('');
     this.intelFocusKey = '';
-    this.intelModalOpen = false;
+    this.sidePanelMode = 'ally';
     this.runEndPage = 1;
     if (!this.run.team.includes(this.selectedHeroId)) this.selectedHeroId = this.run.team[0] ?? '';
   }
@@ -672,7 +676,7 @@ export class App {
     titleBox.append(this.prepStatsEl);
     header.append(titleBox);
     const headerActions = node('div', 'header-actions');
-    const topIntelBtn = button(`敌情 ${this.run.enemy?.units.length ?? 0}`, () => this.openIntelModal(), false, 'open-intel-btn prep-intel-btn');
+    const topIntelBtn = button(`敌情 ${this.run.enemy?.units.length ?? 0}`, () => this.showEnemyPanel(), false, 'open-intel-btn prep-intel-btn');
     headerActions.append(topIntelBtn);
     headerActions.append(button('首页', () => {
       this.persist();
@@ -721,10 +725,13 @@ export class App {
     if (!this.prepBodyEl || !this.prepStatsEl || !this.prepMetaEl) return;
     closeTipsNow();
     this.ensurePrepSelection();
-    this.prepStatsEl.replaceChildren(
-      node('span', '', `生命 ${this.run.life} · 金币 ${this.run.gold} · 出战 ${this.run.team.length}/${MAX_TEAM}`),
-      helpDot(`预计利息 +${expectedInterest(this.run.gold)} 金（按当前金币算） · 连胜 ${this.run.streakWin} · 连败 ${this.run.streakLoss} · ${bossCountdownText(this.run.round)} · 种子 ${this.run.runSeed}`, '经济详情'),
-    );
+    const statsBar = iconStatRow([
+      { kind: 'hp', value: this.run.life, label: '生命' },
+      { kind: 'gold', value: this.run.gold, label: '金币' },
+      { kind: 'team', value: `${this.run.team.length}/${MAX_TEAM}`, label: '出战' },
+    ], 'prep-stats-icons');
+    attachTip(statsBar, `预计利息 +${expectedInterest(this.run.gold)} 金 · 连胜 ${this.run.streakWin} · 连败 ${this.run.streakLoss} · ${bossCountdownText(this.run.round)} · 种子 ${this.run.runSeed}`);
+    this.prepStatsEl.replaceChildren(statsBar);
     if (this.prepStartBtn) {
       this.prepStartBtn.disabled = this.run.team.length < 1;
       this.prepStartBtn.textContent = '开战';
@@ -748,9 +755,10 @@ export class App {
           `${riskBadgeText(option)} · ${formationBadgeText(option.formation)} ${option.units.length}敌`,
           () => {
             if (active) {
-              this.openIntelModal();
+              this.showEnemyPanel();
               return;
             }
+            this.sidePanelMode = 'enemy';
             this.apply(chooseEnemy(this.run, option.id));
           },
           false,
@@ -772,7 +780,7 @@ export class App {
       const enemy = this.run.enemy;
       const bossBtn = button(
         enemy ? `${riskBadgeText(enemy)} · ${enemy.name}` : '查看对手',
-        () => this.openIntelModal(),
+        () => this.showEnemyPanel(),
         false,
         `encounter-boss-pill${enemy?.boss ? ' is-boss' : ''}`,
       );
@@ -796,9 +804,10 @@ export class App {
 
     const panel = this.buildPrepTabPanel();
     this.prepBodyEl.replaceChildren(panel);
+    const intelBtn = this.prepBodyEl.parentElement?.querySelector<HTMLButtonElement>('.open-intel-btn');
+    if (intelBtn) intelBtn.textContent = `敌情 ${this.run.enemy?.units.length ?? 0}`;
     this.prepBodyEl.parentElement?.querySelector('.notice-toast')?.remove();
     if (this.notice) this.prepBodyEl.parentElement?.append(this.noticeToast(this.notice));
-    this.syncIntelModal();
   }
 
   private buildPrepTabPanel(): HTMLElement {
@@ -811,107 +820,22 @@ export class App {
 
   private switchPrepTab(tab: PrepTab): void {
     this.prepTab = tab;
-    this.intelModalOpen = false;
     this.setNotice('');
     this.refreshPreparation();
   }
 
-  private openIntelModal(focusKey = ''): void {
-    this.intelModalOpen = true;
+  private showEnemyPanel(focusKey = ''): void {
+    this.prepTab = 'formation';
+    this.sidePanelMode = 'enemy';
     if (focusKey) this.intelFocusKey = focusKey;
     this.setNotice('');
     this.refreshPreparation();
   }
 
-  private closeIntelModal(restoreFocus = true): void {
-    this.intelModalOpen = false;
-    this.syncIntelModal();
-    if (restoreFocus) this.root.querySelector<HTMLElement>('.open-intel-btn')?.focus({ preventScroll: true });
-  }
-
-  private syncIntelModal(): void {
-    const host = this.prepBodyEl?.parentElement;
-    if (!host) return;
-    const existing = host.querySelector<HTMLElement>('.intel-modal-backdrop');
-    if (!this.intelModalOpen || this.screen !== 'preparation') {
-      existing?.remove();
-      return;
-    }
-
-    if (!existing) {
-      const backdrop = node('div', 'intel-modal-backdrop');
-      backdrop.addEventListener('click', (event) => {
-        if (event.target === backdrop) this.closeIntelModal();
-      });
-
-      const dialog = node('div', 'panel intel-modal');
-      dialog.setAttribute('role', 'dialog');
-      dialog.setAttribute('aria-modal', 'true');
-      dialog.setAttribute('aria-label', '敌方情报');
-      dialog.tabIndex = -1;
-
-      const head = node('div', 'panel-head intel-modal-head');
-      const titleBox = node('div', 'intel-modal-title');
-      head.append(titleBox, button('关闭', () => this.closeIntelModal(), false, 'close-intel-btn'));
-
-      dialog.append(head, node('div', 'intel-modal-body'));
-      backdrop.append(dialog);
-      backdrop.addEventListener('keydown', (event) => {
-        if (event.key !== 'Tab') return;
-        const focusables = Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled), summary, [tabindex="0"]'))
-          .filter((el) => el.getClientRects().length > 0);
-        if (!focusables.length) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
-          event.preventDefault();
-          last.focus({ preventScroll: true });
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus({ preventScroll: true });
-        }
-      });
-      host.append(backdrop);
-      this.syncIntelModalBody();
-      dialog.focus({ preventScroll: true });
-      return;
-    }
-
-    this.syncIntelModalBody();
-  }
-
-  private syncIntelModalBody(): void {
-    if (!this.intelModalOpen) return;
-    const titleBox = this.root.querySelector<HTMLElement>('.intel-modal-title');
-    if (titleBox) {
-      const enemy = this.run.enemy;
-      titleBox.replaceChildren(node('h2', '', '敌方情报'));
-      if (this.run.enemyChoices.length >= 2) {
-        const tabs = node('div', 'intel-choice-tabs');
-        for (const choice of this.run.enemyChoices) {
-          const active = enemy?.id === choice.id;
-          const btn = button(
-            `${riskBadgeText(choice)} · ${formationBadgeText(choice.formation)}`,
-            () => this.apply(chooseEnemy(this.run, choice.id)),
-            false,
-            `intel-choice-tab risk-${choice.risk}${active ? ' active' : ''}`,
-          );
-          btn.setAttribute('aria-pressed', String(active));
-          tabs.append(btn);
-        }
-        titleBox.append(tabs);
-      } else if (enemy) {
-        titleBox.append(node('span', 'tag', enemy.name));
-        if (enemy.boss) titleBox.append(node('span', 'boss-tag is-boss', riskBadgeText(enemy)));
-      }
-    }
-    const body = this.root.querySelector<HTMLElement>('.intel-modal-body');
-    if (body) body.replaceChildren(this.intelModalContent());
-  }
-
   private buildSkillTipContent(skill: SkillDef): HTMLElement {
     const box = node('div', 'tip-skill-box');
     box.append(node('div', 'tip-title', skill.name ?? skill.displayName ?? skill.id));
+    box.append(skillMetaBar(skill));
     box.append(node('p', 'tip-line', describeSkill(skill)));
     for (const info of relatedStatuses(skill)) {
       const row = node('div', 'tip-status-row');
@@ -965,6 +889,7 @@ export class App {
       const chip = node('div', `roster-chip${active ? ' active' : ''}${this.selectedHeroId === heroId ? ' selected' : ''}`);
       const nameBtn = button(heroName(heroId), () => {
         this.selectedHeroId = heroId;
+        this.sidePanelMode = 'ally';
         this.setNotice('');
         this.refreshPreparation();
       }, false, 'chip-name-btn');
@@ -1039,17 +964,19 @@ export class App {
       },
       onCellClick: (col, row, token) => {
         if (token && token.team === 1) {
-          this.openIntelModal(`${col},${row}`);
+          this.showEnemyPanel(`${col},${row}`);
           return;
         }
         if (token && token.team === 0 && row >= 6 && row < 12) {
           const prev = this.selectedHeroId;
           if (prev && prev !== token.key && this.run.team.includes(prev) && this.run.team.includes(token.key)) {
             this.selectedHeroId = token.key;
+            this.sidePanelMode = 'ally';
             this.apply(swapHeroPositions(this.run, prev, token.key));
             return;
           }
           this.selectedHeroId = token.key;
+          this.sidePanelMode = 'ally';
           this.setNotice('');
           this.refreshPreparation();
           return;
@@ -1066,13 +993,30 @@ export class App {
     main.append(boardPanel);
 
     const detail = node('aside', 'panel selected-hero-panel');
-    if (this.selectedHeroId && this.run.roster[this.selectedHeroId]) {
+    const modeSwitch = node('div', 'sidebar-mode-switch');
+    modeSwitch.setAttribute('role', 'group');
+    modeSwitch.setAttribute('aria-label', '右侧详情切换');
+    const allyBtn = button('己方', () => {
+      this.sidePanelMode = 'ally';
+      this.refreshPreparation();
+    }, false, `sidebar-mode-btn${this.sidePanelMode === 'ally' ? ' active' : ''}`);
+    const enemyBtn = button(`敌方 ${this.run.enemy?.units.length ?? 0}`, () => {
+      this.sidePanelMode = 'enemy';
+      this.refreshPreparation();
+    }, false, `sidebar-mode-btn${this.sidePanelMode === 'enemy' ? ' active' : ''}`);
+    modeSwitch.append(allyBtn, enemyBtn);
+    detail.append(modeSwitch);
+
+    if (this.sidePanelMode === 'enemy') {
+      detail.append(this.inlineEnemyPanel());
+    } else if (this.selectedHeroId && this.run.roster[this.selectedHeroId]) {
       const heroId = this.selectedHeroId;
       const heroDef = MVP_HEROES[heroId];
       const heroState = this.run.roster[heroId];
       detail.append(
         node('h2', '', heroName(heroId)),
-        node('p', 'tag', `${heroDef.line === 0 ? '前排' : '后排'} · 射程 ${heroDef.range} · (${heroState.col},${heroState.row})${this.run.team.includes(heroId) ? '' : ' · 替补'}`),
+        unitStatsBar({ hp: heroDef.hp, atk: heroDef.atk, rate: heroDef.rate, range: heroDef.range, line: heroDef.line }),
+        node('p', 'tag', `(${heroState.col},${heroState.row})${this.run.team.includes(heroId) ? '' : ' · 替补'}`),
       );
       const talentSlot = node('div', 'mini-slot slot-talent');
       talentSlot.append(
@@ -1089,7 +1033,7 @@ export class App {
           const skill = skillById(skillId);
           attachTip(slot, () => this.buildSkillTipContent(skill));
         } else {
-          attachTip(slot, `装配槽 ${index + 1}：空槽。去商店购买技能可填入任意槽位。`);
+          attachTip(slot, `空槽 · 点去商店装配`);
         }
         slot.onclick = () => {
           this.loadoutHeroId = heroId;
@@ -1098,7 +1042,7 @@ export class App {
         slots.append(slot);
       });
       detail.append(slots);
-      detail.append(button('装配与策略', () => {
+      detail.append(button('查看装配', () => {
         this.loadoutHeroId = heroId;
         this.switchPrepTab('loadout');
       }, false, 'goto-loadout-btn'));
@@ -1144,14 +1088,14 @@ export class App {
     const talentMain = node('div', 'slot-card-main');
     const talentHead = node('div', 'slot-card-head');
     talentHead.append(
-      node('span', 'slot-badge', '独立天赋（不占槽）'),
-      node('span', 'tag', `冷 ${talent.cd} · 耗 ${talent.cost}`),
+      node('span', 'slot-badge', '天赋'),
+      skillMetaBar(talent),
       helpDot(() => this.chainTipContent(heroId, talent), '天赋链族谱'),
     );
     talentMain.append(talentHead, node('h3', 'slot-skill-name', skillName(talent.id)), this.skillDescription(talent));
     const talentChips = this.relatedStatusChips(talent);
     if (talentChips) talentMain.append(talentChips);
-    talentCard.append(talentMain, this.policyControls(heroId, 'talent', talent));
+    talentCard.append(talentMain);
     slotsGrid.append(talentCard);
 
     heroState.slots.forEach((skillId, index) => {
@@ -1166,65 +1110,19 @@ export class App {
       } else {
         const skill = skillById(skillId);
         titleRow.append(
-          node('span', 'tag', `${levelLabel(skill)} · 冷 ${skill.cd} · 耗 ${skill.cost}`),
+          node('span', 'tag', levelLabel(skill)),
+          skillMetaBar(skill),
           helpDot(() => this.chainTipContent(heroId, skill), '链族谱与进阶'),
         );
         card.append(titleRow, node('h3', 'slot-skill-name', skillName(skillId)), this.skillDescription(skill));
         const chips = this.relatedStatusChips(skill);
         if (chips) card.append(chips);
-        card.append(this.policyControls(heroId, index, skill));
       }
       slotsGrid.append(card);
     });
     box.append(slotsGrid);
     panel.append(box);
     return panel;
-  }
-
-  private policyControls(heroId: string, slot: number | 'talent', skill: SkillDef | null): HTMLElement {
-    const isTalent = slot === 'talent';
-    const titleText = isTalent ? '天赋' : `槽 ${(slot as number) + 1}`;
-    const wrap = node('div', 'policy-controls');
-    const current = isTalent
-      ? (this.run.roster[heroId]?.talentPolicy ?? null)
-      : (this.run.policies[heroId]?.[slot as number] ?? null);
-
-    const shortMap: Record<string, string> = { always: '常击', night_shadow: '影辉', peril: '危急', twin: '双相' };
-    const items: Array<{ id: string; short: string; label: string }> = [
-      { id: '', short: '缺省', label: '沿用缺省（技能自带）' },
-      ...POLICY_OPTIONS.map((item) => ({ id: item.id, short: shortMap[item.id] ?? item.label, label: item.label })),
-    ];
-    const row = node('div', 'policy-chip-row');
-    row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', `${titleText}出手策略`);
-    for (const item of items) {
-      const active = (current ?? '') === item.id;
-      const btn = button(item.short, () => {
-        this.apply(isTalent
-          ? setTalentPolicy(this.run, heroId, item.id || null)
-          : setPolicy(this.run, heroId, slot as number, item.id || null));
-      }, false, `policy-chip${active ? ' active' : ''}${isTalent ? ' policy-talent-chip' : ' policy-slot-chip'}`);
-      btn.dataset.policy = item.id;
-      btn.setAttribute('aria-pressed', String(active));
-      if (skill) {
-        attachTip(btn, () => {
-          const box = node('div', 'tip-skill-box');
-          box.append(node('div', 'tip-title', `${titleText}策略：${item.label}`));
-          if (item.id) {
-            const previews = policyBranches(skill, item.id).map((branch) => describeBranch(branch, skill));
-            for (const line of previews) box.append(node('p', 'tip-line', line));
-          } else {
-            box.append(node('p', 'tip-line', `不覆盖策略，按技能自带规则出手：${describeBranch({ when: skill.when ?? skill.defaultPolicy ?? 'always', band: skill.band ?? 2 }, skill)}`));
-          }
-          return box;
-        });
-      } else {
-        attachTip(btn, `${item.label}：按技能自带条件与档位出手`);
-      }
-      row.append(btn);
-    }
-    wrap.append(node('span', 'policy-mini-label', '策略'), row);
-    return wrap;
   }
 
   private skillDescription(skill: SkillDef): HTMLElement {
@@ -1264,10 +1162,10 @@ export class App {
         card.dataset.offerId = offer.id;
         card.dataset.kind = 'hero';
         const topRow = node('div', 'offer-top-row');
-        topRow.append(node('h3', '', heroName(offer.heroId)), node('span', 'offer-price', `${offer.price} 金`));
+        topRow.append(node('h3', '', heroName(offer.heroId)), iconStat('gold', offer.price, '价格', 'offer-price'));
         card.append(topRow);
-        card.append(node('p', 'tag offer-tag', `新英雄 · ${hero?.line === 0 ? '前排' : '后排'} · 射程 ${hero?.range ?? '-'}`));
-        card.append(node('p', 'offer-meta-line', `生命 ${hero?.hp ?? '-'} · 攻 ${hero?.atk ?? '-'} · 速 ${hero?.rate ?? '-'}`));
+        card.append(node('p', 'tag offer-tag', '新英雄'));
+        if (hero) card.append(unitStatsBar({ hp: hero.hp, atk: hero.atk, rate: hero.rate, range: hero.range, line: hero.line }));
         if (hero) {
           const tChip = tipChip(`天赋 · ${skillName(hero.talent.id)}`, () => this.buildSkillTipContent(hero.talent), 'status-chip');
           const heroChipRow = node('div', 'skill-status-chips');
@@ -1276,7 +1174,7 @@ export class App {
         }
         const recruitBtn = button(`招募 · ${offer.price} 金`, () => this.apply(buyHero(this.run, offer.id)), this.run.gold < offer.price, 'buy-hero-btn');
         card.append(recruitBtn);
-        attachTip(recruitBtn, '招募后进入名册（不自动上阵，可在布阵页换上），其专属技能随后进入商店候选。');
+        attachTip(recruitBtn, '招募进名册（不自动上阵）。');
         grid.append(card);
         continue;
       }
@@ -1289,11 +1187,13 @@ export class App {
       card.dataset.kind = 'skill';
       card.dataset.heroId = heroId;
       const topRow = node('div', 'offer-top-row');
-      topRow.append(node('h3', '', skillName(skill.id)), node('span', 'offer-price', `${offer.price} 金`));
+      topRow.append(node('h3', '', skillName(skill.id)), iconStat('gold', offer.price, '价格', 'offer-price'));
       card.append(topRow);
-      const tagParts = [levelLabel(skill), bandLabel(skill), `冷 ${skill.cd} · 耗 ${skill.cost}`];
+      const tagRow = node('div', 'offer-tag-row');
+      const tagParts = [levelLabel(skill), bandLabel(skill)];
       if (offer.rarity) tagParts.unshift(offer.rarity);
-      card.append(node('p', 'tag offer-tag', tagParts.join(' · ')));
+      tagRow.append(node('span', 'tag', tagParts.join(' · ')), skillMetaBar(skill));
+      card.append(tagRow);
       card.append(this.skillDescription(skill));
       const chips = this.relatedStatusChips(skill);
       if (chips) card.append(chips);
@@ -1362,35 +1262,34 @@ export class App {
     return panel;
   }
 
-  private intelModalContent(): HTMLElement {
+  private inlineEnemyPanel(): HTMLElement {
     const enemy = this.run.enemy;
-    const wrap = node('div', 'intel-modal-wrap');
-    if (enemy?.summary) wrap.append(node('p', 'intel-summary-line', enemy.summary));
-    const list = node('div', 'enemy-card-list');
-    const units = enemy?.units ?? [];
-    for (const unit of units) {
+    const wrap = node('div', 'sidebar-enemy-panel');
+    if (enemy) {
+      const head = node('div', 'sidebar-enemy-head');
+      head.append(node('span', `risk-badge is-${enemy.risk}`, riskBadgeText(enemy)), node('strong', '', enemy.name));
+      wrap.append(head);
+      if (enemy.summary) wrap.append(node('p', 'sidebar-enemy-summary', enemy.summary));
+    }
+    const list = node('div', 'sidebar-enemy-list');
+    for (const unit of enemy?.units ?? []) {
       const hero = anyUnitDef(unit.heroId);
       const cellKey = `${unit.col},${unit.row}`;
-      const card = node('article', `enemy-unit-card${this.intelFocusKey === cellKey ? ' selected' : ''}`);
+      const card = node('article', `sidebar-enemy-card${this.intelFocusKey === cellKey ? ' selected' : ''}`);
       card.dataset.cellKey = cellKey;
       const headRow = node('div', 'enemy-card-head-row');
       headRow.append(
-        node('h3', '', heroName(unit.heroId)),
+        node('strong', 'sidebar-enemy-name', heroName(unit.heroId)),
         node('span', `enemy-tier-badge tier-${unit.tier ?? 'minion'}`, tierBadgeText(unit.tier)),
       );
       card.append(headRow);
-      card.append(node('p', 'tag', `${unit.line === 0 ? '前排' : '后排'} · 格位 (${unit.col},${unit.row})`));
-      const hp = unit.hp ?? hero?.hp;
-      const atk = unit.atk ?? hero?.atk;
-      if (hero) card.append(node('p', 'enemy-hero-stats', `生命 ${hp} · 攻 ${atk} · 速 ${hero.rate}`));
+      card.append(unitStatsBar({ hp: unit.hp ?? hero?.hp, atk: unit.atk ?? hero?.atk, rate: hero?.rate, range: hero?.range, line: unit.line }));
       const skillsBox = node('div', 'enemy-skill-chips');
       unit.skillIds.forEach((skillId, index) => {
         const skill = scaledEnemySkill(skillId, unit.dmgScalePct);
-        const policyId = unit.policies?.[index] ?? null;
-        const strategyLabel = policyId ? POLICY_OPTIONS.find((item) => item.id === policyId)?.label ?? '覆盖策略' : '缺省';
         skillsBox.append(tipChip(index === 0 ? `天赋·${skillName(skillId)}` : skillName(skillId), () => {
           const box = this.buildSkillTipContent(skill);
-          box.prepend(node('div', 'tip-line', `冷却 ${skill.cd} · 能耗 ${skill.cost} · 策略：${strategyLabel}`));
+          box.prepend(skillMetaBar(skill));
           return box;
         }, 'enemy-skill-chip'));
       });
@@ -1517,6 +1416,7 @@ export class App {
     this.codexPage = 1;
     this.codexQuery = '';
     this.codexLevel = '';
+    this.codexEnemyTier = '';
     this.clearView();
     this.screen = 'codex';
     const screen = node('main', 'screen codex-screen');
@@ -1526,6 +1426,7 @@ export class App {
     const tabs = node('div', 'codex-tabs');
     const tabDefs: Array<{ id: CodexTab; label: string }> = [
       { id: 'heroes', label: `英雄 ${Object.keys(MVP_HEROES).length}` },
+      { id: 'enemies', label: `敌方 ${ENEMY_UNIT_LIST.length}` },
       { id: 'skills', label: `技能 ${CODEX_CATALOG.length}` },
       { id: 'statuses', label: `状态 ${STATUS_LIST.length}` },
     ];
@@ -1536,6 +1437,7 @@ export class App {
         this.codexPage = 1;
         this.codexQuery = '';
         this.codexLevel = '';
+        this.codexEnemyTier = '';
         const input = screen.querySelector<HTMLInputElement>('.codex-search');
         if (input) input.value = '';
         this.syncCodexToolbarState(screen);
@@ -1561,17 +1463,31 @@ export class App {
       btn.dataset.level = value;
       levelGroup.append(btn);
     }
+    const tierGroup = node('div', 'codex-tier-group');
+    tierGroup.setAttribute('role', 'group');
+    tierGroup.setAttribute('aria-label', '按敌方阶级筛选');
+    const tierOptions: Array<[string, string]> = [['', '全部'], ['minion', '小怪'], ['elite', '精英'], ['boss', 'Boss']];
+    for (const [value, text] of tierOptions) {
+      const btn = button(text, () => {
+        this.codexEnemyTier = value;
+        this.codexPage = 1;
+        this.syncCodexToolbarState(screen);
+        this.renderCodexResults();
+      }, false, `codex-tier-btn${this.codexEnemyTier === value ? ' active' : ''}`);
+      btn.dataset.tier = value;
+      tierGroup.append(btn);
+    }
     const search = document.createElement('input');
     search.type = 'search';
     search.className = 'codex-search';
-    search.placeholder = '搜索技能 / 状态';
+    search.placeholder = '搜索名称 / 技能 / 状态';
     search.setAttribute('aria-label', '搜索图鉴');
     search.oninput = () => {
       this.codexQuery = search.value;
       this.codexPage = 1;
       this.renderCodexResults();
     };
-    filters.append(levelGroup, search);
+    filters.append(levelGroup, tierGroup, search);
     toolbar.append(filters);
     screen.append(toolbar);
 
@@ -1588,8 +1504,13 @@ export class App {
     });
     const levelGroup = screen.querySelector<HTMLElement>('.codex-level-group');
     if (levelGroup) levelGroup.hidden = this.codexTab !== 'skills';
+    const tierGroup = screen.querySelector<HTMLElement>('.codex-tier-group');
+    if (tierGroup) tierGroup.hidden = this.codexTab !== 'enemies';
     screen.querySelectorAll<HTMLButtonElement>('.codex-level-btn').forEach((btn) => {
       btn.classList.toggle('active', (btn.dataset.level ?? '') === this.codexLevel);
+    });
+    screen.querySelectorAll<HTMLButtonElement>('.codex-tier-btn').forEach((btn) => {
+      btn.classList.toggle('active', (btn.dataset.tier ?? '') === this.codexEnemyTier);
     });
   }
 
@@ -1610,13 +1531,43 @@ export class App {
       cards = heroes.map((hero) => {
         const card = node('article', 'codex-card codex-hero-card');
         card.append(node('h3', '', hero.name ?? '未命名英雄'));
-        card.append(node('p', 'tag', `${hero.faction ?? ''} · ${hero.line === 0 ? '前排' : '后排'} · 射程 ${hero.range}`));
-        card.append(node('p', 'codex-stats', `生命 ${hero.hp} · 攻击 ${hero.atk} · 速率 ${hero.rate}`));
-        card.append(node('p', 'codex-line', `天赋：${skillName(hero.talent.id)}`));
+        card.append(node('p', 'tag', hero.faction ?? ''));
+        card.append(unitStatsBar({ hp: hero.hp, atk: hero.atk, rate: hero.rate, range: hero.range, line: hero.line }));
+        card.append(node('p', 'codex-line', `天赋 · ${skillName(hero.talent.id)}`));
         card.append(this.skillDescription(hero.talent));
         if (hero.chain?.length) {
-          card.append(node('p', 'codex-chain', `连锁：${hero.chain.map((skill) => `${skillName(skill.id)}（${levelLabel(skill)}）`).join(' → ')}`));
+          card.append(node('p', 'codex-chain', hero.chain.map((skill) => `${skillName(skill.id)}(${levelLabel(skill)})`).join(' → ')));
         }
+        return card;
+      });
+    } else if (this.codexTab === 'enemies') {
+      const enemies = ENEMY_UNIT_LIST.filter((unit) => {
+        if (this.codexEnemyTier && unit.tier !== this.codexEnemyTier) return false;
+        const skillText = [unit.talent, ...(unit.extraSkills ?? [])].map((sk) => `${sk.name ?? ''} ${sk.describe ?? ''}`).join(' ');
+        return matchText(`${unit.id} ${unit.name ?? ''} ${unit.role} ${unit.summary} ${unit.faction ?? ''} ${skillText}`);
+      });
+      cards = enemies.map((unit) => {
+        const card = node('article', `codex-card codex-enemy-card tier-${unit.tier}`);
+        const head = node('div', 'codex-card-head');
+        const badgeLabel = unit.id.startsWith('eb_final_') ? '终局 Boss'
+          : unit.id.startsWith('eb_mid_') ? '中段 Boss'
+            : tierBadgeText(unit.tier);
+        const badge = node('span', `enemy-tier-badge tier-${unit.tier}`, badgeLabel);
+        head.append(node('h3', '', unit.name ?? unit.id), badge);
+        card.append(head);
+        card.append(node('p', 'tag', `${unit.faction ?? ''} · ${unit.role}`));
+        card.append(unitStatsBar({ hp: unit.hp, atk: unit.atk, rate: unit.rate, range: unit.range, line: unit.line }));
+        card.append(node('p', 'codex-effects', unit.summary));
+        const skillsBox = node('div', 'enemy-skill-chips');
+        const allUnitSkills = [unit.talent, ...(unit.extraSkills ?? [])];
+        allUnitSkills.forEach((sk, idx) => {
+          skillsBox.append(tipChip(idx === 0 ? `天赋·${skillName(sk.id)}` : skillName(sk.id), () => {
+            const box = this.buildSkillTipContent(sk);
+            box.prepend(skillMetaBar(sk));
+            return box;
+          }, 'enemy-skill-chip'));
+        });
+        card.append(skillsBox);
         return card;
       });
     } else if (this.codexTab === 'skills') {
@@ -1630,13 +1581,15 @@ export class App {
         const inShopPool = PLAYABLE_CATALOG.some((item) => item.skill.id === skill.id);
         const card = node('article', 'codex-card codex-skill-card');
         const head = node('div', 'codex-card-head');
-        head.append(node('h3', '', skillName(skill.id)), node('span', 'codex-price', inShopPool ? `${catalogPrice(entry)} 金` : '商店外'));
+        head.append(node('h3', '', skillName(skill.id)), inShopPool ? iconStat('gold', catalogPrice(entry), '价格', 'codex-price') : node('span', 'codex-price', '商店外'));
         card.append(head);
-        card.append(node('p', 'tag', `${levelLabel(skill)} · ${bandLabel(skill)} · 冷却 ${skill.cd} · 能耗 ${skill.cost}`));
+        const tagRow = node('div', 'offer-tag-row');
+        tagRow.append(node('span', 'tag', `${levelLabel(skill)} · ${bandLabel(skill)}`), skillMetaBar(skill));
+        card.append(tagRow);
         card.append(this.skillDescription(skill));
         const foot = node('p', 'codex-foot');
-        foot.append(node('span', 'codex-id', inShopPool ? (entry.rarity ? `稀有度 ${entry.rarity}` : '稀有度未定档') : '商店外 · 暂不进商店'));
-        if (skill.prerequisite) foot.append(node('span', 'codex-pre', `链内上一级：${skillName(skill.prerequisite)}`));
+        foot.append(node('span', 'codex-id', inShopPool ? (entry.rarity ? entry.rarity : '未定档') : '商店外'));
+        if (skill.prerequisite) foot.append(node('span', 'codex-pre', `前置：${skillName(skill.prerequisite)}`));
         card.append(foot);
         return card;
       });
@@ -1712,14 +1665,10 @@ export class App {
       const heroDef = MVP_HEROES[heroId];
       const card = node('article', 'run-end-loadout-card');
       card.append(node('h3', '', heroName(heroId)));
-      const talentPolicyId = heroState.talentPolicy ?? null;
-      const talentPolicyLabel = talentPolicyId ? POLICY_OPTIONS.find((item) => item.id === talentPolicyId)?.label : '';
-      card.append(node('p', 'run-end-slot-line', `天赋：${skillName(heroDef.talent.id)}${talentPolicyLabel ? `（${talentPolicyLabel}）` : ''}`));
+      card.append(node('p', 'run-end-slot-line', `天赋：${skillName(heroDef.talent.id)}`));
       heroState.slots.forEach((skillId, slot) => {
         if (!skillId) return;
-        const policyId = this.run.policies[heroId]?.[slot] ?? null;
-        const policyLabel = policyId ? POLICY_OPTIONS.find((item) => item.id === policyId)?.label : '';
-        card.append(node('p', 'run-end-slot-line', `槽 ${slot + 1}：${skillName(skillId)}${policyLabel ? `（${policyLabel}）` : ''}`));
+        card.append(node('p', 'run-end-slot-line', `槽 ${slot + 1}：${skillName(skillId)}`));
       });
       loadoutGrid.append(card);
     }

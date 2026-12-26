@@ -44,20 +44,20 @@ const SEARCH_INDEX = [
   { title: "机会授予", page: "mechanics", anchor: "#band-five", keywords: ["Opportunity", "机会", "量表", "tick 执行序", "rate"] },
   { title: "条件谓词", page: "mechanics", anchor: "#band-five", keywords: ["phase_is", "meter_compare", "shadow_compare", "in_zone", "has_status", "target_selectable", "target_not_displaced", "ally_hp_below", "twin", "条件树", "chance 恒假"] },
   { title: "随机与确定性", page: "mechanics", anchor: "#determinism", keywords: ["确定性", "随机性", "seed", "种子", "可复现", "runSeed", "roundSeed"] },
-  { title: "相位时钟", page: "mechanics", anchor: "#determinism", keywords: ["相位", "昼夜", "60 tick", "影辉", "12 tick", "上限 9"] },
+  { title: "相位时钟", page: "mechanics", anchor: "#determinism", keywords: ["相位", "昼夜", "炼狱", "150 tick", "影辉", "12 tick", "上限 9"] },
   { title: "可见集与意图预告", page: "mechanics", anchor: "#visible", keywords: ["Visible", "可见集", "意图预告", "移动目标格", "战报归因", "INV-08"] },
 
   /* ---- heroes ---- */
   { title: "首版去壳 MVP 英雄（6 名）", page: "heroes", anchor: "#mvp-heroes", keywords: ["MVP", "去壳", "派系贰", "派系柒", "派系玖", "真机制", "基因链"] },
   { title: "英雄名册：开局 1 人、上场 1..4 人", page: "heroes", anchor: "#main", keywords: ["英雄图鉴", "基准实测", "开局 1 人", "1..4 人", "上限 4"] },
   { title: "先说口径", page: "heroes", anchor: "#baseline", keywords: ["基准实测", "字段读法", "play/src/sim/content", "legacy.ts"] },
-  { title: "英雄·壹", page: "heroes", anchor: "#hero-1", keywords: ["英雄一", "壹", "300", "atk 13", "射程 1", "t1"] },
-  { title: "英雄·贰", page: "heroes", anchor: "#hero-2", keywords: ["英雄二", "贰", "184", "rate 18", "射程 4", "t2"] },
-  { title: "英雄·叁", page: "heroes", anchor: "#hero-3", keywords: ["英雄三", "叁", "168", "atk 8", "射程 3", "t3"] },
-  { title: "英雄·肆", page: "heroes", anchor: "#hero-4", keywords: ["英雄四", "肆", "340", "rate 13", "射程 1", "t4"] },
-  { title: "四卡汇总数值表", page: "heroes", anchor: "#hero-cards", keywords: ["HP", "atk", "rate", "射程", "数值表", "出处"] },
+  { title: "英雄·壹至肆汇总数值表", page: "heroes", anchor: "#hero-cards", keywords: ["英雄一", "英雄二", "英雄三", "英雄四", "HP", "atk", "rate", "射程", "数值表", "出处"] },
   { title: "阵容思想", page: "heroes", anchor: "#team", keywords: ["换人", "对策", "替补换人", "1..4 人", "不为对策开第五槽"] },
 
+  /* ---- enemies ---- */
+  { title: "敌方图鉴：21 种独立单位", page: "enemies", anchor: "#main", keywords: ["敌方", "怪物", "小怪", "精英", "Boss", "双选", "高危", "赏金"] },
+  { title: "遭遇与双选规则", page: "enemies", anchor: "#encounter-rules", keywords: ["常规", "高危", "中段 Boss", "终局 Boss", "6 敌", "赏金"] },
+  { title: "敌方单位一览", page: "enemies", anchor: "#enemy-codex", keywords: ["敌方单位", "小怪", "精英", "Boss", "技能"] },
   /* ---- skills ---- */
   { title: "一张技能就是一套出手声明", page: "skills", anchor: "#main", keywords: ["技能系统", "SkillDef", "技能是什么"] },
   { title: "技能是什么", page: "skills", anchor: "#what-is-skill", keywords: ["独立资产", "行为", "缺省出手策略", "不是第五类资产"] },
@@ -97,7 +97,7 @@ const SEARCH_INDEX = [
   { title: "轮 Round", page: "glossary", anchor: "#round", keywords: ["round", "对局加结算加整备", "编号即层"] },
   { title: "战役 Run", page: "glossary", anchor: "#run", keywords: ["run", "一整条循环", "开局到终局"] },
   { title: "整备阶段 Prep", page: "glossary", anchor: "#prep", keywords: ["prep", "看情报", "买英雄", "买技能", "调站位", "刷新"] },
-  { title: "准备阶段 Setup", page: "glossary", anchor: "#setup", keywords: ["setup", "编队", "格位", "装配策略", "冻结快照"] },
+  { title: "准备阶段 Setup", page: "glossary", anchor: "#setup", keywords: ["setup", "编队", "格位", "技能装配", "冻结快照"] },
   { title: "技能定义 SkillDef", page: "glossary", anchor: "#skill-def", keywords: ["skilldef", "技能资产", "target", "shape", "effects"] },
   { title: "状态定义 StatusDef", page: "glossary", anchor: "#status-def", keywords: ["statusdef", "状态资产", "trigger", "触发时点"] },
   { title: "结算批 TargetBatch", page: "glossary", anchor: "#target-batch", keywords: ["targetbatch", "命中集", "批级口径"] },
@@ -124,7 +124,8 @@ const SEARCH_INDEX = [
   { title: "意图预告", page: "glossary", anchor: "#intent", keywords: ["下一机会", "条件理由", "移动目标格", "不是特效预播放"] },
   { title: "战报归因", page: "glossary", anchor: "#battle-report", keywords: ["事件流", "哪条条件决定胜负", "不是伤害统计表"] },
   { title: "折价伤害", page: "glossary", anchor: "#discounted-damage", keywords: ["折价", "群伤", "ring", "line", "期望总伤"] },
-  { title: "夜相位", page: "glossary", anchor: "#night-phase", keywords: ["夜相位", "昼夜", "60 tick", "phase_is"] },
+  { title: "夜相位", page: "glossary", anchor: "#night-phase", keywords: ["夜相位", "昼夜", "150 tick", "phase_is"] },
+  { title: "独立敌对池 Enemies", page: "glossary", anchor: "#enemy-system", keywords: ["独立敌对池", "小怪", "精英", "Boss", "21 种", "6 敌"] },
   { title: "影辉", page: "glossary", anchor: "#shadow-glow", keywords: ["影辉", "shadow", "12 tick", "上限 9"] },
   { title: "时间步 tick", page: "glossary", anchor: "#tick", keywords: ["tick", "一拍", "200ms", "最小时间步"] },
   { title: "不变量摘要", page: "glossary", anchor: "#invariants", keywords: ["INV-01", "INV-14", "不变量", "门槛"] }
@@ -134,16 +135,16 @@ const SEARCH_INDEX = [
   'use strict';
 
   var PAGE_LABEL = {
-    index: '首页', gameplay: '玩法总览', mechanics: '战斗机制', heroes: '英雄',
+    index: '首页', gameplay: '玩法总览', mechanics: '战斗机制', heroes: '英雄', enemies: '敌方',
     skills: '技能', effects: '效果', statuses: '状态', glossary: '术语表'
   };
   var PAGE_GROUP = {
     index: '入口',
-    gameplay: '读懂设计', mechanics: '读懂设计', skills: '读懂设计', heroes: '读懂设计',
+    gameplay: '读懂设计', mechanics: '读懂设计', skills: '读懂设计', heroes: '读懂设计', enemies: '读懂设计',
     effects: '随时查', statuses: '随时查', glossary: '随时查'
   };
 
-  /* ---------- 实体索引：从 entities.js 动态并入（54 技能资产（46 在售）+ 6 MVP 英雄 + 26 状态 + 派系/家族） ---------- */
+  /* ---------- 实体索引：从 entities.js 动态并入（55 技能资产（47 在售）+ 6 MVP 英雄 + 21 敌方 + 26 状态 + 派系/家族） ---------- */
   var ALL_INDEX = SEARCH_INDEX.slice();
   var E = window.WIKI_ENTITIES;
   if (E) {
@@ -152,6 +153,10 @@ const SEARCH_INDEX = [
     });
     (E.mvpHeroes || []).forEach(function (h) {
       ALL_INDEX.push({ title: h.name, page: 'heroes', anchor: '#mvp-hero-' + h.id, keywords: [h.faction, h.line, h.summary, h.talent.name] });
+    });
+    (E.enemies || []).forEach(function (e) {
+      var skillNames = (e.skills || []).map(function (sk) { return sk.name; });
+      ALL_INDEX.push({ title: e.name, page: 'enemies', anchor: '#enemy-' + e.id, keywords: [e.tierLabel, e.lineLabel, e.roleLabel || ''].concat(skillNames) });
     });
     (E.statuses || []).forEach(function (s) {
       ALL_INDEX.push({ title: s.name, page: 'statuses', anchor: '#status-codex', keywords: [s.category, s.producedBy, s.trigger, s.triggerLabel || ''] });

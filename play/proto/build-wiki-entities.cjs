@@ -361,10 +361,41 @@ function buildEntitiesPayload() {
     cost: skill.cost,
   }));
 
+  const enemies = (content.ENEMY_UNIT_LIST || []).map((unit) => {
+    const tierLabel = unit.id.startsWith('eb_final_') ? '终局 Boss'
+      : unit.id.startsWith('eb_mid_') ? '中段 Boss'
+        : unit.tier === 'elite' ? '精英' : '小怪';
+    const allUnitSkills = [unit.talent, ...(unit.extraSkills || [])];
+    return {
+      id: unit.id,
+      name: unit.name || unit.id,
+      faction: unit.faction || '敌方',
+      tier: unit.tier,
+      tierLabel,
+      role: unit.role || '',
+      line: unit.line === 0 ? '前排' : '后排',
+      hp: unit.hp,
+      atk: unit.atk,
+      rate: unit.rate,
+      range: unit.range,
+      summary: unit.summary || '',
+      skills: allUnitSkills.map((sk, idx) => ({
+        id: sk.id,
+        name: sk.name || sk.id,
+        isTalent: idx === 0,
+        bandTag: labels.bandLabel(sk),
+        cd: sk.cd,
+        cost: sk.cost,
+        castTime: sk.castTime || 0,
+        desc: describe.describeSkill(sk),
+      })),
+    };
+  });
+
   const shopSkillCount = skills.filter((skill) => skill.inShop).length;
   const payload = {
     meta: {
-      updatedAt: '2026-12-25',
+      updatedAt: '2026-12-26',
       skillCount: skills.length,
       shopSkillCount,
       shopPoolCount: shopSkillCount,
@@ -373,6 +404,7 @@ function buildEntitiesPayload() {
       unratedChainPrices: runConfig.UNRATED_CHAIN_PRICES,
       unratedChainWeights: runConfig.UNRATED_CHAIN_WEIGHTS,
       mvpHeroCount: mvpHeroes.length,
+      enemyCount: enemies.length,
       statusCount: statuses.length,
       mvpStatusCount: statuses.filter((status) => status.mvpImplemented).length,
       legacyStatusCount: statuses.filter((status) => !status.mvpImplemented).length,
@@ -381,6 +413,7 @@ function buildEntitiesPayload() {
       source: 'play/src/sim/content',
     },
     mvpHeroes,
+    enemies,
     skills,
     baselineSkills,
     statuses,
@@ -397,6 +430,16 @@ function runSelfChecks(payload, content) {
   assert(payload.skills.length === 55, `skills=${payload.skills.length} (expected 55)`);
   assert(payload.meta.shopSkillCount === 47 && payload.meta.isolatedSkillCount === 8, 'shop pool must be 47 in shop + 8 outside shop');
   assert(payload.mvpHeroes.length === 6, 'mvpHeroes must be 6');
+  assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
+  for (const enemy of payload.enemies) {
+    assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
+    for (const sk of enemy.skills) {
+      for (const bad of FORBIDDEN_TERMS) {
+        assert(!sk.desc.includes(bad), `forbidden term "${bad}" in enemy skill ${sk.id}`);
+      }
+      assert(!sk.desc.includes(sk.id), `raw enemy skill id leaked in ${sk.id}`);
+    }
+  }
   assert(payload.statuses.length === 26, 'statuses must be 26');
   assert(payload.statuses.filter((s) => s.mvpImplemented).length === 6, '6 MVP statuses expected');
   assert(payload.factions.length === 9 && payload.families.length === 22, '9 factions and 22 families expected');

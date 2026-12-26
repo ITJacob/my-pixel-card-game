@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>敌方图鉴 · 玩家 Wiki v3</title>
+<meta name="description" content="独立敌方内容池：8 种小怪、6 种精英、4 种中段 Boss 与 3 种终局大 Boss，双选风险回报、至多 6 敌群潮。">
+<link rel="stylesheet" href="style.css">
+<script src="entities.js" defer></script>
+<script src="app.js" defer></script>
+<script src="codex.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到正文</a>
+<header class="site-nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html">玩家 Wiki v3</a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="index.html">首页</a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <span class="nav-group-label">读懂设计</span>
+      <a href="gameplay.html">玩法</a>
+      <a href="mechanics.html">机制</a>
+      <a href="skills.html">技能</a>
+      <a href="heroes.html">英雄</a>
+      <a href="enemies.html" aria-current="page">敌方</a>
+      <span class="nav-sep" aria-hidden="true"></span>
+      <span class="nav-group-label">随时查</span>
+      <a href="effects.html">效果</a>
+      <a href="statuses.html">状态</a>
+      <a href="glossary.html">术语</a>
+    </nav>
+    <div class="search" role="search">
+      <label class="sr-only" for="site-search">全站搜索</label>
+      <input id="site-search" type="search" autocomplete="off" placeholder="搜索规则/术语" aria-controls="search-results" aria-expanded="false">
+      <ul class="search-results" id="search-results" role="listbox" aria-label="搜索结果" hidden></ul>
+    </div>
+    <details class="nav-menu">
+      <summary class="hamburger" aria-label="展开导航菜单"><span></span><span></span><span></span></summary>
+      <nav class="nav-menu-panel" aria-label="移动端导航">
+        <a href="index.html">首页</a>
+        <span class="nav-menu-group">读懂设计</span>
+        <a href="gameplay.html" class="is-sub">玩法</a>
+        <a href="mechanics.html" class="is-sub">机制</a>
+        <a href="skills.html" class="is-sub">技能</a>
+        <a href="heroes.html" class="is-sub">英雄</a>
+        <a href="enemies.html" class="is-sub" aria-current="page">敌方</a>
+        <span class="nav-menu-group">随时查</span>
+        <a href="effects.html" class="is-sub">效果</a>
+        <a href="statuses.html" class="is-sub">状态</a>
+        <a href="glossary.html" class="is-sub">术语</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<main id="main" class="container container--wide">
+  <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span>读懂设计</span><span class="sep" aria-hidden="true">›</span><span aria-current="page">敌方</span></nav>
+
+  <div class="doc-layout">
+    <details class="toc" open>
+      <summary>本页目录</summary>
+      <nav aria-label="页内目录">
+        <ol>
+          <li><a href="#encounter-rules" aria-current="location">遭遇规则</a></li>
+          <li><a href="#enemy-codex">敌方图鉴（21 种）</a></li>
+        </ol>
+      </nav>
+    </details>
+
+    <div class="doc-body">
+      <h1>敌方图鉴：独立怪物池与双选遭遇</h1>
+      <p class="lead">敌方拥有独立于玩家英雄池的 21 种单位与专属技能（不进玩家商店）。每轮普通遭遇提供 <strong>常规 / 高危</strong> 两个选项，Boss 轮固定单选。</p>
+
+      <section aria-labelledby="encounter-rules">
+        <h2 id="encounter-rules">遭遇规则</h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="敌方遭遇规则表">
+          <table>
+            <caption>50 轮遭遇节奏与赏金</caption>
+            <thead><tr><th scope="col">轮次</th><th scope="col">选项</th><th scope="col">编制</th><th scope="col">胜利赏金</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">第 1 轮</th><td>双选（首战二选一）</td><td>弱小怪群 vs 较强小怪群/单精英</td><td>高危 +2 金</td></tr>
+              <tr><th scope="row">第 2–9 / 11–19 轮</th><td>双选（整备切换）</td><td>群怪（最多 6 敌）/ 精英 / 精英+群怪</td><td>高危 +2 / +3 金</td></tr>
+              <tr><th scope="row">第 21–49 轮（非 Boss）</th><td>双选（整备切换）</td><td>高阶群潮 / 双三精英团（解锁全部技能）</td><td>高危 +3 / +4 金</td></tr>
+              <tr><th scope="row">第 10 / 20 / 30 / 40 轮</th><td>单选（中段 Boss）</td><td>4 名中段 Boss 洗牌不重样 + 护卫</td><td>+4 金</td></tr>
+              <tr><th scope="row">第 50 轮</th><td>单选（终局 Boss）</td><td>3 名终局大 Boss 抽 1 名 + 满编护卫</td><td>通关终局</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small">数值随轮次平滑整数缩放；敌方单场上限 <strong>6 单位</strong>，我方仍保持 1..4 人。<cite class="source">play/src/run/enemy.ts</cite></p>
+      </section>
+
+      <section aria-labelledby="enemy-codex">
+        <h2 id="enemy-codex">敌方图鉴（21 种）</h2>
+        <div class="codex-controls" id="codex-enemies-controls"></div>
+        <p class="codex-status" id="codex-enemies-status" role="status" aria-live="polite"></p>
+        <div id="codex-enemies"></div>
+      </section>
+
+      <section class="related" aria-labelledby="related-title">
+        <h2 id="related-title">相关条目</h2>
+        <p><a href="gameplay.html">玩法总览</a> · <a href="heroes.html">英雄图鉴</a> · <a href="mechanics.html">战斗机制</a></p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container container--wide">
+    <div class="footer-grid">
+      <section aria-label="读懂设计">
+        <h2>读懂设计</h2>
+        <ul>
+          <li><a href="index.html">首页</a></li>
+          <li><a href="gameplay.html">玩法总览</a></li>
+          <li><a href="mechanics.html">战斗机制</a></li>
+          <li><a href="skills.html">技能</a></li>
+          <li><a href="heroes.html">英雄</a></li>
+          <li><a href="enemies.html">敌方</a></li>
+        </ul>
+      </section>
+      <section aria-label="随时查">
+        <h2>随时查</h2>
+        <ul>
+          <li><a href="effects.html">效果</a></li>
+          <li><a href="statuses.html">状态</a></li>
+          <li><a href="glossary.html">术语表</a></li>
+        </ul>
+      </section>
+    </div>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-26 同步更新 · 纯静态版，手机/本地均可浏览</p>
+  </div>
+</footer>
+<button class="to-top" type="button" aria-label="返回顶部">↑</button>
+</body>
+</html>

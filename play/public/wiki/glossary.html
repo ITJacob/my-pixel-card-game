@@ -22,6 +22,7 @@
       <a href="mechanics.html">机制</a>
       <a href="skills.html">技能</a>
       <a href="heroes.html">英雄</a>
+      <a href="enemies.html">敌方</a>
       <span class="nav-sep" aria-hidden="true"></span>
       <span class="nav-group-label">随时查</span>
       <a href="effects.html">效果</a>
@@ -42,6 +43,7 @@
         <a href="mechanics.html" class="is-sub">机制</a>
         <a href="skills.html" class="is-sub">技能</a>
         <a href="heroes.html" class="is-sub">英雄</a>
+        <a href="enemies.html" class="is-sub">敌方</a>
         <span class="nav-menu-group">随时查</span>
         <a href="effects.html" class="is-sub">效果</a>
         <a href="statuses.html" class="is-sub">状态</a>
@@ -62,7 +64,7 @@
           <li><a href="#time" aria-current="location">时间与流程（8 条）</a></li>
           <li><a href="#assets">资产与装配（10 条）</a></li>
           <li><a href="#action">出手与效果（8 条）</a></li>
-          <li><a href="#field">战场与信息（10 条）</a></li>
+          <li><a href="#field">战场与信息（12 条）</a></li>
           <li><a href="#invariants">不变量摘要（14 条）</a></li>
         </ol>
       </nav>
@@ -70,7 +72,7 @@
 
     <div class="doc-body">
       <h1>文档里的词，在这里说人话</h1>
-      <p class="lead">全站术语的唯一权威口径：含 <span class="mono">ddd/00</span> §二通用语言 32 条及玩家高频补充 4 条（<strong>折价伤害 / 夜相位 / 影辉 / tick</strong>），共 36 条。带删除线的词是<strong>禁用旧称</strong>。全站统一用「冷却」描述技能冷却数值。</p>
+      <p class="lead">全站术语的唯一权威口径：含 <span class="mono">ddd/00</span> §二通用语言 32 条及玩家高频补充（<strong>折价伤害 / 夜相位 / 炼狱相位 / 影辉 / tick / 独立敌对池</strong>），共 38 条。带删除线的词是<strong>禁用旧称</strong>。全站统一用「冷却」描述技能冷却数值。</p>
 
       <section aria-labelledby="time">
         <h2 id="time">时间与流程（8 条）</h2>
@@ -84,9 +86,9 @@
               <tr id="round"><th scope="row">轮 <span class="mono">Round</span></th><td>一次「对局 + 结算 + 整备」，编号即层</td><td>不叫<span class="forbidden">回合</span>、不等于对局</td><td><a href="gameplay.html#loop">大循环五步</a></td></tr>
               <tr id="run"><th scope="row">战役 <span class="mono">Run</span></th><td>从开局选英雄到终局的一整条循环</td><td>不是一局对局</td><td><a href="gameplay.html#endgame">生命与终局</a></td></tr>
               <tr id="prep"><th scope="row">整备阶段 <span class="mono">Prep</span></th><td>看情报、买英雄、买技能、调站位、刷新</td><td>不是战斗内的操作窗口</td><td><a href="gameplay.html#loop">大循环五步</a></td></tr>
-              <tr id="setup"><th scope="row">准备阶段 <span class="mono">Setup</span></th><td>编队、格位、装配策略，产出冻结快照</td><td>不叫「<span class="forbidden">构筑界面</span>」（禁用旧称）</td><td><a href="gameplay.html#setup-axes">六决策轴</a></td></tr>
+              <tr id="setup"><th scope="row">准备阶段 <span class="mono">Setup</span></th><td>编队、格位、技能装配与对手选择，产出冻结快照</td><td>不叫「<span class="forbidden">构筑界面</span>」（禁用旧称）</td><td><a href="gameplay.html#setup-axes">决策轴</a></td></tr>
               <tr id="life"><th scope="row">生命 <span class="mono">Life</span></th><td>战役级失败计数，败一次 −1，归零终局</td><td>不是单位 HP</td><td><a href="gameplay.html#endgame">生命与终局</a></td></tr>
-              <tr id="intel"><th scope="row">情报 <span class="mono">Intel</span></th><td>整备期公开的敌方类型 / 阵容 / 格位 / 策略</td><td>不是隐藏状态、不写回战斗</td><td><a href="mechanics.html#visible">可见集</a></td></tr>
+              <tr id="intel"><th scope="row">情报 <span class="mono">Intel</span></th><td>整备期公开的敌方双选方案、单位类型、站位与技能</td><td>内嵌在布阵侧栏，不再弹全屏弹窗</td><td><a href="enemies.html">敌方图鉴</a></td></tr>
               <tr id="tick"><th scope="row">时间步 <span class="mono">tick</span></th><td>一拍：战斗模拟的最小逻辑时间步，固定 200ms</td><td>全站保留英文 <span class="mono">tick</span>；倍速只改播放速度</td><td><a href="mechanics.html#determinism">随机与确定性</a></td></tr>
             </tbody>
           </table>
@@ -138,7 +140,7 @@
       </section>
 
       <section aria-labelledby="field">
-        <h2 id="field">战场与信息（10 条）</h2>
+        <h2 id="field">战场与信息（12 条）</h2>
         <p class="scroll-hint">← 左右滑动查看完整表格</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="战场与信息术语表，可横向滚动">
           <table class="table--wide">
@@ -155,7 +157,8 @@
               <tr id="battle-report"><th scope="row">战报归因</th><td>把事件流翻译成「哪条条件决定了胜负」</td><td>不是伤害统计表本身</td><td><a href="mechanics.html#visible">战报归因</a></td></tr>
               <tr id="night-phase"><th scope="row">夜相位</th><td>前两个「30 秒白天 + 30 秒黑夜」轮回中的黑夜段：第 30–60 秒（第 151–300 拍）与第 90–120 秒（第 451–600 拍），期间每 12 拍双方影辉 +1，用于解锁夜窗类技能条件</td><td>与双方阵营无关，开战后全局同步，不受种子抖动影响</td><td><a href="mechanics.html#determinism">相位时钟</a></td></tr>
               <tr id="hell-phase"><th scope="row">炼狱相位</th><td>一局最后 60 秒（第 601–900 拍）的决胜阶段，分为<strong>炼狱白天</strong>（第 601–750 拍，30 秒）与<strong>炼狱黑夜</strong>（第 751–900 拍，30 秒）两小段：两段内双方受到的所有伤害都提高 25%，影辉都继续每 12 拍 +1 增长</td><td>全局同步；两段均不计为普通夜相位（不触发「仅限黑夜」条件），可用 phase_is 单独指定或统称炼狱；第 900 拍（180 秒）到点按存活总生命裁定</td><td><a href="mechanics.html#determinism">相位时钟</a></td></tr>
-              <tr id="shadow-glow"><th scope="row">影辉</th><td>夜相位期间每 12 tick 双方各 +1、上限 9 的全局量表</td><td>由时钟自动推进，不占出手机会</td><td><a href="mechanics.html#determinism">相位时钟</a></td></tr>
+              <tr id="shadow-glow"><th scope="row">影辉</th><td>夜相位与炼狱阶段每 12 tick 双方各 +1、上限 9 的全局量表</td><td>由时钟自动推进，不占出手机会</td><td><a href="mechanics.html#determinism">相位时钟</a></td></tr>
+              <tr id="enemy-system"><th scope="row">独立敌对池 <span class="mono">Enemies</span></th><td>21 种专用敌方单位（8 小怪 / 6 精英 / 4 中段 Boss / 3 终局 Boss），普通轮双选常规/高危，每 10 轮单选 Boss，最多 6 敌上场</td><td>不占玩家图鉴（55）与商店池（47）</td><td><a href="enemies.html">敌方图鉴</a></td></tr>
             </tbody>
           </table>
         </div>
@@ -208,6 +211,7 @@
           <li><a href="mechanics.html">战斗机制</a></li>
           <li><a href="skills.html">技能</a></li>
           <li><a href="heroes.html">英雄</a></li>
+          <li><a href="enemies.html">敌方</a></li>
         </ul>
       </section>
       <section aria-label="随时查">
@@ -219,7 +223,7 @@
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 2026-12-25 同步更新 · 纯静态版，手机/本地均可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-26 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

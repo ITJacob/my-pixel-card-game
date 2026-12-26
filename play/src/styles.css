@@ -403,6 +403,85 @@ h1, h2, h3, p { margin-top: 0; }
   .choose-enemy-screen .encounter-grid { grid-template-columns: 1fr; }
 }
 
+/* 统一内联 SVG 图标与属性条 */
+.ui-icon { width: 13px; height: 13px; flex: 0 0 auto; vertical-align: -2px; }
+.icon-stat-row { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .32rem .55rem; }
+.icon-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: .16rem;
+  font-size: .78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.icon-stat-hp { color: #a44b3f; }
+.icon-stat-atk { color: #5b3b2e; }
+.icon-stat-rate { color: #9c6a12; }
+.icon-stat-range { color: #356d63; }
+.icon-stat-front { color: #4b5563; }
+.icon-stat-back { color: #4e5278; }
+.icon-stat-cd { color: #4e5278; }
+.icon-stat-cost { color: #2f6c78; }
+.icon-stat-cast { color: #8c4a2e; }
+.icon-stat-gold { color: #9c6a12; }
+.icon-stat-team { color: #356d63; }
+.unit-stats-bar { margin: .1rem 0; }
+.skill-meta-bar { gap: .42rem; }
+.offer-tag-row { display: flex; align-items: center; justify-content: space-between; gap: .4rem; flex-wrap: wrap; }
+.prep-stats-icons { padding: .15rem .45rem; border: 1.5px solid #c2b296; border-radius: 999px; background: #fffaf0; cursor: help; }
+.opening-stats-bar { padding: .18rem .5rem; border: 1.5px solid #c2b296; border-radius: 999px; background: #fffaf0; }
+
+/* 布阵右侧内联双模面板（替代全屏敌情弹窗） */
+.sidebar-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .25rem;
+  margin-bottom: .35rem;
+  flex: 0 0 auto;
+}
+.sidebar-mode-btn {
+  padding: .24rem .4rem;
+  font-size: .78rem;
+  font-weight: 700;
+  border: 2px solid #282720;
+  border-radius: 4px;
+  background: #f3ead5;
+  box-shadow: 1px 1px 0 #282720;
+}
+.sidebar-mode-btn.active { background: #c6dbcc; }
+.sidebar-enemy-panel { display: flex; flex-direction: column; gap: .38rem; min-height: 0; flex: 1 1 auto; overflow: hidden; }
+.sidebar-enemy-head { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; font-size: .82rem; }
+.sidebar-enemy-summary { margin: 0; font-size: .72rem; line-height: 1.38; color: #5a5345; }
+.sidebar-enemy-list { display: flex; flex-direction: column; gap: .32rem; overflow-y: auto; min-height: 0; flex: 1 1 auto; padding-right: .1rem; }
+.sidebar-enemy-card {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  border: 1.5px solid #c2b296;
+  border-radius: 5px;
+  background: #fffaf0;
+  padding: .34rem .45rem;
+}
+.sidebar-enemy-card.selected { border-color: #a44b3f; background: #fff3ee; }
+.sidebar-enemy-name { font-size: .8rem; }
+
+/* 图鉴敌方筛选按钮组 */
+.codex-tier-group { display: inline-flex; gap: .22rem; flex-wrap: nowrap; }
+.codex-tier-btn {
+  padding: .24rem .48rem;
+  font-size: .78rem;
+  border: 2px solid #282720;
+  border-radius: 4px;
+  background: #fffaf0;
+  box-shadow: 1px 1px 0 #282720;
+}
+.codex-tier-btn.active { background: #c6dbcc; font-weight: 700; }
+.codex-enemy-card.tier-elite { border-color: #8f493d; }
+.codex-enemy-card.tier-boss { border-color: #7a4b12; background: #fff7e6; }
+.codex-enemy-card .enemy-skill-chips { margin-top: auto; }
+
 /* 整备页 */
 .prep-header { flex-wrap: wrap; flex: 0 0 auto; }
 .prep-title-box { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; min-width: 0; }
@@ -766,37 +845,6 @@ h1, h2, h3, p { margin-top: 0; }
   background: #c6dbcc;
 }
 
-/* 情报弹窗（由布阵页打开） */
-.intel-modal-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 40;
-  background: rgba(40, 39, 32, .38);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: .6rem;
-}
-.intel-modal {
-  width: min(960px, 100%);
-  height: 100%;
-  max-height: 100%;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding: .65rem .8rem;
-}
-.intel-modal:focus { outline: none; }
-.intel-modal-head {
-  flex: 0 0 auto;
-  margin-bottom: .5rem;
-  padding-bottom: .4rem;
-  border-bottom: 2px solid #d8ccb2;
-}
-.intel-modal-title { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; min-width: 0; }
-.intel-modal-title h2 { margin: 0; font-size: 1.05rem; }
-.intel-modal-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.close-intel-btn { font-size: .8rem; font-weight: 700; padding: .28rem .7rem; flex-shrink: 0; }
 .boss-tag { font-size: .76rem; font-weight: 700; padding: .15rem .45rem; border: 1px solid #282720; border-radius: 3px; background: #ead9b9; }
 .boss-tag.is-boss { background: #ecc5b8; }
 .intel-layout {
@@ -1215,13 +1263,7 @@ h1, h2, h3, p { margin-top: 0; }
 
   .selected-hero-tag { display: none; }
   .open-intel-btn { font-size: .74rem; padding: .24rem .48rem; }
-  .intel-modal-backdrop { padding: .4rem; }
-  .intel-modal { padding: .45rem .55rem; }
-  .intel-modal-head { margin-bottom: .35rem; padding-bottom: .3rem; }
-  .intel-modal-title h2 { font-size: .94rem; }
-  .intel-modal-title .tag { font-size: .68rem; }
   .boss-tag { font-size: .66rem; padding: .1rem .35rem; }
-  .close-intel-btn { font-size: .74rem; padding: .24rem .55rem; }
 
   .enemy-card-list { gap: .38rem; }
   .enemy-unit-card { padding: .38rem .48rem; font-size: .72rem; }
@@ -1345,11 +1387,6 @@ h1, h2, h3, p { margin-top: 0; }
   .panel-head { margin-bottom: .25rem; }
   .panel-head h2 { font-size: .84rem; }
   .open-intel-btn { font-size: .72rem; padding: .2rem .45rem; }
-  .intel-modal-backdrop { padding: .3rem; }
-  .intel-modal { padding: .35rem .5rem; }
-  .intel-modal-head { margin-bottom: .25rem; padding-bottom: .2rem; }
-  .intel-modal-title h2 { font-size: .88rem; }
-  .close-intel-btn { font-size: .72rem; padding: .2rem .5rem; }
   .hex-coord { display: none; }
   .enemy-card-list { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .35rem; }
   .enemy-unit-card { padding: .28rem .38rem; font-size: .68rem; }
@@ -1413,21 +1450,7 @@ h1, h2, h3, p { margin-top: 0; }
 .loadout-slot-card { overflow: hidden; margin-top: 0; }
 .slot-card-talent { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: .8rem; padding: .45rem .7rem; }
 .slot-card-main { display: flex; flex-direction: column; gap: .2rem; min-width: 0; flex: 1 1 auto; }
-.slot-card-talent > .policy-controls { flex: 0 0 auto; margin-left: auto; }
 .slot-card-talent .skill-desc { font-size: .78rem; }
-
-.policy-controls { display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; gap: .3rem; margin-top: auto; padding-top: .2rem; flex: 0 0 auto; }
-.policy-mini-label { font-size: .7rem; font-weight: 700; color: #5a5345; flex: 0 0 auto; }
-.policy-chip-row { display: flex; flex-wrap: nowrap; gap: .2rem; }
-.policy-chip {
-  font-size: .68rem;
-  padding: .2rem .34rem;
-  box-shadow: 1px 1px 0 #282720;
-  border-width: 1.5px;
-  background: #fffaf0;
-  white-space: nowrap;
-}
-.policy-chip.active { background: #c6dbcc; font-weight: 700; }
 
 .skill-shop-tab { overflow: hidden; }
 .skill-offer { overflow: hidden; justify-content: flex-start; }
@@ -1553,7 +1576,6 @@ h1, h2, h3, p { margin-top: 0; }
 .shop-empty-tip { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; }
 .enemy-skill-chips { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .35rem; }
 .enemy-skill-chip { font-size: .72rem; }
-.intel-modal { height: auto; max-height: calc(100% - 2rem); }
 .enemy-card-list { overflow: visible; flex: 0 1 auto; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 
 .codex-level-group { display: inline-flex; gap: .22rem; flex: 0 0 auto; }
@@ -1657,7 +1679,6 @@ h1, h2, h3, p { margin-top: 0; }
 .slot-card-head .tag { margin-left: auto; }
 .slot-card-head .tip-help-dot { margin-left: 0; flex: 0 0 auto; }
 .loadout-slot-card { padding: .5rem .65rem; gap: .28rem; }
-.loadout-slot-card .policy-controls { margin-top: .25rem; }
 .loadout-slot-card.is-empty { justify-content: flex-start; }
 .loadout-slot-card.is-empty .empty-slot-text { margin: .35rem 0 .1rem; }
 

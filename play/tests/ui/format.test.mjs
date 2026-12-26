@@ -34,7 +34,7 @@ test('preparation economy helpers compute interest cap, boss countdown and separ
   assert.match(lossText, /生命 -1/);
 
   const source = readFileSync('src/ui/app.ts', 'utf8');
-  for (const marker of ['chainDepthProgress', 'policyControls', 'setPolicy', 'swapHeroPositions', 'inspectSkillPurchase', '沿用缺省', 'topIntelBtn', 'settlementGoldText', 'run-end-loadout']) {
+  for (const marker of ['chainDepthProgress', 'swapHeroPositions', 'inspectSkillPurchase', 'topIntelBtn', 'settlementGoldText', 'run-end-loadout']) {
     assert.ok(source.includes(marker), `app.ts should wire ${marker}`);
   }
   assert.ok(!source.includes("foot.append(node('span', 'codex-id', skill.id))"));

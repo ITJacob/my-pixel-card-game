@@ -10,7 +10,7 @@ const SOURCE_DIR = path.join(ROOT, 'wiki');
 const DEFAULT_OUT_DIR = path.join(ROOT, 'play/public/wiki');
 const HEX_SVG_SOURCE = path.join(ROOT, 'docs/assets/hex-field.svg');
 const HTML_PAGES = [
-  'index.html', 'gameplay.html', 'mechanics.html', 'heroes.html',
+  'index.html', 'gameplay.html', 'mechanics.html', 'heroes.html', 'enemies.html',
   'skills.html', 'effects.html', 'statuses.html', 'glossary.html',
 ];
 
@@ -57,7 +57,7 @@ function verifyWikiPackage(dir) {
     assert(ids.size === rawIdCount, `duplicate id in ${page}`);
     idsByName[page] = ids;
 
-    assert(!html.includes('2026-12-21') && !html.includes('2026-12-23') && html.includes('2026-12-25'), `date marker mismatch in ${page}`);
+    assert(!html.includes('2026-12-21') && !html.includes('2026-12-23') && !html.includes('2026-12-25') && html.includes('2026-12-26'), `date marker mismatch in ${page}`);
     assert(!html.includes('.cjs'), `prototype .cjs reference remains in ${page}`);
     assert(!html.includes('间隔'), `停用词「间隔」remains in ${page}`);
 
@@ -121,7 +121,7 @@ function verifyWikiPackage(dir) {
   const sandbox = { window: {} };
   vm.runInNewContext(fs.readFileSync(path.join(dir, 'entities.js'), 'utf8'), sandbox, { filename: 'entities.js' });
   const entities = sandbox.window.WIKI_ENTITIES;
-  assert(entities && entities.skills.length === 55 && entities.statuses.length === 26 && entities.mvpHeroes.length === 6,
+  assert(entities && entities.skills.length === 55 && entities.statuses.length === 26 && entities.mvpHeroes.length === 6 && entities.enemies.length === 21,
     'generated entities parse/count check failed');
   assert(entities.meta.shopSkillCount === 47 && entities.statuses.some((s) => s.id === 'st_breach' && s.duration === 10), 'shop/st_breach check');
 
@@ -182,5 +182,5 @@ if (require.main === module) {
   const outDir = outIndex >= 0 && args[outIndex + 1] ? args[outIndex + 1] : undefined;
   const result = buildWiki({ outDir });
   console.log(`[wiki] 整目录替换完成：${result.outDir}（${result.verification.files} 个文件，${result.verification.pages} 页）`);
-  console.log(`[wiki] 自检通过：静态搜索索引 ${result.verification.staticIndexCount} 条 0 断链；技能 ${result.meta.skillCount}（商店 ${result.meta.shopSkillCount}）/ 状态 ${result.meta.statusCount}（MVP ${result.meta.mvpStatusCount}）/ 英雄 ${result.meta.mvpHeroCount}`);
+  console.log(`[wiki] 自检通过：静态搜索索引 ${result.verification.staticIndexCount} 条 0 断链；技能 ${result.meta.skillCount}（商店 ${result.meta.shopSkillCount}）/ 状态 ${result.meta.statusCount}（MVP ${result.meta.mvpStatusCount}）/ 英雄 ${result.meta.mvpHeroCount} / 敌方 ${result.meta.enemyCount}`);
 }

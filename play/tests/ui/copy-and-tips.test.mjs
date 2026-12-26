@@ -57,17 +57,28 @@ test('UI replaces native selects with custom pickers, embeds status chips and us
   const source = readFileSync('src/ui/app.ts', 'utf8');
   assert.ok(!source.includes("createElement('select')"), 'app.ts must not create native <select> elements');
   assert.ok(!source.includes('<select'), 'app.ts must not render <select> markup');
-  for (const marker of ['slot-pick-btn', 'policy-chip', 'codex-level-btn', 'relatedStatuses', 'statusFullText', 'attachTip', 'tipChip', 'helpDot', 'closeTipsNow']) {
+  for (const marker of ['slot-pick-btn', 'codex-level-btn', 'relatedStatuses', 'statusFullText', 'attachTip', 'tipChip', 'helpDot', 'closeTipsNow']) {
     assert.ok(source.includes(marker), `app.ts should wire ${marker}`);
   }
-  for (const stale of ['shop-odds-line', 'shop-quota-line', 'shop-active-only-hint', 'rosterSummaryStrip', 'formationSwapMode', 'swap-mode-btn']) {
+  for (const removed of ['policyControls', 'policy-chip', '沿用缺省', '覆盖策略']) {
+    assert.ok(!source.includes(removed), `manual policy override UI should be removed: ${removed}`);
+  }
+  for (const stale of ['shop-odds-line', 'shop-quota-line', 'shop-active-only-hint', 'rosterSummaryStrip', 'formationSwapMode', 'swap-mode-btn', 'intel-modal-backdrop']) {
     assert.ok(!source.includes(stale), `stale verbose block should be removed: ${stale}`);
   }
+  for (const synced of ['./icons.js', 'unitStatsBar', 'skillMetaBar', 'sidebar-mode-btn', 'codexEnemyTier']) {
+    assert.ok(source.includes(synced), `app.ts should wire synced icon/inline-enemy/codex feature: ${synced}`);
+  }
+  const wikiCodex = readFileSync('../wiki/codex.js', 'utf8');
+  const wikiCodexCode = wikiCodex.replace(/\/\/.*$/gm, '');
+  assert.ok(!wikiCodexCode.includes("createElement('select')"), 'wiki/codex.js must not create native <select>');
+  assert.ok(!/<select[\s>]/i.test(wikiCodexCode), 'wiki/codex.js must not render <select markup');
+  assert.ok(wikiCodex.includes('initEnemies'), 'wiki/codex.js should define initEnemies');
   const tipsSource = readFileSync('src/ui/tips.ts', 'utf8');
   assert.ok(tipsSource.includes('document.body.append(popoverEl)'));
   assert.ok(tipsSource.includes("event.key === 'Escape'"));
   const css = readFileSync('src/styles.css', 'utf8');
-  for (const cls of ['.tip-popover', '.slot-pick-btn', '.policy-chip', '.tip-chip']) {
+  for (const cls of ['.tip-popover', '.slot-pick-btn', '.tip-chip']) {
     assert.ok(css.includes(cls), `styles.css should define ${cls}`);
   }
 });

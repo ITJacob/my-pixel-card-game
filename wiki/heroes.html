@@ -23,6 +23,7 @@
       <a href="mechanics.html">机制</a>
       <a href="skills.html">技能</a>
       <a href="heroes.html" aria-current="page">英雄</a>
+      <a href="enemies.html">敌方</a>
       <span class="nav-sep" aria-hidden="true"></span>
       <span class="nav-group-label">随时查</span>
       <a href="effects.html">效果</a>
@@ -43,6 +44,7 @@
         <a href="mechanics.html" class="is-sub">机制</a>
         <a href="skills.html" class="is-sub">技能</a>
         <a href="heroes.html" class="is-sub" aria-current="page">英雄</a>
+        <a href="enemies.html" class="is-sub">敌方</a>
         <span class="nav-menu-group">随时查</span>
         <a href="effects.html" class="is-sub">效果</a>
         <a href="statuses.html" class="is-sub">状态</a>
@@ -73,52 +75,12 @@
     <div id="codex-mvp-heroes"></div>
     <aside class="note note--info">
       <span class="note-icon" aria-hidden="true">i</span>
-      <div><strong>实装状态说明</strong>　6 名 MVP 英雄已直接迁入正式客户端模拟层，治疗、量表与状态触发均按 <span class="mono">StatusDef</span> 在拍边界结算，<strong>不存在「迁入时再回调治疗量」的待办补丁</strong>。<strong>玩家名册同名英雄唯一</strong>（同一英雄最多持有一名，不会重复刷出或被重复购买）；敌方第 25 轮起用链顶段替换 L2（两节点链为 L4 替换 L2，三节点完整链 <span class="mono">h04A</span>、<span class="mono">h05B</span> 与 <span class="mono">h14A</span> 均为 L3+L4 一起替换 L2：<span class="mono">h04A</span> 靠天赋位移接面单链内自洽，<span class="mono">h05B</span> 靠自带天赋铺猎场格域给 L3/L4 兜底，<span class="mono">h14A</span> 靠天赋给队友供药让 L3 药矢照常出手、L4 靠敌方残血窗独立收网，不带 L2 也不哑火），不会同时塞入 L2 与 L4；敌方各阵容也不重复上同名英雄。其余 6 个派系将在后续按同一真机制标准扩充。<cite class="source">play/src/run/enemy.ts · mvp.ts</cite></div>
+      <div><strong>实装状态说明</strong>　6 名 MVP 英雄已直接迁入正式客户端模拟层，<strong>玩家名册同名英雄唯一</strong>（同一英雄最多持有一名）。敌方现已改用<strong>独立敌对单位池（21 种）</strong>，不再沿用玩家英雄，详情见 <a href="enemies.html">敌方图鉴</a>。<cite class="source">play/src/run/enemy.ts · mvp.ts</cite></div>
     </aside>
   </section>
 
   <section id="hero-cards" aria-labelledby="hero-cards-title">
-    <h2 id="hero-cards-title">四张基准验证英雄</h2>
-    <div class="hero-grid">
-      <article class="hero-card" id="hero-1">
-        <h3>英雄·壹</h3>
-        <div class="stat-row"><span>HP</span><span class="val">300</span></div>
-        <div class="stat-row"><span>atk</span><span class="val">13</span></div>
-        <div class="stat-row"><span>rate</span><span class="val">16</span></div>
-        <div class="stat-row"><span>射程</span><span class="val">1</span></div>
-        <div class="stat-row"><span>天赋</span><span class="val">t1</span></div>
-        <p class="small">atk 四者最高、rate 中上、HP 中上。<cite class="source">play/src/sim/content/legacy.ts</cite></p>
-      </article>
-      <article class="hero-card" id="hero-2">
-        <h3>英雄·贰</h3>
-        <div class="stat-row"><span>HP</span><span class="val">184</span></div>
-        <div class="stat-row"><span>atk</span><span class="val">11</span></div>
-        <div class="stat-row"><span>rate</span><span class="val">18</span></div>
-        <div class="stat-row"><span>射程</span><span class="val">4</span></div>
-        <div class="stat-row"><span>天赋</span><span class="val">t2</span></div>
-        <p class="small">rate 四者最高，出手最频繁。<cite class="source">play/src/sim/content/legacy.ts</cite></p>
-      </article>
-      <article class="hero-card" id="hero-3">
-        <h3>英雄·叁</h3>
-        <div class="stat-row"><span>HP</span><span class="val">168</span></div>
-        <div class="stat-row"><span>atk</span><span class="val">8</span></div>
-        <div class="stat-row"><span>rate</span><span class="val">14</span></div>
-        <div class="stat-row"><span>射程</span><span class="val">3</span></div>
-        <div class="stat-row"><span>天赋</span><span class="val">t3</span></div>
-        <p class="small">HP、atk 均为四者最低。<cite class="source">play/src/sim/content/legacy.ts</cite></p>
-      </article>
-      <article class="hero-card" id="hero-4">
-        <h3>英雄·肆</h3>
-        <div class="stat-row"><span>HP</span><span class="val">340</span></div>
-        <div class="stat-row"><span>atk</span><span class="val">9</span></div>
-        <div class="stat-row"><span>rate</span><span class="val">13</span></div>
-        <div class="stat-row"><span>射程</span><span class="val">1</span></div>
-        <div class="stat-row"><span>天赋</span><span class="val">t4</span></div>
-        <p class="small">HP 四者最高、rate 四者最低。<cite class="source">play/src/sim/content/legacy.ts</cite></p>
-      </article>
-    </div>
-
-    <h3>汇总数值表</h3>
+    <h2 id="hero-cards-title">四名基准验证英雄</h2>
     <p class="scroll-hint">← 左右滑动查看完整表格</p>
     <div class="table-scroll" tabindex="0" role="region" aria-label="四名基准英雄汇总数值表，可横向滚动">
       <table class="table--wide">
@@ -138,8 +100,7 @@
         </tbody>
       </table>
     </div>
-    <p class="small">HP <span class="mono">300/184/168/340</span>、atk <span class="mono">13/11/8/9</span>、rate <span class="mono">16/18/14/13</span>、射程 <span class="mono">1/4/3/1</span> 见 <span class="mono mono-field">play/src/sim/content/legacy.ts</span>，与 <span class="mono">00</span> §五台账一致。<cite class="source">ddd/00 §五</cite> 定位描述只用已登记字段做客观排序对比，不写未定标签。</p>
-    <p>四名基准英雄的天赋缺省策略均为「常击（恒真）」，命中即写一条伤害；独立天赋不被替换。<cite class="source">play/src/sim/content/legacy.ts · ddd/03 §四 · ddd/07 §三</cite> 天赋的伤害 / 冷却 / 能量数值作为「基准数值锚点」放在 <a href="skills.html#baseline-stats">技能页</a>，本页不重复。</p>
+    <p class="small">数值见 <span class="mono mono-field">play/src/sim/content/legacy.ts</span>（与 <span class="mono">ddd/00</span> §五台账一致）；天赋锚点见 <a href="skills.html#baseline-stats">技能页</a>。</p>
 
     <aside class="pending-note">
       当前英雄名册为上述 <strong>6 名 MVP 英雄</strong>，商店购买价前三笔 <strong>30 / 50 / 75</strong> 金、第 4 笔起沿用 <strong>75</strong> 金，支持全部买齐后做替补换位；50 轮整体强度标定与更多派系扩池属后续平衡工作。<cite class="source">play/src/run/config.ts · loadout.ts</cite>
@@ -184,6 +145,7 @@
           <li><a href="mechanics.html">战斗机制</a></li>
           <li><a href="skills.html">技能</a></li>
           <li><a href="heroes.html">英雄</a></li>
+          <li><a href="enemies.html">敌方</a></li>
         </ul>
       </section>
       <section aria-label="随时查">
@@ -195,7 +157,7 @@
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 2026-12-25 同步更新 · 纯静态版，手机/本地均可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-26 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

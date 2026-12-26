@@ -22,6 +22,7 @@
       <a href="mechanics.html" aria-current="page">机制</a>
       <a href="skills.html">技能</a>
       <a href="heroes.html">英雄</a>
+      <a href="enemies.html">敌方</a>
       <span class="nav-sep" aria-hidden="true"></span>
       <span class="nav-group-label">随时查</span>
       <a href="effects.html">效果</a>
@@ -42,6 +43,7 @@
         <a href="mechanics.html" class="is-sub" aria-current="page">机制</a>
         <a href="skills.html" class="is-sub">技能</a>
         <a href="heroes.html" class="is-sub">英雄</a>
+        <a href="enemies.html" class="is-sub">敌方</a>
         <span class="nav-menu-group">随时查</span>
         <a href="effects.html" class="is-sub">效果</a>
         <a href="statuses.html" class="is-sub">状态</a>
@@ -83,7 +85,7 @@
             <caption>格盘规格（定稿）</caption>
             <thead><tr><th scope="col">项</th><th scope="col">值</th><th scope="col">出处</th></tr></thead>
             <tbody>
-              <tr><th scope="row">格盘</th><td>9 列 × 12 行，每方 6 行 × 9 列 = 54 格</td><td><cite class="source">ddd/02 §二 · ddd/00 §五</cite></td></tr>
+              <tr><th scope="row">格盘</th><td>9 列 × 12 行，每方 6 行 × 9 列 = 54 格（我方 1..4 人，敌方群怪至多 6 单位）</td><td><cite class="source">ddd/02 §二 · ddd/00 §五</cite></td></tr>
               <tr><th scope="row">坐标</th><td>逻辑地址 <span class="mono mono-field">offset (col,row)</span>（col 0..8、row 0..11）；内部 axial/cube <span class="mono">q = col − floor((row+1)/2)</span>、<span class="mono">r = row</span>、<span class="mono">s = −q−r</span></td><td><cite class="source">ddd/02 §二 · play/src/sim/geometry.ts</cite></td></tr>
               <tr><th scope="row">格距</th><td><span class="mono mono-field">(abs Δq + abs Δr + abs Δs) / 2</span>，等价 <span class="mono mono-field">max(abs Δq, abs Δr, abs Δs)</span></td><td><cite class="source">ddd/02 §二 · ddd/00 §五</cite></td></tr>
               <tr><th scope="row">中线</th><td>敌方 <span class="mono">row=0..5</span>，己方 <span class="mono">row=6..11</span>；镜像 <span class="mono">(8−col, 11−row)</span> 等距</td><td><cite class="source">ddd/02 §二 · play/src/sim/geometry.ts</cite></td></tr>
@@ -154,7 +156,7 @@
         <p>同档破平时天赋恒最先、装配槽再按槽位号（<span class="mono">slotOrder</span>），与每 tick 轮换的先手序是两套序、不混用。<cite class="source">ddd/03 §二 · ddd/01 §三</cite></p>
 
         <h3>条件谓词</h3>
-        <p>出手条件由注册式封闭谓词拼成条件树（<span class="mono">all_of / any_of / not</span> 组合）：局面类 <span class="mono mono-field">phase_is</span>（可指定白天/黑夜/炼狱/炼狱白天/炼狱黑夜，默认白天）、<span class="mono mono-field">meter_compare</span>（读目标机会量表 gauge，三档阈值 30 / 40 / 55）、<span class="mono mono-field">shadow_compare</span>（读影辉）；单位类 <span class="mono mono-field">hp_percent</span>（三档生命比例阈值 &lt;65% / &lt;50% / &lt;35%，默认标准档 &lt;50%）、<span class="mono mono-field">self_hp_below</span>、<span class="mono mono-field">ally_hp_below</span>；行为与空间类 <span class="mono mono-field">enemy_charging</span>（读敌方意图预告与吟唱）、<span class="mono mono-field">in_range</span>、<span class="mono mono-field">distance_band</span>、<span class="mono mono-field">surrounded</span>、<span class="mono mono-field">facing_is</span>、<span class="mono mono-field">in_zone</span>、<span class="mono mono-field">target_selectable</span>、<span class="mono mono-field">target_displaced / target_not_displaced</span>；事件类 <span class="mono mono-field">on_kill / dead_count</span>；状态类别类 <span class="mono mono-field">has_status</span>、<span class="mono mono-field">has_category</span> 及 MVP 新增 <span class="mono mono-field">missing_category</span>、<span class="mono mono-field">category_below / category_eq</span>、<span class="mono mono-field">self_has_category / self_category_below / self_category_eq</span>、<span class="mono mono-field">has_ally_category / ally_missing_category</span>。条件求值只读不改状态；<span class="mono">chance</span> 显式注册为恒假。<a href="skills.html#slots">双相裁决 twin</a> 已启用两条分支与战场级 <span class="mono">shadow</span> sink 互斥。<cite class="source">ddd/03 §六 · play/src/sim/policy.ts</cite></p>
+        <p>出手条件由注册式封闭谓词拼成条件树（<span class="mono">all_of / any_of / not</span> 组合）：局面类 <span class="mono mono-field">phase_is</span>（可指定白天/黑夜/炼狱/炼狱白天/炼狱黑夜，默认白天）、<span class="mono mono-field">meter_compare</span>（读目标机会量表 gauge，三档阈值 30 / 40 / 55）、<span class="mono mono-field">shadow_compare</span>（读影辉）；单位类 <span class="mono mono-field">hp_percent</span>（三档生命比例阈值 &lt;65% / &lt;50% / &lt;35%，默认标准档 &lt;50%）、<span class="mono mono-field">self_hp_below</span>、<span class="mono mono-field">ally_hp_below</span>；行为与空间类 <span class="mono mono-field">enemy_charging</span>（读敌方意图预告与吟唱）、<span class="mono mono-field">in_range</span>、<span class="mono mono-field">distance_band</span>、<span class="mono mono-field">surrounded</span>、<span class="mono mono-field">facing_is</span>、<span class="mono mono-field">in_zone</span>、<span class="mono mono-field">target_selectable</span>、<span class="mono mono-field">target_displaced / target_not_displaced</span>；事件类 <span class="mono mono-field">on_kill / dead_count</span>；状态类别类 <span class="mono mono-field">has_status</span>、<span class="mono mono-field">has_category</span> 及 MVP 新增 <span class="mono mono-field">missing_category</span>、<span class="mono mono-field">category_below / category_eq</span>、<span class="mono mono-field">self_has_category / self_category_below / self_category_eq</span>、<span class="mono mono-field">has_ally_category / ally_missing_category</span>。游戏端已移除手动策略预设按钮，所有技能直接按自身 <span class="mono">when / band</span> 自动执行；<span class="mono">chance</span> 显式注册为恒假。<cite class="source">ddd/03 §六 · play/src/sim/policy.ts</cite></p>
         <aside class="note note--success">
           <span class="note-icon" aria-hidden="true">✓</span>
           <div><strong>形状折价已封档</strong>　按批级形状最大命中数计算 <span class="mono mono-field">per = round(dmg / min(byShape, limit))</span>，其中 ring 取 3、line 取 length、single 取 1；<span class="mono">limit=1</span> 时全额。范围技能即使本拍只命中单个目标，也按该上限折价，不再按实际命中数规避折价。<cite class="source">ddd/04 §六 · play/src/sim/effects.ts</cite></div>
@@ -167,7 +169,7 @@
         <p><strong>结果 = f(编队, 种子)</strong>，每轮独立成立。战斗在创建那刻已是定局——玩法是「预测并验证」，不是「操作并应变」。<cite class="source">ddd/06 §一 · INV-02</cite></p>
 
         <h3>唯一随机入口</h3>
-        <p>一条战役一个主种子 <span class="mono">runSeed</span>，按轮派生 <span class="mono mono-field">roundSeed = derive(runSeed, round)</span>。抽样只发生在整备期与创建战斗时：开局三选一、商店池与刷新、共享 4 格商店（按名册英雄各自可见层汇总技能对，并混入至多 1 名新英雄）、敌方阵容与情报，以及起始相位抖动（−3 到 +3 tick）、敌方格位与策略。<cite class="source">ddd/06 §一 R1–R2 · ddd/07 §六</cite></p>
+        <p>一条战役一个主种子 <span class="mono">runSeed</span>，按轮派生 <span class="mono mono-field">roundSeed = derive(runSeed, round)</span>。抽样只发生在整备期：开局三选一、共享 4 格商店、每轮敌方遭遇双选与 Boss 轮次顺序。<cite class="source">ddd/06 §一 · ddd/07 §六</cite></p>
         <p><strong>战斗内零随机</strong>：每 tick 不调用随机数，伤害、命中、目标、相位、影辉全部确定性；表现层粒子抖动不写回战斗、不进事件流。<cite class="source">ddd/06 §一 R3、R5、R6</cite></p>
 
         <h3>相位时钟</h3>
@@ -228,6 +230,7 @@
           <li><a href="mechanics.html">战斗机制</a></li>
           <li><a href="skills.html">技能</a></li>
           <li><a href="heroes.html">英雄</a></li>
+          <li><a href="enemies.html">敌方</a></li>
         </ul>
       </section>
       <section aria-label="随时查">
@@ -239,7 +242,7 @@
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 2026-12-25 同步更新 · 纯静态版，手机/本地均可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-26 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

@@ -12,7 +12,7 @@ const { buildEntitiesPayload, renderEntitiesJs } = require('../proto/build-wiki-
 test('committed Wiki snapshot matches source-backed entities and full package self-check', () => {
   const publicWiki = path.resolve('public/wiki');
   const summary = verifyWikiPackage(publicWiki);
-  assert.equal(summary.pages, 8);
+  assert.equal(summary.pages, 9);
   assert.ok(summary.staticIndexCount >= 100);
 
   const entitiesText = fs.readFileSync(path.join(publicWiki, 'entities.js'), 'utf8');
@@ -26,6 +26,7 @@ test('committed Wiki snapshot matches source-backed entities and full package se
   assert.equal(data.meta.shopSkillCount, 47);
   assert.equal(data.skills.filter((s) => s.isMvpChain && s.inShop).length, 15);
   assert.equal(data.statuses.length, 26);
+  assert.equal(data.enemies.length, 21);
   assert.ok(data.statuses.some((s) => s.id === 'st_breach'));
   const byId = new Map(data.skills.map((s) => [s.id, s]));
   assert.match(byId.get('sk_f08_pasture').bandTag, /反制/);
@@ -47,7 +48,7 @@ test('buildWiki replaces the whole target directory and produces byte-identical 
     assert.equal(fs.existsSync(path.join(outDir, 'obsolete-stale-file.txt')), false);
     verifyWikiPackage(outDir);
 
-    for (const rel of ['entities.js', 'index.html', 'mechanics.html', 'app.js', 'codex.js', 'style.css', 'assets/hex-field.svg']) {
+    for (const rel of ['entities.js', 'index.html', 'mechanics.html', 'enemies.html', 'app.js', 'codex.js', 'style.css', 'assets/hex-field.svg']) {
       assert.ok(
         fs.readFileSync(path.join(outDir, rel)).equals(fs.readFileSync(path.join(publicWiki, rel))),
         `${rel} generated package differs from committed public/wiki`,

@@ -54,7 +54,7 @@ export class BattleHud {
   update(battle: Battle, speed: number, paused: boolean): void {
     this.speedButton.textContent = `${speed}×`;
     this.pauseButton.textContent = paused ? '继续' : '暂停';
-    const phaseName = battle.phase === 'night' ? '黑夜' : battle.phase === 'hell_day' ? '炼狱白天' : battle.phase === 'hell_night' ? '炼狱黑夜' : '白天';
+    const phaseName = battle.phase === 'night' ? '☾ 黑夜' : battle.phase === 'hell_day' ? '☀ 炼狱白' : battle.phase === 'hell_night' ? '🔥 炼狱夜' : '☀ 白天';
     const endTick = Math.ceil(battle.tick / PHASE_SEGMENT_TICKS) * PHASE_SEGMENT_TICKS;
     const remainSec = Math.max(0, Math.ceil((endTick - battle.tick) * TICK_MS / 1000));
     this.summary.dataset.phase = battle.phase;

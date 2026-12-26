@@ -1,18 +1,71 @@
 'use strict';
-// 图鉴渲染器：读取 entities.js（window.WIKI_ENTITIES），按页渲染技能卡 / MVP 英雄 / 状态（桌面表+移动卡）/ 派系 / 家族。
-// 零依赖、零 fetch：数据同目录内嵌，file:// 双击可用。
+// 图鉴渲染器：读取 entities.js（window.WIKI_ENTITIES），按页渲染技能卡 / MVP 英雄 / 敌方图鉴 / 状态 / 派系 / 家族。
+// 零依赖、零 fetch、零原生 <select>：数据同目录内嵌，file:// 双击可用。
 (function () {
   'use strict';
   var DATA = window.WIKI_ENTITIES;
   if (!DATA) return;
 
   var BATCH = 40;
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var ICON_PATHS = {
+    hp: '<path d="M7 12.2C7 12.2 1.8 8.9 1.8 5.2A2.8 2.8 0 0 1 7 3.8a2.8 2.8 0 0 1 5.2 1.4c0 3.7-5.2 7-5.2 7z"/>',
+    atk: '<path d="M3 11L11 3M8.5 3H11v2.5M4.5 9.5L2.5 11.5M11 11L3 3M5.5 3H3v2.5"/>',
+    rate: '<path d="M8.4 1.5L3 8h4l-1.4 4.5L11 6H7z"/>',
+    range: '<circle cx="7" cy="7" r="4.5" fill="none"/><circle cx="7" cy="7" r="1.4"/><path d="M7 1v2M7 11v2M1 7h2M11 7h2"/>',
+    front: '<path d="M7 1.6L2.2 3.4v3.4c0 3 2.1 4.9 4.8 5.7 2.7-.8 4.8-2.7 4.8-5.7V3.4z"/>',
+    back: '<path d="M2.5 11.5L11 3M11 3H7.5M11 3v3.5M4.2 3.5A7 7 0 0 1 10.5 9.8" fill="none"/>',
+    cd: '<circle cx="7" cy="7" r="5" fill="none"/><path d="M7 4.2V7l2.2 1.5" fill="none"/>',
+    cost: '<path d="M7 1.5L11.5 7 7 12.5 2.5 7z"/>',
+    cast: '<path d="M3.5 2h7M3.5 12h7M4.5 2c0 2.6 2.5 3.6 2.5 5s-2.5 2.4-2.5 5M9.5 2c0 2.6-2.5 3.6-2.5 5s2.5 2.4 2.5 5" fill="none"/>',
+    gold: '<circle cx="7" cy="7" r="5"/><path d="M7 4.3v5.4M5.4 6.1h3.2M5.4 7.9h3.2" fill="none"/>',
+    dmg: '<path d="M7 1.4l1.5 4 4.1 1.6-4.1 1.6-1.5 4-1.5-4L1.4 7l4.1-1.6z"/>',
+  };
+  var FILLED = { hp: 1, rate: 1, gold: 1, cost: 1, front: 1, dmg: 1 };
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
     if (text != null) n.textContent = text;
     return n;
+  }
+
+  function iconStat(kind, val, title) {
+    var wrap = el('span', 'wiki-istat wiki-istat--' + kind);
+    wrap.title = title + ' ' + val;
+    wrap.setAttribute('aria-label', title + ' ' + val);
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 14 14');
+    svg.setAttribute('width', '13');
+    svg.setAttribute('height', '13');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('fill', FILLED[kind] ? 'currentColor' : 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.4');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.innerHTML = ICON_PATHS[kind] || '';
+    wrap.appendChild(svg);
+    wrap.appendChild(el('span', null, String(val)));
+    return wrap;
+  }
+
+  function unitStatsBar(h) {
+    var bar = el('div', 'wiki-istat-row');
+    bar.appendChild(iconStat('hp', h.hp, '生命'));
+    bar.appendChild(iconStat('atk', h.atk, '攻击'));
+    bar.appendChild(iconStat('rate', h.rate, '速率'));
+    bar.appendChild(iconStat('range', h.range, '射程'));
+    bar.appendChild(iconStat(h.line === '前排' ? 'front' : 'back', h.line === '前排' ? '前' : '后', '站位'));
+    return bar;
+  }
+
+  function skillMetaBar(cd, cost, castTime) {
+    var bar = el('div', 'wiki-istat-row');
+    bar.appendChild(iconStat('cd', cd, '冷却'));
+    bar.appendChild(iconStat('cost', cost, '能耗'));
+    if (castTime > 0) bar.appendChild(iconStat('cast', castTime, '吟唱'));
+    return bar;
   }
 
   function pendingBadge(label) {
@@ -29,6 +82,14 @@
     return el('cite', 'source', src);
   }
 
+  function pillButton(text, active, onClick) {
+    var btn = el('button', 'wiki-pill' + (active ? ' is-active' : ''), text);
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', String(active));
+    btn.addEventListener('click', onClick);
+    return btn;
+  }
+
   function skillCard(s) {
     var art = el('article', 'codex-card');
     art.id = 'skill-' + s.id;
@@ -36,9 +97,8 @@
     var head = el('div', 'codex-card__head');
     head.appendChild(el('h3', 'codex-card__title', s.name));
     var meta = el('div', 'codex-card__meta');
-    meta.appendChild(el('span', 'codex-chip', s.faction));
     meta.appendChild(el('span', 'codex-chip', s.chainTag || s.chainLevel));
-    meta.appendChild(el('span', s.inShop ? 'codex-chip codex-chip--accent' : 'codex-chip', s.inShop ? s.priceLabel : '商店外'));
+    meta.appendChild(s.inShop ? iconStat('gold', s.price, '标价') : el('span', 'codex-chip', '商店外'));
     head.appendChild(meta);
     art.appendChild(head);
 
@@ -57,36 +117,17 @@
       art.appendChild(chain);
     }
 
-    var nums = el('div', 'codex-card__nums');
-    var pairs = [['伤害/目标', s.damageLabel || '功能型'], ['冷却', s.cd + ' tick'], ['能量', String(s.cost)], ['吟唱', (s.castTime || 0) + ' tick']];
-    pairs.forEach(function (p) {
-      var cell = el('span', 'codex-num');
-      cell.appendChild(el('span', 'codex-num__k', p[0] + ' '));
-      cell.appendChild(el('strong', 'codex-num__v', p[1]));
-      nums.appendChild(cell);
-    });
+    var nums = el('div', 'wiki-istat-row codex-card__nums');
+    if (s.damageLabel && s.damageLabel !== '功能型') nums.appendChild(iconStat('dmg', s.damageLabel, '伤害'));
+    nums.appendChild(iconStat('cd', s.cd, '冷却'));
+    nums.appendChild(iconStat('cost', s.cost, '能耗'));
+    if (s.castTime > 0) nums.appendChild(iconStat('cast', s.castTime, '吟唱'));
     art.appendChild(nums);
 
     var fx = el('div', 'codex-card__fx');
-    fx.appendChild(el('span', 'codex-card__fx-label', '效果'));
-    (s.effects.length ? s.effects : ['—']).forEach(function (e, idx) {
-      fx.appendChild(el('span', idx === 0 ? 'codex-chip codex-chip--accent' : 'codex-chip', e));
-    });
-    if (s.prereq) fx.appendChild(el('span', 'codex-chip', '链内上一级：' + (s.prereqName || '指定技能')));
-    fx.appendChild(el('span', 'codex-chip', s.rarityLabel || '未定档'));
+    fx.appendChild(el('span', 'codex-chip', s.faction));
+    if (s.prereqName) fx.appendChild(el('span', 'codex-chip', '前置：' + s.prereqName));
     art.appendChild(fx);
-
-    var raw = el('details', 'codex-card__raw');
-    raw.appendChild(el('summary', null, '动态说明与字段'));
-    var body = el('div', 'codex-card__raw-body');
-    body.appendChild(el('div', null, s.describe));
-    var rmeta = el('div', 'codex-card__raw-meta');
-    rmeta.appendChild(el('span', null, '缺省策略：' + s.policyLabel + ' · 链层：' + s.chainLevel + ' · 标价：' + s.priceLabel));
-    rmeta.appendChild(cite('play/src/sim/content · labels.ts'));
-    body.appendChild(rmeta);
-    raw.appendChild(body);
-    art.appendChild(raw);
-
     return art;
   }
 
@@ -98,26 +139,17 @@
     head.appendChild(el('h3', 'codex-card__title', h.name));
     var meta = el('div', 'codex-card__meta');
     meta.appendChild(el('span', 'codex-chip codex-chip--accent', h.faction));
-    meta.appendChild(el('span', 'codex-chip', h.line));
     head.appendChild(meta);
     art.appendChild(head);
 
-    var stats = el('div', 'mvp-stats');
-    [['HP', h.hp], ['普攻', h.atk], ['速率', h.rate], ['射程', h.range + ' 格']].forEach(function (pair) {
-      var cell = el('div', 'mvp-stat');
-      cell.appendChild(el('span', 'mvp-stat__k', pair[0]));
-      cell.appendChild(el('strong', 'mvp-stat__v', String(pair[1])));
-      stats.appendChild(cell);
-    });
-    art.appendChild(stats);
-
+    art.appendChild(unitStatsBar(h));
     art.appendChild(el('p', 'codex-card__desc', h.summary));
 
     var list = el('ul', 'mvp-chain-list');
     var rootLi = el('li', 'is-root');
     rootLi.appendChild(el('span', 'mvp-chain-lv', 'L0'));
     rootLi.appendChild(el('strong', null, h.talent.name));
-    rootLi.appendChild(el('span', 'mvp-chain-meta', h.talent.bandTag + ' · 冷却 ' + h.talent.cd + ' / 能量 ' + h.talent.cost));
+    rootLi.appendChild(skillMetaBar(h.talent.cd, h.talent.cost, h.talent.castTime || 0));
     rootLi.appendChild(el('div', null, h.talent.desc));
     list.appendChild(rootLi);
 
@@ -125,12 +157,39 @@
       var li = el('li');
       li.appendChild(el('span', 'mvp-chain-lv', step.level));
       li.appendChild(el('strong', null, step.name));
-      li.appendChild(el('span', 'mvp-chain-meta', step.bandTag + ' · 冷却 ' + step.cd + ' / 能量 ' + step.cost));
+      li.appendChild(skillMetaBar(step.cd, step.cost, step.castTime || 0));
       li.appendChild(el('div', null, step.desc));
       list.appendChild(li);
     });
     art.appendChild(list);
+    return art;
+  }
 
+  function enemyCard(u) {
+    var art = el('article', 'codex-card codex-enemy-card codex-enemy-card--' + u.tier);
+    art.id = 'enemy-' + u.id;
+
+    var head = el('div', 'codex-card__head');
+    head.appendChild(el('h3', 'codex-card__title', u.name));
+    var meta = el('div', 'codex-card__meta');
+    meta.appendChild(el('span', 'codex-chip codex-chip--tier-' + u.tier, u.tierLabel));
+    meta.appendChild(el('span', 'codex-chip', u.role));
+    head.appendChild(meta);
+    art.appendChild(head);
+
+    art.appendChild(unitStatsBar(u));
+    art.appendChild(el('p', 'codex-card__desc', u.summary));
+
+    var list = el('ul', 'mvp-chain-list');
+    (u.skills || []).forEach(function (sk) {
+      var li = el('li', sk.isTalent ? 'is-root' : '');
+      li.appendChild(el('span', 'mvp-chain-lv', sk.isTalent ? '天' : '技'));
+      li.appendChild(el('strong', null, sk.name));
+      li.appendChild(skillMetaBar(sk.cd, sk.cost, sk.castTime || 0));
+      li.appendChild(el('div', null, sk.desc));
+      list.appendChild(li);
+    });
+    art.appendChild(list);
     return art;
   }
 
@@ -140,22 +199,11 @@
     th.setAttribute('scope', 'row');
     th.textContent = s.name;
     tr.appendChild(th);
-    [
-      s.category,
-      s.duration + ' 拍',
-      String(s.maxStacks),
-      s.stackPolicyLabel || s.stackPolicy,
-      s.triggerLabel || s.trigger,
-      s.producedBy,
-    ].forEach(function (v) {
-      tr.appendChild(el('td', null, String(v)));
-    });
+    [s.category, s.duration + ' 拍', String(s.maxStacks), s.stackPolicyLabel || s.stackPolicy, s.triggerLabel || s.trigger, s.producedBy]
+      .forEach(function (v) { tr.appendChild(el('td', null, String(v))); });
     var td = el('td');
-    if (s.mvpImplemented) {
-      td.appendChild(el('span', 'codex-chip codex-chip--accent', 'MVP 已接入'));
-    } else {
-      td.appendChild(pendingBadge('类别载体'));
-    }
+    if (s.mvpImplemented) td.appendChild(el('span', 'codex-chip codex-chip--accent', '已接入'));
+    else td.appendChild(pendingBadge('类别载体'));
     tr.appendChild(td);
     tr.appendChild(el('td', 'status-effect-cell', s.effectText));
     return tr;
@@ -167,11 +215,9 @@
     head.appendChild(el('h3', 'codex-card__title', s.name));
     var meta = el('div', 'codex-card__meta');
     meta.appendChild(el('span', 'codex-chip', s.category));
-    if (s.mvpImplemented) meta.appendChild(el('span', 'codex-chip codex-chip--accent', 'MVP 已接入'));
-    else meta.appendChild(el('span', 'codex-chip', '类别载体'));
+    meta.appendChild(el('span', s.mvpImplemented ? 'codex-chip codex-chip--accent' : 'codex-chip', s.mvpImplemented ? '已接入' : '类别载体'));
     head.appendChild(meta);
     art.appendChild(head);
-
     art.appendChild(el('p', 'codex-card__kv', s.effectText));
     art.appendChild(el('p', 'codex-card__signal', '来源：' + s.producedBy));
     return art;
@@ -180,8 +226,7 @@
   function factionCard(f) {
     var art = el('article', 'codex-card codex-card--flat');
     art.appendChild(el('h3', 'codex-card__title', f.name));
-    var rows = [['命题', f.thesis], ['共同信号', f.signal], ['共享代价', f.cost], ['家族分叉', f.branch], ['输面', f.lose]];
-    rows.forEach(function (r) {
+    [['命题', f.thesis], ['信号', f.signal], ['代价', f.cost], ['分叉', f.branch], ['输面', f.lose]].forEach(function (r) {
       var p = el('p', 'codex-card__kv');
       p.appendChild(el('strong', null, r[0] + '：'));
       p.appendChild(document.createTextNode(r[1]));
@@ -195,8 +240,7 @@
     var art = el('article', 'codex-card codex-card--flat');
     art.appendChild(el('h3', 'codex-card__title', f.name));
     art.appendChild(el('p', 'codex-card__signal', f.thesis));
-    var rows = [['主机制位', f.slot], ['命中动作', f.action], ['战前抉择', f.choice], ['输面', f.lose]];
-    rows.forEach(function (r) {
+    [['机制位', f.slot], ['动作', f.action], ['抉择', f.choice], ['输面', f.lose]].forEach(function (r) {
       var p = el('p', 'codex-card__kv');
       p.appendChild(el('strong', null, r[0] + '：'));
       p.appendChild(document.createTextNode(r[1]));
@@ -216,44 +260,40 @@
     list.id = 'codex-skills-list';
     host.appendChild(list);
 
-    var factions = ['全部'];
-    DATA.skills.forEach(function (s) { if (factions.indexOf(s.faction) === -1) factions.push(s.faction); });
-    var select = el('label', 'codex-filter');
-    select.appendChild(el('span', null, '按派系筛选 '));
-    var sel = el('select');
-    sel.id = 'codex-skills-select';
-    factions.forEach(function (f) {
-      var o = el('option', null, f);
-      o.value = f;
-      sel.appendChild(o);
-    });
-    select.appendChild(sel);
-    if (controls) controls.appendChild(select);
-
-    var shopFilterLabel = el('label', 'codex-filter');
-    shopFilterLabel.appendChild(el('span', null, '上架范围 '));
-    var shopSel = el('select');
-    shopSel.id = 'codex-skills-shop-filter';
     var shopCount = DATA.skills.filter(function (s) { return s.inShop; }).length;
     var isolatedCount = DATA.skills.length - shopCount;
     var mvpChainCount = DATA.skills.filter(function (s) { return s.isMvpChain; }).length;
-    [['all', '全部 ' + DATA.skills.length + ' 张'], ['shop', '仅商店池（' + shopCount + ' 张）'], ['isolated', '仅商店外（' + isolatedCount + ' 张）'], ['mvp', '仅 MVP 链卡（' + mvpChainCount + ' 张）']].forEach(function (pair) {
-      var o = el('option', null, pair[1]);
-      o.value = pair[0];
-      shopSel.appendChild(o);
-    });
-    shopFilterLabel.appendChild(shopSel);
-    if (controls) controls.appendChild(shopFilterLabel);
+    var scope = 'all';
+    var q = '';
 
-    var searchWrap = el('label', 'codex-filter');
-    searchWrap.appendChild(el('span', null, '卡名/描述 '));
+    var scopeRow = el('div', 'wiki-pill-row');
+    scopeRow.setAttribute('role', 'group');
+    scopeRow.setAttribute('aria-label', '上架范围筛选');
+    var scopeItems = [
+      ['all', '全部 ' + DATA.skills.length],
+      ['shop', '在售 ' + shopCount],
+      ['isolated', '商店外 ' + isolatedCount],
+      ['mvp', 'MVP 链 ' + mvpChainCount],
+    ];
+    function syncPills() {
+      scopeRow.textContent = '';
+      scopeItems.forEach(function (pair) {
+        scopeRow.appendChild(pillButton(pair[1], scope === pair[0], function () {
+          scope = pair[0];
+          syncPills();
+          apply();
+        }));
+      });
+    }
+    syncPills();
+
     var search = el('input');
     search.type = 'search';
     search.id = 'codex-skills-search';
-    search.placeholder = '如：挂账、位移、夜相位';
-    search.setAttribute('aria-label', '在 ' + DATA.skills.length + ' 张技能资产中筛选');
-    searchWrap.appendChild(search);
-    if (controls) controls.appendChild(searchWrap);
+    search.className = 'wiki-search-input';
+    search.placeholder = '搜卡名 / 效果';
+    search.setAttribute('aria-label', '筛选技能');
+    if (controls) controls.append(scopeRow, search);
 
     var shown = 0;
     var filtered = DATA.skills.slice();
@@ -263,29 +303,23 @@
       var slice = filtered.slice(shown, shown + BATCH);
       slice.forEach(function (s) { list.appendChild(skillCard(s)); });
       shown += slice.length;
-      if (status) status.textContent = '显示 ' + shown + ' / ' + filtered.length + ' 张（商店池 ' + shopCount + ' 张，其余为图鉴保留资产）';
+      if (status) status.textContent = shown + ' / ' + filtered.length + ' 张';
       if (more) more.hidden = shown >= filtered.length;
     }
 
     function apply() {
-      var faction = sel.value;
-      var scope = shopSel.value;
-      var q = (search.value || '').trim().toLowerCase();
+      var needle = q.trim().toLowerCase();
       filtered = DATA.skills.filter(function (s) {
-        if (faction !== '全部' && s.faction !== faction) return false;
         if (scope === 'shop' && !s.inShop) return false;
         if (scope === 'isolated' && s.inShop) return false;
         if (scope === 'mvp' && !s.isMvpChain) return false;
-        if (!q) return true;
-        var hay = (s.name + ' ' + (s.playerDesc || '') + ' ' + s.describe + ' ' + s.effects.join(' ')).toLowerCase();
-        return hay.indexOf(q) !== -1;
+        if (!needle) return true;
+        return (s.name + ' ' + s.faction + ' ' + (s.playerDesc || '') + ' ' + s.effects.join(' ')).toLowerCase().indexOf(needle) !== -1;
       });
       render(true);
     }
 
-    sel.addEventListener('change', apply);
-    shopSel.addEventListener('change', apply);
-    search.addEventListener('input', apply);
+    search.addEventListener('input', function () { q = search.value || ''; apply(); });
     if (more) more.addEventListener('click', function () { render(false); });
     render(true);
 
@@ -298,6 +332,61 @@
         if (target) setTimeout(function () { target.scrollIntoView({ block: 'start' }); }, 0);
       }
     }
+  }
+
+  function initEnemies() {
+    var host = document.getElementById('codex-enemies');
+    if (!host || !DATA.enemies) return;
+    var controls = document.getElementById('codex-enemies-controls');
+    var status = document.getElementById('codex-enemies-status');
+    var list = el('div', 'mvp-hero-grid');
+    host.appendChild(list);
+
+    var tier = '';
+    var q = '';
+    var tierRow = el('div', 'wiki-pill-row');
+    tierRow.setAttribute('role', 'group');
+    tierRow.setAttribute('aria-label', '敌方阶级筛选');
+    var tierItems = [
+      ['', '全部 ' + DATA.enemies.length],
+      ['minion', '小怪 ' + DATA.enemies.filter(function (e) { return e.tier === 'minion'; }).length],
+      ['elite', '精英 ' + DATA.enemies.filter(function (e) { return e.tier === 'elite'; }).length],
+      ['boss', 'Boss ' + DATA.enemies.filter(function (e) { return e.tier === 'boss'; }).length],
+    ];
+    function syncPills() {
+      tierRow.textContent = '';
+      tierItems.forEach(function (pair) {
+        tierRow.appendChild(pillButton(pair[1], tier === pair[0], function () {
+          tier = pair[0];
+          syncPills();
+          apply();
+        }));
+      });
+    }
+    syncPills();
+
+    var search = el('input');
+    search.type = 'search';
+    search.className = 'wiki-search-input';
+    search.placeholder = '搜敌名 / 定位 / 技能';
+    search.setAttribute('aria-label', '筛选敌方');
+    if (controls) controls.append(tierRow, search);
+
+    function apply() {
+      var needle = q.trim().toLowerCase();
+      var rows = DATA.enemies.filter(function (u) {
+        if (tier && u.tier !== tier) return false;
+        if (!needle) return true;
+        var skillText = (u.skills || []).map(function (sk) { return sk.name + ' ' + sk.desc; }).join(' ');
+        return (u.name + ' ' + u.tierLabel + ' ' + u.role + ' ' + u.summary + ' ' + skillText).toLowerCase().indexOf(needle) !== -1;
+      });
+      list.textContent = '';
+      rows.forEach(function (u) { list.appendChild(enemyCard(u)); });
+      if (status) status.textContent = '共 ' + rows.length + ' 种';
+    }
+
+    search.addEventListener('input', function () { q = search.value || ''; apply(); });
+    apply();
   }
 
   function initMvpHeroes() {
@@ -316,8 +405,7 @@
     if (cards) DATA.statuses.forEach(function (s) { cards.appendChild(statusCard(s)); });
     var status = document.getElementById('codex-statuses-status');
     var mvpCnt = DATA.statuses.filter(function (s) { return s.mvpImplemented; }).length;
-    var fxCnt = DATA.statuses.filter(function (s) { return s.hasTriggerEffects; }).length;
-    if (status) status.textContent = '共 ' + DATA.statuses.length + ' 个状态定义（其中 ' + mvpCnt + ' 个为 MVP 已接入状态，含非空触发效果的全池合计 ' + fxCnt + ' 个）';
+    if (status) status.textContent = '共 ' + DATA.statuses.length + ' 个定义（MVP 已接入 ' + mvpCnt + ' 个）';
   }
 
   function initLore() {
@@ -328,6 +416,7 @@
   }
 
   initSkills();
+  initEnemies();
   initMvpHeroes();
   initStatuses();
   initLore();
