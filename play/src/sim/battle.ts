@@ -293,7 +293,7 @@ function processStatusBoundary(battle: Battle, order: Unit[]): void {
       status.remain--;
       status.age++;
       if (def?.trigger === 'on_tick' && status.age % (def.interval ?? 1) === 0) {
-        queueStatusTrigger(battle, unit.id, null, status.id, 'on_tick', status.stacks);
+        queueStatusTrigger(battle, unit.id, status.sourceId ?? null, status.id, 'on_tick', status.stacks);
       }
       if (status.remain <= 0) {
         if (def?.trigger === 'on_expire') queueStatusTrigger(battle, unit.id, null, status.id, 'on_expire', status.stacks);

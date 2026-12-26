@@ -50,16 +50,21 @@ test('relatedStatuses separates applied vs condition-read marks, deduplicates by
     assert.doesNotMatch(text, STATUS_TOKEN_RE);
     assert.doesNotMatch(text, /间隔|tick/);
   }
-  assert.match(statusFullText(STATUS_LIST.find((s) => s.id === 'st_sewage')), /仓爆清算/);
+  const sewageText = statusFullText(STATUS_LIST.find((s) => s.id === 'st_sewage'));
+  assert.match(sewageText, /每 4 拍/);
+  assert.match(sewageText, /4 点伤害/);
 });
 
 test('UI replaces native selects with custom pickers, embeds status chips and uses popover tips', () => {
   const source = readFileSync('src/ui/app.ts', 'utf8');
   assert.ok(!source.includes("createElement('select')"), 'app.ts must not create native <select> elements');
   assert.ok(!source.includes('<select'), 'app.ts must not render <select> markup');
-  for (const marker of ['slot-pick-btn', 'codex-level-btn', 'relatedStatuses', 'statusFullText', 'attachTip', 'tipChip', 'helpDot', 'closeTipsNow']) {
-    assert.ok(source.includes(marker), `app.ts should wire ${marker}`);
+  for (const marker of ['slot-pick-btn', 'codex-level-btn', 'relatedStatuses', 'statusFullText', 'attachTip', 'helpDot', 'closeTipsNow', 'openEnemyUnitModal', 'modal-back-btn', 'encounter-unit-grid', 'opening-card-head']) {
+    const target = marker === 'modal-back-btn' ? readFileSync('src/ui/dialog.ts', 'utf8') : source;
+    assert.ok(target.includes(marker), `should wire ${marker}`);
   }
+  assert.ok(!source.includes('tipChip'), 'app.ts must not use legacy tooltip tipChip popups');
+  assert.ok(!source.includes('buildSkillTipContent'), 'app.ts must not use legacy buildSkillTipContent popups');
   for (const removed of ['policyControls', 'policy-chip', '沿用缺省', '覆盖策略']) {
     assert.ok(!source.includes(removed), `manual policy override UI should be removed: ${removed}`);
   }

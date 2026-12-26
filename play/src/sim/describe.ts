@@ -18,7 +18,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   affliction: '苦难', breach: '破壁', ledger: '挂账', vigil: '值守', quarry: '围猎',
   lease: '借约', debt: '债约', ban: '禁令', hack: '扭曲', appraise: '估价', oath: '誓约',
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
-  snare: '围困', vulnerable: '易伤', stun: '眩晕', taunt: '嘲讽',
+  snare: '围困', vulnerable: '易伤', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
 };
 
 const STATUS_NAMES: Record<string, string> = {
@@ -338,6 +338,13 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
         full: `「嘲讽」持续 ${t} 拍、最多 1 层：挂上时打断目标正在进行的吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻（嘲讽者阵亡或到期立即解除）。`,
       };
     }
+    if (category === 'wound') {
+      return {
+        key: `cat:${category}`, name: '重伤', kind: 'mark', role: 'apply',
+        inline: '治疗量减半',
+        full: `「重伤」持续 ${t} 拍、最多 1 层：持有期间受到的所有回血效果治疗量减半（向下取整），不削减护盾，到期恢复。`,
+      };
+    }
     if (def && def.effects.length > 0 && def.trigger !== 'on_opportunity') {
       return {
         key: `cat:${category}`, name: catName(category), kind: 'mark', role: 'apply',
@@ -362,7 +369,9 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
         ? `「易伤」的效果：持有期间受到的非反伤伤害提高 25%。`
         : category === 'taunt'
           ? `「嘲讽」的效果：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻。`
-          : def && hasRealTriggerEffects(def)
+          : category === 'wound'
+            ? `「重伤」的效果：持有期间受到的所有回血效果治疗量减半。`
+            : def && hasRealTriggerEffects(def)
           ? `「${name}」本身效果：${statusExplainFull(def)}`
           : `「${name}」本身说明：${pureMarkUseNote(category, def).detail}。`;
   return {
@@ -413,6 +422,15 @@ export function relatedInfoForSkill(skill: SkillDef): RelatedStatusInfo[] {
         const markItem = categoryRelatedItem(effect.wallSlam.markCategory, 'apply', effect.wallSlam.markTicks);
         pushApply(markItem.key, markItem);
       }
+    } else if (effect.type === 'spread_status') {
+      const cats = effect.categories?.length ? effect.categories : (effect.category ? [effect.category] : []);
+      for (const cat of cats) {
+        const item = categoryRelatedItem(cat, 'apply', effect.ticks);
+        pushApply(item.key, item);
+      }
+    } else if (effect.type === 'amplify_stacks' && effect.category) {
+      const item = categoryRelatedItem(effect.category, 'apply');
+      pushApply(item.key, item);
     } else if (effect.type === 'hex_zone') {
       pushApply('zone:hex', {
         key: 'zone:hex', name: '地面格域', kind: 'zone', role: 'zone',
@@ -470,7 +488,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     case 'mark': {
       const related = relatedInfoForSkill({ ...skill, effects: [effect] })[0];
       if (related) {
-        if (related.name === '围困' || related.name === '眩晕' || related.name === '嘲讽') {
+        if (related.name === '围困' || related.name === '眩晕' || related.name === '嘲讽' || related.name === '重伤') {
           return join(`施加「${related.name}」${effect.ticks ?? 1} 拍（${related.inline}）`);
         }
         if (effect.category && templateForMarkCategory(effect.category)?.effects.length) {
@@ -491,6 +509,19 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     case 'shield': return join(`提供 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）`);
     case 'reflect_dmg': return join(`反震 ${effect.amount ?? effect.dmg ?? 0} 点伤害`);
     case 'detonate_category': return join(`引爆${catName(effect.category)}标记（基础 ${effect.baseDmg ?? 0} + 每层 ${effect.perStackDmg ?? 0} 点伤害）`);
+    case 'spread_status': {
+      const cats = (effect.categories?.length ? effect.categories : (effect.category ? [effect.category] : []))
+        .map((c) => `「${catName(c)}」`).join('');
+      return `将目标身上的${cats}传染给周围 ${effect.radius ?? 1} 格内至多 ${effect.limit ?? 2} 名其他敌人（各叠加 1 层）`;
+    }
+    case 'amplify_stacks': {
+      const cat = catName(effect.category);
+      const mult = effect.multiplier ?? 2;
+      const multText = mult === 2 ? '翻倍' : `乘以 ${mult}`;
+      const def = effect.category ? templateForMarkCategory(effect.category) : undefined;
+      const cap = def?.maxStacks ?? 5;
+      return join(`令其「${cat}」层数${multText}（最高 ${cap} 层）并刷新持续时间`);
+    }
     default: return join('结算效果');
   }
 }
@@ -510,6 +541,9 @@ function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<ty
     }
     if (effect.type === 'heal') return { subj: '', verb: `自身回复 ${effect.amount ?? 0} 点生命` };
     if (effect.type === 'shield') return { subj: '', verb: `自身获得 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）` };
+    return { subj: '', verb: effectNumberText(effect, skill, batch) };
+  }
+  if (effect.type === 'spread_status') {
     return { subj: '', verb: effectNumberText(effect, skill, batch) };
   }
   if (effect.onLowestAlly) {
@@ -545,7 +579,7 @@ function bareEffectVerb(effect: Effect, skill: SkillDef, batch: ReturnType<typeo
   for (const p of prefixes) if (full.startsWith(p)) return full.slice(p.length);
   const idx = full.indexOf('造成 ');
   if (idx >= 0 && effect.type === 'damage') return full.slice(idx);
-  const m = full.match(/^(?:对|给)[^，；]*?(造成|回复|提供|挂上|施加|铺出|引爆|交换位置|击退|拉拽|量表|反震)/);
+  const m = full.match(/^(?:对|给)[^，；]*?(造成|回复|提供|挂上|施加|铺出|引爆|令其|交换位置|击退|拉拽|量表|反震)/);
   if (m && m.index === 0) return full.slice(m[0].length - m[1].length);
   return full;
 }

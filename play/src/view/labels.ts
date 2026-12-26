@@ -13,6 +13,7 @@ export const BAND_NAMES = ['反制', '布设', '生产', '兑现', '基础'];
 const EFFECT_NAMES: Record<string, string> = {
   damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态',
   gauge_shift: '量表', heal: '治疗', shield: '护盾', reflect_dmg: '反震', detonate_category: '引爆',
+  spread_status: '传染', amplify_stacks: '催化',
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -23,6 +24,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   vulnerable: '易伤',
   stun: '眩晕',
   taunt: '嘲讽',
+  wound: '重伤',
   dawn: '预服药',
   root: '根须',
   sewage: '污水',
@@ -78,12 +80,13 @@ const CATEGORY_HINTS: Record<string, string> = {
   prey: '猎物标记类别载体（当前技能池暂无直接产出）',
   dawn: '预服药剂叠层，到期结算回复与量表',
   root: '根须叠层，按周期触发回复生命',
-  sewage: '污水叠层，供污水引爆结算层数',
+  sewage: '污水腐毒：每 4 拍按层持续扣血，可传染、催化翻倍或被「仓爆清算」引爆',
   affliction: '苦难叠层，受击时对攻击者反照',
   breach: '破壁类别，用于破除绝对护壁',
   snare: '围困定身：持有期间不能自主移动（外力推拉仍生效）',
   stun: '眩晕：持有期间不能自主移动，也不能普攻或施放技能',
   taunt: '嘲讽：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻',
+  wound: '重伤：持有期间受到的所有回血效果治疗量减半',
   vulnerable: '易伤：持有期间受到的非反伤伤害提高 25%',
 };
 
@@ -340,7 +343,9 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
           ? '（不能移动也不能出手）'
           : effect.category === 'taunt'
             ? '（打断吟唱，强制锁目标且只用普攻）'
-            : '';
+            : effect.category === 'wound'
+              ? '（治疗量减半）'
+              : '';
       text = `施加「${categoryLabel(effect.category ?? 'mark')}」标记（持续 ${effect.ticks ?? 1} 拍）${note}`;
       break;
     }
@@ -362,6 +367,17 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
     case 'detonate_category':
       text = `引爆「${categoryLabel(effect.category)}」（基础 ${effect.baseDmg ?? 0} + 每层 ${effect.perStackDmg ?? 0} 伤害）`;
       break;
+    case 'spread_status': {
+      const cats = (effect.categories?.length ? effect.categories : (effect.category ? [effect.category] : []))
+        .map((c) => `「${categoryLabel(c)}」`).join('');
+      text = `将目标身上的${cats}传染给周围 ${effect.radius ?? 1} 格内至多 ${effect.limit ?? 2} 名其他敌人（各叠加 1 层）`;
+      break;
+    }
+    case 'amplify_stacks': {
+      const mult = effect.multiplier ?? 2;
+      text = `令「${categoryLabel(effect.category)}」层数${mult === 2 ? '翻倍' : `乘以 ${mult}`}并刷新持续时间`;
+      break;
+    }
     default:
       text = EFFECT_NAMES[effect.type] ?? '技能效果';
   }

@@ -265,17 +265,20 @@ h1, h2, h3, p { margin-top: 0; }
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: .55rem;
+  gap: .45rem;
   border: 3px solid #282720;
   border-radius: 6px;
   background: #fffaf0;
   box-shadow: 4px 4px 0 #282720;
-  padding: .8rem .85rem;
+  padding: .75rem .8rem;
   min-height: 0;
   overflow: hidden;
 }
-.hero-card-main { display: flex; flex-direction: column; gap: .3rem; min-height: 0; overflow: hidden; }
-.hero-name { font-size: 1.12rem; margin: 0; line-height: 1.25; }
+.opening-card-top { min-width: 0; }
+.opening-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .4rem; min-width: 0; }
+.opening-faction-tag { margin: 0; }
+.opening-skill-grid { margin-top: .08rem; }
+.hero-name { font-size: 1.08rem; margin: 0; line-height: 1.25; }
 .hero-card .tag { margin: 0; }
 .hero-stats-line { font-size: .84rem; margin: 0; font-weight: 600; }
 .talent-box {
@@ -399,8 +402,35 @@ h1, h2, h3, p { margin-top: 0; }
 }
 .enemy-tier-badge.tier-elite, .enemy-tier-chip.tier-elite { background: #efd0be; border-color: #8f493d; }
 .enemy-tier-badge.tier-boss, .enemy-tier-chip.tier-boss { background: #f2cf8d; border-color: #7a4b12; }
+.encounter-unit-grid { margin-top: .2rem; }
+.unit-skill-btn.tier-elite { background: #faebe2; border-color: #8f493d; }
+.unit-skill-btn.tier-boss { background: #fbf0d3; border-color: #7a4b12; }
+.unit-skill-btn.tier-elite .unit-skill-prefix { color: #6e2318; }
+.unit-skill-btn.tier-boss .unit-skill-prefix { color: #7a4b12; }
 @media (max-width: 720px) {
-  .choose-enemy-screen .encounter-grid { grid-template-columns: 1fr; }
+  .choose-enemy-screen .encounter-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: .55rem;
+    align-items: stretch;
+  }
+  .encounter-card {
+    min-height: 0;
+    padding: .62rem .72rem;
+    gap: .42rem;
+    overflow: hidden;
+  }
+  .encounter-card-body { gap: .28rem; min-height: 0; overflow: hidden; }
+  .encounter-title { font-size: 1rem; }
+  .encounter-summary { font-size: .76rem; line-height: 1.38; }
+  .encounter-unit-grid .unit-skill-btn {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .26rem;
+    padding: .22rem .34rem;
+  }
+  .choose-enemy-btn { padding: .42rem; font-size: .86rem; }
 }
 
 /* 统一内联 SVG 图标与属性条 */
@@ -1305,20 +1335,43 @@ h1, h2, h3, p { margin-top: 0; }
   .hero-grid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: repeat(3, minmax(0, 1fr));
-    gap: .5rem;
+    gap: .44rem;
+    align-content: stretch;
   }
-  .hero-card { flex-direction: row; align-items: stretch; gap: .5rem; padding: .5rem .6rem; }
-  .hero-card-main { flex: 1 1 auto; gap: .16rem; }
-  .hero-name { font-size: .94rem; }
-  .hero-card .tag { font-size: .68rem; }
-  .hero-stats-line { font-size: .75rem; }
-  .talent-box { padding: .26rem .42rem; margin-top: .1rem; }
-  .talent-name { font-size: .73rem; margin-bottom: .1rem; }
-  .talent-meta { display: none; }
-  .talent-desc { -webkit-line-clamp: 3; font-size: .67rem; line-height: 1.34; }
-  .chain-preview { font-size: .68rem; line-height: 1.28; }
-  .opening-chain-details { display: none; }
-  .choose-hero-btn { width: auto; flex: 0 0 4.9rem; align-self: center; padding: .45rem .25rem; font-size: .84rem; }
+  .hero-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      "top btn"
+      "stats stats"
+      "skills skills";
+    align-items: center;
+    align-content: center;
+    gap: .28rem .45rem;
+    padding: .46rem .56rem;
+  }
+  .opening-card-top { grid-area: top; }
+  .hero-card > .unit-stats-bar { grid-area: stats; margin: 0; }
+  .hero-card > .opening-skill-grid { grid-area: skills; margin-top: 0; gap: .2rem; }
+  .hero-card > .choose-hero-btn {
+    grid-area: btn;
+    width: auto;
+    padding: .3rem .52rem;
+    font-size: .78rem;
+    white-space: nowrap;
+  }
+  .opening-card-head { gap: .2rem .3rem; }
+  .hero-name { font-size: .92rem; }
+  .hero-card .tag { font-size: .64rem; }
+  .hero-card .unit-skill-btn {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .24rem;
+    padding: .18rem .3rem;
+  }
+  .hero-card .unit-skill-btn.is-talent { gap: .28rem; }
 
   .prep-header { flex-wrap: nowrap; gap: .3rem; }
   .prep-header h1 { font-size: .96rem; }
@@ -1757,7 +1810,9 @@ h1, h2, h3, p { margin-top: 0; }
 }
 .battle-camera-controls:empty { display: none !important; }
 
-.hero-grid { grid-template-rows: auto; align-content: center; }
+@media (min-width: 681px) {
+  .hero-grid { grid-template-rows: auto; align-content: center; }
+}
 
 .shop-head { display: flex; flex-wrap: nowrap; align-items: center; gap: .45rem; margin-bottom: .35rem; }
 .shop-head h2 { font-size: .98rem; }
@@ -2047,7 +2102,9 @@ h1, h2, h3, p { margin-top: 0; }
 .slot-pick-btn.modal-slot-row.occupied .modal-slot-right { color: #8c5a17; }
 .slot-pick-btn.modal-slot-row:disabled .modal-slot-right { color: #7d3d2e; }
 .modal-primary-btn { width: 100%; background: #c6dbcc; font-weight: 700; padding: .42rem; }
-.modal-actions { margin-top: .55rem; flex: 0 0 auto; }
+.modal-unit-card { border-width: 1.5px; padding: .48rem .56rem; gap: .36rem; }
+.modal-actions { margin-top: .55rem; flex: 0 0 auto; justify-content: flex-end; gap: .45rem; }
+.modal-back-btn { margin-right: auto; background: #f3ead5; }
 
 .game-dialog-backdrop {
   position: fixed;

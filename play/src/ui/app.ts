@@ -18,7 +18,7 @@ import type { CommandResult, EnemyIntel, RunState, ShopOffer } from '../run/type
 import type { Battle, SkillDef, StatusDef } from '../sim/types.js';
 import { installMode, onInstallAvailabilityChange, requestAppInstall, type AppInstallMode } from '../pwa.js';
 import { renderHexMap } from './hex-map.js';
-import { attachTip, closeTipsNow, helpDot, tipChip } from './tips.js';
+import { attachTip, closeTipsNow, helpDot } from './tips.js';
 import { closeGameDialog, confirmDialog, showContentModal } from './dialog.js';
 import { bossCountdownText, expectedInterest, runHistoryTitle, settlementGoldText } from './format.js';
 import { iconStat, iconStatRow, skillMetaBar, unitStatsBar } from './icons.js';
@@ -441,28 +441,16 @@ export class App {
     const cards = node('div', 'hero-grid');
     for (const heroId of this.run.opening) {
       const hero = MVP_HEROES[heroId];
-      const card = node('article', 'hero-card');
+      const card = node('article', 'hero-card unit-detail-card');
       card.dataset.heroId = heroId;
-      const main = node('div', 'hero-card-main');
-      main.append(node('h3', 'hero-name', hero.name ?? hero.displayName ?? hero.id));
-      main.append(node('p', 'tag', hero.faction ?? ''));
-      main.append(unitStatsBar({ hp: hero.hp, atk: hero.atk, rate: hero.rate, range: hero.range, line: hero.line }));
-      const talentBox = node('div', 'talent-box');
-      talentBox.append(node('div', 'talent-name', `天赋 · ${skillName(hero.talent.id)}`));
-      talentBox.append(node('p', 'talent-desc', skillSummary(hero.talent)));
-      attachTip(talentBox, () => this.buildSkillTipContent(hero.talent));
-      main.append(talentBox);
-      if (hero.chain?.length) {
-        const chainBox = node('div', 'chain-links-box');
-        chainBox.append(node('span', 'chain-links-label', '专属链'));
-        hero.chain.forEach((chainSkill, index) => {
-          if (index > 0) chainBox.append(node('span', 'chain-arrow', '→'));
-          chainBox.append(tipChip(skillName(chainSkill.id), () => this.buildSkillTipContent(chainSkill), 'chain-skill-chip'));
-        });
-        main.append(chainBox);
-      }
-      card.append(main);
-      card.append(button('选择英雄', () => {
+      const topRow = node('div', 'opening-card-top');
+      const head = node('div', 'opening-card-head');
+      head.append(
+        node('h3', 'hero-name', hero.name ?? hero.displayName ?? hero.id),
+        node('span', 'unit-role-badge role-ally', hero.line === 0 ? '前排' : '后排'),
+        node('span', 'tag opening-faction-tag', hero.faction ?? ''),
+      );
+      const chooseBtn = button('选择英雄', () => {
         const result = chooseOpeningHero(this.run, heroId);
         if (!result.ok) {
           this.setNotice(result.reason ?? '选择失败');
@@ -477,7 +465,15 @@ export class App {
         this.persist();
         if (this.run.mode === 'choose_enemy') this.renderChooseEnemy();
         else void this.startBattle();
-      }, false, 'choose-hero-btn'));
+      }, false, 'choose-hero-btn');
+      topRow.append(head);
+      const stats = unitStatsBar({ hp: hero.hp, atk: hero.atk, rate: hero.rate, range: hero.range, line: hero.line });
+      const skillGrid = node('div', 'unit-skill-grid opening-skill-grid');
+      skillGrid.append(this.unitSkillButton('天赋', skillName(hero.talent.id), () => this.openSkillDetailModal(hero.talent, heroId), 'is-talent'));
+      for (const chainSkill of hero.chain ?? []) {
+        skillGrid.append(this.unitSkillButton(levelLabel(chainSkill), skillName(chainSkill.id), () => this.openSkillDetailModal(chainSkill, heroId)));
+      }
+      card.append(topRow, stats, skillGrid, chooseBtn);
       cards.append(card);
     }
     screen.append(cards);
@@ -523,23 +519,16 @@ export class App {
       );
       const body = node('div', 'encounter-card-body');
       body.append(head, node('h3', 'encounter-title', enemy.name), node('p', 'encounter-summary', enemy.summary));
-      const chips = node('div', 'enemy-skill-chips');
+      const unitGrid = node('div', 'unit-skill-grid encounter-unit-grid');
       for (const unit of enemy.units) {
-        const def = anyUnitDef(unit.heroId);
-        const label = `${tierBadgeText(unit.tier)}·${heroName(unit.heroId)}`;
-        chips.append(tipChip(label, () => {
-          const box = node('div', 'tip-skill-box');
-          box.append(node('div', 'tip-title', `${heroName(unit.heroId)}（${tierBadgeText(unit.tier)}）`));
-          box.append(unitStatsBar({ hp: unit.hp ?? def?.hp, atk: unit.atk ?? def?.atk, rate: def?.rate, range: def?.range, line: unit.line }));
-          for (const skillId of unit.skillIds) {
-            const sk = scaledEnemySkill(skillId, unit.dmgScalePct);
-            box.append(skillMetaBar(sk));
-            box.append(node('p', 'tip-line', `${skillName(skillId)}：${describeSkill(sk)}`));
-          }
-          return box;
-        }, `enemy-tier-chip tier-${unit.tier ?? 'minion'}`));
+        unitGrid.append(this.unitSkillButton(
+          tierBadgeText(unit.tier),
+          heroName(unit.heroId),
+          () => this.openEnemyUnitModal(unit, enemy),
+          `encounter-unit-btn tier-${unit.tier ?? 'minion'}`,
+        ));
       }
-      body.append(chips);
+      body.append(unitGrid);
       card.append(body);
       card.append(button(enemy.bonusGold > 0 ? `挑战（胜奖 +${enemy.bonusGold}金）` : '挑战此敌', () => {
         const result = chooseEnemy(this.run, enemy.id);
@@ -774,13 +763,7 @@ export class App {
         );
         btn.dataset.enemyId = option.id;
         btn.setAttribute('aria-pressed', String(active));
-        attachTip(btn, () => {
-          const box = node('div', 'tip-skill-box');
-          box.append(node('div', 'tip-title', `${option.name}（${riskBadgeText(option)}）`));
-          box.append(node('p', 'tip-line', option.summary));
-          if (settlement) box.append(node('p', 'tip-line', `上轮结算：${settlementGoldText(settlement)}`));
-          return box;
-        });
+        btn.title = option.summary;
         picker.append(btn);
       }
       this.prepMetaEl.append(picker);
@@ -792,15 +775,7 @@ export class App {
         false,
         `encounter-boss-pill${enemy?.boss ? ' is-boss' : ''}`,
       );
-      if (enemy) {
-        attachTip(bossBtn, () => {
-          const box = node('div', 'tip-skill-box');
-          box.append(node('div', 'tip-title', enemy.name));
-          box.append(node('p', 'tip-line', enemy.summary));
-          if (settlement) box.append(node('p', 'tip-line', `上轮结算：${settlementGoldText(settlement)}`));
-          return box;
-        });
-      }
+      if (enemy) bossBtn.title = enemy.summary;
       this.prepMetaEl.append(bossBtn);
     }
     if (settlement) {
@@ -844,7 +819,7 @@ export class App {
     this.refreshPreparation();
   }
 
-  private openSkillDetailModal(skill: SkillDef, heroId?: string): void {
+  private openSkillDetailModal(skill: SkillDef, heroId?: string, onBack?: () => void): void {
     const content = node('div', 'modal-section');
     content.append(skillMetaBar(skill, 'modal-skill-meta'));
     content.append(node('p', 'modal-desc', describeSkill(skill)));
@@ -868,6 +843,7 @@ export class App {
       title: skill.name ?? skill.displayName ?? skill.id,
       subtitle: `${levelLabel(skill)} · ${bandLabel(skill)}${heroId ? ` · ${heroName(heroId)}` : ''}`,
       content,
+      onBack,
     });
   }
 
@@ -876,62 +852,91 @@ export class App {
     if (!heroDef) return;
     const heroState = this.run.roster[heroId];
     const content = node('div', 'modal-section');
-    content.append(unitStatsBar({ hp: heroDef.hp, atk: heroDef.atk, rate: heroDef.rate, range: heroDef.range, line: heroDef.line }));
+    const card = node('div', 'unit-detail-card modal-unit-card');
     const metaText = heroState
       ? `(${heroState.col},${heroState.row}) · ${this.run.team.includes(heroId) ? '已上阵' : '替补'}`
       : recruitPrice !== undefined ? `未拥有 · 招募价 ${recruitPrice} 金` : '未拥有';
-    content.append(node('p', 'modal-meta-line', metaText));
-
-    const talentBox = node('div', 'modal-status-item role-apply');
-    talentBox.append(
-      node('div', 'tip-status-tag', `独立天赋 · ${skillName(heroDef.talent.id)}`),
-      node('p', 'tip-status-text', describeSkill(heroDef.talent)),
+    card.append(
+      unitStatsBar({ hp: heroDef.hp, atk: heroDef.atk, rate: heroDef.rate, range: heroDef.range, line: heroDef.line }),
+      node('p', 'modal-meta-line', metaText),
     );
-    const tRelated = relatedStatuses(heroDef.talent);
-    if (tRelated.length) {
-      talentBox.append(node('p', 'modal-inline-status', `关联：${tRelated.map((r) => r.name).join('、')}`));
-    }
-    content.append(talentBox);
-
+    const skillGrid = node('div', 'unit-skill-grid');
+    skillGrid.append(this.unitSkillButton(
+      '天赋',
+      skillName(heroDef.talent.id),
+      () => this.openSkillDetailModal(heroDef.talent, heroId, () => this.openHeroDetailModal(heroId, recruitPrice)),
+      'is-talent',
+    ));
     if (heroState) {
-      const slotList = node('div', 'modal-slot-list');
       heroState.slots.forEach((skillId, idx) => {
         if (skillId) {
           const sk = skillById(skillId);
-          const row = button('', () => this.openSkillDetailModal(sk, heroId), false, 'slot-pick-btn modal-slot-row');
-          row.append(
-            node('span', 'modal-slot-left', `槽 ${idx + 1} · ${skillName(skillId)}`),
-            node('span', 'modal-slot-right', `${levelLabel(sk)} · 详情`),
-          );
-          slotList.append(row);
+          skillGrid.append(this.unitSkillButton(
+            `槽${idx + 1}`,
+            skillName(skillId),
+            () => this.openSkillDetailModal(sk, heroId, () => this.openHeroDetailModal(heroId, recruitPrice)),
+          ));
         } else {
-          const row = button('', () => {
+          skillGrid.append(this.unitSkillButton(`槽${idx + 1}`, '空槽 · 去商店', () => {
             closeGameDialog(true);
             this.switchPrepTab('skill-shop');
-          }, false, 'slot-pick-btn modal-slot-row is-empty');
-          row.append(
-            node('span', 'modal-slot-left', `槽 ${idx + 1} · 空槽`),
-            node('span', 'modal-slot-right', '去商店'),
-          );
-          slotList.append(row);
+          }, 'is-empty'));
         }
       });
-      content.append(slotList);
+    } else if (heroDef.chain?.length) {
+      for (const sk of heroDef.chain) {
+        skillGrid.append(this.unitSkillButton(
+          levelLabel(sk),
+          skillName(sk.id),
+          () => this.openSkillDetailModal(sk, heroId, () => this.openHeroDetailModal(heroId, recruitPrice)),
+        ));
+      }
+    }
+    card.append(skillGrid);
+    content.append(card);
+
+    if (heroState) {
       content.append(button('前往装配页', () => {
         closeGameDialog(true);
         this.loadoutHeroId = heroId;
         this.switchPrepTab('loadout');
       }, false, 'modal-primary-btn'));
-    } else if (heroDef.chain?.length) {
-      const chainBox = node('div', 'modal-chain-box');
-      chainBox.append(node('div', 'tip-status-tag', '专属进阶链'));
-      chainBox.append(node('p', 'tip-status-text', heroDef.chain.map((s) => `${levelLabel(s)}·${skillName(s.id)}`).join(' → ')));
-      content.append(chainBox);
     }
 
     showContentModal({
       title: heroName(heroId),
       subtitle: `${heroDef.faction ?? ''} · ${heroDef.line === 0 ? '前排' : '后排'}`,
+      content,
+    });
+  }
+
+  private openEnemyUnitModal(unit: EnemyIntel['units'][number], encounter: EnemyIntel): void {
+    const hero = anyUnitDef(unit.heroId);
+    const content = node('div', 'modal-section');
+    const card = node('div', 'unit-detail-card modal-unit-card');
+    card.append(unitStatsBar({
+      hp: unit.hp ?? hero?.hp,
+      atk: unit.atk ?? hero?.atk,
+      rate: hero?.rate,
+      range: hero?.range,
+      line: unit.line,
+    }));
+    if (hero?.faction) card.append(node('p', 'modal-meta-line', hero.faction));
+    const skillGrid = node('div', 'unit-skill-grid');
+    unit.skillIds.forEach((skillId, idx) => {
+      const skill = scaledEnemySkill(skillId, unit.dmgScalePct);
+      skillGrid.append(this.unitSkillButton(
+        idx === 0 ? '天赋' : `技${idx}`,
+        skillName(skillId),
+        () => this.openSkillDetailModal(skill, undefined, () => this.openEnemyUnitModal(unit, encounter)),
+        idx === 0 ? 'is-talent' : '',
+      ));
+    });
+    card.append(skillGrid);
+    content.append(card);
+    showContentModal({
+      title: heroName(unit.heroId),
+      subtitle: `${tierBadgeText(unit.tier)} · ${unit.line === 0 ? '前排' : '后排'} · ${encounter.name}`,
       content,
     });
   }
@@ -1053,27 +1058,26 @@ export class App {
       const focused = units[focusIdx];
       if (focused) {
         const hero = anyUnitDef(focused.heroId);
-        const unitBox = node('div', 'modal-enemy-unit-box');
+        const focusedKey = `${focused.col},${focused.row}`;
+        const unitBox = node('div', 'unit-detail-card modal-unit-card');
         const uHead = node('div', 'enemy-card-head-row');
         uHead.append(
           node('strong', '', heroName(focused.heroId)),
-          node('span', `enemy-tier-badge tier-${focused.tier ?? 'minion'}`, tierBadgeText(focused.tier)),
+          node('span', `unit-role-badge tier-${focused.tier ?? 'minion'}`, tierBadgeText(focused.tier)),
         );
         unitBox.append(uHead);
         unitBox.append(unitStatsBar({ hp: focused.hp ?? hero?.hp, atk: focused.atk ?? hero?.atk, rate: hero?.rate, range: hero?.range, line: focused.line }));
-        const skillsBox = node('div', 'modal-status-list');
+        const skillGrid = node('div', 'unit-skill-grid');
         focused.skillIds.forEach((skillId, idx) => {
           const skill = scaledEnemySkill(skillId, focused.dmgScalePct);
-          const item = node('div', 'modal-status-item');
-          const sHead = node('div', 'modal-enemy-skill-head');
-          sHead.append(
-            node('span', 'tip-status-tag', idx === 0 ? `天赋 · ${skillName(skillId)}` : skillName(skillId)),
-            skillMetaBar(skill),
-          );
-          item.append(sHead, node('p', 'tip-status-text', describeSkill(skill)));
-          skillsBox.append(item);
+          skillGrid.append(this.unitSkillButton(
+            idx === 0 ? '天赋' : `技${idx}`,
+            skillName(skillId),
+            () => this.openSkillDetailModal(skill, undefined, () => this.openEnemyDetailModal(focusedKey)),
+            idx === 0 ? 'is-talent' : '',
+          ));
         });
-        unitBox.append(skillsBox);
+        unitBox.append(skillGrid);
         wrap.append(unitBox);
       }
       return wrap;
@@ -1085,20 +1089,6 @@ export class App {
       subtitle: enemy ? `${formationBadgeText(enemy.formation)} · ${riskBadgeText(enemy)}` : '',
       content: renderBody(),
     });
-  }
-
-  private buildSkillTipContent(skill: SkillDef): HTMLElement {
-    const box = node('div', 'tip-skill-box');
-    box.append(node('div', 'tip-title', skill.name ?? skill.displayName ?? skill.id));
-    box.append(skillMetaBar(skill));
-    box.append(node('p', 'tip-line', describeSkill(skill)));
-    for (const info of relatedStatuses(skill)) {
-      const row = node('div', 'tip-status-row');
-      row.append(node('span', 'tip-status-tag', info.role === 'read' ? `条件读取 · ${info.name}` : info.name));
-      row.append(node('p', 'tip-status-text', info.full));
-      box.append(row);
-    }
-    return box;
   }
 
   private statusBadgesRow(skill: SkillDef, limit?: number): HTMLElement | null {
@@ -1163,19 +1153,19 @@ export class App {
   }
 
   private chainTipContent(heroId: string, skill: SkillDef | null): HTMLElement {
-    const box = node('div', 'tip-skill-box');
+    const box = node('div', 'modal-chain-box');
     const heroDef = MVP_HEROES[heroId];
     const chainNames = (heroDef.chain ?? []).map((s) => skillName(s.id)).join(' → ');
-    box.append(node('div', 'tip-title', skill ? skillName(skill.id) : '装配槽'));
-    box.append(node('p', 'tip-line', `专属链：${skillName(heroDef.talent.id)} → ${chainNames}。独立天赋不占装配槽，专属后继装进 4 个装配槽即可。`));
+    box.append(node('div', 'tip-status-tag', '专属进阶链'));
+    box.append(node('p', 'tip-status-text', `${skillName(heroDef.talent.id)} → ${chainNames}。独立天赋不占装配槽，专属后继装进 4 个装配槽即可。`));
     if (skill) {
       const parts: string[] = [];
       if (skill.prerequisite) parts.push(`族谱前置：${skillName(skill.prerequisite)}`);
       const nextSkills = PLAYABLE_CATALOG.filter((entry) => entry.skill.prerequisite === skill.id).map((entry) => skillName(entry.skill.id));
       if (nextSkills.length) parts.push(`后继：${nextSkills.join('、')}`);
       const progress = chainDepthProgress(skill);
-      if (parts.length) box.append(node('p', 'tip-line', parts.join('；')));
-      box.append(node('p', 'tip-line', `${progress.text}。链层只是商店可见与价格标签，买后覆盖任意槽自由重练。`));
+      if (parts.length) box.append(node('p', 'tip-status-text', parts.join('；')));
+      box.append(node('p', 'tip-status-text', `${progress.text}。链层只是商店可见与价格标签，买后覆盖任意槽自由重练。`));
     }
     return box;
   }
@@ -1450,22 +1440,15 @@ export class App {
     return panel;
   }
 
-  private skillDescription(skill: SkillDef): HTMLElement {
-    const desc = node('p', 'skill-desc', skillSummary(skill));
-    attachTip(desc, () => this.buildSkillTipContent(skill));
-    return desc;
-  }
-
   private shopRulesTipContent(): HTMLElement {
-    const box = node('div', 'tip-skill-box');
-    box.append(node('div', 'tip-title', '商店规则'));
-    box.append(node('p', 'tip-line', `每次刷新 ${REFRESH_COST} 金；金币足够时有 ${HERO_OFFER_CHANCE_PERCENT}% 概率出现 1 名未拥有英雄（至多 1 名），英雄价 ${HERO_PRICES.join('/')} 金（第 4 笔起 ${HERO_PRICES[HERO_PRICES.length - 1]} 金），下次招募 ${heroPrice(this.run.purchasedHeroes)} 金。买到进名册不自动上阵。`));
-    box.append(node('p', 'tip-line', '技能绑定刷给归属英雄，按（英雄，技能）对去重：同一技能可被不同英雄同批刷出，本人已装备的不会再刷。'));
-    box.append(node('p', 'tip-line', '可见链层 = 该英雄已装节点「更低层 + 直接后继」并集（没装则刷入口层）。未定档链层价 L1/L2/L3/L4 = 2/3/5/8 金，权重 100/60/30/12。'));
+    const box = node('div', 'modal-section');
+    box.append(node('p', 'modal-meta-line', `每次刷新 ${REFRESH_COST} 金；金币足够时有 ${HERO_OFFER_CHANCE_PERCENT}% 概率出现 1 名未拥有英雄（至多 1 名），英雄价 ${HERO_PRICES.join('/')} 金（第 4 笔起 ${HERO_PRICES[HERO_PRICES.length - 1]} 金），下次招募 ${heroPrice(this.run.purchasedHeroes)} 金。买到进名册不自动上阵。`));
+    box.append(node('p', 'modal-meta-line', '技能绑定刷给归属英雄，按（英雄，技能）对去重：同一技能可被不同英雄同批刷出，本人已装备的不会再刷。'));
+    box.append(node('p', 'modal-meta-line', '可见链层 = 该英雄已装节点「更低层 + 直接后继」并集（没装则刷入口层）。未定档链层价 L1/L2/L3/L4 = 2/3/5/8 金，权重 100/60/30/12。'));
     const pityText = this.run.round >= MIN_ROUND.T4
       ? `${this.run.pityDry}/${PITY_K}`
       : `第 ${MIN_ROUND.T4} 轮起累计（当前 ${this.run.pityDry}）`;
-    box.append(node('p', 'tip-line', `保底进度 ${pityText} · 配额 T3 ${this.run.quotaUsed.T3}/${QUOTAS.T3} · T4 ${this.run.quotaUsed.T4}/${QUOTAS.T4} · T5 ${this.run.quotaUsed.T5}/${QUOTAS.T5}`));
+    box.append(node('p', 'modal-meta-line', `保底进度 ${pityText} · 配额 T3 ${this.run.quotaUsed.T3}/${QUOTAS.T3} · T4 ${this.run.quotaUsed.T4}/${QUOTAS.T4} · T5 ${this.run.quotaUsed.T5}/${QUOTAS.T5}`));
     return box;
   }
 
@@ -1927,12 +1910,28 @@ export class App {
   }
 
   private statusCard(status: StatusDef): HTMLElement {
-    const card = node('article', 'codex-card codex-status-card');
+    const card = node('article', 'codex-card codex-status-card clickable-card');
+    card.setAttribute('role', 'button');
+    card.tabIndex = 0;
     const head = node('div', 'codex-card-head');
     head.append(node('h3', '', statusName(status.id)), node('span', 'status-category', categoryLabel(status.category)));
     card.append(head);
     card.append(node('p', 'tag', `持续 ${status.duration} 拍 · 最多 ${status.maxStacks} 层`));
     card.append(node('p', 'codex-effects', statusFullText(status)));
+    const openDetail = () => {
+      const content = node('div', 'modal-section');
+      content.append(node('p', 'modal-meta-line', `类别：${categoryLabel(status.category)} · 持续 ${status.duration} 拍 · 最多 ${status.maxStacks} 层`));
+      content.append(node('p', 'modal-desc', statusFullText(status)));
+      showContentModal({
+        title: statusName(status.id),
+        subtitle: `状态说明 · ${categoryLabel(status.category)}`,
+        content,
+      });
+    };
+    card.onclick = openDetail;
+    card.onkeydown = (event) => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDetail(); }
+    };
     return card;
   }
 
@@ -1970,13 +1969,21 @@ export class App {
     for (const heroId of this.run.team) {
       const heroState = this.run.roster[heroId];
       const heroDef = MVP_HEROES[heroId];
-      const card = node('article', 'run-end-loadout-card');
-      card.append(node('h3', '', heroName(heroId)));
-      card.append(node('p', 'run-end-slot-line', `天赋：${skillName(heroDef.talent.id)}`));
+      const card = node('article', 'unit-detail-card run-end-loadout-card');
+      const hHead = node('div', 'codex-card-head');
+      hHead.append(
+        node('h3', '', heroName(heroId)),
+        node('span', 'unit-role-badge role-ally', heroDef.line === 0 ? '前排' : '后排'),
+      );
+      card.append(hHead);
+      const skillGrid = node('div', 'unit-skill-grid');
+      skillGrid.append(this.unitSkillButton('天赋', skillName(heroDef.talent.id), () => this.openSkillDetailModal(heroDef.talent, heroId), 'is-talent'));
       heroState.slots.forEach((skillId, slot) => {
         if (!skillId) return;
-        card.append(node('p', 'run-end-slot-line', `槽 ${slot + 1}：${skillName(skillId)}`));
+        const sk = skillById(skillId);
+        skillGrid.append(this.unitSkillButton(`槽${slot + 1}`, skillName(skillId), () => this.openSkillDetailModal(sk, heroId)));
       });
+      card.append(skillGrid);
       loadoutGrid.append(card);
     }
     loadoutBox.append(loadoutGrid);

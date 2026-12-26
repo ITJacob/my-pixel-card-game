@@ -630,6 +630,8 @@ export const MVP_HERO_DATA = {
     "talent": {
       "id": "t21A",
       "name": "注入仓债",
+      "chainLevel": "L0",
+      "prerequisite": null,
       "band": 1,
       "cd": 5,
       "cost": 3,
@@ -652,44 +654,23 @@ export const MVP_HERO_DATA = {
         {
           "type": "mount_status",
           "statusId": "st_sewage"
+        },
+        {
+          "type": "mark",
+          "category": "wound",
+          "ticks": 8
         }
       ]
     },
     "chain": [
       {
         "id": "sk_l2_21A",
-        "name": "加压扩容",
-        "band": 1,
-        "cd": 5,
+        "name": "腐水漫溢",
+        "chainLevel": "L2",
+        "prerequisite": "t21A",
+        "band": 2,
+        "cd": 11,
         "cost": 3,
-        "shape": "single",
-        "target": {
-          "side": "enemy",
-          "pick": "stable",
-          "limit": 1
-        },
-        "when": {
-          "type": "category_eq",
-          "category": "sewage",
-          "stacks": 1
-        },
-        "effects": [
-          {
-            "type": "mount_status",
-            "statusId": "st_sewage"
-          },
-          {
-            "type": "gauge_shift",
-            "gauge": -8
-          }
-        ]
-      },
-      {
-        "id": "sk_l4_21A",
-        "name": "仓爆清算",
-        "band": 3,
-        "cd": 7,
-        "cost": 4,
         "shape": "single",
         "target": {
           "side": "enemy",
@@ -699,14 +680,91 @@ export const MVP_HERO_DATA = {
         "when": {
           "type": "has_category",
           "category": "sewage",
-          "minStacks": 2
+          "minStacks": 1
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 12
+          },
+          {
+            "type": "mount_status",
+            "statusId": "st_sewage"
+          },
+          {
+            "type": "mark",
+            "category": "wound",
+            "ticks": 8
+          },
+          {
+            "type": "spread_status",
+            "categories": [
+              "sewage",
+              "wound"
+            ],
+            "radius": 1,
+            "limit": 2,
+            "ticks": 8
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_21A",
+        "name": "催化发酵",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_21A",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "has_category",
+          "category": "sewage",
+          "minStacks": 1
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 14
+          },
+          {
+            "type": "amplify_stacks",
+            "category": "sewage",
+            "multiplier": 2
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_21A",
+        "name": "仓爆清算",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_21A",
+        "band": 0,
+        "cd": 14,
+        "cost": 4,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "has_category",
+          "category": "sewage",
+          "minStacks": 3
         },
         "effects": [
           {
             "type": "detonate_category",
             "category": "sewage",
-            "baseDmg": 18,
-            "perStackDmg": 16
+            "baseDmg": 10,
+            "perStackDmg": 12
           }
         ]
       }
@@ -854,11 +912,17 @@ export const MVP_STATUS_DATA = {
   "st_sewage": {
     "id": "st_sewage",
     "category": "sewage",
-    "duration": 14,
-    "maxStacks": 3,
-    "stackPolicy": "independent",
-    "trigger": "on_opportunity",
-    "effects": []
+    "duration": 16,
+    "maxStacks": 5,
+    "stackPolicy": "refresh",
+    "trigger": "on_tick",
+    "interval": 4,
+    "effects": [
+      {
+        "type": "damage",
+        "dmg": 4
+      }
+    ]
   },
   "st_affliction": {
     "id": "st_affliction",

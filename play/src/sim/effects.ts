@@ -32,10 +32,11 @@ function queueDeath(battle: Battle, attacker: Unit | null, victim: Unit): void {
   }
 }
 
-export function dealDamage(battle: Battle, attacker: Unit, victim: Unit, damage: number, isReflect = false): number {
+export function dealDamage(battle: Battle, attacker: Unit, victim: Unit, damage: number, isReflect = false, isDot = false): number {
   if (!victim.alive) return 0;
+  const passiveDmg = isReflect || isDot;
   const hellMult = battle.hell ? HELL_DAMAGE_MULT : 1;
-  const vulnMult = !isReflect && getStacks(victim, 'vulnerable') > 0 ? 1.25 : 1;
+  const vulnMult = !passiveDmg && getStacks(victim, 'vulnerable') > 0 ? 1.25 : 1;
   const applied = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult)) : damage;
   if (battle.ward?.active && victim.team === 1) {
     battle.ward.blockedHits++;
@@ -63,7 +64,7 @@ export function dealDamage(battle: Battle, attacker: Unit, victim: Unit, damage:
     ...(absorbed > 0 ? { data: { absorbed } } : {}),
   });
   if (hpDamage > 0) queueDeath(battle, attacker, victim);
-  if (!isReflect && applied > 0 && attacker.alive && victim.alive) {
+  if (!passiveDmg && applied > 0 && attacker.alive && victim.alive) {
     for (const status of victim.statuses) {
       const def = statusById(status.id);
       if (status.remain > 0 && def?.trigger === 'on_damaged') {
@@ -274,7 +275,7 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
       interruptUnitCasts(battle, target, '被嘲讽打断');
     }
   } else if (effect.type === 'mount_status') {
-    mountStatus(battle, target, effect.statusId ?? '');
+    mountStatus(battle, target, effect.statusId ?? '', { sourceId: caster.id });
   } else if (effect.type === 'gauge_shift') {
     const value = applyGaugeShift(target, effect);
     emit(battle, {
@@ -283,10 +284,58 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
     });
   } else if (effect.type === 'heal') {
     if (isDying(battle, target)) return;
-    const gain = Math.min(target.maxHp - target.hp, effect.amount ?? 0);
+    const rawHeal = effect.amount ?? 0;
+    const effectiveHeal = getStacks(target, 'wound') > 0 ? Math.floor(rawHeal / 2) : rawHeal;
+    const gain = Math.min(target.maxHp - target.hp, effectiveHeal);
     target.hp += gain;
     battle.metrics[caster.team].healing += gain;
     emit(battle, { type: 'HealApplied', unitId: caster.id, targetId: target.id, team: caster.team, value: gain });
+  } else if (effect.type === 'spread_status') {
+    const cats = effect.categories?.length ? effect.categories : (effect.category ? [effect.category] : []);
+    if (!cats.length) return;
+    const radius = Math.max(1, effect.radius ?? 1);
+    const limit = Math.max(1, effect.limit ?? 2);
+    const neighborsList = battle.units
+      .filter((other) => other.alive && !isDying(battle, other) && other !== target && other.team !== caster.team && hexDist(other, target) <= radius)
+      .sort((a, b) => hexDist(a, target) - hexDist(b, target)
+        || lrow(caster.team, a.row) - lrow(caster.team, b.row)
+        || lcol(caster.team, a.col) - lcol(caster.team, b.col)
+        || a.idx - b.idx)
+      .slice(0, limit);
+    let spreadCount = 0;
+    for (const cat of cats) {
+      const srcInst = target.statuses.find((s) => s.remain > 0 && s.category === cat);
+      if (!srcInst) continue;
+      const def = statusById(srcInst.id);
+      for (const neighbor of neighborsList) {
+        if (def) mountStatus(battle, neighbor, srcInst.id, { sourceId: caster.id });
+        else mountLegacyMark(battle, neighbor, cat, effect.ticks ?? Math.max(1, srcInst.remain), caster.id);
+        spreadCount++;
+      }
+    }
+    if (spreadCount > 0) {
+      emit(battle, {
+        type: 'StatusSpread', unitId: caster.id, targetId: target.id, team: caster.team, value: spreadCount,
+        data: { categories: cats, targets: neighborsList.map((u) => u.id) },
+      });
+    }
+  } else if (effect.type === 'amplify_stacks') {
+    if (isDying(battle, target)) return;
+    const cat = effect.category ?? '';
+    const mult = Math.max(1, effect.multiplier ?? 2);
+    const inst = target.statuses.find((s) => s.remain > 0 && s.category === cat);
+    if (!inst) return;
+    const def = statusById(inst.id);
+    const maxStacks = def?.maxStacks ?? 5;
+    const before = inst.stacks;
+    inst.stacks = Math.min(maxStacks, inst.stacks * mult);
+    if (def) inst.remain = def.duration;
+    inst.used = false;
+    inst.sourceId = caster.id;
+    emit(battle, {
+      type: 'StatusAmplified', unitId: caster.id, targetId: target.id, team: caster.team, value: inst.stacks,
+      data: { category: cat, before, after: inst.stacks },
+    });
   } else if (effect.type === 'shield') {
     if (isDying(battle, target)) return;
     const amount = Math.max(0, Math.round(effect.amount ?? 0));
@@ -392,7 +441,12 @@ export function flushTriggers(battle: Battle): void {
         if (effect.type === 'reflect_dmg') {
           dealDamage(battle, holder, target, (effect.amount ?? effect.dmg ?? 0) * trigger.stacks, true);
         } else if (effect.type === 'damage') {
-          dealDamage(battle, holder, target, (effect.dmg ?? effect.amount ?? 0) * trigger.stacks);
+          if (trigger.kind === 'on_tick') {
+            const dmgSource = attacker ?? holder;
+            dealDamage(battle, dmgSource, target, (effect.dmg ?? effect.amount ?? 0) * trigger.stacks, false, true);
+          } else {
+            dealDamage(battle, holder, target, (effect.dmg ?? effect.amount ?? 0) * trigger.stacks);
+          }
         } else {
           const scaled = scaleStatusEffect(effect, trigger.stacks);
           if (battle.immediateEffects) immediateEffect(battle, { unitId: holder.id, targetId: target.id, effect: scaled });

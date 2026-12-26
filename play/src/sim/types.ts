@@ -34,7 +34,8 @@ export interface BatchSpec {
 }
 
 export type EffectType = 'damage' | 'displace' | 'hex_zone' | 'mark' | 'mount_status'
-  | 'gauge_shift' | 'heal' | 'reflect_dmg' | 'detonate_category' | 'shield';
+  | 'gauge_shift' | 'heal' | 'reflect_dmg' | 'detonate_category' | 'shield'
+  | 'spread_status' | 'amplify_stacks';
 
 export type ShapeSpec = Omit<BatchSpec, 'target'>;
 
@@ -65,6 +66,9 @@ export interface Effect {
   onSelf?: boolean;
   perSelfShieldPct?: number;
   wallSlam?: { dmg: number; stunTicks?: number; markCategory?: string; markTicks?: number };
+  categories?: string[];
+  limit?: number;
+  multiplier?: number;
 }
 
 export type PredicateType =

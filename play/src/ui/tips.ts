@@ -1,3 +1,5 @@
+import { showContentModal } from './dialog.js';
+
 export type TipContent = string | HTMLElement | (() => HTMLElement | string);
 
 export interface TipOptions {
@@ -163,14 +165,31 @@ export function attachTip(target: HTMLElement, content: TipContent, options: Tip
   });
 }
 
-export function helpDot(content: TipContent, label = '查看说明', placement: 'top' | 'bottom' = 'bottom'): HTMLButtonElement {
+export function helpDot(content: TipContent, label = '查看说明', _placement: 'top' | 'bottom' = 'bottom'): HTMLButtonElement {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'tip-help-dot';
   btn.textContent = '?';
   btn.title = '';
   btn.setAttribute('aria-label', label);
-  attachTip(btn, content, { placement });
+  btn.addEventListener('pointerdown', (event) => event.stopPropagation());
+  btn.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const resolved = typeof content === 'function' ? content() : content;
+    let body: HTMLElement;
+    if (typeof resolved === 'string') {
+      body = document.createElement('div');
+      body.className = 'modal-section';
+      const p = document.createElement('p');
+      p.className = 'modal-desc';
+      p.textContent = resolved;
+      body.append(p);
+    } else {
+      body = resolved;
+    }
+    showContentModal({ title: label, content: body });
+  });
   return btn;
 }
 

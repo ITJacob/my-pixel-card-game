@@ -14,6 +14,8 @@ export interface ContentModalOptions {
   content: HTMLElement;
   closeText?: string;
   className?: string;
+  onBack?: () => void;
+  backText?: string;
 }
 
 let activeCleanup: ((result: boolean) => void) | null = null;
@@ -155,6 +157,14 @@ export function showContentModal(options: ContentModalOptions): void {
 
   const actions = document.createElement('div');
   actions.className = 'game-dialog-actions modal-actions';
+  let backBtn: HTMLButtonElement | null = null;
+  if (options.onBack) {
+    backBtn = document.createElement('button');
+    backBtn.type = 'button';
+    backBtn.className = 'game-dialog-btn modal-back-btn';
+    backBtn.textContent = options.backText ?? '← 返回';
+    actions.append(backBtn);
+  }
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.className = 'game-dialog-btn modal-close-btn';
@@ -175,6 +185,13 @@ export function showContentModal(options: ContentModalOptions): void {
   const cleanup = (): void => finish();
   activeCleanup = cleanup;
 
+  if (backBtn && options.onBack) {
+    const onBack = options.onBack;
+    backBtn.onclick = () => {
+      finish();
+      onBack();
+    };
+  }
   topCloseBtn.onclick = finish;
   closeBtn.onclick = finish;
   backdrop.addEventListener('pointerdown', (event) => {
