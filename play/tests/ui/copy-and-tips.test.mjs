@@ -78,14 +78,20 @@ test('UI replaces native selects with custom pickers, embeds status chips and us
   assert.ok(tipsSource.includes('document.body.append(popoverEl)'));
   assert.ok(tipsSource.includes("event.key === 'Escape'"));
   const css = readFileSync('src/styles.css', 'utf8');
-  for (const cls of ['.tip-popover', '.slot-pick-btn', '.tip-chip', '.codex-tier-group[hidden]', '.sidebar-panel-body', '.sidebar-enemy-switcher', '.encounter-picker']) {
+  for (const cls of [
+    '.tip-popover', '.slot-pick-btn', '.tip-chip', '.codex-tier-group[hidden]',
+    '.sidebar-panel-body', '.sidebar-enemy-switcher', '.encounter-picker',
+    '.game-detail-modal', '.enemy-unit-chips',
+  ]) {
     assert.ok(css.includes(cls), `styles.css should define ${cls}`);
   }
   assert.ok(css.includes('display: none !important'), 'hidden filter groups must override inline-flex');
   assert.ok(!css.includes('.prep-meta-line { display: none; }'), 'prep dual enemy choice bar must stay visible on narrow/short screens');
+  assert.ok(!css.includes('.skill-shop-tab { overflow-y: auto; }'), 'shop tab must not rely on scrollbars');
+  assert.ok(!css.includes('.formation-tab { overflow-y: auto; }'), 'formation tab must not rely on scrollbars');
 });
 
-test('native browser alert/confirm are replaced by styled game dialog and shop buttons cannot be clipped', () => {
+test('native browser alert/confirm are replaced by styled game dialog and detail modal supports portrait-first zero-scroll layout', () => {
   for (const file of ['src/ui/app.ts', 'src/view/battle-view.ts', 'src/view/hud.ts', 'src/ui/dialog.ts', 'src/ui/tips.ts']) {
     const text = readFileSync(file, 'utf8');
     assert.ok(!text.includes('window.confirm'), `${file} must not use window.confirm`);
@@ -93,11 +99,15 @@ test('native browser alert/confirm are replaced by styled game dialog and shop b
     assert.ok(!text.includes('window.prompt'), `${file} must not use window.prompt`);
   }
   const dialog = readFileSync('src/ui/dialog.ts', 'utf8');
-  for (const marker of ['game-dialog-backdrop', 'game-dialog-confirm', 'game-dialog-cancel', 'Escape', 'confirmDialog']) {
+  for (const marker of ['game-dialog-backdrop', 'game-dialog-confirm', 'game-dialog-cancel', 'Escape', 'confirmDialog', 'showContentModal', 'game-detail-modal']) {
     assert.ok(dialog.includes(marker), `dialog.ts should include ${marker}`);
+  }
+  const app = readFileSync('src/ui/app.ts', 'utf8');
+  for (const marker of ['showContentModal', 'openSkillDetailModal', 'openShopBuyModal', 'openHeroDetailModal', 'openEnemyDetailModal', 'enemy-unit-chips']) {
+    assert.ok(app.includes(marker), `app.ts should wire ${marker}`);
   }
   const css = readFileSync('src/styles.css', 'utf8');
   assert.ok(css.includes('.game-dialog-backdrop') && css.includes('.game-dialog-confirm.is-danger'));
   assert.ok(css.includes('pointer-events: none !important'), 'tip popover must not intercept button clicks');
-  assert.ok(css.includes('-webkit-line-clamp: 4'), 'shop skill description must be line-clamped so buy controls stay visible');
+  assert.ok(css.includes('grid-template-rows: repeat(2, minmax(0, 1fr))'), 'shop grid must allocate equal non-overlapping 2x2 cells');
 });
