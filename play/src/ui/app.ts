@@ -639,7 +639,12 @@ export class App {
     bar.append(node('div', 'settlement-strip',
       settlement ? `结算：${settlementGoldText(settlement)}` : '结算完成'));
     const actions = node('div', 'settlement-actions');
-    actions.append(button(this.run.ended ? '查看战役结果' : '进入整备期', () => {
+    const nextLabel = this.run.ended
+      ? '查看战役结果'
+      : settlement?.winner === 0
+        ? '进入下一轮整备'
+        : `整备重战第 ${this.run.round} 轮`;
+    actions.append(button(nextLabel, () => {
       if (this.run.ended) {
         this.syncFinishedRecord();
         this.renderRunEnd();
@@ -671,7 +676,12 @@ export class App {
 
     const header = node('header', 'app-header prep-header');
     const titleBox = node('div', 'prep-title-box');
-    titleBox.append(node('h1', '', `第 ${this.run.round} 轮整备`));
+    const isRetry = Boolean(
+      this.run.lastSettlement
+      && this.run.lastSettlement.winner !== 0
+      && this.run.lastSettlement.round === this.run.round,
+    );
+    titleBox.append(node('h1', '', `第 ${this.run.round} 轮整备${isRetry ? '（重战）' : ''}`));
     this.prepStatsEl = node('div', 'run-stats prep-stats');
     titleBox.append(this.prepStatsEl);
     header.append(titleBox);
@@ -1007,13 +1017,14 @@ export class App {
     modeSwitch.append(allyBtn, enemyBtn);
     detail.append(modeSwitch);
 
+    const sideBody = node('div', 'sidebar-panel-body');
     if (this.sidePanelMode === 'enemy') {
-      detail.append(this.inlineEnemyPanel());
+      sideBody.append(this.inlineEnemyPanel());
     } else if (this.selectedHeroId && this.run.roster[this.selectedHeroId]) {
       const heroId = this.selectedHeroId;
       const heroDef = MVP_HEROES[heroId];
       const heroState = this.run.roster[heroId];
-      detail.append(
+      sideBody.append(
         node('h2', '', heroName(heroId)),
         unitStatsBar({ hp: heroDef.hp, atk: heroDef.atk, rate: heroDef.rate, range: heroDef.range, line: heroDef.line }),
         node('p', 'tag', `(${heroState.col},${heroState.row})${this.run.team.includes(heroId) ? '' : ' · 替补'}`),
@@ -1024,7 +1035,7 @@ export class App {
         node('span', 'slot-skill', skillName(heroDef.talent.id)),
       );
       attachTip(talentSlot, () => this.buildSkillTipContent(heroDef.talent));
-      detail.append(talentSlot);
+      sideBody.append(talentSlot);
       const slots = node('div', 'mini-slot-grid');
       heroState.slots.forEach((skillId, index) => {
         const slot = node('div', `mini-slot slot-${index}${skillId ? ' filled' : ''}`);
@@ -1041,12 +1052,13 @@ export class App {
         };
         slots.append(slot);
       });
-      detail.append(slots);
-      detail.append(button('查看装配', () => {
+      sideBody.append(slots);
+      sideBody.append(button('查看装配', () => {
         this.loadoutHeroId = heroId;
         this.switchPrepTab('loadout');
       }, false, 'goto-loadout-btn'));
     }
+    detail.append(sideBody);
     main.append(detail);
     panel.append(main);
     return panel;
@@ -1134,7 +1146,7 @@ export class App {
   private shopRulesTipContent(): HTMLElement {
     const box = node('div', 'tip-skill-box');
     box.append(node('div', 'tip-title', '商店规则'));
-    box.append(node('p', 'tip-line', `每次刷新 ${REFRESH_COST} 金；每次有 ${HERO_OFFER_CHANCE_PERCENT}% 概率出现 1 名未拥有英雄（至多 1 名），英雄价 ${HERO_PRICES.join('/')} 金（第 4 笔起 ${HERO_PRICES[HERO_PRICES.length - 1]} 金），下次招募 ${heroPrice(this.run.purchasedHeroes)} 金。买到进名册不自动上阵。`));
+    box.append(node('p', 'tip-line', `每次刷新 ${REFRESH_COST} 金；金币足够时有 ${HERO_OFFER_CHANCE_PERCENT}% 概率出现 1 名未拥有英雄（至多 1 名），英雄价 ${HERO_PRICES.join('/')} 金（第 4 笔起 ${HERO_PRICES[HERO_PRICES.length - 1]} 金），下次招募 ${heroPrice(this.run.purchasedHeroes)} 金。买到进名册不自动上阵。`));
     box.append(node('p', 'tip-line', '技能绑定刷给归属英雄，按（英雄，技能）对去重：同一技能可被不同英雄同批刷出，本人已装备的不会再刷。'));
     box.append(node('p', 'tip-line', '可见链层 = 该英雄已装节点「更低层 + 直接后继」并集（没装则刷入口层）。未定档链层价 L1/L2/L3/L4 = 2/3/5/8 金，权重 100/60/30/12。'));
     const pityText = this.run.round >= MIN_ROUND.T4
@@ -1265,6 +1277,28 @@ export class App {
   private inlineEnemyPanel(): HTMLElement {
     const enemy = this.run.enemy;
     const wrap = node('div', 'sidebar-enemy-panel');
+    if (this.run.enemyChoices.length >= 2) {
+      const switcher = node('div', 'sidebar-enemy-switcher');
+      switcher.setAttribute('role', 'group');
+      switcher.setAttribute('aria-label', '切换本轮对手');
+      for (const option of this.run.enemyChoices) {
+        const active = enemy?.id === option.id;
+        const btn = button(
+          `${riskBadgeText(option)} · ${option.units.length}敌`,
+          () => {
+            if (active) return;
+            this.sidePanelMode = 'enemy';
+            this.apply(chooseEnemy(this.run, option.id));
+          },
+          false,
+          `encounter-choice-btn risk-${option.risk}${active ? ' active' : ''}`,
+        );
+        btn.dataset.enemyId = option.id;
+        btn.setAttribute('aria-pressed', String(active));
+        switcher.append(btn);
+      }
+      wrap.append(switcher);
+    }
     if (enemy) {
       const head = node('div', 'sidebar-enemy-head');
       head.append(node('span', `risk-badge is-${enemy.risk}`, riskBadgeText(enemy)), node('strong', '', enemy.name));

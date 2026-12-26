@@ -82,7 +82,7 @@
           <tr><th scope="row">② 对局</th><td>编队冻结后纯观战，零决策输入。</td><td><a href="glossary.html#battle">对局</a>内不接输入 <cite class="source">ddd/01 §一</cite></td></tr>
           <tr><th scope="row">③ 结算</th><td>胜 +3 金、败 +0 金；高危与中段 Boss 胜利另加赏金（+2 / +3 / +4 金）。连胜败对称（首场 +0，第 2 场起每层 +1、截断 3 层）；按 <span class="mono">floor(金币×0.1)</span> 算利息（上限 5）；败则生命 −1。</td><td>基础 3/0 · 截断 3 层 · 利息上限 5 <cite class="source">ddd/07 §五</cite></td></tr>
           <tr><th scope="row">④ 整备</th><td>右侧内联对比敌方情报并切换「常规 / 高危」对手（Boss 轮单选），再买英雄、买技能、调站位、刷新。</td><td>情报先于购买与站位公开 <cite class="source">ddd/07 §一</cite></td></tr>
-          <tr><th scope="row">⑤ 下一轮</th><td>第 10/20/30/40 轮为不重样中段 Boss（胜奖 +4 金），第 50 轮为 3 选 1 终局大 Boss。</td><td>每 10 轮 Boss · 终局 50 轮 <cite class="source">play/src/run/enemy.ts</cite></td></tr>
+          <tr><th scope="row">⑤ 下一轮</th><td>仅<strong>胜利</strong>推进下一轮；失败或平局留在当前轮整备重战（保留对手选项，商店自动重刷 1 次）。第 10/20/30/40 轮为不重样中段 Boss（胜奖 +4 金），第 50 轮为 3 选 1 终局大 Boss。</td><td>胜进败重战 · 每 10 轮 Boss · 终局 50 轮 <cite class="source">play/src/run/campaign.ts</cite></td></tr>
         </tbody>
       </table>
     </div>
@@ -110,7 +110,7 @@
         </tbody>
       </table>
     </div>
-    <p class="small">共享 4 格商店（1 金刷新）：每次 35% 概率出现 1 名未拥有英雄（30/50/75 金，入名册不自动上阵）；技能绑定英雄按对去重，<strong>47 张在售</strong>（未定档按链层 2/3/5/8 金、权重 100/60/30/12），8 张商店外。详见 <a href="skills.html#slots">技能与商店</a> 与 <a href="enemies.html">敌方图鉴</a>。</p>
+    <p class="small">共享 4 格商店（1 金刷新）：仅在<strong>金币足够当前招募价</strong>时，每次有 35% 概率出现 1 名未拥有英雄（30/50/75 金，入名册不自动上阵）；技能绑定英雄按对去重，<strong>47 张在售</strong>（未定档按链层 2/3/5/8 金、权重 100/60/30/12），8 张商店外。详见 <a href="skills.html#slots">技能与商店</a> 与 <a href="enemies.html">敌方图鉴</a>。</p>
   </section>
 
   <section id="spectate" aria-labelledby="spectate-title">

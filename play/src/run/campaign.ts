@@ -132,11 +132,24 @@ export function settleBattle(source: RunState, result: BattleSummary): RunState 
 export function advanceAfterSettlement(source: RunState): RunState {
   if (source.mode !== 'settlement') throw new Error('当前没有可推进的结算');
   let state = structuredClone(source);
-  if (state.round < ROUNDS) state.round++;
-  state.shopRefresh = 0;
-  state.enemyChoices = generateEnemyChoices(state.runSeed, state.round);
-  state.enemy = structuredClone(state.enemyChoices[0]);
-  state.selectedEnemyId = state.enemy.id;
+  const won = state.lastSettlement?.winner === 0;
+  if (won) {
+    if (state.round < ROUNDS) state.round++;
+    state.shopRefresh = 0;
+    state.enemyChoices = generateEnemyChoices(state.runSeed, state.round);
+    state.enemy = structuredClone(state.enemyChoices[0]);
+    state.selectedEnemyId = state.enemy.id;
+  } else {
+    state.shopRefresh += 1;
+    if (!state.enemyChoices.length) {
+      state.enemyChoices = generateEnemyChoices(state.runSeed, state.round);
+    }
+    if (!state.enemy) {
+      const kept = state.enemyChoices.find((item) => item.id === state.selectedEnemyId) ?? state.enemyChoices[0];
+      state.enemy = structuredClone(kept);
+      state.selectedEnemyId = state.enemy.id;
+    }
+  }
   state.mode = 'preparation';
   state = rollShop(state);
   return state;

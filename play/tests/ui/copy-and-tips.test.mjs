@@ -78,9 +78,11 @@ test('UI replaces native selects with custom pickers, embeds status chips and us
   assert.ok(tipsSource.includes('document.body.append(popoverEl)'));
   assert.ok(tipsSource.includes("event.key === 'Escape'"));
   const css = readFileSync('src/styles.css', 'utf8');
-  for (const cls of ['.tip-popover', '.slot-pick-btn', '.tip-chip']) {
+  for (const cls of ['.tip-popover', '.slot-pick-btn', '.tip-chip', '.codex-tier-group[hidden]', '.sidebar-panel-body', '.sidebar-enemy-switcher', '.encounter-picker']) {
     assert.ok(css.includes(cls), `styles.css should define ${cls}`);
   }
+  assert.ok(css.includes('display: none !important'), 'hidden filter groups must override inline-flex');
+  assert.ok(!css.includes('.prep-meta-line { display: none; }'), 'prep dual enemy choice bar must stay visible on narrow/short screens');
 });
 
 test('native browser alert/confirm are replaced by styled game dialog and shop buttons cannot be clipped', () => {

@@ -615,3 +615,44 @@ test('rollShop safely handles mixed rated and unrated pools in shared shop', () 
   assert.equal(new Set(offers.map((offer) => offer.kind === 'skill' ? offer.skillId : offer.heroId)).size, 4);
   assert.ok(offers.every((offer) => Number.isFinite(offer.price)));
 });
+
+test('loss and draw stay on the same round with preserved encounter and refreshed shop; win advances', () => {
+  const base = { ...preparation(707), round: 4, life: 5, gold: 20, shopRefresh: 1 };
+  base.enemyChoices = generateEnemyChoices(base.runSeed, 4);
+  base.enemy = structuredClone(base.enemyChoices[1]);
+  base.selectedEnemyId = base.enemy.id;
+
+  for (const winner of [1, 2]) {
+    const settled = settleBattle({ ...structuredClone(base), mode: 'battle' }, summary(winner, 120, `w-${winner}`));
+    const retry = advanceAfterSettlement(settled);
+    assert.equal(retry.round, 4, `winner=${winner} should retry round 4`);
+    assert.equal(retry.selectedEnemyId, base.selectedEnemyId);
+    assert.equal(retry.enemy.id, base.enemy.id);
+    assert.deepEqual(retry.enemyChoices.map((c) => c.id), base.enemyChoices.map((c) => c.id));
+    assert.equal(retry.shopRefresh, 2);
+  }
+
+  const won = settleBattle({ ...structuredClone(base), mode: 'battle' }, summary(0, 120, 'win'));
+  const next = advanceAfterSettlement(won);
+  assert.equal(next.round, 5);
+  assert.equal(next.shopRefresh, 0);
+  const expectedNext = generateEnemyChoices(base.runSeed, 5);
+  assert.deepEqual(next.enemyChoices.map((c) => c.id), expectedNext.map((c) => c.id));
+  assert.equal(next.selectedEnemyId, expectedNext[0].id);
+});
+
+test('rollShop only offers unowned heroes when current gold can afford the next hero price', () => {
+  let affordableCount = 0;
+  for (let i = 0; i < 200; i++) {
+    const low = { ...preparation(3000 + i), purchasedHeroes: 0, gold: heroPrice(0) - 1 };
+    const lowRolled = rollShop(low);
+    assert.equal(lowRolled.shop.some((offer) => offer.kind === 'hero'), false, `seed ${3000 + i} should not roll hero when gold < price`);
+
+    const lowSecond = { ...preparation(3000 + i), purchasedHeroes: 1, gold: heroPrice(1) - 1 };
+    assert.equal(rollShop(lowSecond).shop.some((offer) => offer.kind === 'hero'), false);
+
+    const high = { ...preparation(3000 + i), purchasedHeroes: 0, gold: heroPrice(0) };
+    if (rollShop(high).shop.some((offer) => offer.kind === 'hero')) affordableCount++;
+  }
+  assert.ok(affordableCount >= 40 && affordableCount <= 100, `expected ~35% hero offers when affordable, got ${affordableCount}/200`);
+});

@@ -173,9 +173,10 @@ export function rollShop(source: RunState, catalog: CatalogEntry[] = PLAYABLE_CA
   const forceHigh = canPity && highPool.length > 0 && state.pityDry >= PITY_K;
 
   const unownedHeroes = state.heroShop.filter((id) => !state.roster[id] && Boolean(MVP_HEROES[id]));
+  const nextHeroPrice = heroPrice(state.purchasedHeroes);
   let heroOfferHeroId: string | null = null;
   let heroOfferSlot: number | null = null;
-  if (unownedHeroes.length > 0) {
+  if (unownedHeroes.length > 0 && state.gold >= nextHeroPrice) {
     const chanceRoll = derive(state.runSeed, state.round, baseSalt + SALT.heroOffer) % 100;
     if (chanceRoll < HERO_OFFER_CHANCE_PERCENT) {
       heroOfferHeroId = unownedHeroes[derive(state.runSeed, state.round, baseSalt + SALT.heroOfferPick) % unownedHeroes.length];
@@ -187,7 +188,7 @@ export function rollShop(source: RunState, catalog: CatalogEntry[] = PLAYABLE_CA
   let skillDraws = 0;
   for (let slot = 0; slot < SHOP_SLOTS; slot++) {
     if (slot === heroOfferSlot && heroOfferHeroId) {
-      offers.push(makeHeroOffer(heroOfferHeroId, state.round, refreshIndex, slot, heroPrice(state.purchasedHeroes)));
+      offers.push(makeHeroOffer(heroOfferHeroId, state.round, refreshIndex, slot, nextHeroPrice));
       continue;
     }
     if (!pool.length) continue;
