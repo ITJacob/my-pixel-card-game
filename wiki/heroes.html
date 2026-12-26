@@ -69,11 +69,11 @@
 
   <section id="mvp-heroes" aria-labelledby="mvp-heroes-title">
     <h2 id="mvp-heroes-title">首版去壳 MVP 英雄（3 派系 × 2 家族 = 6 名）</h2>
-    <p>来自正式客户端 <span class="mono mono-field">play/src/sim/content/mvp.ts</span> 与 <span class="mono">index.ts</span>：差异化白板轮廓、真实推/拉/换位、多状态独立叠层与自治触发（到期 / 周期 / 受击），以及各自独立的专属链（<strong>一英雄一链</strong>：<span class="mono">h04A</span> 与 <span class="mono">h05B</span> 已接通 <span class="mono">L0 → L2 → L3 → L4</span> 完整四阶链，其余 4 名 MVP 英雄暂为 <span class="mono">L0 → L2 → L4</span> 待逐张收口；30 种子镜像全 <span class="mono">0:0:30</span>、确定性复现通过）。卡面说明直接由运行时 <span class="mono">describeBranch</span> 数值拼装，范围技能显示折价后的每目标伤害。<cite class="source">play/src/sim/content/index.ts</cite></p>
+    <p>来自正式客户端 <span class="mono mono-field">play/src/sim/content/mvp.ts</span> 与 <span class="mono">index.ts</span>：差异化白板轮廓、真实推/拉/换位、多状态独立叠层与自治触发（到期 / 周期 / 受击），以及各自独立的专属链（<strong>一英雄一链</strong>：<span class="mono">h04A</span>、<span class="mono">h05B</span> 与 <span class="mono">h14A</span> 已接通 <span class="mono">L0 → L2 → L3 → L4</span> 完整四阶链，其余 3 名 MVP 英雄暂为 <span class="mono">L0 → L2 → L4</span> 待逐张收口；30 种子镜像全 <span class="mono">0:0:30</span>、确定性复现通过）。卡面说明直接由运行时 <span class="mono">describeBranch</span> 数值拼装，范围技能显示折价后的每目标伤害。<cite class="source">play/src/sim/content/index.ts</cite></p>
     <div id="codex-mvp-heroes"></div>
     <aside class="note note--info">
       <span class="note-icon" aria-hidden="true">i</span>
-      <div><strong>实装状态说明</strong>　6 名 MVP 英雄已直接迁入正式客户端模拟层，治疗、量表与状态触发均按 <span class="mono">StatusDef</span> 在拍边界结算，<strong>不存在「迁入时再回调治疗量」的待办补丁</strong>。<strong>玩家名册同名英雄唯一</strong>（同一英雄最多持有一名，不会重复刷出或被重复购买）；敌方第 25 轮起用链顶段替换 L2（两节点链为 L4 替换 L2，三节点完整链 <span class="mono">h04A</span> 与 <span class="mono">h05B</span> 均为 L3+L4 一起替换 L2：<span class="mono">h04A</span> 靠天赋位移接面单链内自洽，<span class="mono">h05B</span> 靠自带天赋铺猎场格域给 L3/L4 兜底，不带 L2 也不哑火），不会同时塞入 L2 与 L4；敌方各阵容也不重复上同名英雄。其余 6 个派系将在后续按同一真机制标准扩充。<cite class="source">play/src/run/enemy.ts · mvp.ts</cite></div>
+      <div><strong>实装状态说明</strong>　6 名 MVP 英雄已直接迁入正式客户端模拟层，治疗、量表与状态触发均按 <span class="mono">StatusDef</span> 在拍边界结算，<strong>不存在「迁入时再回调治疗量」的待办补丁</strong>。<strong>玩家名册同名英雄唯一</strong>（同一英雄最多持有一名，不会重复刷出或被重复购买）；敌方第 25 轮起用链顶段替换 L2（两节点链为 L4 替换 L2，三节点完整链 <span class="mono">h04A</span>、<span class="mono">h05B</span> 与 <span class="mono">h14A</span> 均为 L3+L4 一起替换 L2：<span class="mono">h04A</span> 靠天赋位移接面单链内自洽，<span class="mono">h05B</span> 靠自带天赋铺猎场格域给 L3/L4 兜底，<span class="mono">h14A</span> 靠天赋给队友供药让 L3 药矢照常出手、L4 靠敌方残血窗独立收网，不带 L2 也不哑火），不会同时塞入 L2 与 L4；敌方各阵容也不重复上同名英雄。其余 6 个派系将在后续按同一真机制标准扩充。<cite class="source">play/src/run/enemy.ts · mvp.ts</cite></div>
     </aside>
   </section>
 

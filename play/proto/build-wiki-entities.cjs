@@ -86,7 +86,7 @@ const POLICY_FAMILY = {
 const HERO_SUMMARY = {
   h04A: '近战单链：先推开制造位移，再接换位、重击贴面单并引爆收割。',
   h05B: '中距猎场链：天赋圈定猎场铺格域，L2 套索定身（持有期间不能自主移动），L3 圈内直线穿刺，L4 圈内重锤收网。',
-  h14A: '远程养命链：给队友预服增益，低血量时急救并等待到期反哺。',
+  h14A: '远程养命单链（天赋独立槽 + 3 专属 + 第 4 通用槽）：天赋给缺药队友预服药（8 拍后到期回 8 血、量表 +14），L2 护药温汤在队友低于 50% 血时纯回血 22 护药，L3 月华药矢借队友带药之力对敌打 36 并推自身量表 12，L4 满月反哺在敌血低于 50% 时反制插队打 42 并给最低血友方推量表 24（不碰药层不刷药）。',
   h15A: '前排根须链：叠加根须层数，按周期回复生命并随层数强化反击。',
   h21A: '中距仓位链：叠加污水层数，达到层数门槛后清空引爆。',
   h22B: '前排反照链：主动叠苦难层数，受击时令攻击者掉量表并承受反震。',
@@ -410,8 +410,8 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 54, `skills=${payload.skills.length} (expected 54)`);
-  assert(payload.meta.shopSkillCount === 46 && payload.meta.isolatedSkillCount === 8, 'shop pool must be 46 in shop + 8 outside shop');
+  assert(payload.skills.length === 55, `skills=${payload.skills.length} (expected 55)`);
+  assert(payload.meta.shopSkillCount === 47 && payload.meta.isolatedSkillCount === 8, 'shop pool must be 47 in shop + 8 outside shop');
   assert(payload.mvpHeroes.length === 6, 'mvpHeroes must be 6');
   assert(payload.statuses.length === 26, 'statuses must be 26');
   assert(payload.statuses.filter((s) => s.mvpImplemented).length === 6, '6 MVP statuses expected');
@@ -448,6 +448,12 @@ function runSelfChecks(payload, content) {
   const h05bL3 = skillById.get('sk_l3_05B');
   assert(h05bL2 && h05bL2.inShop && h05bL2.price === 3 && h05bL2.playerDesc.includes('不能自主移动'), 'sk_l2_05B snare rule note missing');
   assert(h05bL3 && h05bL3.inShop && h05bL3.price === 5 && h05bL3.playerDesc.includes('22 点伤害'), 'sk_l3_05B per-target damage 22 expected');
+  const h14aL2 = skillById.get('sk_l2_14A');
+  const h14aL3 = skillById.get('sk_l3_14A');
+  const h14aL4 = skillById.get('sk_l4_14A');
+  assert(h14aL2 && h14aL2.inShop && h14aL2.price === 3 && h14aL2.chainLevel === 'L2' && h14aL2.playerDesc.includes('回复生命 22'), 'sk_l2_14A heal 22 in shop at 3 expected');
+  assert(h14aL3 && h14aL3.inShop && h14aL3.price === 5 && h14aL3.chainLevel === 'L3' && h14aL3.playerDesc.includes('36 点伤害') && h14aL3.playerDesc.includes('作用于自身'), 'sk_l3_14A 36 dmg + self gauge in shop at 5 expected');
+  assert(h14aL4 && h14aL4.inShop && h14aL4.price === 8 && h14aL4.chainLevel === 'L4' && h14aL4.playerDesc.includes('42 点伤害') && h14aL4.playerDesc.includes('作用于血量最低的友方'), 'sk_l4_14A 42 dmg + lowest ally gauge in shop at 8 expected');
   assert(statusById.get('st_prey') && statusById.get('st_prey').producedBy === '当前无直接产出', 'st_prey should have no direct producer after H02 v2');
 
   for (const s of payload.skills) {

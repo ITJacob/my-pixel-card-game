@@ -59,8 +59,8 @@ test('h04A single-chain literals and shop catalog entries match approved S01/S02
   assert.equal(entry3.chainLevel, 'L3');
   assert.equal(entry3.chainRoot, 't04A');
   assert.equal(catalogPrice(entry3), 5);
-  assert.equal(PLAYABLE_CATALOG.length, 46);
-  assert.equal(CODEX_CATALOG.length, 54);
+  assert.equal(PLAYABLE_CATALOG.length, 47);
+  assert.equal(CODEX_CATALOG.length, 55);
 });
 
 test('full h04A four-card rotation runs talent -> L2 -> L3 -> L4 with zero basic attacks regardless of slots 1..3 order', () => {

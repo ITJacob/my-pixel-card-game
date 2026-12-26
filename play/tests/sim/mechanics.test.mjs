@@ -15,9 +15,9 @@ test('occupancy remains unique at every tick and sticky target does not switch o
   assert.equal(battle.switches, 0);
 });
 
-test('MVP chains have single-inheritance prerequisites (h04A/h05B L0->L2->L3->L4, others pending L0->L2->L4)', () => {
+test('MVP chains have single-inheritance prerequisites (h04A/h05B/h14A L0->L2->L3->L4, others pending L0->L2->L4)', () => {
   for (const hero of Object.values(MVP_HEROES)) {
-    if (hero.id === 'h04A' || hero.id === 'h05B') {
+    if (hero.id === 'h04A' || hero.id === 'h05B' || hero.id === 'h14A') {
       assert.equal(hero.chain.length, 3);
       assert.deepEqual(hero.chain.map((skill) => skill.chainLevel), ['L2', 'L3', 'L4']);
       assert.deepEqual(

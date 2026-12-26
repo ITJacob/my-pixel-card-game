@@ -365,13 +365,13 @@ test('rolled hero offers allow buying all remaining heroes at 30/50/75 and allHe
   assert.notEqual(auto.stats.allHeroesRound, null);
 });
 
-test('PLAYABLE_CATALOG isolates unreachable t1..t4 chains and legacy-excluded cards while codex retains all 54 candidates', () => {
+test('PLAYABLE_CATALOG isolates unreachable t1..t4 chains and legacy-excluded cards while codex retains all 55 candidates', () => {
   const unreachable = [
     'sk_l2_t1_vanguard', 'sk_l2_t1_breaker', 'sk_l2_t2_bolt',
     'sk_l2_t3_arc', 'sk_l2_t4_ward', 'sk_l3_t1_finale',
   ];
-  assert.equal(CODEX_CATALOG.length, 54);
-  assert.equal(PLAYABLE_CATALOG.length, 46);
+  assert.equal(CODEX_CATALOG.length, 55);
+  assert.equal(PLAYABLE_CATALOG.length, 47);
   for (const id of [...unreachable, 'sk_f04_courier', 'sk_f09_bank']) {
     assert.equal(PLAYABLE_CATALOG.some((entry) => entry.skill.id === id), false, id);
     assert.equal(CODEX_CATALOG.some((entry) => entry.skill.id === id), true, id);

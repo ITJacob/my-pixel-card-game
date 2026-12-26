@@ -294,8 +294,10 @@ export const MVP_HERO_DATA = {
     "chain": [
       {
         "id": "sk_l2_14A",
-        "name": "催熟温剂",
-        "band": 0,
+        "name": "护药温汤",
+        "chainLevel": "L2",
+        "prerequisite": "t14A",
+        "band": 2,
         "cd": 12,
         "cost": 3,
         "shape": "single",
@@ -306,24 +308,22 @@ export const MVP_HERO_DATA = {
         },
         "when": {
           "type": "ally_hp_below",
-          "pct": 45
+          "pct": 50
         },
         "effects": [
           {
             "type": "heal",
-            "amount": 10
-          },
-          {
-            "type": "gauge_shift",
-            "gauge": 10
+            "amount": 22
           }
         ]
       },
       {
-        "id": "sk_l4_14A",
-        "name": "满月反哺",
+        "id": "sk_l3_14A",
+        "name": "月华药矢",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_14A",
         "band": 3,
-        "cd": 5,
+        "cd": 8,
         "cost": 3,
         "shape": "single",
         "target": {
@@ -338,7 +338,42 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "damage",
+            "dmg": 36
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 12,
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_14A",
+        "name": "满月反哺",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_14A",
+        "band": 0,
+        "cd": 10,
+        "cost": 4,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "hp_percent",
+          "pct": 50
+        },
+        "effects": [
+          {
+            "type": "damage",
             "dmg": 42
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 24,
+            "onLowestAlly": true
           }
         ]
       }

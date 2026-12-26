@@ -96,8 +96,8 @@ test('h05B literals, chain order, prerequisites, exact describes and pool counts
   assert.equal(predicateSummary(l2.when), '目标处于格域内 且 目标缺少「围困」');
   assert.doesNotMatch(predicateSummary(l2.when), /[A-Za-z]/);
 
-  assert.equal(CODEX_CATALOG.length, 54);
-  assert.equal(PLAYABLE_CATALOG.length, 46);
+  assert.equal(CODEX_CATALOG.length, 55);
+  assert.equal(PLAYABLE_CATALOG.length, 47);
   assert.equal(STATUS_LIST.length, 26);
   assert.ok(statusById('st_prey'), 'st_prey definition stays in codex');
   assert.equal(PLAYABLE_CATALOG.filter((entry) => (entry.skill.prerequisite ?? null) === null).length, 32);
