@@ -13,7 +13,7 @@ export const BAND_NAMES = ['反制', '布设', '生产', '兑现', '基础'];
 const EFFECT_NAMES: Record<string, string> = {
   damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态',
   gauge_shift: '量表', heal: '治疗', shield: '护盾', reflect_dmg: '反震', detonate_category: '引爆',
-  spread_status: '传染', amplify_stacks: '催化',
+  spread_status: '传染', amplify_stacks: '催化', self_damage: '自损',
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -25,6 +25,8 @@ export const CATEGORY_LABELS: Record<string, string> = {
   stun: '眩晕',
   taunt: '嘲讽',
   wound: '重伤',
+  cover: '援护',
+  undying: '锁血不死',
   dawn: '预服药',
   root: '根须',
   sewage: '污水',
@@ -87,6 +89,8 @@ const CATEGORY_HINTS: Record<string, string> = {
   stun: '眩晕：持有期间不能自主移动，也不能普攻或施放技能',
   taunt: '嘲讽：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻',
   wound: '重伤：持有期间受到的所有回血效果治疗量减半',
+  cover: '援护：所受直接伤害的 50% 转由存活的守护者代为承受',
+  undying: '锁血不死：持有期间生命最低锁在 1 点、不会阵亡',
   vulnerable: '易伤：持有期间受到的非反伤伤害提高 25%',
 };
 
@@ -307,6 +311,7 @@ function effectScopeSuffix(effect: Effect): string {
   if (effect.onSelf) return '（作用于自身）';
   if (effect.onAttacker) return '（作用于攻击者）';
   if (effect.onLowestAlly) return '（作用于己方血量最低者）';
+  if (effect.onLowestOtherAlly) return '（作用于血量比例最低的其他队友）';
   if (effect.target || effect.shape) return `（命中改为${targetText(effect.target, effect.shape)}）`;
   return '';
 }
@@ -322,6 +327,7 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       if (effect.bonusIfCategory) extras.push(`目标带「${categoryLabel(effect.bonusIfCategory)}」时额外 +${effect.bonusDmg ?? 0}`);
       if (effect.perSelfStack) extras.push(`自身每层「${categoryLabel(effect.perSelfStack.category)}」额外 +${effect.perSelfStack.bonus}`);
       if (effect.perSelfShieldPct) extras.push(`外加自身当前护盾 ${effect.perSelfShieldPct}% 的伤害`);
+      if (effect.perMissingHpPct) extras.push(`外加自身已损失生命 ${effect.perMissingHpPct}% 的伤害`);
       if (extras.length) text += `（${extras.join('；')}）`;
       break;
     }
@@ -345,7 +351,11 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
             ? '（打断吟唱，强制锁目标且只用普攻）'
             : effect.category === 'wound'
               ? '（治疗量减半）'
-              : '';
+              : effect.category === 'cover'
+                ? '（所受直接伤害的 50% 转由守护者代为承受）'
+                : effect.category === 'undying'
+                  ? '（生命最低锁在 1 点、不会阵亡）'
+                  : '';
       text = `施加「${categoryLabel(effect.category ?? 'mark')}」标记（持续 ${effect.ticks ?? 1} 拍）${note}`;
       break;
     }
@@ -357,6 +367,9 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       break;
     case 'heal':
       text = `治疗 ${effect.amount ?? effect.dmg ?? 0}`;
+      break;
+    case 'self_damage':
+      text = `自身扣除 ${effect.amount ?? 0} 点生命（保底留 1 点）`;
       break;
     case 'shield':
       text = `护盾 ${effect.amount ?? 0}（持续 ${effect.ticks ?? 8} 拍）`;

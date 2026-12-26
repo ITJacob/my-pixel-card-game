@@ -19,6 +19,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   lease: '借约', debt: '债约', ban: '禁令', hack: '扭曲', appraise: '估价', oath: '誓约',
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
   snare: '围困', vulnerable: '易伤', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
+  cover: '援护', undying: '锁血不死',
 };
 
 const STATUS_NAMES: Record<string, string> = {
@@ -345,6 +346,20 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
         full: `「重伤」持续 ${t} 拍、最多 1 层：持有期间受到的所有回血效果治疗量减半（向下取整），不削减护盾，到期恢复。`,
       };
     }
+    if (category === 'cover') {
+      return {
+        key: `cat:${category}`, name: '援护', kind: 'mark', role: 'apply',
+        inline: '所受直接伤害的 50% 转由守护者代为承受',
+        full: `「援护」持续 ${t} 拍、最多 1 层：持有期间受到直接伤害时，50%（向下取整）转由存活的守护者代为承受，并照常触发守护者的受击效果（守护者阵亡或到期解除）。`,
+      };
+    }
+    if (category === 'undying') {
+      return {
+        key: `cat:${category}`, name: '锁血不死', kind: 'mark', role: 'apply',
+        inline: '生命最低锁在 1 点、不会阵亡',
+        full: `「锁血不死」持续 ${t} 拍、最多 1 层：持有期间受到任何伤害扣血后生命最低锁在 1 点、不会阵亡，到期恢复正常结算。`,
+      };
+    }
     if (def && def.effects.length > 0 && def.trigger !== 'on_opportunity') {
       return {
         key: `cat:${category}`, name: catName(category), kind: 'mark', role: 'apply',
@@ -371,7 +386,11 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
           ? `「嘲讽」的效果：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻。`
           : category === 'wound'
             ? `「重伤」的效果：持有期间受到的所有回血效果治疗量减半。`
-            : def && hasRealTriggerEffects(def)
+            : category === 'cover'
+              ? `「援护」的效果：所受直接伤害的 50% 转由守护者代为承受。`
+              : category === 'undying'
+                ? `「锁血不死」的效果：持有期间生命最低锁在 1 点、不会阵亡。`
+                : def && hasRealTriggerEffects(def)
           ? `「${name}」本身效果：${statusExplainFull(def)}`
           : `「${name}」本身说明：${pureMarkUseNote(category, def).detail}。`;
   return {
@@ -460,7 +479,8 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
   const narrowedScope = scopeText(narrowed.target, narrowed.shape, narrowed.target.limit);
   const prefix = effect.onSelf ? '作用于自身，' : effect.onAttacker ? '作用于攻击者，'
     : effect.onLowestAlly ? '作用于生命比例最低的队友，'
-      : `对${effect.target || effect.shape ? narrowedScope : scopeText(batch.target, batch.shape, batch.target.limit)}`;
+      : effect.onLowestOtherAlly ? '作用于血量比例最低的其他队友，'
+        : `对${effect.target || effect.shape ? narrowedScope : scopeText(batch.target, batch.shape, batch.target.limit)}`;
   const join = (text: string) => `${prefix}${text}`;
   switch (effect.type) {
     case 'damage': {
@@ -470,6 +490,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
         effect.bonusIfCategory ? `目标带「${catName(effect.bonusIfCategory)}」再 +${effect.bonusDmg ?? 0}` : '',
         effect.perSelfStack ? `自身每层「${catName(effect.perSelfStack.category)}」+${effect.perSelfStack.bonus}` : '',
         effect.perSelfShieldPct ? `外加自身当前护盾 ${effect.perSelfShieldPct}% 的伤害` : '',
+        effect.perMissingHpPct ? `外加自身已损失生命 ${effect.perMissingHpPct}% 的伤害` : '',
       ].filter(Boolean);
       return join(`造成 ${per} 点伤害${extras.length ? `（${extras.join('，')}）` : ''}`);
     }
@@ -488,7 +509,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     case 'mark': {
       const related = relatedInfoForSkill({ ...skill, effects: [effect] })[0];
       if (related) {
-        if (related.name === '围困' || related.name === '眩晕' || related.name === '嘲讽' || related.name === '重伤') {
+        if (related.name === '围困' || related.name === '眩晕' || related.name === '嘲讽' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死') {
           return join(`施加「${related.name}」${effect.ticks ?? 1} 拍（${related.inline}）`);
         }
         if (effect.category && templateForMarkCategory(effect.category)?.effects.length) {
@@ -506,6 +527,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
       return join(parts.join('，'));
     }
     case 'heal': return join(`回复 ${effect.amount ?? 0} 点生命`);
+    case 'self_damage': return `自身扣除 ${effect.amount ?? 0} 点生命（保底留 1 点）`;
     case 'shield': return join(`提供 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）`);
     case 'reflect_dmg': return join(`反震 ${effect.amount ?? effect.dmg ?? 0} 点伤害`);
     case 'detonate_category': return join(`引爆${catName(effect.category)}标记（基础 ${effect.baseDmg ?? 0} + 每层 ${effect.perStackDmg ?? 0} 点伤害）`);
@@ -532,6 +554,9 @@ function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<ty
   const side = narrowed.target?.side ?? batch.target?.side;
   const healish = effect.type === 'heal' || effect.type === 'shield' || (effect.type === 'gauge_shift' && (effect.gauge ?? 0) >= 0) || effect.type === 'mount_status';
   const giveWord = side === 'enemy' && !effect.onLowestAlly ? '对' : healish ? '给' : '对';
+  if (effect.type === 'self_damage') {
+    return { subj: '', verb: `自身扣除 ${effect.amount ?? 0} 点生命（保底留 1 点）` };
+  }
   if (effect.onSelf) {
     if (effect.type === 'gauge_shift') {
       const parts = [`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`];
@@ -541,7 +566,11 @@ function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<ty
     }
     if (effect.type === 'heal') return { subj: '', verb: `自身回复 ${effect.amount ?? 0} 点生命` };
     if (effect.type === 'shield') return { subj: '', verb: `自身获得 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）` };
+    if (effect.type === 'mount_status' || effect.type === 'mark') return { subj: '给自身', verb: bareEffectVerb(effect, skill, batch) };
     return { subj: '', verb: effectNumberText(effect, skill, batch) };
+  }
+  if (effect.onLowestOtherAlly) {
+    return { subj: '给血量比例最低的其他队友', verb: bareEffectVerb(effect, skill, batch) };
   }
   if (effect.type === 'spread_status') {
     return { subj: '', verb: effectNumberText(effect, skill, batch) };
@@ -574,7 +603,7 @@ function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<ty
 function bareEffectVerb(effect: Effect, skill: SkillDef, batch: ReturnType<typeof resolveBatch>): string {
   const full = effectNumberText(effect, skill, batch);
   const prefixes = [
-    '作用于自身，', '作用于攻击者，', '作用于生命比例最低的队友，',
+    '作用于自身，', '作用于攻击者，', '作用于生命比例最低的队友，', '作用于血量比例最低的其他队友，',
   ];
   for (const p of prefixes) if (full.startsWith(p)) return full.slice(p.length);
   const idx = full.indexOf('造成 ');

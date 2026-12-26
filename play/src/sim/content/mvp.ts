@@ -782,6 +782,8 @@ export const MVP_HERO_DATA = {
     "talent": {
       "id": "t22B",
       "name": "挂牌承苦",
+      "chainLevel": "L0",
+      "prerequisite": null,
       "band": 1,
       "cd": 6,
       "cost": 3,
@@ -794,7 +796,7 @@ export const MVP_HERO_DATA = {
       "when": {
         "type": "self_category_below",
         "category": "affliction",
-        "maxStacks": 2
+        "maxStacks": 1
       },
       "effects": [
         {
@@ -806,37 +808,12 @@ export const MVP_HERO_DATA = {
     "chain": [
       {
         "id": "sk_l2_22B",
-        "name": "复利挂账",
-        "band": 0,
-        "cd": 6,
+        "name": "代偿援护",
+        "chainLevel": "L2",
+        "prerequisite": "t22B",
+        "band": 2,
+        "cd": 12,
         "cost": 3,
-        "shape": "single",
-        "target": {
-          "side": "self",
-          "pick": "stable",
-          "limit": 1
-        },
-        "when": {
-          "type": "self_hp_below",
-          "pct": 80
-        },
-        "effects": [
-          {
-            "type": "mount_status",
-            "statusId": "st_affliction"
-          },
-          {
-            "type": "heal",
-            "amount": 14
-          }
-        ]
-      },
-      {
-        "id": "sk_l4_22B",
-        "name": "本息反照",
-        "band": 3,
-        "cd": 8,
-        "cost": 4,
         "shape": "single",
         "target": {
           "side": "enemy",
@@ -851,15 +828,89 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "damage",
-            "dmg": 20,
-            "perSelfStack": {
-              "category": "affliction",
-              "bonus": 9
-            }
+            "dmg": 14
+          },
+          {
+            "type": "mount_status",
+            "statusId": "st_affliction",
+            "onSelf": true
+          },
+          {
+            "type": "mark",
+            "category": "cover",
+            "ticks": 12,
+            "onLowestOtherAlly": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_22B",
+        "name": "放血记账",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_22B",
+        "band": 3,
+        "cd": 11,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "self_has_category",
+          "category": "affliction",
+          "minStacks": 1
+        },
+        "effects": [
+          {
+            "type": "self_damage",
+            "amount": 24
+          },
+          {
+            "type": "mount_status",
+            "statusId": "st_affliction",
+            "onSelf": true
+          },
+          {
+            "type": "damage",
+            "dmg": 34
           },
           {
             "type": "gauge_shift",
-            "gauge": -12
+            "gauge": -15
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_22B",
+        "name": "本息反照",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_22B",
+        "band": 0,
+        "cd": 18,
+        "cost": 4,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "self_hp_below",
+          "pct": 50
+        },
+        "effects": [
+          {
+            "type": "mark",
+            "category": "undying",
+            "ticks": 6,
+            "onSelf": true
+          },
+          {
+            "type": "damage",
+            "dmg": 16,
+            "perMissingHpPct": 25
           }
         ]
       }

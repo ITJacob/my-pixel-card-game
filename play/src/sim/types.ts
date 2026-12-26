@@ -35,7 +35,7 @@ export interface BatchSpec {
 
 export type EffectType = 'damage' | 'displace' | 'hex_zone' | 'mark' | 'mount_status'
   | 'gauge_shift' | 'heal' | 'reflect_dmg' | 'detonate_category' | 'shield'
-  | 'spread_status' | 'amplify_stacks';
+  | 'spread_status' | 'amplify_stacks' | 'self_damage';
 
 export type ShapeSpec = Omit<BatchSpec, 'target'>;
 
@@ -69,6 +69,8 @@ export interface Effect {
   categories?: string[];
   limit?: number;
   multiplier?: number;
+  onLowestOtherAlly?: boolean;
+  perMissingHpPct?: number;
 }
 
 export type PredicateType =

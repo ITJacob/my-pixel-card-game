@@ -89,7 +89,7 @@ const HERO_SUMMARY = {
   h14A: '远程养命单链（昼夜双形态）：st_dawn 独立计时不重置救命倒计时；天赋发药兼供能 +1，L2 护药温汤治疗 18 并套护盾 24 护过成熟窗，L3 月华药矢打 32 自推量表 12，L4 满月反哺白天压制反哺最低血队友、黑夜给至多 3 名队友套群盾推条并供能（炼狱环境内仍照常昼夜切换）。',
   h15A: '前排护盾嘲讽坦：天赋扎根并套 18 点护盾；L2 根墙引火震伤 2 格内至多 3 敌并施加 8 拍嘲讽（打断吟唱、强制锁目标且只用普攻）+ 套 28 点厚盾；L3 棘根震地 1 格贴身群伤 22（目标带嘲讽 +10）；L4 磐石盾撞在自身护盾至少 20 点时轰出 20 + 当前护盾 100% 重击并眩晕 4 拍。',
   h21A: '中距毒燃传染链：污水每 4 拍按层持续腐蚀扣血；天赋点火并附 8 拍重伤（治疗量减半）；L2 腐水漫溢叠层并将污水与重伤传染给周围 1 格内至多 2 名其他敌人；L3 催化发酵令污水层数翻倍（封顶 5 层）并刷新时长；L4 仓爆清算在目标至少 3 层污水时环形引爆清仓。',
-  h22B: '前排反照链：主动叠苦难层数，受击时令攻击者掉量表并承受反震。',
+  h22B: '前排援护卖血反照链：天赋起手挂苦难反照；L2 代偿援护叠层并替血量最低的其他队友分担 50% 直接伤害（照常触发自身反甲）；L3 放血记账自扣 24 血（保底留 1 点）叠满反甲并重击推条；L4 本息反照在半血以下开启 6 拍锁血不死并按已损失生命 25% 反照清算。',
 };
 
 const FORBIDDEN_TERMS = [
@@ -135,7 +135,8 @@ function createBuilderHelpers(src) {
     const scopeNote = effect.onSelf ? '（作用于自身）'
       : effect.onAttacker ? '（作用于攻击者）'
         : effect.onLowestAlly ? '（作用于血量最低的友方）'
-          : effect.target || effect.shape ? `（改作用于${labels.sideLabel(effect.target?.side)}目标）` : '';
+          : effect.onLowestOtherAlly ? '（作用于血量最低的其他队友）'
+            : effect.target || effect.shape ? `（改作用于${labels.sideLabel(effect.target?.side)}目标）` : '';
     switch (effect.type) {
       case 'damage': {
         const raw = effect.dmg ?? skill.dmg ?? 0;
@@ -144,6 +145,7 @@ function createBuilderHelpers(src) {
           effect.bonusIfCategory ? `目标带${labels.categoryLabel(effect.bonusIfCategory)}时再 +${effect.bonusDmg ?? 0}` : '',
           effect.perSelfStack ? `自身每层${labels.categoryLabel(effect.perSelfStack.category)} +${effect.perSelfStack.bonus}` : '',
           effect.perSelfShieldPct ? `外加自身当前护盾 ${effect.perSelfShieldPct}%` : '',
+          effect.perMissingHpPct ? `外加自身已损失生命 ${effect.perMissingHpPct}%` : '',
         ].filter(Boolean);
         return { text: `每名命中目标受到 ${per} 点伤害${extras.length ? `（${extras.join('；')}）` : ''}${scopeNote}`, step: `伤害 ${per}/人` };
       }
@@ -162,7 +164,11 @@ function createBuilderHelpers(src) {
               ? '（打断吟唱，强制锁目标且只用普攻）'
               : effect.category === 'wound'
                 ? '（持有期间治疗量减半）'
-                : '';
+                : effect.category === 'cover'
+                  ? '（所受直接伤害的 50% 转由守护者代为承受）'
+                  : effect.category === 'undying'
+                    ? '（生命最低锁在 1 点、不会阵亡）'
+                    : '';
         return { text: `施加「${labels.categoryLabel(effect.category)}」标记（${effect.ticks ?? 1} 拍）${ruleNote}${scopeNote}`, step: `${labels.categoryLabel(effect.category)} ${effect.ticks ?? 1}拍` };
       }
       case 'mount_status':
@@ -177,6 +183,8 @@ function createBuilderHelpers(src) {
       }
       case 'heal':
         return { text: `回复生命 ${effect.amount ?? 0}${scopeNote}`, step: `治疗 ${effect.amount ?? 0}` };
+      case 'self_damage':
+        return { text: `自身扣除 ${effect.amount ?? 0} 点生命（保底留 1 点）`, step: `自损 ${effect.amount ?? 0}` };
       case 'shield':
         return { text: `提供护盾 ${effect.amount ?? 0}（持续 ${effect.ticks ?? 8} 拍）${scopeNote}`, step: `护盾 ${effect.amount ?? 0}` };
       case 'reflect_dmg':
@@ -457,8 +465,8 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 57, `skills=${payload.skills.length} (expected 57)`);
-  assert(payload.meta.shopSkillCount === 49 && payload.meta.isolatedSkillCount === 8, 'shop pool must be 49 in shop + 8 outside shop');
+  assert(payload.skills.length === 58, `skills=${payload.skills.length} (expected 58)`);
+  assert(payload.meta.shopSkillCount === 50 && payload.meta.isolatedSkillCount === 8, 'shop pool must be 50 in shop + 8 outside shop');
   assert(payload.mvpHeroes.length === 6, 'mvpHeroes must be 6');
   assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
   for (const enemy of payload.enemies) {
@@ -527,6 +535,12 @@ function runSelfChecks(payload, content) {
   assert(h21aL2 && h21aL2.inShop && h21aL2.price === 3 && h21aL2.chainLevel === 'L2' && h21aL2.playerDesc.includes('传染') && h21aL2.playerDesc.includes('重伤'), 'sk_l2_21A spread + wound in shop at 3 expected');
   assert(h21aL3 && h21aL3.inShop && h21aL3.price === 5 && h21aL3.chainLevel === 'L3' && h21aL3.playerDesc.includes('翻倍'), 'sk_l3_21A amplify in shop at 5 expected');
   assert(h21aL4 && h21aL4.inShop && h21aL4.price === 8 && h21aL4.chainLevel === 'L4' && h21aL4.playerDesc.includes('引爆'), 'sk_l4_21A detonate in shop at 8 expected');
+  const h22bL2 = skillById.get('sk_l2_22B');
+  const h22bL3 = skillById.get('sk_l3_22B');
+  const h22bL4 = skillById.get('sk_l4_22B');
+  assert(h22bL2 && h22bL2.inShop && h22bL2.price === 3 && h22bL2.chainLevel === 'L2' && h22bL2.playerDesc.includes('援护'), 'sk_l2_22B cover in shop at 3 expected');
+  assert(h22bL3 && h22bL3.inShop && h22bL3.price === 5 && h22bL3.chainLevel === 'L3' && h22bL3.playerDesc.includes('扣除 24 点生命'), 'sk_l3_22B self_damage in shop at 5 expected');
+  assert(h22bL4 && h22bL4.inShop && h22bL4.price === 8 && h22bL4.chainLevel === 'L4' && h22bL4.playerDesc.includes('锁血不死'), 'sk_l4_22B undying in shop at 8 expected');
   assert(statusById.get('st_prey') && statusById.get('st_prey').producedBy === '当前无直接产出', 'st_prey should have no direct producer after H02 v2');
 
   for (const s of payload.skills) {

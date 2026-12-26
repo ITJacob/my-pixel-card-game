@@ -32,7 +32,63 @@ function queueDeath(battle: Battle, attacker: Unit | null, victim: Unit): void {
   }
 }
 
-export function dealDamage(battle: Battle, attacker: Unit, victim: Unit, damage: number, isReflect = false, isDot = false): number {
+function applyResolvedDamage(
+  battle: Battle,
+  attacker: Unit,
+  target: Unit,
+  amount: number,
+  isReflect: boolean,
+  isDot: boolean,
+): number {
+  if (!target.alive) return 0;
+  const passiveDmg = isReflect || isDot;
+  let hpDamage = amount;
+  let absorbed = 0;
+  if (hpDamage > 0 && target.shields.length > 0) {
+    for (const sh of target.shields) {
+      if (hpDamage <= 0) break;
+      if (sh.remain <= 0 || sh.amount <= 0) continue;
+      const take = Math.min(sh.amount, hpDamage);
+      sh.amount -= take;
+      hpDamage -= take;
+      absorbed += take;
+    }
+    target.shields = target.shields.filter((sh) => sh.remain > 0 && sh.amount > 0);
+  }
+  if (hpDamage > 0 && target.hp - hpDamage < 1 && getStacks(target, 'undying') > 0) {
+    hpDamage = Math.max(0, target.hp - 1);
+  }
+  target.hp -= hpDamage;
+  battle.metrics[attacker.team].damage += hpDamage;
+  if (isReflect) battle.metrics[attacker.team].reflectDmg += hpDamage;
+  emit(battle, {
+    type: 'DamageApplied', unitId: attacker.id, targetId: target.id, team: attacker.team, value: hpDamage,
+    ...(absorbed > 0 ? { data: { absorbed } } : {}),
+  });
+  if (hpDamage > 0) queueDeath(battle, attacker, target);
+  if (!passiveDmg && amount > 0 && attacker.alive && target.alive) {
+    for (const status of target.statuses) {
+      const def = statusById(status.id);
+      if (status.remain > 0 && def?.trigger === 'on_damaged') {
+        battle.pendingTriggers.push({
+          kind: 'on_damaged', holderId: target.id, attackerId: attacker.id,
+          statusId: status.id, stacks: status.stacks,
+        });
+      }
+    }
+  }
+  return hpDamage;
+}
+
+export function dealDamage(
+  battle: Battle,
+  attacker: Unit,
+  victim: Unit,
+  damage: number,
+  isReflect = false,
+  isDot = false,
+  isDerived = false,
+): number {
   if (!victim.alive) return 0;
   const passiveDmg = isReflect || isDot;
   const hellMult = battle.hell ? HELL_DAMAGE_MULT : 1;
@@ -43,39 +99,23 @@ export function dealDamage(battle: Battle, attacker: Unit, victim: Unit, damage:
     emit(battle, { type: 'WardBlocked', unitId: attacker.id, targetId: victim.id, team: attacker.team, value: applied });
     return 0;
   }
-  let hpDamage = applied;
-  let absorbed = 0;
-  if (hpDamage > 0 && victim.shields.length > 0) {
-    for (const sh of victim.shields) {
-      if (hpDamage <= 0) break;
-      if (sh.remain <= 0 || sh.amount <= 0) continue;
-      const take = Math.min(sh.amount, hpDamage);
-      sh.amount -= take;
-      hpDamage -= take;
-      absorbed += take;
-    }
-    victim.shields = victim.shields.filter((sh) => sh.remain > 0 && sh.amount > 0);
-  }
-  victim.hp -= hpDamage;
-  battle.metrics[attacker.team].damage += hpDamage;
-  if (isReflect) battle.metrics[attacker.team].reflectDmg += hpDamage;
-  emit(battle, {
-    type: 'DamageApplied', unitId: attacker.id, targetId: victim.id, team: attacker.team, value: hpDamage,
-    ...(absorbed > 0 ? { data: { absorbed } } : {}),
-  });
-  if (hpDamage > 0) queueDeath(battle, attacker, victim);
-  if (!passiveDmg && applied > 0 && attacker.alive && victim.alive) {
-    for (const status of victim.statuses) {
-      const def = statusById(status.id);
-      if (status.remain > 0 && def?.trigger === 'on_damaged') {
-        battle.pendingTriggers.push({
-          kind: 'on_damaged', holderId: victim.id, attackerId: attacker.id,
-          statusId: status.id, stacks: status.stacks,
+  if (!passiveDmg && !isDerived && applied > 0) {
+    const link = victim.statuses.find((s) => s.remain > 0 && s.category === 'cover' && s.sourceId);
+    const guardian = link?.sourceId ? unitById(battle, link.sourceId) : null;
+    if (guardian?.alive && guardian !== victim && guardian.team === victim.team) {
+      const redirected = Math.floor(applied / 2);
+      if (redirected > 0) {
+        const selfTaken = applyResolvedDamage(battle, attacker, victim, applied - redirected, false, false);
+        emit(battle, {
+          type: 'DamageRedirected', unitId: victim.id, targetId: guardian.id, team: victim.team, value: redirected,
+          data: { attackerId: attacker.id },
         });
+        const guardTaken = applyResolvedDamage(battle, attacker, guardian, redirected, false, false);
+        return selfTaken + guardTaken;
       }
     }
   }
-  return hpDamage;
+  return applyResolvedDamage(battle, attacker, victim, applied, isReflect, isDot);
 }
 
 type DisplacePlan =
@@ -336,6 +376,12 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
       type: 'StatusAmplified', unitId: caster.id, targetId: target.id, team: caster.team, value: inst.stacks,
       data: { category: cat, before, after: inst.stacks },
     });
+  } else if (effect.type === 'self_damage') {
+    if (!caster.alive || isDying(battle, caster)) return;
+    const raw = Math.max(0, Math.round(effect.amount ?? 0));
+    const loss = Math.min(Math.max(0, caster.hp - 1), raw);
+    caster.hp -= loss;
+    emit(battle, { type: 'SelfDamageApplied', unitId: caster.id, team: caster.team, value: loss });
   } else if (effect.type === 'shield') {
     if (isDying(battle, target)) return;
     const amount = Math.max(0, Math.round(effect.amount ?? 0));
@@ -465,7 +511,16 @@ function effectTargets(battle: Battle, unit: Unit, sticky: Unit, effect: Effect,
       shape: 'single', target: { side: 'ally', area: { center: 'self', n: 99 }, pick: 'lowest_hp_percent', limit: 1 },
     });
   }
-  if (effect.onSelf) return [unit];
+  if (effect.onLowestOtherAlly) {
+    const others = battle.units
+      .filter((other) => other.alive && other.team === unit.team && other !== unit)
+      .sort((a, b) => a.hpSnapshot * b.maxHp - b.hpSnapshot * a.maxHp
+        || lrow(unit.team, a.row) - lrow(unit.team, b.row)
+        || lcol(unit.team, a.col) - lcol(unit.team, b.col)
+        || a.idx - b.idx);
+    return others.length ? [others[0]] : [];
+  }
+  if (effect.type === 'self_damage' || effect.onSelf) return [unit];
   if (!effect.target && !effect.shape) return victims;
   battle.overrideCount++;
   const narrowed = narrowBatch(batch, effect);
@@ -523,10 +578,13 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
         : (raw <= 0 ? 0 : Math.max(1, Math.round(raw / maxHits(batch))));
       const stackBonus = effect.perSelfStack ? getStacks(unit, effect.perSelfStack.category) * effect.perSelfStack.bonus : 0;
       const shieldBonus = effect.perSelfShieldPct ? Math.round(unit.shieldSnapshot * effect.perSelfShieldPct / 100) : 0;
+      const missingHpBonus = effect.perMissingHpPct
+        ? Math.round(Math.max(0, unit.maxHp - unit.hpSnapshot) * effect.perMissingHpPct / 100)
+        : 0;
       for (const victim of targets) {
         const categoryBonus = effect.bonusIfCategory && getStacks(victim, effect.bonusIfCategory) > 0 ? effect.bonusDmg ?? 0 : 0;
         if (categoryBonus > 0) battle.metrics[unit.team].preyBonusHits++;
-        total += dealDamage(battle, unit, victim, per + stackBonus + shieldBonus + categoryBonus);
+        total += dealDamage(battle, unit, victim, per + stackBonus + shieldBonus + missingHpBonus + categoryBonus);
       }
     } else {
       for (const victim of targets) {
