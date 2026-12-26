@@ -104,11 +104,11 @@
               <tr id="skill-def"><th scope="row">技能定义 <span class="mono">SkillDef</span></th><td>承载 target / shape / effects / prerequisite / defaultPolicy / describe 的独立资产</td><td>不是英雄字段、不是第五类资产</td><td><a href="skills.html#fields">字段表</a></td></tr>
               <tr id="status-def"><th scope="row">状态定义 <span class="mono">StatusDef</span></th><td>承载 duration / maxStacks / stackPolicy / trigger 等的独立资产</td><td>触发时点归它，不写在技能 effects 上</td><td><a href="statuses.html#fields">字段表</a></td></tr>
               <tr id="target-batch"><th scope="row">结算批 <span class="mono">TargetBatch</span></th><td>target / shape 构成的命中集缺省口径</td><td>effects 成员只能收窄、不改批级命中集</td><td><a href="effects.html#discipline">命中集口径</a></td></tr>
-              <tr id="talent-slot"><th scope="row">天赋槽</th><td>槽 0，随英雄自带、不可替换，可作前置链根</td><td>不是可购买槽、不被后继消耗</td><td><a href="skills.html#slots">4 槽与前置链</a></td></tr>
-              <tr id="prereq"><th scope="row">前置链 <span class="mono">Prereq</span></th><td>整备期声明的解锁边，前置在位后继才进刷新池</td><td>不是战斗内条件、不写进 when</td><td><a href="skills.html#slots">4 槽与前置链</a></td></tr>
-              <tr id="upgrade"><th scope="row">升级替换 <span class="mono">Upgrade</span></th><td>买后继占用前置所在装配槽、前置移出 Setup</td><td>不是第 5 槽、天赋槽 0 恒不替换</td><td><a href="skills.html#slots">4 槽与前置链</a></td></tr>
-              <tr id="tier"><th scope="row">链层 <span class="mono">Tier</span></th><td>技能池按结构位置分层 L0 / L1 / L2 / L3+</td><td>不是稀有度层、不等于强弱档</td><td><a href="skills.html#slots">4 槽与前置链</a></td></tr>
-              <tr id="depth"><th scope="row">链深 <span class="mono">Depth</span></th><td>从天赋根到当前节点的升级次数</td><td>不额外占槽，但每次升级消耗一次购买</td><td><a href="skills.html#slots">4 槽与前置链</a></td></tr>
+              <tr id="talent-slot"><th scope="row">天赋槽</th><td>独立天赋槽（槽外），随英雄自带、不可替换、不占装配槽，可作前置链根</td><td>不是可购买槽、不进商店、不被后继替换或消耗</td><td><a href="skills.html#slots">独立天赋与装配槽</a></td></tr>
+              <tr id="prereq"><th scope="row">前置链 <span class="mono">Prereq</span></th><td>链族谱指针（链内上一级 id），用于归链、低层与下一级商店可见计算</td><td>不限制购买覆盖哪个槽、不是战斗内条件</td><td><a href="skills.html#slots">独立天赋与装配槽</a></td></tr>
+              <tr id="upgrade"><th scope="row">升级替换 <span class="mono">Upgrade</span></th><td>4 个装配槽（槽 1–4）任意格可自由覆盖换购或重练，收新卡全款</td><td>被覆盖旧卡移出且不返金、不新增第 5 个装配槽、独立天赋恒不替换</td><td><a href="skills.html#slots">独立天赋与装配槽</a></td></tr>
+              <tr id="tier"><th scope="row">链层 <span class="mono">Tier</span></th><td>技能池按结构位置分层 L0 / L1 / L2 / L3+</td><td>与正式稀有度层分开；未定档期暂用链层占位价与权重</td><td><a href="skills.html#slots">独立天赋与装配槽</a></td></tr>
+              <tr id="depth"><th scope="row">链深 <span class="mono">Depth</span></th><td>从天赋根到当前节点的升级次数</td><td>不额外占装配槽，但每次升级消耗一次购买</td><td><a href="skills.html#slots">独立天赋与装配槽</a></td></tr>
               <tr id="policy"><th scope="row">出手策略 <span class="mono">Policy</span></th><td>技能自带的分支组声明，值对象</td><td>不是第五类资产、不是 AI 权重</td><td><a href="mechanics.html#band-five">出手策略</a></td></tr>
               <tr id="branch"><th scope="row">分支 <span class="mono">Branch</span></th><td>一条带条件、档位、sink 的候选出手声明</td><td>不是一张新卡</td><td><a href="mechanics.html#band-five">裁决链</a></td></tr>
             </tbody>
@@ -129,7 +129,7 @@
               <tr id="cond"><th scope="row">条件树 <span class="mono">Cond</span></th><td>封闭谓词 + all_of / any_of / not</td><td>不写自由表达式、不写 if 链</td><td><a href="mechanics.html#band-five">条件谓词</a></td></tr>
               <tr id="sink"><th scope="row">选择权 sink</th><td>分支争用的占用标识，同 sink 一次机会只结算一条</td><td>不是资源消耗量</td><td><a href="mechanics.html#band-five">裁决链</a></td></tr>
               <tr id="band"><th scope="row">档位 <span class="mono">band</span></th><td>封闭五档：反制 / 布设 / 生产 / 兑现 / 基础</td><td>不是优先级数值；值即仲裁优先级</td><td><a href="mechanics.html#band-five">五档职能</a></td></tr>
-              <tr id="slot-order"><th scope="row">槽位序 <span class="mono">slotOrder</span></th><td>同档破平序 = 槽位号，天赋槽 0 恒最先</td><td>不新增第三套排序</td><td><a href="mechanics.html#band-five">裁决链</a></td></tr>
+              <tr id="slot-order"><th scope="row">槽位序 <span class="mono">slotOrder</span></th><td>同档破平序：天赋恒最先，装配槽按槽位号</td><td>不新增第三套排序</td><td><a href="mechanics.html#band-five">裁决链</a></td></tr>
               <tr id="hex-distance"><th scope="row">格距 <span class="mono">HexDistance</span></th><td>两格间最少步数（cube 距离）</td><td><strong>不是欧氏距离</strong></td><td><a href="mechanics.html#hex-field">战场格盘</a></td></tr>
               <tr id="discounted-damage"><th scope="row">折价伤害</th><td>按形状最大命中数折算后的单目标伤害（<span class="mono">round(dmg / min(byShape, limit))</span>），使群伤期望总伤与单体持平</td><td>不是削弱，而是防止范围技能白赚倍率</td><td><a href="skills.html#fields">SkillDef 字段表</a></td></tr>
             </tbody>
@@ -177,7 +177,7 @@
               <tr><th scope="row"><span class="mono">INV-06</span></th><td>每次机会恰好结算 0 或 1 个行为及其目标</td></tr>
               <tr><th scope="row"><span class="mono">INV-07</span></th><td>band 取封闭五档（反制0 / 布设1 / 生产2 / 兑现3 / 基础4），禁止自由数值</td></tr>
               <tr><th scope="row"><span class="mono">INV-08</span></th><td>when 求值只读可见集、零写回、零抽样</td></tr>
-              <tr><th scope="row"><span class="mono">INV-09</span></th><td>同档破平只用 band → slotOrder(=槽位号) → 分支定义序</td></tr>
+              <tr><th scope="row"><span class="mono">INV-09</span></th><td>同档破平只用 band → slotOrder（天赋优先、装配槽按槽位号）→ 分支定义序</td></tr>
               <tr><th scope="row"><span class="mono">INV-10</span></th><td>粘滞目标只在失效时重选，判据集中在 targetLost</td></tr>
               <tr><th scope="row"><span class="mono">INV-11</span></th><td>describe 同时含条件 + 档位 + 效果数值，与 policy / effects 对齐</td></tr>
               <tr><th scope="row"><span class="mono">INV-12</span></th><td>观战控件不进模拟层；投降连结算标记也不改</td></tr>
@@ -218,7 +218,7 @@
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 2026-12-23 同步更新 · 纯静态版，手机/本地均可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-25 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

@@ -459,7 +459,7 @@ h1, h2, h3, p { margin-top: 0; }
   background: #f3ead5;
   min-width: 0;
 }
-.mini-slot.slot-0 { background: #ead9b9; }
+.mini-slot.slot-talent { background: #ead9b9; }
 .slot-index { font-size: .66rem; color: #766f61; }
 .slot-skill { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .goto-loadout-btn { margin-top: auto; font-size: .8rem; padding: .34rem .5rem; }
@@ -487,7 +487,7 @@ h1, h2, h3, p { margin-top: 0; }
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto repeat(2, minmax(0, 1fr));
   gap: .55rem;
 }
 .loadout-slot-card {
@@ -502,7 +502,7 @@ h1, h2, h3, p { margin-top: 0; }
   min-height: 0;
   overflow: hidden;
 }
-.slot-card-0 { background: #fbf3df; }
+.slot-card-talent { grid-column: 1 / -1; background: #fbf3df; }
 .slot-card-head { display: flex; justify-content: space-between; align-items: center; gap: .3rem; flex-wrap: wrap; flex: 0 0 auto; }
 .slot-badge { font-weight: 700; font-size: .76rem; }
 .slot-card-head .tag { font-size: .7rem; }
@@ -581,6 +581,8 @@ h1, h2, h3, p { margin-top: 0; }
 
 /* 商店 */
 .shop-head { margin-bottom: .3rem; }
+.shop-odds-line { margin: 0 0 .3rem; font-size: .75rem; flex: 0 0 auto; }
+.shop-current-slots { margin: 0 0 .35rem; font-size: .76rem; flex: 0 0 auto; }
 .shop-price-info { font-size: .8rem; font-weight: 700; }
 .skill-shop-count { font-size: .74rem; }
 .shop-to-formation, .refresh-shop-btn { font-size: .8rem; padding: .3rem .6rem; }
@@ -1275,7 +1277,6 @@ h1, h2, h3, p { margin-top: 0; }
   .enemy-skill-row { font-size: .64rem; padding: .1rem 0; }
   .enemy-skill-meta { font-size: .6rem; }
   .enemy-details summary { font-size: .64rem; margin-top: .1rem; }
-  .hero-shop-tab .shop-hint { display: none; }
   .hero-offer-list { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .35rem; }
   .hero-offer-card { padding: .28rem .38rem; gap: .3rem; }
   .hero-offer-info .tag { font-size: .62rem; }

@@ -37,8 +37,10 @@ export const MVP_HEROES = Object.fromEntries(
     hero.talent.prerequisite = null;
     hero.chain = hero.chain?.map((skill) => ({
       ...skill,
-      chainLevel: skill.id.includes('_l4_') ? 'L4' : 'L2',
-      prerequisite: skill.id.includes('_l4_') ? hero.chain?.[0]?.id : hero.talent.id,
+      chainLevel: skill.chainLevel ?? (skill.id.includes('_l4_') ? 'L4' : 'L2'),
+      prerequisite: skill.prerequisite !== undefined
+        ? skill.prerequisite
+        : (skill.id.includes('_l4_') ? hero.chain?.[0]?.id : hero.talent.id),
     }));
     hero.talent.describe = describeSkill(hero.talent);
     hero.chain = hero.chain?.map((skill) => ({ ...skill, describe: describeSkill(skill) }));

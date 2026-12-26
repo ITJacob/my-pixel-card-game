@@ -1,77 +1,207 @@
-import { MIN_ROUND, PRICES, PITY_K, QUOTAS, REFRESH_COST, SHOP_SLOTS, UNRATED_PRICE, WEIGHTS } from './config.js';
+import { HERO_OFFER_CHANCE_PERCENT, MIN_ROUND, PRICES, PITY_K, QUOTAS, REFRESH_COST, SHOP_SLOTS, UNRATED_CHAIN_PRICES, UNRATED_CHAIN_WEIGHTS, WEIGHTS, heroPrice } from './config.js';
 import { PLAYABLE_CATALOG } from './catalog.js';
 import { derive, SALT } from './seed.js';
+import { MVP_HEROES } from '../sim/content/index.js';
 import type { CommandResult, RunState, ShopOffer, CatalogEntry } from './types.js';
 import type { Rarity } from '../sim/types.js';
 
-export function isUnlocked(state: RunState, entry: CatalogEntry): boolean {
-  const prerequisite = entry.skill.prerequisite ?? null;
-  if (!prerequisite) return true;
-  return state.team.some((heroId) => state.roster[heroId]?.slots.includes(prerequisite));
+type PoolLevel = 'L1' | 'L2' | 'L3' | 'L4';
+
+export interface ShopSkillCandidate {
+  heroId: string;
+  entry: CatalogEntry;
 }
 
-export function visibleCatalog(state: RunState, catalog: CatalogEntry[] = PLAYABLE_CATALOG): CatalogEntry[] {
+export function chainLevelKey(entry: CatalogEntry): PoolLevel {
+  const raw = entry.chainLevel ?? entry.skill.chainLevel;
+  if (raw === 'L2' || raw === 'L3' || raw === 'L4') return raw;
+  if (raw === 'L1') return 'L1';
+  return entry.skill.prerequisite ? 'L2' : 'L1';
+}
+
+const LEVEL_RANK: Record<PoolLevel, number> = { L1: 1, L2: 2, L3: 3, L4: 4 };
+
+export function catalogPrice(entry: CatalogEntry): number {
+  return entry.rarity ? PRICES[entry.rarity] : UNRATED_CHAIN_PRICES[chainLevelKey(entry)];
+}
+
+function catalogMap(catalog: CatalogEntry[]): Map<string, CatalogEntry> {
+  return new Map(catalog.map((entry) => [entry.skill.id, entry]));
+}
+
+function chainRootId(entry: CatalogEntry, byId: Map<string, CatalogEntry>): string {
+  if (entry.chainRoot) return entry.chainRoot;
+  let current = entry;
+  const seen = new Set<string>([current.skill.id]);
+  while (current.skill.prerequisite) {
+    const nextId = current.skill.prerequisite;
+    if (seen.has(nextId)) return nextId;
+    seen.add(nextId);
+    const next = byId.get(nextId);
+    if (!next) return nextId;
+    current = next;
+  }
+  return current.skill.id;
+}
+
+function isChainAdapted(heroTalentId: string, chainRoot: string, byId: Map<string, CatalogEntry>): boolean {
+  if (chainRoot === heroTalentId) return true;
+  const rootEntry = byId.get(chainRoot);
+  return Boolean(rootEntry && (rootEntry.skill.prerequisite ?? null) === null);
+}
+
+export function chainEligibleIds(state: RunState, heroId: string, catalog: CatalogEntry[] = PLAYABLE_CATALOG): Set<string> {
+  const result = new Set<string>();
+  const hero = state.roster[heroId];
+  if (!hero) return result;
+  const equipped = new Set(hero.slots.filter((id): id is string => Boolean(id)));
+  const byId = catalogMap(catalog);
+  const groups = new Map<string, CatalogEntry[]>();
+  for (const entry of catalog) {
+    const root = chainRootId(entry, byId);
+    const list = groups.get(root) ?? [];
+    list.push(entry);
+    groups.set(root, list);
+  }
+
+  const talentId = MVP_HEROES[heroId]?.talent.id;
+  if (!talentId) return result;
+
+  for (const [root, rawGroup] of groups) {
+    if (!isChainAdapted(talentId, root, byId)) continue;
+    const group = [...rawGroup].sort((a, b) => LEVEL_RANK[chainLevelKey(a)] - LEVEL_RANK[chainLevelKey(b)] || a.skill.id.localeCompare(b.skill.id));
+    const held = group.filter((entry) => equipped.has(entry.skill.id));
+    const candidates = new Map<string, CatalogEntry>();
+    if (held.length === 0) {
+      const minRank = LEVEL_RANK[chainLevelKey(group[0])];
+      for (const entry of group) {
+        if (LEVEL_RANK[chainLevelKey(entry)] === minRank) candidates.set(entry.skill.id, entry);
+      }
+    } else {
+      for (const current of held) {
+        const rank = LEVEL_RANK[chainLevelKey(current)];
+        for (const entry of group) {
+          if (LEVEL_RANK[chainLevelKey(entry)] < rank || (entry.skill.prerequisite ?? null) === current.skill.id) {
+            candidates.set(entry.skill.id, entry);
+          }
+        }
+      }
+    }
+    for (const skillId of candidates.keys()) {
+      if (!equipped.has(skillId)) result.add(skillId);
+    }
+  }
+  return result;
+}
+
+export function visibleCatalogForHero(state: RunState, heroId: string, catalog: CatalogEntry[] = PLAYABLE_CATALOG): CatalogEntry[] {
+  const eligible = chainEligibleIds(state, heroId, catalog);
   return catalog.filter((entry) => {
-    if (!isUnlocked(state, entry)) return false;
+    if (!eligible.has(entry.skill.id)) return false;
     if (entry.rarity && state.round < MIN_ROUND[entry.rarity]) return false;
     if (entry.rarity && state.quotaUsed[entry.rarity] >= QUOTAS[entry.rarity]) return false;
     return true;
   });
 }
 
-function makeOffer(entry: CatalogEntry, round: number, slot: number, refresh: number): ShopOffer {
+export function shopSkillCandidates(state: RunState, catalog: CatalogEntry[] = PLAYABLE_CATALOG): ShopSkillCandidate[] {
+  const candidates: ShopSkillCandidate[] = [];
+  for (const heroId of Object.keys(state.roster)) {
+    for (const entry of visibleCatalogForHero(state, heroId, catalog)) {
+      candidates.push({ heroId, entry });
+    }
+  }
+  return candidates;
+}
+
+function makeSkillOffer(candidate: ShopSkillCandidate, round: number, refreshIndex: number, slot: number): ShopOffer {
   return {
-    id: `${round}:${refresh}:${slot}:${entry.skill.id}`,
-    skillId: entry.skill.id,
-    rarity: entry.rarity,
-    price: entry.rarity ? PRICES[entry.rarity] : UNRATED_PRICE,
+    id: `${round}:${refreshIndex}:${slot}:s:${candidate.heroId}:${candidate.entry.skill.id}`,
+    kind: 'skill',
+    heroId: candidate.heroId,
+    skillId: candidate.entry.skill.id,
+    rarity: candidate.entry.rarity,
+    price: catalogPrice(candidate.entry),
   };
 }
 
-function shopSaltBase(state: RunState): number {
-  return state.refreshIndex === 0 ? SALT.shop : SALT.refresh;
+function makeHeroOffer(heroId: string, round: number, refreshIndex: number, slot: number, price: number): ShopOffer {
+  return { id: `${round}:${refreshIndex}:${slot}:h:${heroId}`, kind: 'hero', heroId, price };
 }
 
-function drawRated(pool: CatalogEntry[], state: RunState, slot: number, forceHigh: boolean): CatalogEntry {
-  const salt = shopSaltBase(state) + state.refreshIndex * 16 + slot;
-  const tiers = (['T1', 'T2', 'T3', 'T4', 'T5'] as Rarity[]).filter((tier) => pool.some((entry) => entry.rarity === tier));
+function saltBase(refreshIndex: number): number {
+  return (refreshIndex === 0 ? SALT.shop : SALT.refresh) + refreshIndex * 16;
+}
+
+function drawUnratedCandidate(pool: ShopSkillCandidate[], salt: number, runSeed: number, round: number): ShopSkillCandidate {
+  const weights = pool.map((candidate) => UNRATED_CHAIN_WEIGHTS[chainLevelKey(candidate.entry)]);
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let value = derive(runSeed, round, salt) % total;
+  for (let index = 0; index < pool.length; index++) {
+    if (value < weights[index]) return pool[index];
+    value -= weights[index];
+  }
+  return pool[pool.length - 1];
+}
+
+function drawRatedCandidate(pool: ShopSkillCandidate[], salt: number, runSeed: number, round: number, forceHigh: boolean): ShopSkillCandidate {
+  const tiers = (['T1', 'T2', 'T3', 'T4', 'T5'] as Rarity[]).filter((tier) => pool.some((candidate) => candidate.entry.rarity === tier));
   const allowed = forceHigh ? tiers.filter((tier) => tier === 'T4' || tier === 'T5') : tiers;
   const usable = allowed.length ? allowed : tiers;
-  const total = usable.reduce((sum, tier) => sum + WEIGHTS[tier] * pool.filter((entry) => entry.rarity === tier).length, 0);
-  let value = derive(state.runSeed, state.round, salt) % total;
+  const total = usable.reduce((sum, tier) => sum + WEIGHTS[tier] * pool.filter((candidate) => candidate.entry.rarity === tier).length, 0);
+  let value = derive(runSeed, round, salt) % total;
   let selected = usable[usable.length - 1];
   for (const tier of usable) {
-    const weight = WEIGHTS[tier] * pool.filter((entry) => entry.rarity === tier).length;
+    const weight = WEIGHTS[tier] * pool.filter((candidate) => candidate.entry.rarity === tier).length;
     if (value < weight) {
       selected = tier;
       break;
     }
     value -= weight;
   }
-  const cards = pool.filter((entry) => entry.rarity === selected);
-  return cards[derive(state.runSeed, state.round, salt + SALT.shopCard) % cards.length];
+  const cards = pool.filter((candidate) => candidate.entry.rarity === selected);
+  return cards[derive(runSeed, round, salt + SALT.shopCard) % cards.length];
 }
 
 export function rollShop(source: RunState, catalog: CatalogEntry[] = PLAYABLE_CATALOG, countPity = true): RunState {
   const state = structuredClone(source);
-  let pool = visibleCatalog(state, catalog);
+  const refreshIndex = state.shopRefresh;
+  const baseSalt = saltBase(refreshIndex);
+  let pool = shopSkillCandidates(state, catalog);
+  const highPool = pool.filter((candidate) => candidate.entry.rarity === 'T4' || candidate.entry.rarity === 'T5');
   const canPity = state.round >= MIN_ROUND.T4;
-  const highPool = pool.filter((entry) => entry.rarity === 'T4' || entry.rarity === 'T5');
   const forceHigh = canPity && highPool.length > 0 && state.pityDry >= PITY_K;
-  const offers: ShopOffer[] = [];
-  for (let slot = 0; slot < SHOP_SLOTS && pool.length; slot++) {
-    let entry: CatalogEntry;
-    if (!pool.some((item) => item.rarity !== null)) {
-      const salt = shopSaltBase(state) + state.refreshIndex * 16 + slot;
-      entry = pool[derive(state.runSeed, state.round, salt) % pool.length];
-    } else {
-      entry = drawRated(pool, state, slot, forceHigh && slot === 0);
+
+  const unownedHeroes = state.heroShop.filter((id) => !state.roster[id] && Boolean(MVP_HEROES[id]));
+  let heroOfferHeroId: string | null = null;
+  let heroOfferSlot: number | null = null;
+  if (unownedHeroes.length > 0) {
+    const chanceRoll = derive(state.runSeed, state.round, baseSalt + SALT.heroOffer) % 100;
+    if (chanceRoll < HERO_OFFER_CHANCE_PERCENT) {
+      heroOfferHeroId = unownedHeroes[derive(state.runSeed, state.round, baseSalt + SALT.heroOfferPick) % unownedHeroes.length];
+      heroOfferSlot = derive(state.runSeed, state.round, baseSalt + SALT.heroOfferSlot) % SHOP_SLOTS;
     }
-    offers.push(makeOffer(entry, state.round, slot, state.refreshIndex));
-    pool = pool.filter((item) => item.skill.id !== entry.skill.id);
   }
+
+  const offers: ShopOffer[] = [];
+  let skillDraws = 0;
+  for (let slot = 0; slot < SHOP_SLOTS; slot++) {
+    if (slot === heroOfferSlot && heroOfferHeroId) {
+      offers.push(makeHeroOffer(heroOfferHeroId, state.round, refreshIndex, slot, heroPrice(state.purchasedHeroes)));
+      continue;
+    }
+    if (!pool.length) continue;
+    const salt = baseSalt + slot * 4;
+    const candidate = !pool.some((item) => item.entry.rarity !== null)
+      ? drawUnratedCandidate(pool, salt, state.runSeed, state.round)
+      : drawRatedCandidate(pool, salt, state.runSeed, state.round, forceHigh && skillDraws === 0);
+    skillDraws++;
+    offers.push(makeSkillOffer(candidate, state.round, refreshIndex, slot));
+    pool = pool.filter((item) => item !== candidate);
+  }
+
   state.shop = offers;
-  const hasHighOffer = offers.some((offer) => offer.rarity === 'T4' || offer.rarity === 'T5');
+  const hasHighOffer = offers.some((offer) => offer.kind === 'skill' && (offer.rarity === 'T4' || offer.rarity === 'T5'));
   if (forceHigh && hasHighOffer) {
     state.stats.pityTriggers++;
     state.pityDry = 0;
@@ -88,7 +218,7 @@ export function refreshShop(source: RunState, catalog: CatalogEntry[] = PLAYABLE
   if (source.gold < REFRESH_COST) return { ok: false, state: source, reason: '金币不足' };
   const state = structuredClone(source);
   state.gold -= REFRESH_COST;
-  state.refreshIndex++;
+  state.shopRefresh += 1;
   state.stats.refreshes++;
   return { ok: true, state: rollShop(state, catalog, false) };
 }

@@ -38,7 +38,7 @@
     var meta = el('div', 'codex-card__meta');
     meta.appendChild(el('span', 'codex-chip', s.faction));
     meta.appendChild(el('span', 'codex-chip', s.chainTag || s.chainLevel));
-    meta.appendChild(el('span', s.inShop ? 'codex-chip codex-chip--accent' : 'codex-chip', s.inShop ? '商店池 · 3 金' : '链池隔离 · 商店外'));
+    meta.appendChild(el('span', s.inShop ? 'codex-chip codex-chip--accent' : 'codex-chip', s.inShop ? s.priceLabel : '商店外'));
     head.appendChild(meta);
     art.appendChild(head);
 
@@ -72,7 +72,7 @@
     (s.effects.length ? s.effects : ['—']).forEach(function (e, idx) {
       fx.appendChild(el('span', idx === 0 ? 'codex-chip codex-chip--accent' : 'codex-chip', e));
     });
-    if (s.prereq) fx.appendChild(el('span', 'codex-chip', '前置：' + (s.prereqName || '指定技能')));
+    if (s.prereq) fx.appendChild(el('span', 'codex-chip', '链内上一级：' + (s.prereqName || '指定技能')));
     fx.appendChild(el('span', 'codex-chip', s.rarityLabel || '未定档'));
     art.appendChild(fx);
 
@@ -240,7 +240,10 @@
     shopFilterLabel.appendChild(el('span', null, '上架范围 '));
     var shopSel = el('select');
     shopSel.id = 'codex-skills-shop-filter';
-    [['all', '全部 52 张'], ['shop', '仅商店池（46 张）'], ['isolated', '仅隔离链卡（6 张）'], ['mvp', '仅 MVP 链卡（12 张）']].forEach(function (pair) {
+    var shopCount = DATA.skills.filter(function (s) { return s.inShop; }).length;
+    var isolatedCount = DATA.skills.length - shopCount;
+    var mvpChainCount = DATA.skills.filter(function (s) { return s.isMvpChain; }).length;
+    [['all', '全部 ' + DATA.skills.length + ' 张'], ['shop', '仅商店池（' + shopCount + ' 张）'], ['isolated', '仅商店外（' + isolatedCount + ' 张）'], ['mvp', '仅 MVP 链卡（' + mvpChainCount + ' 张）']].forEach(function (pair) {
       var o = el('option', null, pair[1]);
       o.value = pair[0];
       shopSel.appendChild(o);
@@ -266,7 +269,7 @@
       var slice = filtered.slice(shown, shown + BATCH);
       slice.forEach(function (s) { list.appendChild(skillCard(s)); });
       shown += slice.length;
-      if (status) status.textContent = '显示 ' + shown + ' / ' + filtered.length + ' 张（商店池 46 张，其余为图鉴保留资产）';
+      if (status) status.textContent = '显示 ' + shown + ' / ' + filtered.length + ' 张（商店池 ' + shopCount + ' 张，其余为图鉴保留资产）';
       if (more) more.hidden = shown >= filtered.length;
     }
 

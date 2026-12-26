@@ -2,7 +2,7 @@ import { LEGACY_SKILL_LIST, MVP_HEROES } from '../sim/content/index.js';
 import type { SkillDef } from '../sim/types.js';
 import type { CatalogEntry } from './types.js';
 
-const CATALOG_VERSION = '2026-12-23';
+const CATALOG_VERSION = '2026-12-25';
 
 function chainLevel(skill: SkillDef): CatalogEntry['chainLevel'] {
   if (skill.chainLevel && skill.chainLevel !== 'L0') return skill.chainLevel;
@@ -51,12 +51,17 @@ function chainRootOf(skill: SkillDef, byId: Map<string, SkillDef>): string {
   return current.id;
 }
 
+export const SHOP_EXCLUDED_SKILL_IDS: ReadonlySet<string> = new Set([
+  'sk_f04_courier',
+  'sk_f09_bank',
+]);
+
 const PLAYABLE_IDS = new Set(reachableCatalog(BASE_ENTRIES).map((entry) => entry.skill.id));
 const BY_ID = new Map(BASE_ENTRIES.map((entry) => [entry.skill.id, entry.skill]));
 
 export const CODEX_CATALOG: CatalogEntry[] = BASE_ENTRIES.map((entry) => ({
   ...entry,
-  shopPool: PLAYABLE_IDS.has(entry.skill.id),
+  shopPool: PLAYABLE_IDS.has(entry.skill.id) && !SHOP_EXCLUDED_SKILL_IDS.has(entry.skill.id),
   contentVersion: CATALOG_VERSION,
   chainRoot: chainRootOf(entry.skill, BY_ID),
 }));

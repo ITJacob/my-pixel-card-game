@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  SAVE_KEY, RECORDS_KEY, MAX_RECORDS,
+  SAVE_KEY, SAVE_VERSION, RECORDS_KEY, MAX_RECORDS,
   loadSavedRun, saveRun, clearSavedRun, isValidRunState,
   loadRecords, saveRecord, clearRecords, buildRunRecord, rankRecords, summarizeRecords,
 } from '../.test-dist/persistence.js';
@@ -73,11 +73,31 @@ test('corrupted or incompatible saves are rejected and cleaned up', () => {
   badTeam.team = ['not_in_roster'];
   assert.equal(isValidRunState(badTeam), false);
 
+  const badShop = structuredClone(valid);
+  badShop.shop = [{ id: 'x', kind: 'skill', heroId: badShop.team[0], skillId: 'missing_skill_id', rarity: null, price: 2 }];
+  assert.equal(isValidRunState(badShop), false);
+  const missingShop = structuredClone(valid);
+  delete missingShop.shop;
+  assert.equal(isValidRunState(missingShop), false);
+  const badRefresh = structuredClone(valid);
+  badRefresh.shopRefresh = -1;
+  assert.equal(isValidRunState(badRefresh), false);
+  const withHeroOffer = structuredClone(valid);
+  withHeroOffer.shop = [{ id: 'h1', kind: 'hero', heroId: withHeroOffer.heroShop[0], price: 30 }];
+  assert.equal(isValidRunState(withHeroOffer), true);
+
   for (const bad of [badHero, badSkill, badTeam, { ...valid, mode: 'unknown-mode' }]) {
-    storage.setItem(SAVE_KEY, JSON.stringify({ version: 1, runId: 'x', savedAt: 1, run: bad }));
+    storage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, runId: 'x', savedAt: 1, run: bad }));
     assert.equal(loadSavedRun(storage), null);
     assert.equal(storage.getItem(SAVE_KEY), null);
   }
+
+  const oldTalentInSlot0 = structuredClone(valid);
+  oldTalentInSlot0.roster[oldTalentInSlot0.team[0]].slots = [MVP_HEROES_TALENT(oldTalentInSlot0.team[0]), null, null, null];
+  assert.equal(isValidRunState(oldTalentInSlot0), false, '旧版槽内含天赋 id 的结构不再合法');
+  storage.setItem(SAVE_KEY, JSON.stringify({ version: 1, runId: 'old', savedAt: 1, run: oldTalentInSlot0 }));
+  assert.equal(loadSavedRun(storage), null, 'v1 旧存档被判不兼容并清理');
+  assert.equal(storage.getItem(SAVE_KEY), null);
 
   const wrongVersion = JSON.stringify({ version: 999, runId: 'x', savedAt: 1, run: valid });
   storage.setItem(SAVE_KEY, wrongVersion);
@@ -103,7 +123,7 @@ test('run save validation checks team size, board cells, round range and history
   const secondId = Object.keys(withSecond.roster).concat('h04A').find((id) => !withSecond.roster[id]) || 'h04A';
   withSecond.roster[secondId] = {
     heroId: secondId, col: 2, row: 7, line: 0,
-    slots: [MVP_HEROES_TALENT(secondId), null, null, null],
+    slots: [null, null, null, null],
   };
   withSecond.team = [base.team[0], secondId];
   assert.equal(isValidRunState(withSecond), true);

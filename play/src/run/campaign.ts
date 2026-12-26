@@ -20,7 +20,7 @@ export function createRun(runSeed: number): RunState {
     runSeed, mode: 'opening', round: 1, life: LIFE_START, gold: 0,
     opening, roster: {}, team: [], policies: {}, heroShop: [...HERO_IDS], shop: [], enemy: null,
     quotaUsed: { T1: 0, T2: 0, T3: 0, T4: 0, T5: 0 },
-    purchasedHeroes: 0, refreshIndex: 0, pityDry: 0, streakWin: 0, streakLoss: 0,
+    purchasedHeroes: 0, shopRefresh: 0, pityDry: 0, streakWin: 0, streakLoss: 0,
     history: [], lastSettlement: null,
     stats: {
       skillPurchases: 0, heroPurchases: 0, refreshes: 0, pityTriggers: 0,
@@ -53,7 +53,12 @@ export function playerUnitSetups(state: RunState): UnitSetup[] {
       col: heroState.col,
       row: heroState.row,
       line: heroState.line,
-      skills: heroState.slots.map((id) => id ? skillById(id) : null),
+      talent: hero.talent,
+      talentPolicy: heroState.talentPolicy ?? null,
+      skills: [0, 1, 2, 3].map((slot) => {
+        const id = heroState.slots[slot];
+        return id ? skillById(id) : null;
+      }),
       policies: [0, 1, 2, 3].map((slot) => state.policies[heroId]?.[slot] ?? null),
     };
   });
@@ -111,7 +116,7 @@ export function advanceAfterSettlement(source: RunState): RunState {
   if (source.mode !== 'settlement') throw new Error('当前没有可推进的结算');
   let state = structuredClone(source);
   if (state.round < ROUNDS) state.round++;
-  state.refreshIndex = 0;
+  state.shopRefresh = 0;
   state.enemy = generateEnemy(state.runSeed, state.round);
   state.mode = 'preparation';
   state = rollShop(state);

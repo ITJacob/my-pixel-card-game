@@ -11,7 +11,7 @@ export function intentPreviewCells(battle: Battle, team: 0 | 1): Cell[] {
   const keys = new Set<number>();
   for (const unit of battle.units) {
     if (!unit.alive || unit.team !== team || unit.intent.action !== 'skill') continue;
-    const skill = unit.skills.find((item) => item?.id === unit.intent.skillId);
+    const skill = unit.skills.find((item) => item?.id === unit.intent.skillId) ?? (unit.talent.id === unit.intent.skillId ? unit.talent : undefined);
     if (!skill || (skill.shape !== 'ring' && skill.shape !== 'line')) continue;
     const sticky = unitById(battle, unit.targetId) ?? unit;
     for (const key of shapeKeys(unit, sticky, resolveBatch(skill))) keys.add(key);

@@ -1,29 +1,41 @@
 import { runBattle } from '../sim/battle.js';
 import { advanceAfterSettlement, chooseOpeningHero, createRun, prepareBattle, settleBattle } from './campaign.js';
 import { buyHero, buySkill, setHeroActive } from './loadout.js';
+import { PLAYABLE_CATALOG } from './catalog.js';
 import type { RunState } from './types.js';
+
+const LEVEL_RANK: Record<string, number> = { L1: 1, L2: 2, L3: 3, L4: 4 };
+
+function skillRank(skillId: string | null): number {
+  if (!skillId) return 0;
+  const entry = PLAYABLE_CATALOG.find((item) => item.skill.id === skillId);
+  return entry ? (LEVEL_RANK[entry.chainLevel] ?? 1) : 2;
+}
 
 export function autoPrepare(source: RunState): RunState {
   let state = source;
-  for (const heroId of [...state.heroShop]) {
-    const bought = buyHero(state, heroId);
+  for (const offer of [...state.shop]) {
+    if (offer.kind !== 'hero') continue;
+    const bought = buyHero(state, offer.id);
     if (bought.ok) {
       state = bought.state;
-      if (state.team.length < 4) state = setHeroActive(state, heroId, true).state;
+      if (state.team.length < 4) state = setHeroActive(state, offer.heroId, true).state;
     }
   }
   for (const offer of [...state.shop]) {
-    let purchased = false;
-    for (const heroId of state.team) {
-      for (let slot = 1; slot <= 3; slot++) {
-        const result = buySkill(state, offer.id, heroId, slot);
-        if (result.ok) {
-          state = result.state;
-          purchased = true;
-          break;
-        }
+    if (offer.kind !== 'skill') continue;
+    const heroState = state.roster[offer.heroId];
+    if (!heroState) continue;
+    const incomingRank = skillRank(offer.skillId);
+    const candidates = [0, 1, 2, 3]
+      .filter((slot) => skillRank(heroState.slots[slot]) < incomingRank)
+      .sort((a, b) => skillRank(heroState.slots[a]) - skillRank(heroState.slots[b]) || a - b);
+    for (const slot of candidates) {
+      const result = buySkill(state, offer.id, slot);
+      if (result.ok) {
+        state = result.state;
+        break;
       }
-      if (purchased) break;
     }
   }
   return state;

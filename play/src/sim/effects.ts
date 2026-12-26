@@ -1,5 +1,5 @@
 import { statusById } from './content/index.js';
-import { COLS, ENERGY_MAX, GAUGE } from './constants.js';
+import { COLS, ENERGY_MAX, GAUGE, TALENT_SLOT } from './constants.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf, ringCells } from './geometry.js';
 import { unitById } from './policy.js';
@@ -160,8 +160,10 @@ function applyGaugeShift(target: Unit, effect: Effect, scale = 1): number {
   if (effect.cd) {
     const delta = effect.cd * scale;
     if (effect.slot !== undefined) {
-      if (effect.slot >= 0 && effect.slot < target.cd.length) target.cd[effect.slot] = Math.max(0, target.cd[effect.slot] + delta);
+      if (effect.slot === TALENT_SLOT) target.talentCd = Math.max(0, target.talentCd + delta);
+      else if (effect.slot >= 0 && effect.slot < target.cd.length) target.cd[effect.slot] = Math.max(0, target.cd[effect.slot] + delta);
     } else {
+      target.talentCd = Math.max(0, target.talentCd + delta);
       for (let slot = 0; slot < target.cd.length; slot++) target.cd[slot] = Math.max(0, target.cd[slot] + delta);
     }
   }
@@ -337,13 +339,17 @@ export function payChoice(battle: Battle, unit: Unit, choice: Choice): void {
     battle.statusReads++;
     zone.used = true;
   }
-  if (choice.kind === 'skill' && choice.skill && choice.slot >= 0) {
+  if (choice.kind === 'skill' && choice.skill) {
     unit.energy = Math.max(0, unit.energy - choice.skill.cost);
-    unit.cd[choice.slot] = choice.skill.cd;
-    battle.slotCasts[choice.slot] = (battle.slotCasts[choice.slot] ?? 0) + 1;
+    if (choice.slot === TALENT_SLOT) {
+      unit.talentCd = choice.skill.cd;
+    } else if (choice.slot >= 0 && choice.slot < unit.cd.length) {
+      unit.cd[choice.slot] = choice.skill.cd;
+      battle.slotCasts[choice.slot] = (battle.slotCasts[choice.slot] ?? 0) + 1;
+    }
     battle.metrics[unit.team].castsBySkill[choice.skill.id] = (battle.metrics[unit.team].castsBySkill[choice.skill.id] ?? 0) + 1;
   } else if (choice.kind === 'basic' && !battle.setup.noCdReset) {
-    unit.cd[0] = 0;
+    unit.talentCd = 0;
   }
 }
 

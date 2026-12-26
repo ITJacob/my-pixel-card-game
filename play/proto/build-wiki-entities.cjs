@@ -84,8 +84,8 @@ const POLICY_FAMILY = {
 };
 
 const HERO_SUMMARY = {
-  h04A: '近战位移链：先推开制造位移事实，再触发换位与近身震荡环。',
-  h05B: '中距围猎链：先给目标挂猎物标记，再拉近距离并兑现围杀伤害。',
+  h04A: '近战单链：先推开制造位移，再接换位、重击贴面单并引爆收割。',
+  h05B: '中距猎场链：天赋圈定猎场铺格域，L2 套索定身（持有期间不能自主移动），L3 圈内直线穿刺，L4 圈内重锤收网。',
   h14A: '远程养命链：给队友预服增益，低血量时急救并等待到期反哺。',
   h15A: '前排根须链：叠加根须层数，按周期回复生命并随层数强化反击。',
   h21A: '中距仓位链：叠加污水层数，达到层数门槛后清空引爆。',
@@ -150,8 +150,10 @@ function createBuilderHelpers(src) {
         return effect.dir === 'swap'
           ? { text: `与目标交换位置${scopeNote}`, step: '换位' }
           : { text: `${effect.dir === 'pull' ? '拉拽' : '击退'} ${effect.n ?? 1} 格${scopeNote}`, step: `${effect.dir === 'pull' ? '拉' : '推'} ${effect.n ?? 1} 格` };
-      case 'mark':
-        return { text: `施加「${labels.categoryLabel(effect.category)}」标记（${effect.ticks ?? 1} 拍）${scopeNote}`, step: `${labels.categoryLabel(effect.category)} ${effect.ticks ?? 1}拍` };
+      case 'mark': {
+        const ruleNote = effect.category === 'snare' ? '（持有期间不能自主移动）' : '';
+        return { text: `施加「${labels.categoryLabel(effect.category)}」标记（${effect.ticks ?? 1} 拍）${ruleNote}${scopeNote}`, step: `${labels.categoryLabel(effect.category)} ${effect.ticks ?? 1}拍` };
+      }
       case 'mount_status':
         return { text: `附加「${labels.statusName(effect.statusId)}」${scopeNote}`, step: labels.statusName(effect.statusId) };
       case 'hex_zone':
@@ -186,15 +188,19 @@ function createBuilderHelpers(src) {
     const cast = (skill.castTime ?? 0) > 0 ? `、吟唱 ${skill.castTime} 拍` : '';
     const playerDesc = `触发条件：${cond}；效果：${rendered.map((item) => item.text).join('，') || '不写入数值效果'}（耗能量 ${skill.cost}、冷却 ${skill.cd}${cast}）。`;
     const firstDamage = skill.effects.find((effect) => effect.type === 'damage');
+    const detonate = skill.effects.find((effect) => effect.type === 'detonate_category');
     const rawDamage = firstDamage ? (firstDamage.dmg ?? skill.dmg ?? 0) : null;
     const perHitDamage = rawDamage === null || rawDamage <= 0
       ? 0
       : Math.max(1, Math.round(rawDamage / Math.max(1, targeting.maxHits(batch))));
+    const perDetonate = detonate ? (detonate.baseDmg ?? 0) + (detonate.perStackDmg ?? 0) : 0;
     return {
       playerDesc,
       effectSteps: rendered.map((item) => item.step),
       perHitDamage,
-      damageLabel: rawDamage === null ? '功能型' : `${perHitDamage} 点/目标`,
+      damageLabel: rawDamage !== null
+        ? `${perHitDamage} 点/目标`
+        : (detonate ? `${perDetonate} 点（引爆/层）` : '功能型'),
     };
   }
 
@@ -254,8 +260,10 @@ function buildEntitiesPayload() {
       rarity: entry.rarity,
       rarityLabel: entry.rarity || '未定档',
       inShop,
-      price: inShop ? runConfig.UNRATED_PRICE : null,
-      priceLabel: inShop ? '未定档 · 3 金' : '链池隔离 · 商店外',
+      price: inShop ? (entry.rarity ? runConfig.PRICES[entry.rarity] : runConfig.UNRATED_CHAIN_PRICES[entry.chainLevel]) : null,
+      priceLabel: inShop
+        ? (entry.rarity ? `${entry.rarity} · ${runConfig.PRICES[entry.rarity]} 金` : `未定档 · ${runConfig.UNRATED_CHAIN_PRICES[entry.chainLevel]} 金`)
+        : '商店外',
       isMvpChain: mvpChainIds.has(s.id),
       pending: entry.rarity === null,
       dmg: s.dmg ?? s.effects.find((effect) => effect.type === 'damage')?.dmg ?? 0,
@@ -290,7 +298,7 @@ function buildEntitiesPayload() {
 
   function mvpStatusNote(statusDef, effectText) {
     if (statusDef.id === 'st_breach') return '破壁类别载体：敌方绝对护壁在拍边界读到该类别即全队破防。';
-    if (statusDef.id === 'st_prey') return '猎物层数由围猎链条件与加成读取；状态定义本身的触发效果列表为空。';
+    if (statusDef.id === 'st_prey') return '猎物标记类别载体：状态定义本身的触发效果列表为空；h05B 已改为格域与围困定身链，本状态当前无直接产出技能，保留图鉴备查。';
     if (statusDef.id === 'st_sewage') return '污水层数由引爆成员读取并清空；状态定义本身的触发效果列表为空。';
     const triggerName = {
       on_applied: '挂载', on_opportunity: '出手机会', on_damaged: '受击',
@@ -372,13 +380,14 @@ function buildEntitiesPayload() {
   const shopSkillCount = skills.filter((skill) => skill.inShop).length;
   const payload = {
     meta: {
-      updatedAt: '2026-12-23',
+      updatedAt: '2026-12-25',
       skillCount: skills.length,
       shopSkillCount,
       shopPoolCount: shopSkillCount,
       isolatedSkillCount: skills.filter((skill) => !skill.inShop).length,
       mvpChainSkillCount: skills.filter((skill) => skill.isMvpChain).length,
-      unratedPrice: runConfig.UNRATED_PRICE,
+      unratedChainPrices: runConfig.UNRATED_CHAIN_PRICES,
+      unratedChainWeights: runConfig.UNRATED_CHAIN_WEIGHTS,
       mvpHeroCount: mvpHeroes.length,
       statusCount: statuses.length,
       mvpStatusCount: statuses.filter((status) => status.mvpImplemented).length,
@@ -401,8 +410,8 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 52, `skills=${payload.skills.length} (expected 52)`);
-  assert(payload.meta.shopSkillCount === 46 && payload.meta.isolatedSkillCount === 6, 'shop pool must be 46 reachable + 6 isolated');
+  assert(payload.skills.length === 54, `skills=${payload.skills.length} (expected 54)`);
+  assert(payload.meta.shopSkillCount === 46 && payload.meta.isolatedSkillCount === 8, 'shop pool must be 46 in shop + 8 outside shop');
   assert(payload.mvpHeroes.length === 6, 'mvpHeroes must be 6');
   assert(payload.statuses.length === 26, 'statuses must be 26');
   assert(payload.statuses.filter((s) => s.mvpImplemented).length === 6, '6 MVP statuses expected');
@@ -435,6 +444,11 @@ function runSelfChecks(payload, content) {
   }
   const pawn = skillById.get('sk_f04_pawn');
   assert(pawn && !pawn.playerDesc.includes('到期') && pawn.playerDesc.includes('量表 -6'), 'sk_f04_pawn timing/gauge mismatch');
+  const h05bL2 = skillById.get('sk_l2_05B');
+  const h05bL3 = skillById.get('sk_l3_05B');
+  assert(h05bL2 && h05bL2.inShop && h05bL2.price === 3 && h05bL2.playerDesc.includes('不能自主移动'), 'sk_l2_05B snare rule note missing');
+  assert(h05bL3 && h05bL3.inShop && h05bL3.price === 5 && h05bL3.playerDesc.includes('22 点伤害'), 'sk_l3_05B per-target damage 22 expected');
+  assert(statusById.get('st_prey') && statusById.get('st_prey').producedBy === '当前无直接产出', 'st_prey should have no direct producer after H02 v2');
 
   for (const s of payload.skills) {
     assert(s.playerDesc && s.playerDesc.length <= 280, `playerDesc length ${s.id}: ${s.playerDesc.length}`);
@@ -443,7 +457,10 @@ function runSelfChecks(payload, content) {
       assert(!s.playerDesc.includes(bad), `forbidden term "${bad}" in ${s.id}`);
     }
     assert(!s.playerDesc.includes(s.id), `raw skill id leaked in playerDesc ${s.id}`);
-    if (s.isMvpChain) assert(s.inShop && s.price === 3, `MVP chain must be in shop at unrated price ${s.id}`);
+    if (s.isMvpChain) {
+      const expectedPrice = s.chainLevel === 'L1' ? 2 : s.chainLevel === 'L2' ? 3 : s.chainLevel === 'L3' ? 5 : 8;
+      assert(s.inShop && s.price === expectedPrice, `MVP chain must be in shop at chain-level price ${s.id}`);
+    }
   }
 
   const serialized = JSON.stringify(payload);

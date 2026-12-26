@@ -7,7 +7,8 @@ export interface HeroRunState {
   col: number;
   row: number;
   line: Line;
-  slots: [string, string | null, string | null, string | null];
+  slots: [string | null, string | null, string | null, string | null];
+  talentPolicy?: string | null;
 }
 
 export interface CatalogEntry {
@@ -19,12 +20,23 @@ export interface CatalogEntry {
   chainRoot?: string | null;
 }
 
-export interface ShopOffer {
+export interface SkillShopOffer {
   id: string;
+  kind: 'skill';
+  heroId: string;
   skillId: string;
   rarity: Rarity | null;
   price: number;
 }
+
+export interface HeroShopOffer {
+  id: string;
+  kind: 'hero';
+  heroId: string;
+  price: number;
+}
+
+export type ShopOffer = SkillShopOffer | HeroShopOffer;
 
 export interface EnemyUnitIntel {
   heroId: string;
@@ -89,7 +101,7 @@ export interface RunState {
   enemy: EnemyIntel | null;
   quotaUsed: Record<Rarity, number>;
   purchasedHeroes: number;
-  refreshIndex: number;
+  shopRefresh: number;
   pityDry: number;
   streakWin: number;
   streakLoss: number;

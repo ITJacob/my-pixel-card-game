@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   BASE_HEROES, BASE_TALENTS, GAUGE, MVP_HEROES, STATUS_BY_ID, assertBand, choose, createBattle,
   describeBranch, evalWhen, lineCells, narrowBatch, PREDICATE_REGISTRY, policyBranches, runBattle,
-  runToEnd, selectVictims, skillById, step, targetLost, toCube, hexDist,
+  runToEnd, selectVictims, skillById, step, targetLost, toCube, hexDist, TALENT_SLOT,
 } from '../../.test-dist/sim/index.js';
 import { flushEffects, flushTriggers, payChoice, resolveAction } from '../../.test-dist/sim/effects.js';
 import { maxHits, shapeKeys } from '../../.test-dist/sim/targeting.js';
@@ -11,10 +11,12 @@ import { maxHits, shapeKeys } from '../../.test-dist/sim/targeting.js';
 function duelSetup(skillA, skillB, opts = {}) {
   const heroA = { ...BASE_HEROES[0], range: 4, line: 0, talent: skillA };
   const heroB = { ...BASE_HEROES[1], range: 4, line: 0, talent: skillB };
+  const polA = opts.policiesA ?? [null, null, null, null];
+  const polB = opts.policiesB ?? [null, null, null, null];
   return {
     teams: [
-      [{ hero: heroA, col: 4, row: 6, line: 0, skills: [skillA, ...(opts.extraA ?? [])], policies: opts.policiesA ?? [null, null, null, null] }],
-      [{ hero: heroB, col: 4, row: 5, line: 0, skills: [skillB, ...(opts.extraB ?? [])], policies: opts.policiesB ?? [null, null, null, null] }],
+      [{ hero: heroA, col: 4, row: 6, line: 0, talent: skillA, talentPolicy: polA[0] ?? null, skills: [...(opts.extraA ?? []), null, null, null].slice(0, 4), policies: [polA[1] ?? null, polA[2] ?? null, polA[3] ?? null, null] }],
+      [{ hero: heroB, col: 4, row: 5, line: 0, talent: skillB, talentPolicy: polB[0] ?? null, skills: [...(opts.extraB ?? []), null, null, null].slice(0, 4), policies: [polB[1] ?? null, polB[2] ?? null, polB[3] ?? null, null] }],
     ],
   };
 }
@@ -45,8 +47,8 @@ test('castTime=1 resolves on next tick boundary, deducts energy/CD at start and 
   assert.ok(!battle.log.some((e) => e.type === 'CastCompleted' && e.tick === 1));
   assert.equal(enemy.hp, hpBefore);
   assert.equal(caster.energy, 3);
-  assert.equal(caster.cd[0], 6);
-  assert.equal(caster.casting, 0);
+  assert.equal(caster.talentCd, 6);
+  assert.equal(caster.casting, TALENT_SLOT);
 
   enemy.gauge = GAUGE;
   step(battle);
@@ -68,7 +70,7 @@ test('castTime=2 completes at boundary of tick + 2 and never overdraws energy', 
   const battle = createBattle(102, setup);
   step(battle);
   assert.equal(battle.units[0].energy, 1);
-  assert.equal(battle.units[0].cd[0], 8);
+  assert.equal(battle.units[0].talentCd, 8);
   step(battle);
   assert.equal(battle.castDone, 0);
   assert.ok(battle.units[0].energy >= 0);
@@ -102,7 +104,7 @@ test('boundary heal cannot revive units in pendingDeaths', () => {
   });
   const healerHero = { ...BASE_HEROES[0], talent: healSkill };
   const setup = duelSetup(killerSkill, instantSkill('target_dummy', { effects: [] }));
-  setup.teams[0].push({ hero: healerHero, col: 5, row: 6, line: 0, skills: [healSkill], policies: [null] });
+  setup.teams[0].push({ hero: healerHero, col: 5, row: 6, line: 0, skills: [], policies: [] });
   const battle = createBattle(104, setup);
   const killer = battle.units.find((u) => u.team === 0 && u.idx === 0);
   const target = battle.units.find((u) => u.team === 1);
@@ -127,7 +129,7 @@ test('ring center=self, narrowBatch radius preservation, ray lineCells and multi
     effects: [{ type: 'damage', dmg: 12 }],
   });
   const setup = duelSetup(batchSkill, instantSkill('far_target', { effects: [] }));
-  setup.teams[0].push({ hero: BASE_HEROES[0], col: 5, row: 6, line: 0, skills: [BASE_TALENTS.t1], policies: [null] });
+  setup.teams[0].push({ hero: BASE_HEROES[0], col: 5, row: 6, line: 0, skills: [], policies: [] });
   const battle = createBattle(105, setup);
   const unit = battle.units.find((u) => u.team === 0 && u.idx === 0);
   const ally = battle.units.find((u) => u.team === 0 && u.idx === 1);
@@ -225,14 +227,18 @@ test('MVP and effect.dmg skills discount per maxHits(batch) even on single targe
   }, victim);
   assert.equal(hp - victim.hp, 9);
 
-  const mvpRing = MVP_HEROES.h04A.chain[1];
+  const mvpRing = instantSkill('effect_ring_three_explicit_dmg', {
+    shape: 'ring', radius: 1,
+    target: { side: 'enemy', pick: 'stable', limit: 3 },
+    effects: [{ type: 'damage', dmg: 34 }],
+  });
   const battle2 = createBattle(109, duelSetup(mvpRing, instantSkill('single_victim_2', { effects: [] })));
   const target2 = battle2.units[1];
   const hp2 = target2.hp;
   resolveAction(battle2, battle2.units[0], {
     band: mvpRing.band, slot: 0, order: 0, kind: 'skill', skill: mvpRing, label: mvpRing.name, reason: '测试',
   }, target2);
-  assert.equal(hp2 - target2.hp, Math.round(30 / 3));
+  assert.equal(hp2 - target2.hp, Math.round(34 / 3));
 });
 
 test('setPolicy-style unit.policies override MVP when and band, and band domain rejects out-of-range values', () => {
@@ -241,15 +247,18 @@ test('setPolicy-style unit.policies override MVP when and band, and band domain 
   const battle = createBattle(110, setup);
   const unit = battle.units[0];
   unit.targetId = battle.units[1].id;
-  unit.skills = [null, mvpSkill, null, null];
+  unit.talent = { ...mvpSkill, id: 'policy_noop_talent', cost: 99 };
+  unit.talentPolicy = null;
+  unit.talentCd = 0;
+  unit.skills = [mvpSkill, null, null, null];
   unit.cd = [0, 0, 0, 0];
-  unit.policies = [null, 'always', null, null];
+  unit.policies = ['always', null, null, null];
   unit.targetId = battle.units[1].id;
   unit.energy = 10;
   battle.units[1].displacedTick = -1;
   const chosen = choose(battle, unit);
   assert.equal(chosen.skill?.id, mvpSkill.id, '覆盖为 always 后不应被 MVP 默认 target_displaced 条件拦截');
-  unit.policies[1] = 'peril';
+  unit.policies[0] = 'peril';
   unit.hpSnapshot = Math.floor(unit.maxHp * 0.2);
   const perilChosen = choose(battle, unit);
   assert.equal(perilChosen.skill?.id, mvpSkill.id);
@@ -267,10 +276,13 @@ test('policy contract: twin branches, battle sink mutual exclusion, chance=false
   const setup = duelSetup(talent, instantSkill('twin_foe', { cost: 99, effects: [] }), {
     policiesA: [null, 'twin', null, null], extraA: [neverSkill],
   });
-  setup.teams[0][0].skills = [neverSkill, talent];
+  setup.teams[0][0].talent = neverSkill;
+  setup.teams[0][0].talentPolicy = null;
+  setup.teams[0][0].skills = [talent, neverSkill, null, null];
+  setup.teams[0][0].policies = ['twin', null, null, null];
   setup.teams[0].push({
     hero: { ...BASE_HEROES[0], range: 4, talent: neverSkill }, col: 5, row: 6, line: 0,
-    skills: [neverSkill, talent], policies: [null, 'twin'],
+    talent: neverSkill, skills: [talent, neverSkill, null, null], policies: ['twin', null, null, null],
   });
   const battle = createBattle(112, setup);
   battle.phase = 'night';
@@ -328,7 +340,7 @@ test('ally-batch castTime>0 skills still hit enemy override targets and log real
   const setup = duelSetup(guardSkill, idleSkill);
   setup.teams[0].push({
     hero: { ...BASE_HEROES[1], range: 4, line: 0, talent: idleSkill },
-    col: 3, row: 6, line: 0, skills: [idleSkill], policies: [null],
+    col: 3, row: 6, line: 0, skills: [], policies: [],
   });
   const battle = createBattle(201, setup);
   const caster = battle.units[0];
@@ -392,7 +404,7 @@ test('flushTriggers honors StatusDef.radius > 1 for ring triggers', () => {
     const setup = duelSetup(idle, idle);
     setup.teams[0].push({
       hero: { ...BASE_HEROES[1], range: 4, line: 0, talent: idle },
-      col: 4, row: 9, line: 0, skills: [idle], policies: [null],
+      col: 4, row: 9, line: 0, skills: [], policies: [],
     });
     const battle = createBattle(204, setup);
     const holder = battle.units[0];
@@ -416,6 +428,8 @@ test('MVP category predicates track status.used on payChoice and describe uses n
   const battle = createBattle(205, setup);
   const unit = battle.units[0];
   const enemy = battle.units[1];
+  unit.talent = instantSkill('noop_pred_talent', { cost: 99, when: { type: 'chance' } });
+  unit.talentCd = 0;
   unit.targetId = enemy.id;
   for (const [pred, holder, category] of [
     [{ type: 'self_has_category', category: 'root', minStacks: 1 }, unit, 'root'],

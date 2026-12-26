@@ -15,7 +15,8 @@ const CATEGORY_NAMES: Record<string, string> = {
   mark: '标记', zone: '格域', prey: '猎物', dawn: '预服', root: '根须', sewage: '污水',
   affliction: '苦难', breach: '破壁', ledger: '挂账', vigil: '值守', quarry: '围猎',
   lease: '借约', debt: '债约', ban: '禁令', hack: '扭曲', appraise: '估价', oath: '誓约',
-  shepherd: '追偿', appetite: '欲望', exposed: '破绽', parts: '零件',
+  shepherd: '追偿', appetite: '欲望', exposed: '破绽', parts: '零件', waybill: '面单',
+  snare: '围困',
 };
 
 const STATUS_NAMES: Record<string, string> = {
@@ -42,6 +43,7 @@ const STRING_TEXT: Record<string, string> = {
   hp_percent: `目标生命比例低于 ${HP_TIERS.normal}%`,
   phase_is: '当前为白昼相位',
   in_zone: '目标处于生效格域内',
+  not_in_zone: '目标不在生效格域内',
 };
 
 export function policyBandValue(policy?: string | null): Band {

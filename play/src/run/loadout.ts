@@ -2,8 +2,9 @@ import { MVP_HEROES } from '../sim/content/index.js';
 import { ownHalf } from '../sim/geometry.js';
 import { COLS, ROWS } from '../sim/constants.js';
 import { isPolicyId } from '../sim/policy.js';
-import { HERO_PRICES, MAX_TEAM, QUOTAS } from './config.js';
+import { MAX_TEAM, QUOTAS } from './config.js';
 import { catalogEntry, PLAYABLE_CATALOG } from './catalog.js';
+import { visibleCatalogForHero } from './shop.js';
 import type { CommandResult, HeroRunState, RunState, CatalogEntry } from './types.js';
 import type { Line, SkillDef } from '../sim/types.js';
 
@@ -17,26 +18,25 @@ export function createHeroState(heroId: string, index: number): HeroRunState {
     col: POSITION_COLS[index % POSITION_COLS.length],
     row: line === 0 ? 6 : 9,
     line,
-    slots: [hero.talent.id, null, null, null],
+    slots: [null, null, null, null],
+    talentPolicy: null,
   };
 }
 
-export function heroPrice(purchasedCount: number): number {
-  const index = Math.min(Math.max(0, Math.floor(purchasedCount)), HERO_PRICES.length - 1);
-  return HERO_PRICES[index];
-}
-
-export function buyHero(source: RunState, heroId: string): CommandResult {
+export function buyHero(source: RunState, offerId: string): CommandResult {
   if (source.mode !== 'preparation') return { ok: false, state: source, reason: '当前不在整备期' };
+  const offer = source.shop.find((item) => item.kind === 'hero' && item.id === offerId);
+  if (!offer || offer.kind !== 'hero') return { ok: false, state: source, reason: '商店条目已失效' };
+  const heroId = offer.heroId;
   if (!source.heroShop.includes(heroId) || source.roster[heroId]) return { ok: false, state: source, reason: '英雄不可购买' };
-  const price = heroPrice(source.purchasedHeroes);
-  if (source.gold < price) return { ok: false, state: source, reason: `需要 ${price} 金币` };
+  if (source.gold < offer.price) return { ok: false, state: source, reason: '金币不足' };
   const state = structuredClone(source);
-  state.gold -= price;
+  state.gold -= offer.price;
   state.purchasedHeroes++;
   state.stats.heroPurchases++;
   state.roster[heroId] = createHeroState(heroId, Object.keys(state.roster).length);
   state.heroShop = state.heroShop.filter((id) => id !== heroId);
+  state.shop = state.shop.filter((item) => item.id !== offerId);
   if (Object.keys(state.roster).length === Object.keys(MVP_HEROES).length && state.stats.allHeroesRound === null) {
     state.stats.allHeroesRound = state.round;
   }
@@ -100,29 +100,23 @@ export interface SkillPurchaseInspection {
   reason: string;
 }
 
-export function inspectSkillPurchase(source: RunState, offerId: string, heroId: string, targetSlot: number,
+export function inspectSkillPurchase(source: RunState, offerId: string, targetSlot: number,
   catalog: CatalogEntry[] = PLAYABLE_CATALOG): SkillPurchaseInspection {
   const fail = (reason: string): SkillPurchaseInspection => ({ ok: false, reason });
   if (source.mode !== 'preparation') return fail('当前不在整备期');
-  if (!source.team.includes(heroId)) return fail('英雄未出战');
-  if (!Number.isInteger(targetSlot) || targetSlot < 1 || targetSlot > 3) return fail('槽 0 不可替换');
-  const offer = source.shop.find((item) => item.id === offerId);
-  if (!offer) return fail('商店条目已失效');
+  const offer = source.shop.find((item) => item.kind === 'skill' && item.id === offerId);
+  if (!offer || offer.kind !== 'skill') return fail('商店条目已失效');
+  if (!Number.isInteger(targetSlot) || targetSlot < 0 || targetSlot > 3) return fail('装配槽无效（须为槽 1–4）');
   const entry = catalogEntry(offer.skillId, catalog);
   if (!entry) return fail('技能不在当前池');
+  const hero = source.roster[offer.heroId];
+  if (!hero) return fail('英雄不在名册');
   if (offer.rarity && source.quotaUsed[offer.rarity] >= QUOTAS[offer.rarity]) return fail('该档购买配额已用完');
   if (source.gold < offer.price) return fail('金币不足');
-  const hero = source.roster[heroId];
-  const prerequisite = entry.skill.prerequisite ?? null;
-  if (prerequisite) {
-    const prerequisiteSlot = hero.slots.indexOf(prerequisite);
-    if (prerequisiteSlot < 0) return fail('该英雄缺少前置');
-    if (prerequisiteSlot === 0 && hero.slots[targetSlot] !== null) return fail('天赋后继需要空槽');
-    if (prerequisiteSlot > 0 && prerequisiteSlot !== targetSlot) return fail('后继必须覆盖前置所在槽');
-  } else if (hero.slots[targetSlot] !== null) {
-    return fail('基础技能只能填入空槽');
+  if (hero.slots.includes(entry.skill.id)) return fail('该英雄已装备此技能');
+  if (!visibleCatalogForHero(source, offer.heroId, catalog).some((item) => item.skill.id === entry.skill.id)) {
+    return fail('装备已变化，请刷新商店');
   }
-  if (hero.slots.includes(entry.skill.id)) return fail('该英雄已装配此技能');
   return { ok: true, reason: '' };
 }
 
@@ -170,29 +164,30 @@ export function chainDepthProgress(skill: SkillDef | null, catalog: CatalogEntry
     }
   }
   const head = remainingLevels === 0 ? '已达 L4（距 L4 剩余 0 级）' : `距 L4 剩余 ${remainingLevels} 级`;
-  const tail = upgradesToL4 !== null ? ` · 当前可购后继链需 ${upgradesToL4} 次升级` : ' · 当前商店池尚未接通后续链';
+  const tail = upgradesToL4 !== null ? ` · 当前链需 ${upgradesToL4} 次升级` : '';
   return {
     level, targetLevel: 4, remainingLevels, upgradesToL4,
     nextSkillId: nextEntry?.skill.id ?? null,
-    text: `${head}${tail}`,
+    text: remainingLevels > 0 && upgradesToL4 === null ? '无固定升级后继 · 可自由换购商店技能' : `${head}${tail}`,
   };
 }
 
-export function buySkill(source: RunState, offerId: string, heroId: string, targetSlot: number,
+export function buySkill(source: RunState, offerId: string, targetSlot: number,
   catalog: CatalogEntry[] = PLAYABLE_CATALOG): CommandResult {
-  const inspection = inspectSkillPurchase(source, offerId, heroId, targetSlot, catalog);
+  const inspection = inspectSkillPurchase(source, offerId, targetSlot, catalog);
   if (!inspection.ok) return { ok: false, state: source, reason: inspection.reason };
-  const offer = source.shop.find((item) => item.id === offerId)!;
+  const offer = source.shop.find((item) => item.kind === 'skill' && item.id === offerId);
+  if (!offer || offer.kind !== 'skill') return { ok: false, state: source, reason: '商店条目已失效' };
   const entry = catalogEntry(offer.skillId, catalog)!;
   const state = structuredClone(source);
   state.gold -= offer.price;
-  state.roster[heroId].slots[targetSlot] = entry.skill.id;
+  state.roster[offer.heroId].slots[targetSlot] = entry.skill.id;
   state.shop = state.shop.filter((item) => item.id !== offerId);
   if (offer.rarity) state.quotaUsed[offer.rarity]++;
   state.stats.skillPurchases++;
   if (entry.chainLevel === 'L2' && state.stats.firstL2Round === null) state.stats.firstL2Round = state.round;
   if (entry.chainLevel === 'L4' && state.stats.firstL4Round === null) state.stats.firstL4Round = state.round;
-  if (state.team.every((id) => state.roster[id].slots.slice(1).every(Boolean)) && state.stats.filledSlotsRound === null) {
+  if (state.team.every((id) => state.roster[id].slots.every(Boolean)) && state.stats.filledSlotsRound === null) {
     state.stats.filledSlotsRound = state.round;
   }
   return { ok: true, state };
@@ -205,5 +200,14 @@ export function setPolicy(source: RunState, heroId: string, slot: number, policy
   const state = structuredClone(source);
   state.policies[heroId] ??= [null, null, null, null];
   state.policies[heroId][slot] = policy;
+  return { ok: true, state };
+}
+
+export function setTalentPolicy(source: RunState, heroId: string, policy: string | null): CommandResult {
+  if (source.mode !== 'preparation') return { ok: false, state: source, reason: '当前不在整备期' };
+  if (!source.roster[heroId]) return { ok: false, state: source, reason: '英雄不在名册' };
+  if (policy !== null && !isPolicyId(policy)) return { ok: false, state: source, reason: '策略不在封闭枚举内' };
+  const state = structuredClone(source);
+  state.roster[heroId].talentPolicy = policy;
   return { ok: true, state };
 }

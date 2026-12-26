@@ -1,6 +1,7 @@
 export const COLS = 9;
 export const ROWS = 12;
 export const GAUGE = 75;
+export const TALENT_SLOT = -2;
 export const MAX_TICKS = 300;
 export const TICK_MS = 200;
 export const ENERGY_START = 5;

@@ -1,4 +1,5 @@
 import { Container, Graphics, Text } from 'pixi.js';
+import { TALENT_SLOT } from '../sim/constants.js';
 import type { Unit } from '../sim/types.js';
 import { PALETTE } from './palette.js';
 import { categoryLabel } from './labels.js';
@@ -111,7 +112,8 @@ export class UnitView {
 
     if (castRemain > 0) {
       this.bars.roundRect(-25, -64, 50 * Math.min(1, castRemain / 2), 3, 1).fill(PALETTE.night);
-      this.castText.text = `吟唱${castSkillName ? `「${castSkillName}」` : ''} 槽${castSlot} · 剩${castRemain}拍`;
+      const slotText = castSlot === TALENT_SLOT ? '天赋' : `槽${castSlot + 1}`;
+      this.castText.text = `吟唱${castSkillName ? `「${castSkillName}」` : ''} ${slotText} · 剩${castRemain}拍`;
     } else {
       this.castText.text = '';
     }
@@ -127,7 +129,7 @@ export class UnitView {
     const entries = [...totals.entries()];
     this.statusText.text = entries.slice(0, 3).map(([category, info]) => `${categoryLabel(category)}×${info.stacks}·${info.remain}拍`).join(' ') + (entries.length > 3 ? '…' : '');
     this.hpText.text = `${Math.ceil(unit.hp)}`;
-    const cds = unit.cd.filter((value) => value > 0).slice(0, 2);
+    const cds = [unit.talentCd, ...unit.cd].filter((value) => value > 0).slice(0, 2);
     this.resourceText.text = `能 ${unit.energy} · 冷 ${cds.length ? cds.join('/') : '就绪'}`;
   }
 

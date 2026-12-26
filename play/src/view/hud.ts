@@ -1,4 +1,5 @@
 import type { Battle } from '../sim/types.js';
+import { TALENT_SLOT } from '../sim/constants.js';
 import { reasonLabel } from './labels.js';
 
 export interface HudActions {
@@ -65,10 +66,11 @@ export class BattleHud {
     this.intents.replaceChildren();
     for (const unit of battle.units.filter((item) => item.alive)) {
       const row = document.createElement('div');
-      const skill = unit.skills.find((item) => item?.id === unit.intent.skillId);
+      const skill = unit.skills.find((item) => item?.id === unit.intent.skillId) ?? (unit.talent.id === unit.intent.skillId ? unit.talent : undefined);
       const cast = battle.casts.find((item) => item.unitId === unit.id);
+      const castSlotLabel = cast?.choice.slot === TALENT_SLOT ? '天赋' : `槽 ${(cast?.choice.slot ?? 0) + 1}`;
       const action = cast
-        ? `吟唱「${cast.choice.skill?.name ?? '技能'}」（槽 ${cast.choice.slot}，剩 ${cast.remain} 拍）`
+        ? `吟唱「${cast.choice.skill?.name ?? '技能'}」（${castSlotLabel}，剩 ${cast.remain} 拍）`
         : unit.intent.action === 'basic' ? '普攻' : unit.intent.action === 'wait' ? '待命' : skill?.name ?? skill?.displayName ?? '技能';
       const move = unit.intent.moveDest ? ` → (${unit.intent.moveDest.col},${unit.intent.moveDest.row})` : '';
       row.textContent = `${unit.team === 0 ? '我' : '敌'} ${unit.def.name ?? '单位'}：${action} · ${reasonLabel(unit.intent.reason)}${move}`;

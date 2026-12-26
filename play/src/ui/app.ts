@@ -6,10 +6,10 @@ import {
   stackPolicyLabel, statusEffectSummary, statusName, triggerLabel,
 } from '../view/labels.js';
 import {
-  CODEX_CATALOG, HERO_PRICES, MAX_TEAM, MIN_ROUND, PITY_K, PLAYABLE_CATALOG, PRICES, QUOTAS, REFRESH_COST, UNRATED_PRICE,
-  advanceAfterSettlement, buyHero, buySkill, chainDepthProgress, chooseOpeningHero, createRun,
+  CODEX_CATALOG, HERO_OFFER_CHANCE_PERCENT, HERO_PRICES, MAX_TEAM, MIN_ROUND, PITY_K, PLAYABLE_CATALOG, QUOTAS, REFRESH_COST,
+  advanceAfterSettlement, buyHero, buySkill, catalogPrice, chainDepthProgress, chooseOpeningHero, createRun,
   heroPrice, inspectSkillPurchase, prepareBattle, refreshShop, setHeroActive, setHeroPosition, setPolicy,
-  settleBattle, swapHeroPositions,
+  setTalentPolicy, settleBattle, swapHeroPositions,
 } from '../run/index.js';
 import { POLICY_OPTIONS, policyBranches } from '../sim/policy.js';
 import { describeBranch } from '../sim/describe.js';
@@ -44,14 +44,13 @@ function button(text: string, action: () => void, disabled = false, className = 
 const WIKI_URL = './wiki/';
 
 type ScreenName = 'home' | 'opening' | 'battle' | 'preparation' | 'records' | 'codex' | 'run-end';
-type PrepTab = 'formation' | 'loadout' | 'hero-shop' | 'skill-shop';
+type PrepTab = 'formation' | 'loadout' | 'skill-shop';
 type CodexTab = 'heroes' | 'skills' | 'statuses';
 
 const PREP_TABS: Array<{ id: PrepTab; label: string; title: string }> = [
   { id: 'formation', label: '布阵', title: '名册上阵与站位调整' },
-  { id: 'loadout', label: '装配', title: '查看英雄 4 槽技能与前置链' },
-  { id: 'hero-shop', label: '英雄', title: '英雄商店' },
-  { id: 'skill-shop', label: '技能', title: '技能商店与刷新' },
+  { id: 'loadout', label: '装配', title: '查看英雄独立天赋、4 个装配槽与链族谱' },
+  { id: 'skill-shop', label: '商店', title: '技能与新英雄共享 4 格商店与刷新' },
 ];
 
 const heroName = (id: string): string => {
@@ -115,7 +114,7 @@ export class App {
   private intelFocusKey = '';
   private intelModalOpen = false;
   private readonly intelOpenKeys = new Set<string>();
-  private offerTargets: Record<string, { heroId: string; slot: number }> = {};
+  private offerSlots: Record<string, number> = {};
   private prepBodyEl: HTMLElement | null = null;
   private prepStatsEl: HTMLElement | null = null;
   private prepMetaEl: HTMLElement | null = null;
@@ -320,7 +319,7 @@ export class App {
     this.intelFocusKey = '';
     this.intelModalOpen = false;
     this.intelOpenKeys.clear();
-    this.offerTargets = {};
+    this.offerSlots = {};
     this.runEndPage = 1;
   }
 
@@ -436,7 +435,7 @@ export class App {
     screen.append(top);
 
     const intro = node('div', 'opening-intro');
-    intro.append(node('h2', '', '选择一名免费英雄开始'), node('span', 'hint', '后续在整备期扩充名册与 4 槽技能链'));
+    intro.append(node('h2', '', '选择一名免费英雄开始'), node('span', 'hint', '后续在整备期扩充名册与装配槽技能'));
     screen.append(intro);
 
     const cards = node('div', 'hero-grid');
@@ -693,8 +692,7 @@ export class App {
     switch (this.prepTab) {
       case 'formation': return this.formationPanel();
       case 'loadout': return this.loadoutPanel();
-      case 'hero-shop': return this.heroShopPanel();
-      case 'skill-shop': return this.skillShopPanel();
+      case 'skill-shop': return this.shopPanel();
     }
   }
 
@@ -919,10 +917,17 @@ export class App {
         node('p', 'tag', `${heroDef.faction ?? ''} · ${heroDef.line === 0 ? '前排' : '后排'} · 射程 ${heroDef.range} · (${heroState.col},${heroState.row})`),
         node('p', 'hero-stats-line', `生命 ${heroDef.hp} · 攻击 ${heroDef.atk} · 速率 ${heroDef.rate}${this.run.team.includes(heroId) ? '' : ' · 未上阵'}`),
       );
+      const talentSlot = node('div', 'mini-slot slot-talent');
+      talentSlot.append(
+        node('span', 'slot-index', '天赋（独立槽）'),
+        node('span', 'slot-skill', skillName(heroDef.talent.id)),
+        node('span', 'mini-slot-meta', `冷却 ${heroDef.talent.cd} · 耗 ${heroDef.talent.cost}`),
+      );
+      detail.append(talentSlot);
       const slots = node('div', 'mini-slot-grid');
       heroState.slots.forEach((skillId, index) => {
         const slot = node('div', `mini-slot slot-${index}`);
-        slot.append(node('span', 'slot-index', index === 0 ? '天赋' : `槽${index}`), node('span', 'slot-skill', skillName(skillId)));
+        slot.append(node('span', 'slot-index', `槽${index + 1}`), node('span', 'slot-skill', skillName(skillId)));
         if (skillId) {
           const skill = skillById(skillId);
           slot.append(node('span', 'mini-slot-meta', `冷却 ${skill.cd} · 耗 ${skill.cost}`));
@@ -997,15 +1002,38 @@ export class App {
     box.append(head);
 
     const slotsGrid = node('div', 'loadout-slot-grid');
+    const talent = heroDef.talent;
+    const talentCard = node('article', 'loadout-slot-card slot-card-talent');
+    const talentHead = node('div', 'slot-card-head');
+    talentHead.append(
+      node('span', 'slot-badge', '天赋 · 独立槽（不占装配槽、不可替换）'),
+      node('span', 'tag', `${levelLabel(talent)}${bandLabel(talent) ? ` · ${bandLabel(talent)}` : ''}`),
+    );
+    talentCard.append(talentHead, node('h3', 'slot-skill-name', skillName(talent.id)));
+    talentCard.append(node('p', 'slot-meta', `冷却 ${talent.cd} · 能耗 ${talent.cost}`));
+    talentCard.append(this.skillDescription(talent));
+    const talentProgress = chainDepthProgress(talent);
+    talentCard.append(node('p', 'chain-depth-hint',
+      `${talentProgress.text}${talentProgress.nextSkillId ? ` · 下一节点：${skillName(talentProgress.nextSkillId)}` : ''}`));
+    const talentChainLine = node('p', 'chain-hint');
+    const talentParts: string[] = [];
+    const talentNext = PLAYABLE_CATALOG.filter((entry) => entry.skill.prerequisite === talent.id).map((entry) => skillName(entry.skill.id));
+    if (talentNext.length) talentParts.push(`可进阶：${talentNext.join('、')}`);
+    talentChainLine.textContent = talentParts.length
+      ? `${talentParts.join(' · ')}（专属后继装进下方装配槽）`
+      : '独立天赋槽（随英雄固定；专属后继装进下方装配槽）';
+    talentCard.append(talentChainLine, this.policyControls(heroId, 'talent', talent));
+    slotsGrid.append(talentCard);
+
     heroState.slots.forEach((skillId, index) => {
       const card = node('article', `loadout-slot-card slot-card-${index}`);
       const titleRow = node('div', 'slot-card-head');
-      titleRow.append(node('span', 'slot-badge', index === 0 ? '槽 0 · 天赋（不可替换）' : `槽 ${index}`));
+      titleRow.append(node('span', 'slot-badge', `装配槽 ${index + 1}`));
       if (!skillId) {
         card.append(
           titleRow,
           node('p', 'empty-slot-text', '空槽'),
-          node('p', 'hint empty-slot-hint', '基础技能可填入任意空槽；前置链后继需覆盖对应前置所在槽。'),
+          node('p', 'hint empty-slot-hint', '空槽可放任意已购技能；已装技能也可被新购技能直接覆盖重练（独立天赋槽不受影响）。'),
           node('p', 'chain-depth-hint', chainDepthProgress(null).text),
           this.policyControls(heroId, index, null),
         );
@@ -1021,7 +1049,7 @@ export class App {
         if (skill.prerequisite) parts.push(`前置：${skillName(skill.prerequisite)}`);
         const nextSkills = PLAYABLE_CATALOG.filter((entry) => entry.skill.prerequisite === skillId).map((entry) => skillName(entry.skill.id));
         if (nextSkills.length) parts.push(`可进阶：${nextSkills.join('、')}`);
-        chainLine.textContent = parts.length ? parts.join(' · ') : (index === 0 ? '天赋槽，后继技能需填入空槽' : '独立技能槽');
+        chainLine.textContent = parts.length ? parts.join(' · ') : '装配槽（可自由覆盖换购）';
         const progress = chainDepthProgress(skill);
         card.append(node('p', 'chain-depth-hint',
           `${progress.text}${progress.nextSkillId ? ` · 下一节点：${skillName(progress.nextSkillId)}` : ''}`));
@@ -1035,14 +1063,16 @@ export class App {
     return panel;
   }
 
-  private policyControls(heroId: string, slot: number, skill: SkillDef | null): HTMLElement {
+  private policyControls(heroId: string, slot: number | 'talent', skill: SkillDef | null): HTMLElement {
+    const isTalent = slot === 'talent';
+    const titleText = isTalent ? '天赋' : `槽 ${(slot as number) + 1}`;
     const wrap = node('div', 'policy-controls');
     const label = document.createElement('label');
     label.className = 'policy-label';
-    label.textContent = `槽 ${slot} 出手策略覆盖`;
+    label.textContent = `${titleText} 出手策略覆盖`;
     const select = document.createElement('select');
-    select.className = `policy-select policy-slot-${slot}`;
-    select.setAttribute('aria-label', `槽 ${slot} 出手策略`);
+    select.className = isTalent ? 'policy-select policy-talent' : `policy-select policy-slot-${slot}`;
+    select.setAttribute('aria-label', `${titleText}出手策略`);
     const defaultOption = document.createElement('option');
     defaultOption.value = '';
     defaultOption.textContent = '沿用缺省（技能自带）';
@@ -1054,9 +1084,13 @@ export class App {
       option.textContent = `${item.label}（${bandHints[item.id] ?? ''}）`;
       select.append(option);
     }
-    const current = this.run.policies[heroId]?.[slot] ?? null;
+    const current = isTalent
+      ? (this.run.roster[heroId]?.talentPolicy ?? null)
+      : (this.run.policies[heroId]?.[slot as number] ?? null);
     select.value = current ?? '';
-    select.onchange = () => this.apply(setPolicy(this.run, heroId, slot, select.value || null));
+    select.onchange = () => this.apply(isTalent
+      ? setTalentPolicy(this.run, heroId, select.value || null)
+      : setPolicy(this.run, heroId, slot as number, select.value || null));
     label.htmlFor = select.id = `policy-${heroId}-${slot}`;
     wrap.append(label, select);
     if (skill && current) {
@@ -1075,40 +1109,13 @@ export class App {
     return desc;
   }
 
-  private heroShopPanel(): HTMLElement {
-    const panel = node('section', 'tab-panel shop-tab hero-shop-tab');
-    const head = node('div', 'panel-head shop-head');
-    head.append(node('h2', '', '英雄商店'));
-    const price = heroPrice(this.run.purchasedHeroes);
-    head.append(node('span', 'shop-price-info', `下一次购买 ${price} 金 · 商店已购 ${this.run.purchasedHeroes} 名 · 名册 ${Object.keys(this.run.roster).length}/${Object.keys(MVP_HEROES).length}`));
-    head.append(button('去布阵上阵 →', () => this.switchPrepTab('formation'), false, 'shop-to-formation'));
-    panel.append(head);
-    const maxTierPrice = HERO_PRICES[HERO_PRICES.length - 1];
-    panel.append(node('p', 'hint shop-hint', `前三笔商店购买依次为 ${HERO_PRICES.join(' / ')} 金，第 4 笔起沿用 ${maxTierPrice} 金，可买齐全部 ${Object.keys(MVP_HEROES).length} 名英雄用于替补换人。当前金币 ${this.run.gold}。`));
-
-    const list = node('div', 'hero-offer-list');
-    for (const heroId of this.run.heroShop) {
-      const hero = MVP_HEROES[heroId];
-      const row = node('div', 'hero-offer-card');
-      const info = node('div', 'hero-offer-info');
-      info.append(node('strong', 'offer-name', heroName(heroId)));
-      info.append(node('span', 'tag', `${hero.faction ?? ''} · ${hero.line === 0 ? '前排' : '后排'} · 射程 ${hero.range} · 生命 ${hero.hp} / 攻 ${hero.atk} / 速 ${hero.rate}`));
-      info.append(node('span', 'offer-talent', `天赋：${skillName(hero.talent.id)}`));
-      const buyBtn = button(`购买 · ${price} 金`, () => {
-        this.apply(buyHero(this.run, heroId));
-      }, this.run.gold < price, 'buy-hero-btn');
-      row.append(info, buyBtn);
-      list.append(row);
-    }
-    if (!this.run.heroShop.length) list.append(node('p', 'hint', '英雄已全部进入名册。'));
-    panel.append(list);
-
+  private rosterSummaryStrip(): HTMLElement {
     const rosterIds = Object.keys(this.run.roster);
     const summaryStrip = node('div', 'roster-summary-strip');
     const summaryHead = node('div', 'roster-summary-head');
     summaryHead.append(
       node('strong', '', `当前名册（${rosterIds.length}/${Object.keys(MVP_HEROES).length}）`),
-      node('span', 'hint', `出战 ${this.run.team.length}/${MAX_TEAM} · 点标签跳转布阵管理`),
+      node('span', 'hint', `出战 ${this.run.team.length}/${MAX_TEAM} · 名册英雄共同进技能池 · 点标签去布阵`),
     );
     summaryStrip.append(summaryHead);
     const chips = node('div', 'roster-summary-chips');
@@ -1121,102 +1128,106 @@ export class App {
       }, false, `roster-jump-chip${inTeam ? ' in-team' : ''}`));
     }
     summaryStrip.append(chips);
-    panel.append(summaryStrip);
-    return panel;
+    return summaryStrip;
   }
 
-  private skillShopPanel(): HTMLElement {
+  private shopPanel(): HTMLElement {
     const panel = node('section', 'tab-panel shop-tab skill-shop-tab');
+    const offers = this.run.shop;
     const head = node('div', 'panel-head shop-head');
-    head.append(node('h2', '', '技能商店 · 装配槽 1–3'));
-    head.append(node('span', 'tag skill-shop-count', `在售 ${this.run.shop.length} 件 · 刷新可换一批`));
-    head.append(button(`刷新 · ${REFRESH_COST} 金`, () => this.apply(refreshShop(this.run)), this.run.gold < REFRESH_COST, 'refresh-shop-btn'));
+    head.append(node('h2', '', '整备商店 · 4 格共享'));
+    head.append(node('span', 'tag skill-shop-count', `货架 ${offers.length}/4 件 · 下次英雄招募 ${heroPrice(this.run.purchasedHeroes)} 金`));
+    head.append(button(`刷新商店 · ${REFRESH_COST} 金`, () => this.apply(refreshShop(this.run)), this.run.gold < REFRESH_COST, 'refresh-shop-btn'));
     panel.append(head);
+    panel.append(node('p', 'shop-odds-line hint',
+      `每次刷新 ${HERO_OFFER_CHANCE_PERCENT}% 概率出现 1 名新英雄（至多 1 名，价 ${HERO_PRICES.join('/')} 金，第 4 笔起 ${HERO_PRICES[HERO_PRICES.length - 1]} 金）· 其余坑刷已持有名册英雄当前可刷的技能`));
     const pityText = this.run.round >= MIN_ROUND.T4
-      ? `${this.run.pityDry}/${PITY_K}（连续无高层干旱计数）`
-      : `第 ${MIN_ROUND.T4} 轮解锁后累计（当前 ${this.run.pityDry}）`;
+      ? `${this.run.pityDry}/${PITY_K}`
+      : `第 ${MIN_ROUND.T4} 轮起累计（当前 ${this.run.pityDry}）`;
     panel.append(node('p', 'shop-quota-line',
-      `保底计数：${pityText} · 配额 T3 ${this.run.quotaUsed.T3}/${QUOTAS.T3} · T4 ${this.run.quotaUsed.T4}/${QUOTAS.T4} · T5 ${this.run.quotaUsed.T5}/${QUOTAS.T5} · 未标价技能统一 3 金`));
+      `技能未定档按链层价 2/3/5/8 金、权重 100/60/30/12 · 保底 ${pityText} · 配额 T3 ${this.run.quotaUsed.T3}/${QUOTAS.T3} · T4 ${this.run.quotaUsed.T4}/${QUOTAS.T4} · T5 ${this.run.quotaUsed.T5}/${QUOTAS.T5}`));
 
     const grid = node('div', 'skill-offer-grid');
-    for (const offer of this.run.shop) {
+    for (const offer of offers) {
+      if (offer.kind === 'hero') {
+        const hero = MVP_HEROES[offer.heroId];
+        const card = node('article', 'skill-offer hero-recruit-offer');
+        card.dataset.offerId = offer.id;
+        card.dataset.kind = 'hero';
+        const topRow = node('div', 'offer-top-row');
+        topRow.append(node('h3', '', heroName(offer.heroId)), node('span', 'offer-price', `${offer.price} 金`));
+        card.append(topRow);
+        card.append(node('p', 'tag offer-tag', `新英雄招募 · ${hero?.faction ?? ''} · ${hero?.line === 0 ? '前排' : '后排'} · 射程 ${hero?.range ?? '-'}`));
+        card.append(node('p', 'offer-meta-line', `生命 ${hero?.hp ?? '-'} / 攻 ${hero?.atk ?? '-'} / 速 ${hero?.rate ?? '-'} · 天赋：${hero ? skillName(hero.talent.id) : ''}`));
+        card.append(node('p', 'hint', '购买后进入名册（不自动上阵），也可先给替补装配再换上。'));
+        card.append(button(`招募英雄 · ${offer.price} 金`, () => this.apply(buyHero(this.run, offer.id)), this.run.gold < offer.price, 'buy-hero-btn'));
+        grid.append(card);
+        continue;
+      }
+
+      const heroId = offer.heroId;
+      const heroState = this.run.roster[heroId];
       const skill = skillById(offer.skillId);
       const card = node('article', 'skill-offer');
       card.dataset.offerId = offer.id;
+      card.dataset.kind = 'skill';
+      card.dataset.heroId = heroId;
       const topRow = node('div', 'offer-top-row');
       topRow.append(node('h3', '', skillName(skill.id)), node('span', 'offer-price', `${offer.price} 金`));
       card.append(topRow);
       const rarityText = offer.rarity ? `稀有度 ${offer.rarity}` : '稀有度未定档';
-      const quotaText = offer.rarity ? `配额 ${this.run.quotaUsed[offer.rarity]}/${QUOTAS[offer.rarity]}` : '未定档配额不设上限';
-      card.append(node('p', 'tag offer-tag', `${rarityText} · ${quotaText} · ${levelLabel(skill)} · ${bandLabel(skill)}`));
+      card.append(node('p', 'tag offer-tag', `${rarityText} · ${levelLabel(skill)} · ${bandLabel(skill)}`));
       card.append(node('p', 'offer-meta-line', `冷却 ${skill.cd} · 能耗 ${skill.cost}${skill.castTime ? ` · 吟唱 ${skill.castTime} 拍` : ''}`));
       card.append(this.skillDescription(skill));
 
       const controls = node('div', 'buy-controls');
-      const heroSelect = document.createElement('select');
-      heroSelect.className = 'buy-hero-select';
-      heroSelect.setAttribute('aria-label', '购买目标英雄');
-      const savedTarget = this.offerTargets[offer.id];
-      const defaultHero = savedTarget && this.run.team.includes(savedTarget.heroId) ? savedTarget.heroId : (this.run.team[0] ?? '');
-      for (const heroId of this.run.team) {
-        const option = document.createElement('option');
-        option.value = heroId;
-        option.textContent = heroName(heroId);
-        heroSelect.append(option);
-      }
-      heroSelect.value = defaultHero;
-
+      controls.append(node('span', 'tag buy-target-tag', `给：${heroName(heroId)}${heroState && !this.run.team.includes(heroId) ? '（替补）' : ''}`));
       const slotSelect = document.createElement('select');
       slotSelect.className = 'buy-slot-select';
-      slotSelect.setAttribute('aria-label', '购买目标槽位');
-      for (let slot = 1; slot <= 3; slot++) {
+      slotSelect.setAttribute('aria-label', `给${heroName(heroId)}购买目标槽位`);
+      for (let slot = 0; slot < 4; slot++) {
         const option = document.createElement('option');
         option.value = String(slot);
         slotSelect.append(option);
       }
-      const firstFitSlot = [1, 2, 3].find((slot) => inspectSkillPurchase(this.run, offer.id, defaultHero, slot).ok) ?? 1;
-      const initialSlot = savedTarget && savedTarget.slot >= 1 && savedTarget.slot <= 3 ? savedTarget.slot : firstFitSlot;
-      slotSelect.value = String(initialSlot);
+      const savedSlot = this.offerSlots[offer.id];
+      slotSelect.value = String(savedSlot !== undefined && savedSlot >= 0 && savedSlot <= 3 ? savedSlot : 0);
 
       const reasonEl = node('p', 'purchase-reason');
-      const slotSummaryEl = node('p', 'slot-fit-summary');
       const buyBtn = button(`购买 · ${offer.price}金`, () => {
-        rememberTarget();
-        this.apply(buySkill(this.run, offer.id, heroSelect.value, Number(slotSelect.value)));
+        rememberSlot();
+        this.apply(buySkill(this.run, offer.id, Number(slotSelect.value)));
       }, false, 'buy-skill-btn');
 
       const updatePurchaseState = (): void => {
         for (const option of Array.from(slotSelect.options)) {
           const slot = Number(option.value);
-          const check = inspectSkillPurchase(this.run, offer.id, heroSelect.value, slot);
-          option.textContent = `槽 ${slot}（${check.ok ? '可装/可覆盖' : check.reason}）`;
+          const occupant = heroState?.slots[slot] ?? null;
+          option.textContent = `槽 ${slot + 1}（${occupant ? `覆盖：${skillName(occupant)}` : '空槽'}）`;
         }
-        const current = inspectSkillPurchase(this.run, offer.id, heroSelect.value, Number(slotSelect.value));
+        const targetSlot = Number(slotSelect.value);
+        const current = inspectSkillPurchase(this.run, offer.id, targetSlot);
+        const occupant = heroState?.slots[targetSlot] ?? null;
         buyBtn.disabled = !current.ok;
         buyBtn.textContent = current.ok ? `购买 · ${offer.price}金` : '当前不可购买';
         reasonEl.textContent = current.ok
-          ? `可购买：装入「${heroName(heroSelect.value)}」槽 ${slotSelect.value}${this.run.roster[heroSelect.value].slots[Number(slotSelect.value)] ? `并覆盖「${skillName(this.run.roster[heroSelect.value].slots[Number(slotSelect.value)])}」` : '空槽'}。`
+          ? `可购买：给「${heroName(heroId)}」装入槽 ${targetSlot + 1}${occupant ? `，并覆盖「${skillName(occupant)}」（旧卡不返金）` : '（空槽）'}。`
           : `不可购买原因：${current.reason}`;
-        slotSummaryEl.textContent = `槽位一览：${[1, 2, 3].map((slot) => {
-          const check = inspectSkillPurchase(this.run, offer.id, heroSelect.value, slot);
-          return `槽${slot} ${check.ok ? '可装' : check.reason}`;
-        }).join('；')}`;
       };
 
-      const rememberTarget = (): void => {
-        this.offerTargets[offer.id] = { heroId: heroSelect.value, slot: Number(slotSelect.value) };
+      const rememberSlot = (): void => {
+        this.offerSlots[offer.id] = Number(slotSelect.value);
         updatePurchaseState();
       };
-      heroSelect.onchange = rememberTarget;
-      slotSelect.onchange = rememberTarget;
+      slotSelect.onchange = rememberSlot;
       updatePurchaseState();
 
-      controls.append(heroSelect, slotSelect, buyBtn);
-      card.append(controls, reasonEl, slotSummaryEl);
+      controls.append(slotSelect, buyBtn);
+      card.append(controls, reasonEl);
       grid.append(card);
     }
-    if (!this.run.shop.length) grid.append(node('p', 'hint', '商店已空，可花金币刷新。'));
-    panel.append(grid, node('p', 'hint shop-active-only-hint', '购买目标限当前出战英雄；若要给替补装配，请先到「布阵」换其上阵。'));
+    if (!offers.length) grid.append(node('p', 'hint', '商店货架已空，可花 1 金刷新。'));
+    panel.append(grid, node('p', 'hint shop-active-only-hint', '技能绑定刷出时归属的英雄（已装备不刷、按该英雄装配槽当前装备决定可见层）；同技能可被不同英雄各自刷出。替补英雄在名册内同样进技能池、可预购装配，换上阵后才进战斗。'), this.rosterSummaryStrip());
     return panel;
   }
 
@@ -1502,13 +1513,13 @@ export class App {
         const inShopPool = PLAYABLE_CATALOG.some((item) => item.skill.id === skill.id);
         const card = node('article', 'codex-card codex-skill-card');
         const head = node('div', 'codex-card-head');
-        head.append(node('h3', '', skillName(skill.id)), node('span', 'codex-price', inShopPool ? `${entry.rarity ? PRICES[entry.rarity] : UNRATED_PRICE} 金` : '商店外'));
+        head.append(node('h3', '', skillName(skill.id)), node('span', 'codex-price', inShopPool ? `${catalogPrice(entry)} 金` : '商店外'));
         card.append(head);
         card.append(node('p', 'tag', `${levelLabel(skill)} · ${bandLabel(skill)} · 冷却 ${skill.cd} · 能耗 ${skill.cost}`));
         card.append(this.skillDescription(skill));
         const foot = node('p', 'codex-foot');
-        foot.append(node('span', 'codex-id', inShopPool ? (entry.rarity ? `稀有度 ${entry.rarity}` : '稀有度未定档') : '旧天赋链隔离 · 暂不进商店'));
-        if (skill.prerequisite) foot.append(node('span', 'codex-pre', `前置：${skillName(skill.prerequisite)}`));
+        foot.append(node('span', 'codex-id', inShopPool ? (entry.rarity ? `稀有度 ${entry.rarity}` : '稀有度未定档') : '商店外 · 暂不进商店'));
+        if (skill.prerequisite) foot.append(node('span', 'codex-pre', `链内上一级：${skillName(skill.prerequisite)}`));
         card.append(foot);
         return card;
       });
@@ -1587,17 +1598,20 @@ export class App {
     screen.append(node('p', 'run-end-team hint', `阵容名册：${Object.keys(this.run.roster).map(heroName).join('、') || '无'}`));
 
     const loadoutBox = node('section', 'panel run-end-loadout');
-    loadoutBox.append(node('h2', '', '终局出战英雄 · 4 槽装配详情'));
+    loadoutBox.append(node('h2', '', '终局出战英雄 · 独立天赋与 4 装配槽详情'));
     const loadoutGrid = node('div', 'run-end-loadout-grid');
     for (const heroId of this.run.team) {
       const heroState = this.run.roster[heroId];
+      const heroDef = MVP_HEROES[heroId];
       const card = node('article', 'run-end-loadout-card');
       card.append(node('h3', '', `${heroName(heroId)} · (${heroState.col},${heroState.row})`));
+      const talentPolicyId = heroState.talentPolicy ?? null;
+      const talentPolicyLabel = talentPolicyId ? POLICY_OPTIONS.find((item) => item.id === talentPolicyId)?.label ?? '自定义策略' : '沿用缺省';
+      card.append(node('p', 'run-end-slot-line', `天赋（独立槽）：${skillName(heroDef.talent.id)} · 策略：${talentPolicyLabel}`));
       heroState.slots.forEach((skillId, slot) => {
         const policyId = this.run.policies[heroId]?.[slot] ?? null;
         const policyLabel = policyId ? POLICY_OPTIONS.find((item) => item.id === policyId)?.label ?? '自定义策略' : '沿用缺省';
-        const slotLabel = slot === 0 ? '天赋槽 0' : `装配槽 ${slot}`;
-        card.append(node('p', 'run-end-slot-line', `${slotLabel}：${skillName(skillId)} · 策略：${policyLabel}`));
+        card.append(node('p', 'run-end-slot-line', `装配槽 ${slot + 1}：${skillName(skillId)} · 策略：${policyLabel}`));
       });
       loadoutGrid.append(card);
     }

@@ -13,7 +13,7 @@ const MIX_B = ['h15A', 'h22B', 'h05B', 'h14A'];
 function skillsForRound(hero: HeroDef, round: number): SkillDef[] {
   const chain = hero.chain ?? [];
   if (round < 10 || chain.length === 0) return [hero.talent];
-  return [hero.talent, round < 25 ? chain[0] : chain[chain.length - 1]];
+  return [hero.talent, ...(round < 25 ? chain.slice(0, 1) : chain.slice(1))];
 }
 
 export function generateEnemy(runSeed: number, round: number): EnemyIntel {
@@ -53,8 +53,10 @@ export function enemyUnitSetups(enemy: EnemyIntel): UnitSetup[] {
       col: unit.col,
       row: unit.row,
       line: unit.line,
-      skills: unit.skillIds.map(skillById),
-      policies: unit.policies ? [...unit.policies] : unit.skillIds.map(() => null),
+      talent: skillById(unit.skillIds[0]),
+      talentPolicy: unit.policies ? (unit.policies[0] ?? null) : null,
+      skills: [0, 1, 2, 3].map((slot) => unit.skillIds[slot + 1] ? skillById(unit.skillIds[slot + 1]) : null),
+      policies: [0, 1, 2, 3].map((slot) => unit.policies ? (unit.policies[slot + 1] ?? null) : null),
     };
   });
 }

@@ -68,7 +68,7 @@ export interface Effect {
 export type PredicateType =
   | 'always' | 'always_in_range' | 'all_of' | 'any_of' | 'not' | 'night_shadow' | 'peril'
   | 'phase_is' | 'meter_compare' | 'shadow_compare' | 'hp_percent' | 'enemy_charging'
-  | 'in_range' | 'distance_band' | 'surrounded' | 'facing_is' | 'in_zone'
+  | 'in_range' | 'distance_band' | 'surrounded' | 'facing_is' | 'in_zone' | 'not_in_zone'
   | 'target_displaced' | 'target_not_displaced' | 'target_selectable'
   | 'on_kill' | 'dead_count' | 'has_status' | 'has_mark' | 'has_category' | 'missing_category'
   | 'category_below' | 'category_eq' | 'self_has_category' | 'self_category_below' | 'self_category_eq'
@@ -167,6 +167,8 @@ export interface UnitSetup {
   col: number;
   row: number;
   line: Line;
+  talent?: SkillDef;
+  talentPolicy?: string | null;
   skills?: Array<SkillDef | null>;
   policies?: Array<string | null>;
 }
@@ -241,6 +243,9 @@ export interface Unit {
   hpSnapshot: number;
   gauge: number;
   energy: number;
+  talent: SkillDef;
+  talentCd: number;
+  talentPolicy: string | null;
   cd: number[];
   skills: Array<SkillDef | null>;
   policies: Array<string | null>;

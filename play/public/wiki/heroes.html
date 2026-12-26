@@ -60,7 +60,7 @@
   <section id="baseline" aria-labelledby="baseline-title">
     <h2 id="baseline-title">先说口径</h2>
     <p>下列为<strong>基准验证组</strong>字面量——正式客户端 <span class="mono mono-field">play/src/sim/content/legacy.ts</span> 中四名基准英雄与天赋资产，与 <span class="mono">docs/ddd/00</span> §五台账逐项一致，用于站位与对称门槛验证。当前战役名册为 6 名 MVP 英雄：<strong>开局免费三选一从 1 人起步，上场 1..4 人、上限 4 人</strong>；可在名册内上阵/下阵做替补换人，不会突破 4 人人口上限。<cite class="source">ddd/07 §四 · play/src/run/campaign.ts</cite></p>
-    <p>字段读法：<span class="mono">hp</span> 生命、<span class="mono">atk</span> 普攻伤害、<span class="mono">rate</span> 机会量表增速（越高出手越频繁）、<span class="mono">range</span> 攻击距离（格数，封闭档 <span class="mono">{1,3,4}</span>）、天赋是随英雄发放、不可替换的槽 0 技能。四项均为正式客户端基准资产字面量，逐项有出处。<cite class="source">ddd/00 §二</cite> · <cite class="source">ddd/04 §八</cite> · <cite class="source">ddd/02 §六</cite> · <cite class="source">play/src/sim/content/legacy.ts</cite></p>
+    <p>字段读法：<span class="mono">hp</span> 生命、<span class="mono">atk</span> 普攻伤害、<span class="mono">rate</span> 机会量表增速（越高出手越频繁）、<span class="mono">range</span> 攻击距离（格数，封闭档 <span class="mono">{1,3,4}</span>）、天赋是随英雄发放、不可替换的独立槽技能（不占 4 个装配槽）。四项均为正式客户端基准资产字面量，逐项有出处。<cite class="source">ddd/00 §二</cite> · <cite class="source">ddd/04 §八</cite> · <cite class="source">ddd/02 §六</cite> · <cite class="source">play/src/sim/content/legacy.ts</cite></p>
     <aside class="note note--success">
       <span class="note-icon" aria-hidden="true">✓</span>
       <div><strong>射程为定稿值</strong>　四名基准英雄射程依次 <span class="mono">1 / 4 / 3 / 1</span>，均落在封闭档 <span class="mono">{1,3,4}</span> 内，与 HP / 攻击 / 速率同批标定。<cite class="source">play/src/sim/content/legacy.ts · ddd/00 §五</cite></div>
@@ -69,11 +69,11 @@
 
   <section id="mvp-heroes" aria-labelledby="mvp-heroes-title">
     <h2 id="mvp-heroes-title">首版去壳 MVP 英雄（3 派系 × 2 家族 = 6 名）</h2>
-    <p>来自正式客户端 <span class="mono mono-field">play/src/sim/content/mvp.ts</span> 与 <span class="mono">index.ts</span>：差异化白板轮廓、真实推/拉/换位、多状态独立叠层与自治触发（到期 / 周期 / 受击），以及各自不同的 <span class="mono">L0 → L2 → L4</span> 专属链（30 种子镜像全 <span class="mono">0:0:30</span>、确定性复现通过）。卡面说明直接由运行时 <span class="mono">describeBranch</span> 数值拼装，范围技能显示折价后的每目标伤害。<cite class="source">play/src/sim/content/index.ts</cite></p>
+    <p>来自正式客户端 <span class="mono mono-field">play/src/sim/content/mvp.ts</span> 与 <span class="mono">index.ts</span>：差异化白板轮廓、真实推/拉/换位、多状态独立叠层与自治触发（到期 / 周期 / 受击），以及各自独立的专属链（<strong>一英雄一链</strong>：<span class="mono">h04A</span> 与 <span class="mono">h05B</span> 已接通 <span class="mono">L0 → L2 → L3 → L4</span> 完整四阶链，其余 4 名 MVP 英雄暂为 <span class="mono">L0 → L2 → L4</span> 待逐张收口；30 种子镜像全 <span class="mono">0:0:30</span>、确定性复现通过）。卡面说明直接由运行时 <span class="mono">describeBranch</span> 数值拼装，范围技能显示折价后的每目标伤害。<cite class="source">play/src/sim/content/index.ts</cite></p>
     <div id="codex-mvp-heroes"></div>
     <aside class="note note--info">
       <span class="note-icon" aria-hidden="true">i</span>
-      <div><strong>实装状态说明</strong>　6 名 MVP 英雄已直接迁入正式客户端模拟层，治疗、量表与状态触发均按 <span class="mono">StatusDef</span> 在拍边界结算，<strong>不存在「迁入时再回调治疗量」的待办补丁</strong>。敌方第 25 轮起由 L4 在同一装配位置替换 L2，不会同时塞入 L2 与 L4；敌方各阵容也不再重复上同名英雄。其余 6 个派系将在后续按同一真机制标准扩充。<cite class="source">play/src/run/enemy.ts · mvp.ts</cite></div>
+      <div><strong>实装状态说明</strong>　6 名 MVP 英雄已直接迁入正式客户端模拟层，治疗、量表与状态触发均按 <span class="mono">StatusDef</span> 在拍边界结算，<strong>不存在「迁入时再回调治疗量」的待办补丁</strong>。<strong>玩家名册同名英雄唯一</strong>（同一英雄最多持有一名，不会重复刷出或被重复购买）；敌方第 25 轮起用链顶段替换 L2（两节点链为 L4 替换 L2，三节点完整链 <span class="mono">h04A</span> 与 <span class="mono">h05B</span> 均为 L3+L4 一起替换 L2：<span class="mono">h04A</span> 靠天赋位移接面单链内自洽，<span class="mono">h05B</span> 靠自带天赋铺猎场格域给 L3/L4 兜底，不带 L2 也不哑火），不会同时塞入 L2 与 L4；敌方各阵容也不重复上同名英雄。其余 6 个派系将在后续按同一真机制标准扩充。<cite class="source">play/src/run/enemy.ts · mvp.ts</cite></div>
     </aside>
   </section>
 
@@ -139,7 +139,7 @@
       </table>
     </div>
     <p class="small">HP <span class="mono">300/184/168/340</span>、atk <span class="mono">13/11/8/9</span>、rate <span class="mono">16/18/14/13</span>、射程 <span class="mono">1/4/3/1</span> 见 <span class="mono mono-field">play/src/sim/content/legacy.ts</span>，与 <span class="mono">00</span> §五台账一致。<cite class="source">ddd/00 §五</cite> 定位描述只用已登记字段做客观排序对比，不写未定标签。</p>
-    <p>四名基准英雄的天赋缺省策略均为「常击（恒真）」，命中即写一条伤害；槽 0 不被后继替换。<cite class="source">play/src/sim/content/legacy.ts · ddd/03 §四 · ddd/07 §三</cite> 天赋的伤害 / 冷却 / 能量数值作为「基准数值锚点」放在 <a href="skills.html#baseline-stats">技能页</a>，本页不重复。</p>
+    <p>四名基准英雄的天赋缺省策略均为「常击（恒真）」，命中即写一条伤害；独立天赋不被替换。<cite class="source">play/src/sim/content/legacy.ts · ddd/03 §四 · ddd/07 §三</cite> 天赋的伤害 / 冷却 / 能量数值作为「基准数值锚点」放在 <a href="skills.html#baseline-stats">技能页</a>，本页不重复。</p>
 
     <aside class="pending-note">
       当前英雄名册为上述 <strong>6 名 MVP 英雄</strong>，商店购买价前三笔 <strong>30 / 50 / 75</strong> 金、第 4 笔起沿用 <strong>75</strong> 金，支持全部买齐后做替补换位；50 轮整体强度标定与更多派系扩池属后续平衡工作。<cite class="source">play/src/run/config.ts · loadout.ts</cite>
@@ -148,7 +148,7 @@
 
   <section id="team" aria-labelledby="team-title">
     <h2 id="team-title">阵容思想</h2>
-    <p>上场 <strong>1..4 人、上限 4 人</strong>（开局 1 人起步）；针对特殊敌人，<strong>优先换上场英雄</strong>，其次才用技能对策（填剩余装配槽或升级覆盖主链节点），不为对策单开第 5 槽。<cite class="source">ddd/07 §三、§四</cite></p>
+    <p>上场 <strong>1..4 人、上限 4 人</strong>（开局 1 人起步）；针对特殊敌人，<strong>优先换上场英雄</strong>，其次才用技能对策（填剩余装配槽或升级覆盖主链节点），不为对策多开装配槽（固定 4 个装配槽）。<cite class="source">ddd/07 §三、§四</cite></p>
     <ul class="inline-list">
       <li>天赋数值锚点与技能装配 → <a href="skills.html#baseline-stats">技能页</a></li>
       <li>站位怎么影响谁先接战 → <a href="mechanics.html#hex-field">战场格盘</a></li>
@@ -195,7 +195,7 @@
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 2026-12-23 同步更新 · 纯静态版，手机/本地均可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-25 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

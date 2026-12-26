@@ -10,6 +10,12 @@ export const STREAK_BONUS = 1;
 export const INTEREST_RATE = 0.1;
 export const INTEREST_CAP = 5;
 export const HERO_PRICES = [30, 50, 75] as const;
+export const HERO_OFFER_CHANCE_PERCENT = 35;
+
+export function heroPrice(purchasedCount: number): number {
+  const index = Math.min(Math.max(0, Math.floor(purchasedCount)), HERO_PRICES.length - 1);
+  return HERO_PRICES[index];
+}
 export const STREAK_CAP = 3;
 export const REFRESH_COST = 1;
 export const PITY_K = 3;
@@ -17,5 +23,6 @@ export const PRICES: Record<Rarity, number> = { T1: 1, T2: 2, T3: 3, T4: 5, T5: 
 export const WEIGHTS: Record<Rarity, number> = { T1: 100, T2: 60, T3: 30, T4: 12, T5: 4 };
 export const MIN_ROUND: Record<Rarity, number> = { T1: 1, T2: 1, T3: 1, T4: 10, T5: 25 };
 export const QUOTAS: Record<Rarity, number> = { T1: 99, T2: 99, T3: 6, T4: 5, T5: 1 };
-export const UNRATED_PRICE = 3;
+export const UNRATED_CHAIN_PRICES: Record<'L1' | 'L2' | 'L3' | 'L4', number> = { L1: 2, L2: 3, L3: 5, L4: 8 };
+export const UNRATED_CHAIN_WEIGHTS: Record<'L1' | 'L2' | 'L3' | 'L4', number> = { L1: 100, L2: 60, L3: 30, L4: 12 };
 export const BENCHMARK_SEEDS = Array.from({ length: 40 }, (_, index) => 20261222 + index * 7919);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>技能 · 玩家 Wiki v3</title>
-<meta name="description" content="一张技能自带效果、缺省出手策略与前置链：天赋槽不可替换，三个装配槽购买填入、后继升级覆盖前置；分数由 8 维评出，定价格与出现难度。">
+<meta name="description" content="一张技能自带效果、缺省出手策略与链族谱：天赋在独立槽外不可替换，4 个装配槽自由覆盖重练；4 格共享商店混刷技能与新英雄。">
 <link rel="stylesheet" href="style.css">
 <script src="entities.js" defer></script>
 <script src="app.js" defer></script>
@@ -63,9 +63,9 @@
           <li><a href="#what-is-skill" aria-current="location">技能是什么</a></li>
           <li><a href="#fields">SkillDef 字段表</a></li>
           <li><a href="#baseline-stats">基准数值锚点</a></li>
-          <li><a href="#slots">4 槽与前置链</a></li>
+          <li><a href="#slots">独立天赋、4 装配槽与前置链</a></li>
           <li><a href="#rarity">稀有度与评分</a></li>
-          <li><a href="#skill-codex">技能图鉴 · 52 张资产（46 在售）</a></li>
+          <li><a href="#skill-codex">技能图鉴 · 54 张资产（46 在售）</a></li>
         </ol>
       </nav>
     </details>
@@ -74,7 +74,7 @@
       <h1>一张技能就是一套出手声明</h1>
       <aside class="note note--info">
         <span class="note-icon" aria-hidden="true">i</span>
-        <div><strong>先分清三个概念</strong>　技能是资产（装进 4 槽），<a href="effects.html">效果</a>是命中后写入什么（已实装 9 类效果动词），<a href="statuses.html">状态</a>持有触发时点。触发时点由 <span class="mono">StatusDef.trigger</span> 持有，<strong>不写在技能上</strong>。</div>
+        <div><strong>先分清三个概念</strong>　技能是资产（装进装配槽，或由英雄自带为独立天赋），<a href="effects.html">效果</a>是命中后写入什么（已实装 9 类效果动词），<a href="statuses.html">状态</a>持有触发时点。触发时点由 <span class="mono">StatusDef.trigger</span> 持有，<strong>不写在技能上</strong>。</div>
       </aside>
 
       <section aria-labelledby="what-is-skill">
@@ -95,7 +95,7 @@
               <tr><th scope="row">释放代价</th><td class="mono">castTime</td><td>吟唱 tick 数，封闭档 <span class="mono">{0, 1, 2}</span>（0 瞬发 / 1 短吟 / 2 长吟）</td><td><cite class="source">ddd/04 §五 · ddd/00 §五</cite></td></tr>
               <tr><th scope="row">效果</th><td class="mono mono-field">effects[]</td><td>命中后写入什么，见 <a href="effects.html">效果页</a></td><td><cite class="source">ddd/04 §六</cite></td></tr>
               <tr><th scope="row">结算批</th><td class="mono mono-field">target / shape</td><td>命中集缺省口径，成员可覆盖、只收窄；折价已封档 <span class="mono">ring=3 / line=length / single=1</span></td><td><cite class="source">ddd/04 §五、§六</cite></td></tr>
-              <tr><th scope="row">前置</th><td class="mono">prerequisite</td><td>技能 id 或 null；整备期解锁边</td><td><cite class="source">ddd/04 §五</cite></td></tr>
+              <tr><th scope="row">链内上一级</th><td class="mono">prerequisite</td><td>技能 id 或 null；链族谱指针，用于归链与低层/下一级可见计算，不限制覆盖目标槽</td><td><cite class="source">ddd/04 §五 · ddd/07 §三</cite></td></tr>
               <tr><th scope="row">策略</th><td class="mono">defaultPolicy</td><td>缺省出手策略，保证「获得时能用」</td><td><cite class="source">ddd/03 §一</cite></td></tr>
               <tr><th scope="row">描述</th><td class="mono">describe</td><td>同时含条件 + 档位 + 效果数值</td><td><cite class="source">INV-11</cite></td></tr>
             </tbody>
@@ -123,12 +123,15 @@
       </section>
 
       <section aria-labelledby="slots">
-        <h2 id="slots">4 槽与前置链</h2>
-        <p>每人 4 槽 = <strong>天赋槽 0（1 个）+ 装配槽（3 个）</strong>。天赋槽随英雄发放、锚定身份、不可替换；装配槽随战役进程购买填入，<span class="mono">slotOrder</span> = 槽位号，天赋槽 0 恒最先。<cite class="source">ddd/07 §三 · ddd/00 §五</cite></p>
-        <h3>升级替换</h3>
-        <p>后继声明一个前置。前置在装配槽时后继买进同一槽、前置移出；前置在天赋槽时后继填入指定空装配槽、天赋槽不动；槽满且无匹配前置则买不了。不新增第 5 槽，不给对策白嫖主链节点。<cite class="source">ddd/07 §三 · ddd/04 §五、§八</cite> 前置只决定「进不进刷新池」，是整备期纯函数，不写进战斗条件、不进状态触发。<cite class="source">ddd/04 §五</cite></p>
+        <h2 id="slots">独立天赋、4 个装配槽与前置链</h2>
+        <p>每名英雄 = <strong>1 个独立天赋槽 + 4 个装配槽（界面槽 1–4）</strong>。天赋随英雄发放、锚定身份、不可替换、不进商店，<strong>不占装配槽</strong>；它仍自动按自身档位、冷却和能耗参与出手，同档时天赋恒最先（再按装配槽位号破平）。4 个装配槽初始全空、随战役购买填入或覆盖重练；专属 <span class="mono">L2/L3/L4</span> 集齐后，第 4 个装配槽还能再放一张通用卡。<cite class="source">ddd/07 §三 · ddd/00 §五</cite></p>
+        <h3>4 格共享商店与自由替换（2026-12-24 G0-S / G0-S2 裁定）</h3>
+        <p><strong>只有一个 4 格共享商店</strong>：每次进入整备或花 1 金刷新整店一次重抽 4 个坑（不指定英雄刷新）。技能与新英雄商品同店混排——每次刷新有 <strong>35%</strong> 概率从剩余未拥有英雄中抽出 <strong>1 名</strong>英雄商品（每批至多 1 个英雄坑），价格锁 <strong>30 / 50 / 75 金</strong>（第 4 笔起 75 金），买到进入名册、<strong>不自动上阵</strong>。</p>
+        <p><strong>技能绑定英雄、按对去重</strong>：对名册中每名已拥有英雄（含替补）汇总各自可刷的技能候选对 <span class="mono">(heroId, skillId)</span>，只刷<strong>适配该英雄</strong>（天赋专属链仅当链根天赋是该英雄自带天赋时适配，通用链人人适配）且<strong>该英雄当前未装备</strong>的技能。同批 <span class="mono">(heroId, skillId)</span> 对不重复，但<strong>不按裸技能 id 去重</strong>：不同英雄只要各自满足条件，完全可以在同一批同时刷出同一个技能。4 格既可能全是同一个英雄的不同技能，也可能混有多个英雄；名册越宽他人技能越多，会稀释主力专属技能密度，形成「尽快凑人扩队 vs 精养单人刷齐链」的取舍。</p>
+        <p><strong>链层可见看该英雄 4 个装配槽当前状态</strong>：装备某层 Lk 时，同一链里<strong>比它低的所有层 + 它的下一级后继</strong>都可刷（例如装 L1 刷 L2；装 L2 刷 L1+L3；装 L3 刷 L1+L2+L4；装 L4 刷 L1+L2+L3），多条同链节点取并集，且一律排除自身已装备的具体技能 id；若该链在装配槽里一张都没装，只刷第一层入口（通用链为 L1，天赋专属链为天赋下的第一张可购后继，目前标 L2）。因此若某链 L4 被顶掉且槽里再无该链其它层，就退回入口重新购买升级。</p>
+        <p><strong>买到后怎么放随玩家意</strong>：技能商品绑定刷出时的归属英雄，只能买给该英雄；放入它的 4 个装配槽（槽 1–4）任意一格——空槽直装，非空槽自由覆盖（旧卡移出、<strong>不返金币</strong>，新卡按标价<strong>扣全款</strong>）；即使已是三 L4 也允许换成低层卡重练，专属 L2/L3/L4 集齐后第 4 格仍可配一张通用卡。归属英雄可以是名册内替补（可预购装配），但只有上阵进入战斗编队后才进战斗 Setup。独立天赋永不替换，同一英雄不重复装同一技能 id。<span class="mono">prerequisite</span> 保留为链族谱元数据，不写进战斗条件、不进状态触发。<cite class="source">play/src/run/shop.ts · play/src/run/loadout.ts</cite></p>
         <h3>链层</h3>
-        <p>链层按结构位置分 <span class="mono">L0</span> 天赋根 / <span class="mono">L1</span> 通用基础 / <span class="mono">L2</span> 专属或通用后继 / <span class="mono">L3+</span> 通用后继；<strong>链层不是稀有度层，也不等于强弱档</strong>。<cite class="source">ddd/04 §五 · ddd/00 §二</cite></p>
+        <p>链层按结构位置分 <span class="mono">L0</span> 天赋根 / <span class="mono">L1</span> 通用基础 / <span class="mono">L2</span> 专属或通用后继 / <span class="mono">L3</span> 专属或通用中层 / <span class="mono">L4</span> 链顶。<strong>每个英雄的天赋只走一条专属链（一英雄一链）</strong>：<span class="mono">L0 → L2 → L3 → L4</span> 三张专属可购后继占 4 个装配槽中的 3 个，剩下 1 格可放通用卡或自由混搭；池子丰富靠增加不同英雄而非给单天赋开多路分支。正式稀有度落档前，未定档技能暂按链层价格 <strong>L1/L2/L3/L4 = 2/3/5/8 金</strong>、单卡权重 <strong>100/60/30/12</strong> 平衡重练与跳级成本（2026-12-24 主人裁定的占位获取旋钮，无额外最低轮）；正式稀有度落档后价格与权重回到稀有度五旋钮。<cite class="source">ddd/00 §五 · play/src/run/config.ts</cite></p>
       </section>
 
       <section aria-labelledby="rarity">
@@ -151,7 +154,7 @@
             </tbody>
           </table>
         </div>
-        <p class="small">刷新保底 <span class="mono">K = 3</span>（自轮 10 起计），刷新成本 <strong>1 金 / 次</strong>；目标链深 <strong>D = L4</strong>、累计购买节点数 <strong>N = 12</strong>、三槽分配 <strong>主辅对 + 弹性</strong>；稀有度只作用于整备期获取侧，不改战斗数值、不改槽位序。<cite class="source">ddd/09 §五 · ddd/10 §四</cite></p>
+        <p class="small">刷新保底 <span class="mono">K = 3</span>（自轮 10 起计），刷新成本 <strong>1 金 / 次</strong>；目标链顶 <strong>D = L4</strong>，一英雄一条专属链（累计购买参考数 N 仅作统计口径，旧多链「主辅对」分配不再适用）；稀有度只作用于整备期获取侧，不改战斗数值、不改槽位序。<cite class="source">ddd/09 §五 · ddd/10 §四</cite></p>
         <ul class="inline-list">
           <li>效果的写入规则 → <a href="effects.html">效果闭集</a></li>
           <li>状态如何定价 → <a href="statuses.html">状态机制</a></li>
@@ -159,8 +162,10 @@
       </section>
 
       <section aria-labelledby="skill-codex">
-        <h2 id="skill-codex">技能图鉴 · 52 张资产（商店池 46 张）</h2>
-        <p>图鉴数据直接由 <span class="mono">play/src/sim/content/</span> 与 <span class="mono">labels.ts</span> 生成：收录 <strong>40 张旧保留卡 + 12 张 MVP 专属链卡 = 52 张资产</strong>。其中 <strong>12 张 MVP 链卡全部进入商店</strong>，与 34 张前置可达的旧卡合计 <strong>46 张商店池卡</strong>；另 6 张前置为旧 <span class="mono">t1–t4</span> 的专属后继在当前 6 名 MVP 英雄池下永远无法解锁，已隔离在商店外（卡上标「商店外」）。当前商店池卡稀有度全部为<strong>未定档</strong>，统一 <strong>3 金</strong>等权刷新；五旋钮稀有度定档属于后续标定工作。<strong>链层标签（L1 / L2 / L4）与职能档位（反制 0 / 布设 1 / 生产 2 / 兑现 3 / 基础 4）分开展示</strong>：例如 9 张 <span class="mono">sk_l1_*</span> 链层是 L1，但实算职能档位为兑现档（band=3），不再误标「基础档」。卡面数值直接按运行时公式给出每目标折后伤害。</p>
+        <h2 id="skill-codex">技能图鉴 · 54 张资产（商店池 46 张）</h2>
+        <p>图鉴数据直接由 <span class="mono">play/src/sim/content/</span> 与 <span class="mono">labels.ts</span> 生成：收录 <strong>40 张旧保留卡 + 14 张 MVP 专属链卡 = 54 张资产</strong>。其中 <strong>14 张 MVP 链卡全部进入商店池</strong>，与 32 张通用旧卡合计 <strong>46 张商店池卡</strong>；其余 <strong>8 张在商店外</strong>（6 张链根为旧 <span class="mono">t1–t4</span> 的卡既不属当前 6 名英雄天赋也非通用入口而隔离，另 2 张——「时空行商」与「苦难银行」——经逐张存量复审确认无有效产出或效果方向坑人，保留图鉴但移出商店；卡上统一标「商店外」）。通用卡「斥候探针」经复审改为「目标站稳（近 5 拍未被位移）才点射 20 点」的补位卡，仍按 L1 留在商店池。当前商店池卡稀有度全部为<strong>未定档</strong>，在 4 格共享商店中按<strong>链层价格 2/3/5/8 金、单卡权重 100/60/30/12</strong> 与名册各英雄可见性抽取（通用 L1 标链层 L1，天赋专属链入口标链层 L2）；正式稀有度五旋钮定档属于后续标定工作。<strong>链层标签（L1 / L2 / L3 / L4）与职能档位（反制 0 / 布设 1 / 生产 2 / 兑现 3 / 基础 4）分开展示</strong>：例如 9 张 <span class="mono">sk_l1_*</span> 链层是 L1，但实算职能档位为兑现档（band=3），不再误标「基础档」。卡面数值直接按运行时公式给出每目标折后伤害；引爆类卡面标出单层引爆伤害（实际按命中目标当前层数结算）。</p>
+        <p class="small"><strong>首条完整单链样板（h04A 灾祸快递·投递）</strong>：独立天赋「重撞投递」（不占装配槽，生产档：目标近 12 拍未被位移 → 18 伤并击退 1 格）→ L2「折返换位」（生产档：目标近 5 拍内被位移 → 16 伤并交换位置）→ L3「错址重击」（兑现档：读同一刚位移窗口、但排在 L2 后出手 → 24 伤并贴持续 6 拍的<strong>「面单」</strong>纯信号标记）→ L4「界线崩塌」（兑现档：目标带面单才出手 → 引爆面单造成基础 12 + 每层 24 的伤害，当前面单上限 1 层即每目标 36 点，不按圈宽折价，炸完移除面单、无面单敌人不掉血、不再击退）。四卡同装时可按 天赋 → L2 → L3 → L4 依次轮转，且顺序不受装配槽摆放先后影响；第 4 个装配槽空出时还能再配一张通用补位卡。「面单」纯记号本身不自动造成伤害，当前由 L3 产出；设计上预留由<strong>同家族其它英雄</strong>或<strong>具备扩散贴标能力的技能</strong>给更多敌人贴面单，让 L4 一次引爆圈内多个面单目标（单局内玩家名册同名英雄唯一，不会出现两只同名英雄同队）。<cite class="source">play/src/sim/content/mvp.ts</cite></p>
+        <p class="small"><strong>第二条完整单链样板（h05B 围猎指挥部·收网）</strong>：独立天赋「圈定猎场」（不占装配槽，布设档：目标不在生效格域内 → 造成 12 点伤害并在目标周围写入持续 15 拍的猎场格域）→ L2「合围绞索」（生产档：目标在格域内且缺少围困 → 造成 18 点伤害并施加 10 拍<strong>「围困」</strong>）→ L3「猎场贯刺」（兑现档：目标在格域内 → 直线至多 3 名各受 22 点伤害）→ L4「终幕围杀」（兑现档：目标在格域内 → 单体 36 点重锤收网）。<strong>「围困」是纯定身标记</strong>（由传统 mark 载体直接挂载，不新增状态定义、上限 1 层、本身不掉血）：持有期间不能自主走位（移动意图为空、不产生移动事件），但量表与能量照常增长、可以原地出手，外力推/拉/换仍然生效，10 拍到期自动恢复移动；满链实测围困覆盖率约一半，不会一直罚站。因为猎场格域由天赋自带铺设，玩家跳级缺 L2 时 L3/L4 依然可靠天赋格域触发。h05B 已完全不再产出或读取「猎物标记」（<span class="mono">st_prey</span> 定义保留在状态图鉴备查、当前无直接产出技能）。<cite class="source">play/src/sim/content/mvp.ts</cite></p>
         <div class="codex-controls" id="codex-skills-controls"></div>
         <p class="codex-status" id="codex-skills-status" role="status" aria-live="polite"></p>
         <div id="codex-skills"></div>
@@ -197,7 +202,7 @@
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 2026-12-23 同步更新 · 纯静态版，手机/本地均可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-25 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ALL_SKILLS, describeSkill, MVP_HEROES, SEEDS, createBattle, describeBranch,
-  mvpSetup, policyBandValue, runToEnd, step,
+  mvpSetup, policyBandValue, runToEnd, skillById, step,
 } from '../../.test-dist/sim/index.js';
 import { buildReport } from '../../.test-dist/sim/report.js';
 import { BattlePlayback } from '../../.test-dist/view/playback.js';
@@ -19,9 +19,11 @@ test('INV-11: every content skill has computed describe matching describeBranch 
     assert.match(skill.describe, /\d/);
     assert.equal(skill.describe, describeSkill(skill), skill.id);
   }
-  const mvpRing = MVP_HEROES.h04A.chain[1];
-  const desc = describeBranch({ when: mvpRing.when, band: mvpRing.band }, mvpRing);
-  assert.match(desc, /10 点伤害/, '30 点 ring 伤害按 3 命中折价后描述应为 10');
+  const ringDamage = skillById('sk_l2_t3_arc');
+  const desc = describeBranch({ when: ringDamage.when, band: ringDamage.band ?? policyBandValue(ringDamage.defaultPolicy) }, ringDamage);
+  assert.match(desc, /4 点伤害/, '12 点 ring 伤害按 3 命中折价后描述应为 4');
+  const h04L4 = MVP_HEROES.h04A.chain.find((skill) => skill.id === 'sk_l4_04A');
+  assert.match(h04L4.describe, /引爆面单标记/);
 });
 
 test('report exposes representative action, zero-damage functional actions, key events and end reason', () => {
@@ -49,7 +51,7 @@ test('intentPreviewCells yields ring/line previews only for matching skill inten
   const hero = MVP_HEROES.h04A;
   const ringSkill = { ...hero.talent, shape: 'ring', radius: 1, target: { side: 'enemy', limit: 2 } };
   const setup = mvpSetup([hero], [MVP_HEROES.h05B], false);
-  setup.teams[0][0] = { ...setup.teams[0][0], skills: [ringSkill] };
+  setup.teams[0][0] = { ...setup.teams[0][0], talent: ringSkill, skills: [] };
   const battle = createBattle(77, setup);
   const unit = battle.units[0];
   unit.targetId = battle.units[1].id;
@@ -57,7 +59,7 @@ test('intentPreviewCells yields ring/line previews only for matching skill inten
   const previews = intentPreviewCells(battle, 0);
   assert.ok(previews.length > 1, 'ring 意图应提供多格预览');
   unit.intent = { ...unit.intent, skillId: 'unknown-single' };
-  unit.skills[0] = { ...ringSkill, id: 'single_shape', shape: 'single' };
+  unit.talent = { ...ringSkill, id: 'single_shape', shape: 'single' };
   unit.intent.skillId = 'single_shape';
   assert.deepEqual(intentPreviewCells(battle, 0), []);
 
@@ -66,7 +68,7 @@ test('intentPreviewCells yields ring/line previews only for matching skill inten
   assert.equal(new Set(profiles.map((p) => p.color)).size, 6);
 
   const castRing = { ...ringSkill, id: 'cast_ring_preview', shape: 'ring', castTime: 2 };
-  unit.skills[0] = castRing;
+  unit.talent = castRing;
   unit.intent = { action: 'wait', skillId: null, band: 4, reason: '', targetId: null, moveDest: null };
   battle.casts = [{
     unitId: unit.id, targetId: battle.units[1].id, remain: 1, startedTick: 0,

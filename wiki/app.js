@@ -63,8 +63,8 @@ const SEARCH_INDEX = [
   { title: "技能是什么", page: "skills", anchor: "#what-is-skill", keywords: ["独立资产", "行为", "缺省出手策略", "不是第五类资产"] },
   { title: "SkillDef 字段表", page: "skills", anchor: "#fields", keywords: ["字段", "displayName", "dmg", "cd", "cost", "prerequisite", "describe", "defaultPolicy"] },
   { title: "基准数值锚点", page: "skills", anchor: "#baseline-stats", keywords: ["t1", "t2", "t3", "t4", "22 19 30 18", "天赋数值"] },
-  { title: "4 槽与前置链", page: "skills", anchor: "#slots", keywords: ["天赋槽", "装配槽", "slotOrder", "槽位号", "四个槽"] },
-  { title: "升级替换", page: "skills", anchor: "#slots", keywords: ["Upgrade", "后继", "前置", "覆盖", "不新增第五槽"] },
+  { title: "独立天赋与 4 个装配槽", page: "skills", anchor: "#slots", keywords: ["天赋槽", "独立天赋", "装配槽", "slotOrder", "槽位号", "四个装配槽"] },
+  { title: "4 格共享商店与自由重练", page: "skills", anchor: "#slots", keywords: ["Upgrade", "后继", "前置", "覆盖", "重练", "共享商店", "刷新商店", "英雄招募", "不新增第五槽"] },
   { title: "链层", page: "skills", anchor: "#slots", keywords: ["Tier", "L0", "L1", "L2", "L3+", "不是稀有度层"] },
   { title: "稀有度与评分", page: "skills", anchor: "#rarity", keywords: ["稀有度", "评分", "8 维", "权重", "地板 24", "分数域"] },
   { title: "稀有度区间", page: "skills", anchor: "#rarity", keywords: ["T1", "T2", "T3", "T4", "T5", "半开区间", "lo ≤ s", "常备", "孤本"] },
@@ -101,9 +101,9 @@ const SEARCH_INDEX = [
   { title: "技能定义 SkillDef", page: "glossary", anchor: "#skill-def", keywords: ["skilldef", "技能资产", "target", "shape", "effects"] },
   { title: "状态定义 StatusDef", page: "glossary", anchor: "#status-def", keywords: ["statusdef", "状态资产", "trigger", "触发时点"] },
   { title: "结算批 TargetBatch", page: "glossary", anchor: "#target-batch", keywords: ["targetbatch", "命中集", "批级口径"] },
-  { title: "天赋槽", page: "glossary", anchor: "#talent-slot", keywords: ["槽 0", "随英雄自带", "不可替换", "链根"] },
-  { title: "前置链 Prereq", page: "glossary", anchor: "#prereq", keywords: ["prereq", "解锁边", "刷新池", "整备期纯函数"] },
-  { title: "升级替换 Upgrade", page: "glossary", anchor: "#upgrade", keywords: ["upgrade", "后继", "前置移出", "槽数恒 4"] },
+  { title: "天赋槽", page: "glossary", anchor: "#talent-slot", keywords: ["独立天赋", "不占装配槽", "随英雄自带", "不可替换", "链根"] },
+  { title: "前置链 Prereq", page: "glossary", anchor: "#prereq", keywords: ["prereq", "链族谱", "链内上一级", "刷新池"] },
+  { title: "升级替换 Upgrade", page: "glossary", anchor: "#upgrade", keywords: ["upgrade", "后继", "前置移出", "四个装配槽"] },
   { title: "链层 Tier", page: "glossary", anchor: "#tier", keywords: ["tier", "L0 L1 L2 L3", "结构位置"] },
   { title: "链深 Depth", page: "glossary", anchor: "#depth", keywords: ["depth", "升级次数", "不额外占槽"] },
   { title: "出手策略 Policy", page: "glossary", anchor: "#policy", keywords: ["policy", "分支组", "值对象", "不是 AI 权重"] },
@@ -113,7 +113,7 @@ const SEARCH_INDEX = [
   { title: "条件树 Cond", page: "glossary", anchor: "#cond", keywords: ["cond", "all_of", "any_of", "not", "谓词"] },
   { title: "选择权 sink", page: "glossary", anchor: "#sink", keywords: ["sink", "占用标识", "同 sink 一次机会一条"] },
   { title: "档位 band", page: "glossary", anchor: "#band", keywords: ["band", "五档", "反制 布设 生产 兑现 基础"] },
-  { title: "槽位序 slotOrder", page: "glossary", anchor: "#slot-order", keywords: ["slotorder", "破平序", "槽位号", "天赋槽 0 最先"] },
+  { title: "槽位序 slotOrder", page: "glossary", anchor: "#slot-order", keywords: ["slotorder", "破平序", "槽位号", "天赋恒最先"] },
   { title: "格距 HexDistance", page: "glossary", anchor: "#hex-distance", keywords: ["hexdistance", "cube", "最少步数", "不是欧氏距离"] },
   { title: "格位 Hex", page: "glossary", anchor: "#hex", keywords: ["hex", "offset", "col row", "even-r", "q r", "逻辑地址", "不是像素坐标"] },
   { title: "阵线 Line", page: "glossary", anchor: "#line", keywords: ["line", "前排后排", "Setup 冻结", "本方半区"] },
@@ -143,7 +143,7 @@ const SEARCH_INDEX = [
     effects: '随时查', statuses: '随时查', glossary: '随时查'
   };
 
-  /* ---------- 实体索引：从 entities.js 动态并入（52 技能资产（46 在售）+ 6 MVP 英雄 + 26 状态 + 派系/家族） ---------- */
+  /* ---------- 实体索引：从 entities.js 动态并入（54 技能资产（46 在售）+ 6 MVP 英雄 + 26 状态 + 派系/家族） ---------- */
   var ALL_INDEX = SEARCH_INDEX.slice();
   var E = window.WIKI_ENTITIES;
   if (E) {

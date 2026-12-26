@@ -46,8 +46,10 @@ function baselineUnits(team: Team, picks: readonly BaselinePick[], opts: Baselin
       col: colFor(team, pick.col),
       row: rowFor(team, pick.row),
       line: pick.row,
-      skills: [talent, ...(slotsOn ? loadout : [])],
-      policies: [pick.policy, ...loadout.map(() => null)],
+      talent,
+      talentPolicy: pick.policy,
+      skills: slotsOn ? loadout.slice(0, 4) : [],
+      policies: loadout.map(() => null),
     };
   });
 }
@@ -96,7 +98,8 @@ export function mvpUnits(heroes: HeroDef[], team: Team, useChain = true): UnitSe
     col: colFor(team, MVP_COLS[idx]),
     row: hero.line === 0 ? (team === 0 ? 6 : 5) : (team === 0 ? 9 : 2),
     line: hero.line ?? 0,
-    skills: [hero.talent, ...(useChain ? (hero.chain ?? []) : [])],
+    talent: hero.talent,
+    skills: useChain ? (hero.chain ?? []).slice(0, 4) : [],
     policies: [null, null, null, null],
   }));
 }

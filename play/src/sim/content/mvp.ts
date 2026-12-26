@@ -40,7 +40,9 @@ export const MVP_HERO_DATA = {
       {
         "id": "sk_l2_04A",
         "name": "折返换位",
-        "band": 1,
+        "chainLevel": "L2",
+        "prerequisite": "t04A",
+        "band": 2,
         "cd": 6,
         "cost": 3,
         "shape": "single",
@@ -51,7 +53,7 @@ export const MVP_HERO_DATA = {
         },
         "when": {
           "type": "target_displaced",
-          "window": 12
+          "window": 5
         },
         "effects": [
           {
@@ -66,31 +68,60 @@ export const MVP_HERO_DATA = {
         ]
       },
       {
+        "id": "sk_l3_04A",
+        "name": "错址重击",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_04A",
+        "band": 3,
+        "cd": 8,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "target_displaced",
+          "window": 5
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 24
+          },
+          {
+            "type": "mark",
+            "category": "waybill",
+            "ticks": 6
+          }
+        ]
+      },
+      {
         "id": "sk_l4_04A",
         "name": "界线崩塌",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_04A",
         "band": 3,
         "cd": 8,
         "cost": 4,
         "shape": "ring",
+        "radius": 1,
         "target": {
           "side": "enemy",
           "pick": "nearest",
           "limit": 3
         },
         "when": {
-          "type": "distance_band",
-          "min": 1,
-          "max": 2
+          "type": "has_category",
+          "category": "waybill"
         },
         "effects": [
           {
-            "type": "damage",
-            "dmg": 30
-          },
-          {
-            "type": "displace",
-            "n": 1,
-            "dir": "push"
+            "type": "detonate_category",
+            "category": "waybill",
+            "baseDmg": 12,
+            "perStackDmg": 24
           }
         ]
       }
@@ -107,19 +138,20 @@ export const MVP_HERO_DATA = {
     "range": 3,
     "talent": {
       "id": "t05B",
-      "name": "猎物标定",
+      "name": "圈定猎场",
+      "chainLevel": "L0",
+      "prerequisite": null,
       "band": 1,
       "cd": 7,
       "cost": 3,
       "shape": "single",
       "target": {
         "side": "enemy",
-        "pick": "lowest_hp_percent",
+        "pick": "stable",
         "limit": 1
       },
       "when": {
-        "type": "missing_category",
-        "category": "prey"
+        "type": "not_in_zone"
       },
       "effects": [
         {
@@ -127,8 +159,9 @@ export const MVP_HERO_DATA = {
           "dmg": 12
         },
         {
-          "type": "mount_status",
-          "statusId": "st_prey"
+          "type": "hex_zone",
+          "radius": 1,
+          "ticks": 15
         }
       ]
     },
@@ -136,18 +169,28 @@ export const MVP_HERO_DATA = {
       {
         "id": "sk_l2_05B",
         "name": "合围绞索",
+        "chainLevel": "L2",
+        "prerequisite": "t05B",
         "band": 2,
-        "cd": 12,
+        "cd": 8,
         "cost": 3,
-        "shape": "ring",
+        "shape": "single",
         "target": {
           "side": "enemy",
-          "pick": "lowest_hp_percent",
-          "limit": 2
+          "pick": "stable",
+          "limit": 1
         },
         "when": {
-          "type": "has_category",
-          "category": "prey"
+          "type": "all_of",
+          "conditions": [
+            {
+              "type": "in_zone"
+            },
+            {
+              "type": "missing_category",
+              "category": "snare"
+            }
+          ]
         },
         "effects": [
           {
@@ -155,38 +198,58 @@ export const MVP_HERO_DATA = {
             "dmg": 18
           },
           {
-            "type": "displace",
-            "n": 1,
-            "dir": "pull"
-          },
+            "type": "mark",
+            "category": "snare",
+            "ticks": 10
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_05B",
+        "name": "猎场贯刺",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_05B",
+        "band": 3,
+        "cd": 14,
+        "cost": 3,
+        "shape": "line",
+        "length": 3,
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "in_zone"
+        },
+        "effects": [
           {
-            "type": "gauge_shift",
-            "gauge": -10
+            "type": "damage",
+            "dmg": 66
           }
         ]
       },
       {
         "id": "sk_l4_05B",
         "name": "终幕围杀",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_05B",
         "band": 3,
-        "cd": 8,
+        "cd": 18,
         "cost": 4,
-        "shape": "ring",
+        "shape": "single",
         "target": {
           "side": "enemy",
-          "pick": "lowest_hp_percent",
-          "limit": 3
+          "pick": "stable",
+          "limit": 1
         },
         "when": {
-          "type": "has_category",
-          "category": "prey"
+          "type": "in_zone"
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 34,
-            "bonusIfCategory": "prey",
-            "bonusDmg": 16
+            "dmg": 36
           }
         ]
       }

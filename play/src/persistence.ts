@@ -41,7 +41,7 @@ export interface RecordSummary {
 
 export const SAVE_KEY = 'mpcg:save:v1';
 export const RECORDS_KEY = 'mpcg:records:v1';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const MAX_RECORDS = 100;
 
 const RUN_MODES = new Set<RunMode>(['opening', 'battle', 'settlement', 'preparation', 'ended']);
@@ -72,8 +72,8 @@ function isHeroRunState(value: unknown, key: string): boolean {
   if (!isBoardPosition(value.col, value.row, 0)) return false;
   if (value.line !== 0 && value.line !== 1) return false;
   if (!Array.isArray(value.slots) || value.slots.length !== 4) return false;
-  if (value.slots[0] !== MVP_HEROES[key].talent.id) return false;
-  return value.slots.every((slot, index) => (index === 0 ? isKnownSkillId(slot) : slot === null || isKnownSkillId(slot)));
+  if (value.talentPolicy !== undefined && value.talentPolicy !== null && !isPolicyId(value.talentPolicy)) return false;
+  return value.slots.every((slot) => slot === null || (isKnownSkillId(slot) && slot !== MVP_HEROES[key].talent.id));
 }
 
 function isEnemyIntel(value: unknown): boolean {
@@ -137,12 +137,20 @@ export function isValidRunState(value: unknown): value is RunState {
     && list.length <= 4 && list.every((policy) => policy === null || isPolicyId(policy)))) return false;
   if (!isRecord(value.quotaUsed) || !isRecord(value.stats)) return false;
   if (!Array.isArray(value.heroShop) || !value.heroShop.every(isHeroId)) return false;
-  if (!Array.isArray(value.shop) || !value.shop.every((offer) => isRecord(offer)
-    && typeof offer.id === 'string' && isKnownSkillId(offer.skillId) && isFiniteNumber(offer.price))) return false;
+  if (!Array.isArray(value.shop) || value.shop.length > 4 || !value.shop.every((offer) => {
+    if (!isRecord(offer) || typeof offer.id !== 'string' || typeof offer.heroId !== 'string' || !isFiniteNumber(offer.price)) return false;
+    if (offer.kind === 'hero') return isHeroId(offer.heroId);
+    if (offer.kind === 'skill') {
+      return Object.prototype.hasOwnProperty.call(value.roster, offer.heroId) && isKnownSkillId(offer.skillId)
+        && (offer.rarity === null || offer.rarity === 'T1' || offer.rarity === 'T2' || offer.rarity === 'T3' || offer.rarity === 'T4' || offer.rarity === 'T5');
+    }
+    return false;
+  })) return false;
+  if (!Number.isInteger(value.shopRefresh) || (value.shopRefresh as number) < 0) return false;
   if (value.enemy !== null && !isEnemyIntel(value.enemy)) return false;
   if (!Array.isArray(value.history) || !value.history.every(isHistoryEntry)) return false;
   if (value.lastSettlement !== null && !isSettlement(value.lastSettlement)) return false;
-  for (const key of ['purchasedHeroes', 'refreshIndex', 'pityDry', 'streakWin', 'streakLoss'] as const) {
+  for (const key of ['purchasedHeroes', 'pityDry', 'streakWin', 'streakLoss'] as const) {
     if (!isFiniteNumber(value[key])) return false;
   }
   if (value.ended !== null) {

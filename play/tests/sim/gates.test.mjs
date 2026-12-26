@@ -106,7 +106,27 @@ test('MIX coexists with real displacement, expiry, healing, reflect and detonati
   assert.ok(mixed.results.some((result) => result.maxDistinctCategoriesOnUnit >= 2));
   assert.ok(mixed.results.some((result) => result.coexistTicks > 0));
   const f2 = aggregateMvp(F2, F7, false).results[0].metrics[0];
-  assert.ok(f2.push > 0 && f2.pull > 0 && f2.swap > 0);
+  assert.ok(f2.push > 0 && f2.swap > 0);
+  const pullProbe = {
+    id: 'test_mix_pull_skill', name: '测试拉拽', band: 2, cd: 2, cost: 0, castTime: 0, shape: 'single',
+    target: { side: 'enemy', pick: 'stable', limit: 1 }, when: { type: 'always_in_range' },
+    effects: [{ type: 'displace', dir: 'pull', n: 1 }],
+  };
+  const baseHero = MVP_HEROES.h04A;
+  const passiveTalent = { ...baseHero.talent, id: 'test_mix_passive_talent', cost: 99, when: { type: 'chance' } };
+  const pullBattle = createBattle(4242, {
+    teams: [
+      [{ hero: { ...baseHero, range: 12, talent: passiveTalent }, col: 4, row: 9, line: 0, talent: passiveTalent, skills: [pullProbe] }],
+      [{ hero: { ...baseHero, hp: 50000, atk: 0, talent: passiveTalent }, col: 4, row: 4, line: 0, talent: passiveTalent, skills: [] }],
+    ],
+  });
+  for (let i = 0; i < 40 && pullBattle.metrics[0].pull === 0; i++) {
+    pullBattle.units[0].col = 4; pullBattle.units[0].row = 9;
+    pullBattle.units[1].col = 4; pullBattle.units[1].row = 4;
+    pullBattle.occ = new Set(pullBattle.units.map((unit) => unit.col + unit.row * 9));
+    step(pullBattle);
+  }
+  assert.ok(pullBattle.metrics[0].pull > 0, 'pull 位移与 metrics 统计仍由引擎正常结算');
   const f7 = aggregateMvp(F7, F2, false).results[0].metrics[0];
   assert.ok(f7.healing > 0 && f7.expireTrig > 0);
   const f9 = aggregateMvp([MVP_HEROES.h21A, MVP_HEROES.h22B, MVP_HEROES.h21A, MVP_HEROES.h22B], F2, false).results[0].metrics[0];

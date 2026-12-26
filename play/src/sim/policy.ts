@@ -1,6 +1,6 @@
 import {
   DISPLACE_WINDOW, DISTANCE_BAND, EVENT_WINDOW, HP_TIERS, METER_TIERS,
-  SURROUND_MIN,
+  SURROUND_MIN, TALENT_SLOT,
 } from './constants.js';
 import { assertBand, BAND_NAMES, describeBranch, predicateText, policyBandValue } from './describe.js';
 import { cellKey, hexDist, neighbors, toCube } from './geometry.js';
@@ -110,8 +110,8 @@ function enemyCharging(battle: Battle, unit: Unit): boolean {
   return battle.units.some((other) => other.alive && other.team !== unit.team && (
     (other.intent.action === 'skill' && (other.intent.band === 0 || (other.intent.castTime ?? 0) > 0))
     || battle.casts.some((cast) => cast.unitId === other.id)
-    || (other.policies[0] === 'peril' && other.cd[0] === 0
-      && other.energy >= (other.skills[0]?.cost ?? 0))
+    || (other.talentPolicy === 'peril' && other.talentCd === 0
+      && other.energy >= other.talent.cost)
   ));
 }
 
@@ -189,6 +189,8 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
     trace.zones.add(zone);
     return true;
   },
+  not_in_zone: ({ battle, target }) => Boolean(targetSelectable(target)
+    && !battle.zones.some((item) => item.remain > 0 && item.tick < battle.tick && item.cells.has(cellKey(target.col, target.row)))),
   target_displaced: ({ battle, target, when }) => Boolean(targetSelectable(target)
     && target.displacedTick >= 0 && battle.tick - target.displacedTick <= (when?.window ?? DISPLACE_WINDOW)),
   target_not_displaced: ({ battle, target, when }) => Boolean(targetSelectable(target)
@@ -295,11 +297,17 @@ export function choose(battle: Battle, unit: Unit, consumedSinks?: Set<string>):
       label: '普攻', reason: `${BAND_NAMES[4]}档·射程内有目标`, sink: null, sinkScope: 'unit',
     });
   }
-  for (let slot = 0; slot < unit.skills.length; slot++) {
+  const skillSlots: Array<{ skill: SkillDef | null; slot: number; cd: number; pick: string | null }> = [
+    { skill: unit.talent, slot: TALENT_SLOT, cd: unit.talentCd, pick: unit.talentPolicy ?? null },
+    ...Array.from({ length: Math.min(4, unit.skills.length) }, (_, slot) => ({
+      skill: unit.skills[slot] ?? null, slot, cd: unit.cd[slot] ?? 0, pick: unit.policies[slot] ?? null,
+    })),
+  ];
+  for (const entry of skillSlots) {
+    const { skill, slot, cd, pick } = entry;
+    if (!skill) continue;
     if (slot === unit.casting || battle.casts.some((cast) => cast.unitId === unit.id && cast.choice.slot === slot)) continue;
-    const skill = unit.skills[slot];
-    if (!skill || unit.cd[slot] > 0 || unit.energy < skill.cost) continue;
-    const pick = unit.policies[slot] ?? null;
+    if (cd > 0 || unit.energy < skill.cost) continue;
     const branches = policyBranches(skill, pick);
     for (let index = 0; index < branches.length; index++) {
       const branch = branches[index];

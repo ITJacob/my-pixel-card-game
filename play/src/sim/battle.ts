@@ -38,29 +38,28 @@ function validateSetup(setup: BattleSetup): void {
       const key = `${unit.col},${unit.row}`;
       if (occupied.has(key)) throw new Error('起始格位重复');
       occupied.add(key);
-      if (!unit.skills?.some(Boolean) && !unit.hero.talent) throw new Error('英雄缺少天赋技能');
-      for (const skill of unit.skills ?? []) {
+      const talent = unit.talent ?? unit.hero.talent;
+      if (!talent || !unit.hero.talent) throw new Error('英雄缺少天赋技能');
+      for (const skill of [unit.hero.talent, talent, ...(unit.skills ?? [])]) {
         if (!skill) continue;
         if (skill.band !== undefined) assertBand(skill.band);
         if (!Number.isInteger(skill.cost) || skill.cost < 0) throw new Error('技能能耗数值无效');
       }
-      if (unit.hero.talent.band !== undefined) assertBand(unit.hero.talent.band);
     }
   }
 }
 
 function createUnit(source: UnitSetup, team: Team, idx: number): Unit {
-  const input = source.skills && source.skills.length
-    ? source.skills
-    : [source.hero.talent, ...(source.hero.chain ?? [])];
-  const skills: Array<typeof source.hero.talent | null> = Array.from({ length: 4 }, (_, slot) => (
-    slot === 0 ? (input[0] ?? source.hero.talent) : (input[slot] ?? null)
-  ));
+  const talent = source.talent ?? source.hero.talent;
+  const input = source.skills ?? (source.hero.chain ?? []).slice(0, 4);
+  const skills: Array<typeof source.hero.talent | null> = Array.from({ length: 4 }, (_, slot) => input[slot] ?? null);
   return {
     id: `${team}-${source.hero.id}-${idx}`,
     team, idx, def: source.hero, col: source.col, row: source.row, line: source.line,
     hp: source.hero.hp, maxHp: source.hero.hp, hpSnapshot: source.hero.hp,
-    gauge: 0, energy: ENERGY_START, cd: [0, 0, 0, 0], skills,
+    gauge: 0, energy: ENERGY_START,
+    talent, talentCd: 0, talentPolicy: source.talentPolicy ?? null,
+    cd: [0, 0, 0, 0], skills,
     policies: Array.from({ length: 4 }, (_, slot) => source.policies?.[slot] ?? null),
     targetId: null, alive: true, lastKillTick: 0, displacedTick: -1,
     statuses: [], casting: -1, moveDest: null,
@@ -173,6 +172,7 @@ function moveAll(battle: Battle, first: Team): void {
   for (const unit of battle.units) {
     unit.moveDest = null;
     if (!unit.alive) continue;
+    if (unit.statuses.some((st) => st.remain > 0 && st.category === 'snare')) continue;
     const target = unitById(battle, unit.targetId);
     if (!target) continue;
     const dest = pickDest(battle, unit, target, occupied);
@@ -239,6 +239,7 @@ function advanceUnits(battle: Battle, order: Unit[]): void {
     if (categories.size >= 2) anyCoexist = true;
     unit.gauge += unit.def.rate;
     unit.energy = Math.min(ENERGY_MAX, unit.energy + 1);
+    unit.talentCd = Math.max(0, unit.talentCd - 1);
     for (let slot = 0; slot < unit.cd.length; slot++) unit.cd[slot] = Math.max(0, unit.cd[slot] - 1);
   }
   if (anyCoexist) battle.coexistTicks++;
@@ -517,6 +518,7 @@ export function getSnapshot(battle: Battle) {
     units: battle.units.map((unit) => ({
       id: unit.id, team: unit.team, idx: unit.idx, col: unit.col, row: unit.row, line: unit.line,
       hp: unit.hp, maxHp: unit.maxHp, hpSnapshot: unit.hpSnapshot, gauge: unit.gauge, energy: unit.energy,
+      talentId: unit.talent.id, talentCd: unit.talentCd, talentPolicy: unit.talentPolicy,
       cd: [...unit.cd], skills: unit.skills.map((skill) => skill?.id ?? null), policies: [...unit.policies],
       targetId: unit.targetId, alive: unit.alive, statuses: unit.statuses, displacedTick: unit.displacedTick,
       lastKillTick: unit.lastKillTick, casting: unit.casting, intent: unit.intent, moveDest: unit.moveDest,

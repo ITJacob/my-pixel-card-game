@@ -57,7 +57,7 @@ function verifyWikiPackage(dir) {
     assert(ids.size === rawIdCount, `duplicate id in ${page}`);
     idsByName[page] = ids;
 
-    assert(!html.includes('2026-12-21') && html.includes('2026-12-23'), `date marker mismatch in ${page}`);
+    assert(!html.includes('2026-12-21') && !html.includes('2026-12-23') && html.includes('2026-12-25'), `date marker mismatch in ${page}`);
     assert(!html.includes('.cjs'), `prototype .cjs reference remains in ${page}`);
     assert(!html.includes('间隔'), `停用词「间隔」remains in ${page}`);
 
@@ -121,7 +121,7 @@ function verifyWikiPackage(dir) {
   const sandbox = { window: {} };
   vm.runInNewContext(fs.readFileSync(path.join(dir, 'entities.js'), 'utf8'), sandbox, { filename: 'entities.js' });
   const entities = sandbox.window.WIKI_ENTITIES;
-  assert(entities && entities.skills.length === 52 && entities.statuses.length === 26 && entities.mvpHeroes.length === 6,
+  assert(entities && entities.skills.length === 54 && entities.statuses.length === 26 && entities.mvpHeroes.length === 6,
     'generated entities parse/count check failed');
   assert(entities.meta.shopSkillCount === 46 && entities.statuses.some((s) => s.id === 'st_breach' && s.duration === 10), 'shop/st_breach check');
 

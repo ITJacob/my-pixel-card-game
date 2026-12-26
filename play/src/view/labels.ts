@@ -16,6 +16,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   mark: '标记',
   zone: '格域',
   prey: '猎物',
+  snare: '围困',
   dawn: '预服',
   root: '根须',
   sewage: '污水',
@@ -33,6 +34,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   shepherd: '追偿',
   appetite: '仓位',
   parts: '零件',
+  waybill: '面单',
 };
 
 export const STATUS_NAMES: Record<string, string> = {
@@ -67,12 +69,13 @@ export const STATUS_NAMES: Record<string, string> = {
 const CATEGORY_HINTS: Record<string, string> = {
   mark: '供标记类条件读取的类别载体',
   zone: '供格域类条件读取的类别载体',
-  prey: '供猎物加成伤害读取的标记层数',
+  prey: '猎物标记类别载体（当前技能池暂无直接产出）',
   dawn: '预服药剂叠层，到期结算回复与量表',
   root: '根须叠层，按周期触发回复生命',
   sewage: '污水叠层，供污水引爆结算层数',
   affliction: '苦难叠层，受击时对攻击者反照',
   breach: '破壁类别，用于破除绝对护壁',
+  snare: '围困定身：持有期间不能自主移动（外力推拉仍生效）',
 };
 
 const TRIGGER_LABELS: Record<string, string> = {
@@ -109,6 +112,7 @@ const STRING_WHEN_LABELS: Record<string, string> = {
   hp_percent: '目标血量低于阈值档',
   phase_is: '白昼相位',
   in_zone: '目标处于格域内',
+  not_in_zone: '目标不在格域内',
   target_selectable: '目标可被选取',
   shadow_compare: '影辉达到阈值',
   chance: '概率条件恒不触发',
@@ -147,6 +151,7 @@ const REASON_LABELS: Record<string, string> = {
   hp_percent: '目标血量偏低',
   phase_is: '白昼相位',
   in_zone: '目标处于格域',
+  not_in_zone: '目标不在格域内',
 };
 
 export function bandLabel(skill: SkillDef): string {
@@ -306,7 +311,7 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       text = `附加「${statusName(effect.statusId)}」`;
       break;
     case 'mark':
-      text = `施加「${categoryLabel(effect.category ?? 'mark')}」标记（持续 ${effect.ticks ?? 1} tick）`;
+      text = `施加「${categoryLabel(effect.category ?? 'mark')}」标记（持续 ${effect.ticks ?? 1} tick）${effect.category === 'snare' ? '（持有期间不能自主移动）' : ''}`;
       break;
     case 'hex_zone':
       text = `在${(effect.radius ?? 0) >= 1 ? '目标周围 1 环' : '目标格'}写入格域（持续 ${effect.ticks ?? 1} tick）`;

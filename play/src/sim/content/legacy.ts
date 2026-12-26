@@ -1471,32 +1471,29 @@ export const LEGACY_SKILLS = [
   {
     "id": "sk_l1_probe",
     "displayName": "斥候探针",
-    "dmg": 9,
+    "chainLevel": "L1",
+    "dmg": 20,
     "cd": 6,
     "cost": 3,
     "castTime": 0,
     "prerequisite": null,
+    "band": 3,
     "target": {
       "side": "enemy",
-      "area": {
-        "center": "target",
-        "n": 2
-      },
-      "pick": "nearest",
+      "pick": "stable",
       "limit": 1
     },
     "shape": "single",
+    "when": {
+      "type": "target_not_displaced",
+      "window": 5
+    },
     "effects": [
       {
         "type": "damage"
-      },
-      {
-        "type": "displace",
-        "n": 1
       }
     ],
-    "defaultPolicy": "distance_band",
-    "describe": "兑现档（粘滞目标格距落在 2–4 带内），批级取目标 2 格内最近的 1 名敌方 → 造成 9 点伤害并沿六邻域推 1 格；耗能量 3、间隔 6 tick。L1 通用基础，prerequisite=null 常驻刷新池。",
+    "describe": "兑现档（目标近 5 拍内未被位移）：对敌方至多 1 名造成 20 点伤害；耗能量 3、冷却 6。",
     "presentation": {
       "fx": "bolt"
     }

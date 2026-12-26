@@ -124,7 +124,7 @@
 
       <section aria-labelledby="status-codex">
         <h2 id="status-codex">状态图鉴 · 26 个定义</h2>
-        <p>客户端 <span class="mono">STATUS_LIST</span> 当前共 <strong>26 个状态定义</strong>：<strong>20 个旧保留状态 + 6 个 MVP 状态</strong>（补齐此前漏列的第 6 个 MVP 状态「破壁标记」）。名称、类别、叠层文案与持续/层数/触发时点直接读取 <span class="mono">play/src/sim/content/</span> 与 <span class="mono">labels.ts</span>，不再把 MVP 数值强贴到旧状态行上。6 个 MVP 状态中 3 个（破晓预服、盘根蓄养、苦难反照）带非空自治触发效果，另 3 个（猎物标定、欲望仓债、破壁标记）作为类别载体供条件谓词与敌方绝对护壁读取；20 个旧保留状态定义当前的触发效果列表为空，按类别或时点载体保留并在后续分批替换。手机端自动切换为卡片列表，桌面端显示完整表格。</p>
+        <p>客户端 <span class="mono">STATUS_LIST</span> 当前共 <strong>26 个状态定义</strong>：<strong>20 个旧保留状态 + 6 个 MVP 状态</strong>（补齐此前漏列的第 6 个 MVP 状态「破壁标记」）。名称、类别、叠层文案与持续/层数/触发时点直接读取 <span class="mono">play/src/sim/content/</span> 与 <span class="mono">labels.ts</span>，不再把 MVP 数值强贴到旧状态行上。6 个 MVP 状态中 3 个（破晓预服、盘根蓄养、苦难反照）带非空自治触发效果，另 3 个（猎物标记、欲望仓债、破壁标记）为类别载体：欲望仓债供对应类别条件读取、破壁标记供敌方绝对护壁读取，而<strong>猎物标记</strong>自 <span class="mono">h05B</span> 改为「圈定猎场格域 + 围困定身」链后已不再由技能直接产出（图鉴保留备查、标「当前无直接产出」）；20 个旧保留状态定义当前的触发效果列表为空，按类别或时点载体保留并在后续分批替换。另注：<span class="mono">h05B</span> 的<strong>「围困」定身</strong>由传统 mark 效果挂载轻量类别标记（上限 1 层、无自治触发、持有一段时间内不能自主移动但可被外力推拉、仍可原地出手），不占 <span class="mono">STATUS_LIST</span> 名额，因此状态定义总数仍为 <strong>26</strong>。手机端自动切换为卡片列表，桌面端显示完整表格。</p>
         <p class="scroll-hint status-scroll-hint">← 左右滑动查看完整表格</p>
         <div class="table-scroll status-table-wrap" tabindex="0" role="region" aria-label="状态图鉴表，可横向滚动">
           <table class="table--wide">
@@ -167,7 +167,7 @@
         </ul>
       </section>
     </div>
-    <p class="footer-note">玩家 Wiki v3 · 2026-12-23 同步更新 · 纯静态版，手机/本地均可浏览</p>
+    <p class="footer-note">玩家 Wiki v3 · 2026-12-25 同步更新 · 纯静态版，手机/本地均可浏览</p>
   </div>
 </footer>
 <button class="to-top" type="button" aria-label="返回顶部">↑</button>

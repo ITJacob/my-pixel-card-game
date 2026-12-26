@@ -452,7 +452,7 @@ figcaption{margin-top:var(--sp-2);font-size:14px;line-height:1.6;color:var(--ink
 @media (min-width:721px){.scroll-hint{display:none}}
 
 /* ==========================================================================
-   图鉴（codex.js 渲染）：技能 52（商店池 46）/ MVP 英雄 6 / 状态 26 / 派系 9 / 家族 22
+   图鉴（codex.js 渲染）：技能 54（商店池 46）/ MVP 英雄 6 / 状态 26 / 派系 9 / 家族 22
    全部复用 :root token，无新色值；375px 单列、无页面级横向滚动
    ========================================================================== */
 .codex-controls{display:flex;flex-wrap:wrap;gap:var(--sp-3);margin:var(--sp-4) 0}
