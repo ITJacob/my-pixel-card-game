@@ -77,7 +77,7 @@ test('h05B reworked literals restore pull on L2 and make L4 a snare-bonus ring f
   assert.doesNotMatch(predicateSummary(l2.when), /[A-Za-z]/);
 
   assert.equal(CODEX_CATALOG.length, 58);
-  assert.equal(PLAYABLE_CATALOG.length, 50);
+  assert.equal(PLAYABLE_CATALOG.length, 27);
   assert.equal(STATUS_LIST.length, 26);
   assert.ok(statusById('st_prey'));
   assert.equal(catalogPrice(PLAYABLE_CATALOG.find((entry) => entry.skill.id === l2.id)), 3);

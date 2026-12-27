@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MVP_HEROES, runBattle } from '../../.test-dist/sim/index.js';
 import {
-  CODEX_CATALOG, PLAYABLE_CATALOG, PITY_K, generateEnemy, generateEnemyChoices, enemyUnitSetups,
+  CODEX_CATALOG, PLAYABLE_CATALOG, SHOP_EXCLUDED_SKILL_IDS, PITY_K, generateEnemy, generateEnemyChoices, enemyUnitSetups,
   createRun, chooseOpeningHero, chooseEnemy, buyHero, setHeroActive, rollShop, createHeroState,
   refreshShop, buySkill, setHeroPosition, swapHeroPositions, setPolicy, setTalentPolicy, prepareBattle, playerUnitSetups,
   settleBattle, advanceAfterSettlement, serializeRun, simulateAutoRun, benchmarkRun, autoPrepare,
@@ -138,7 +138,7 @@ test('shared shop mixes owners or concentrates 4 on one hero and caps hero offer
   const pureSkills = { ...state, heroShop: [] };
   let sawMixedOwners = false;
   let sawFourOnOneHero = false;
-  for (let seed = 1; seed <= 200; seed++) {
+  for (let seed = 1; seed <= 500; seed++) {
     const rolled = rollShop({ ...pureSkills, runSeed: seed });
     assert.equal(rolled.shop.length, 4);
     const skillOffers = rolled.shop.filter((offer) => offer.kind === 'skill');
@@ -384,8 +384,8 @@ test('PLAYABLE_CATALOG isolates unreachable t1..t4 chains and legacy-excluded ca
     'sk_l2_t3_arc', 'sk_l2_t4_ward', 'sk_l3_t1_finale',
   ];
   assert.equal(CODEX_CATALOG.length, 58);
-  assert.equal(PLAYABLE_CATALOG.length, 50);
-  for (const id of [...unreachable, 'sk_f04_courier', 'sk_f09_bank']) {
+  assert.equal(PLAYABLE_CATALOG.length, 27);
+  for (const id of [...unreachable, ...SHOP_EXCLUDED_SKILL_IDS]) {
     assert.equal(PLAYABLE_CATALOG.some((entry) => entry.skill.id === id), false, id);
     assert.equal(CODEX_CATALOG.some((entry) => entry.skill.id === id), true, id);
   }

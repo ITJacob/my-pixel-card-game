@@ -466,7 +466,7 @@ function buildEntitiesPayload() {
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
   assert(payload.skills.length === 58, `skills=${payload.skills.length} (expected 58)`);
-  assert(payload.meta.shopSkillCount === 50 && payload.meta.isolatedSkillCount === 8, 'shop pool must be 50 in shop + 8 outside shop');
+  assert(payload.meta.shopSkillCount === 27 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 27 in shop + 31 outside shop');
   assert(payload.mvpHeroes.length === 6, 'mvpHeroes must be 6');
   assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
   for (const enemy of payload.enemies) {

@@ -52,7 +52,30 @@ function chainRootOf(skill: SkillDef, byId: Map<string, SkillDef>): string {
 }
 
 export const SHOP_EXCLUDED_SKILL_IDS: ReadonlySet<string> = new Set([
+  'sk_f01_guard',
+  'sk_f01_ledger',
+  'sk_f01_vigil',
+  'sk_f01_reclaim',
+  'sk_f02_courier',
+  'sk_f02_hunt',
+  'sk_f02_pincer',
+  'sk_f03_court',
+  'sk_f03_hack',
   'sk_f04_courier',
+  'sk_f04_broker',
+  'sk_f04_pawn',
+  'sk_f05_broker',
+  'sk_f05_factory',
+  'sk_f05_appraise',
+  'sk_f06_starbet',
+  'sk_f07_pharmacy',
+  'sk_f07_growth',
+  'sk_f08_pipeline',
+  'sk_f08_notary',
+  'sk_f08_bourse',
+  'sk_f08_audience',
+  'sk_f08_pasture',
+  'sk_f09_refinery',
   'sk_f09_bank',
 ]);
 

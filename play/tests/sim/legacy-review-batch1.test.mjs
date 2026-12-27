@@ -20,12 +20,14 @@ function dummyHero(id = 'legacy_dummy') {
   return { ...hero, id, hp: 200000, atk: 0, talent: t, chain: [] };
 }
 
-test('L01/L02/L03 + H02 v2 + H03 + H04 + H05 + H06 batches: catalog shopPool split is 50 in shop and 8 outside while codex stays 58', () => {
+test('L01/L02/L03 + legacy sk_f* cleanup + H02..H06 batches: catalog shopPool split is 27 in shop and 31 outside while codex stays 58', () => {
   assert.equal(CODEX_CATALOG.length, 58);
-  assert.equal(PLAYABLE_CATALOG.length, 50);
+  assert.equal(PLAYABLE_CATALOG.length, 27);
+  assert.equal(CODEX_CATALOG.filter((entry) => !entry.shopPool).length, 31);
+  assert.equal(SHOP_EXCLUDED_SKILL_IDS.size, 25);
   assert.ok(SHOP_EXCLUDED_SKILL_IDS.has('sk_f04_courier') && SHOP_EXCLUDED_SKILL_IDS.has('sk_f09_bank'));
 
-  for (const id of ['sk_f04_courier', 'sk_f09_bank']) {
+  for (const id of SHOP_EXCLUDED_SKILL_IDS) {
     const inShop = PLAYABLE_CATALOG.some((entry) => entry.skill.id === id);
     assert.equal(inShop, false, `${id} excluded from shop pool`);
     const codexEntry = CODEX_CATALOG.find((entry) => entry.skill.id === id);
@@ -39,8 +41,11 @@ test('L01/L02/L03 + H02 v2 + H03 + H04 + H05 + H06 batches: catalog shopPool spl
   assert.equal(catalogPrice(probeEntry), 2);
   assert.equal(UNRATED_CHAIN_WEIGHTS.L1, 100);
 
-  const nullRootCount = PLAYABLE_CATALOG.filter((entry) => (entry.skill.prerequisite ?? null) === null).length;
-  assert.equal(nullRootCount, 32, '32 independent null-prereq roots remain in shop pool');
+  const nullRoots = PLAYABLE_CATALOG.filter((entry) => (entry.skill.prerequisite ?? null) === null);
+  assert.equal(nullRoots.length, 9, '9 generic sk_l1_* null-prereq roots remain in shop pool');
+  for (const entry of nullRoots) {
+    assert.ok(entry.skill.id.startsWith('sk_l1_'), `expected generic sk_l1_* root, got ${entry.skill.id}`);
+  }
 });
 
 test('L01/L03 fields unchanged and excluded cards never enter shop candidates or purchase visibility', () => {
@@ -59,11 +64,13 @@ test('L01/L03 fields unchanged and excluded cards never enter shop candidates or
   state.roster.h05B = { ...structuredClone(state.roster[state.team[0]]), heroId: 'h05B', slots: [null, null, null, null] };
   for (let i = 0; i < 30; i++) {
     const candidates = shopSkillCandidates(state, PLAYABLE_CATALOG);
-    assert.ok(!candidates.some((c) => c.entry.skill.id === 'sk_f04_courier' || c.entry.skill.id === 'sk_f09_bank'));
+    assert.ok(!candidates.some((c) => SHOP_EXCLUDED_SKILL_IDS.has(c.entry.skill.id)));
   }
   for (const heroId of Object.keys(state.roster)) {
     const ids = chainEligibleIds(state, heroId, PLAYABLE_CATALOG);
-    assert.ok(!ids.has('sk_f04_courier') && !ids.has('sk_f09_bank'));
+    for (const excludedId of SHOP_EXCLUDED_SKILL_IDS) {
+      assert.ok(!ids.has(excludedId), `${excludedId} must not be eligible for ${heroId}`);
+    }
   }
 
   state.mode = 'preparation';
