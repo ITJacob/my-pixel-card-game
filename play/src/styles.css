@@ -1602,7 +1602,7 @@ h1, h2, h3, p { margin-top: 0; }
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    "name help"
+    "name actions"
     "stats stats";
   align-items: center;
   margin-bottom: .26rem;
@@ -1610,7 +1610,39 @@ h1, h2, h3, p { margin-top: 0; }
 }
 .game-window-loadout .loadout-detail-head .loadout-hero-name { grid-area: name; font-size: .88rem; }
 .game-window-loadout .loadout-detail-head .unit-stats-bar { grid-area: stats; margin: 0; }
-.game-window-loadout .loadout-detail-head .tip-help-dot { grid-area: help; margin: 0; }
+.loadout-head-actions {
+  grid-area: actions;
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  flex: 0 0 auto;
+}
+.loadout-swap-btn {
+  padding: .16rem .44rem;
+  font-size: .7rem;
+  font-weight: 700;
+  background: #f3ead5;
+  box-shadow: 1px 1px 0 #282720;
+  white-space: nowrap;
+}
+.loadout-swap-btn.active { background: #c6dbcc; }
+.loadout-slot-card.is-swap-pickable {
+  cursor: pointer;
+  border-color: #356d63;
+}
+.loadout-slot-card.is-swap-source {
+  border-color: #d49a37;
+  background: #fff3cf;
+  outline: 2px solid #d49a37;
+  outline-offset: 1px;
+  cursor: pointer;
+}
+.loadout-slot-card.is-swap-target {
+  border-style: dashed;
+  border-color: #356d63;
+  background: #edf6ef;
+  cursor: pointer;
+}
 .game-window-loadout .loadout-slot-grid {
   flex: 0 1 auto;
   min-height: 0;

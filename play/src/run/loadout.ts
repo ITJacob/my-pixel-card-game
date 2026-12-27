@@ -3,7 +3,7 @@ import { ownHalf } from '../sim/geometry.js';
 import { COLS, ROWS } from '../sim/constants.js';
 import { isPolicyId } from '../sim/policy.js';
 import { MAX_TEAM, QUOTAS } from './config.js';
-import { catalogEntry, PLAYABLE_CATALOG } from './catalog.js';
+import { catalogEntry, CODEX_CATALOG, PLAYABLE_CATALOG } from './catalog.js';
 import { visibleCatalogForHero } from './shop.js';
 import type { CommandResult, HeroRunState, RunState, CatalogEntry } from './types.js';
 import type { Line, SkillDef } from '../sim/types.js';
@@ -193,6 +193,103 @@ export function buySkill(source: RunState, offerId: string, targetSlot: number,
   if (entry.chainLevel === 'L4' && state.stats.firstL4Round === null) state.stats.firstL4Round = state.round;
   if (state.team.every((id) => state.roster[id].slots.every(Boolean)) && state.stats.filledSlotsRound === null) {
     state.stats.filledSlotsRound = state.round;
+  }
+  return { ok: true, state };
+}
+
+export interface SkillChainInfo {
+  kind: 'exclusive' | 'generic-chain' | 'standalone' | 'none';
+  ownerHeroId: string | null;
+  nodes: SkillDef[];
+  currentIndex: number;
+  prerequisiteId: string | null;
+  nextIds: string[];
+}
+
+export function skillChainInfo(skill: SkillDef, catalog: CatalogEntry[] = PLAYABLE_CATALOG): SkillChainInfo {
+  const byId = new Map<string, SkillDef>();
+  for (const hero of Object.values(MVP_HEROES)) {
+    byId.set(hero.talent.id, hero.talent);
+  }
+  for (const entry of CODEX_CATALOG) {
+    byId.set(entry.skill.id, entry.skill);
+  }
+  for (const entry of catalog) {
+    byId.set(entry.skill.id, entry.skill);
+  }
+  const start = byId.get(skill.id);
+  if (!start) {
+    return { kind: 'none', ownerHeroId: null, nodes: [], currentIndex: -1, prerequisiteId: null, nextIds: [] };
+  }
+
+  let root = start;
+  const seenRoot = new Set<string>([root.id]);
+  while (root.prerequisite) {
+    if (seenRoot.has(root.prerequisite)) break;
+    const parent = byId.get(root.prerequisite);
+    if (!parent) break;
+    seenRoot.add(parent.id);
+    root = parent;
+  }
+
+  const ownerHero = Object.values(MVP_HEROES).find((hero) => hero.talent.id === root.id);
+  let nodes: SkillDef[] = [];
+  let kind: SkillChainInfo['kind'] = 'standalone';
+  let ownerHeroId: string | null = null;
+  if (ownerHero) {
+    ownerHeroId = ownerHero.id;
+    nodes = [ownerHero.talent, ...(ownerHero.chain ?? [])];
+    kind = 'exclusive';
+  } else {
+    const searchCatalog = catalog.some((entry) => entry.skill.id === root.id || entry.skill.id === skill.id)
+      ? catalog
+      : CODEX_CATALOG;
+    const collected: Array<{ skill: SkillDef; order: number }> = [{ skill: root, order: -1 }];
+    const visited = new Set<string>([root.id]);
+    const queue: SkillDef[] = [root];
+    while (queue.length) {
+      const current = queue.shift()!;
+      searchCatalog.forEach((entry, order) => {
+        if (entry.skill.prerequisite === current.id && !visited.has(entry.skill.id)) {
+          visited.add(entry.skill.id);
+          collected.push({ skill: entry.skill, order });
+          queue.push(entry.skill);
+        }
+      });
+    }
+    collected.sort((a, b) => chainNumber(a.skill) - chainNumber(b.skill) || a.order - b.order);
+    nodes = collected.map((item) => item.skill);
+    kind = nodes.length > 1 ? 'generic-chain' : 'standalone';
+  }
+
+  const currentIndex = nodes.findIndex((node) => node.id === skill.id);
+  const prerequisiteId = skill.prerequisite ?? null;
+  const nextIds = catalog.filter((entry) => entry.skill.prerequisite === skill.id).map((entry) => entry.skill.id);
+  return { kind, ownerHeroId, nodes, currentIndex, prerequisiteId, nextIds };
+}
+
+export function swapHeroSlots(source: RunState, heroId: string, firstSlot: number, secondSlot: number): CommandResult {
+  if (!canArrangeFormation(source)) return { ok: false, state: source, reason: '当前不在整备期' };
+  if (!source.roster[heroId]) return { ok: false, state: source, reason: '英雄不在名册' };
+  if (!Number.isInteger(firstSlot) || firstSlot < 0 || firstSlot > 3
+    || !Number.isInteger(secondSlot) || secondSlot < 0 || secondSlot > 3) {
+    return { ok: false, state: source, reason: '装配槽无效（须为槽 1–4）' };
+  }
+  if (firstSlot === secondSlot) return { ok: true, state: source };
+  const hero = source.roster[heroId];
+  if (!hero.slots[firstSlot] && !hero.slots[secondSlot]) {
+    return { ok: false, state: source, reason: '两个槽位均为空' };
+  }
+  const state = structuredClone(source);
+  const slots = state.roster[heroId].slots;
+  const tmpSlot = slots[firstSlot];
+  slots[firstSlot] = slots[secondSlot];
+  slots[secondSlot] = tmpSlot;
+  if (state.policies[heroId]) {
+    const policies = state.policies[heroId];
+    const tmpPolicy = policies[firstSlot] ?? null;
+    policies[firstSlot] = policies[secondSlot] ?? null;
+    policies[secondSlot] = tmpPolicy;
   }
   return { ok: true, state };
 }

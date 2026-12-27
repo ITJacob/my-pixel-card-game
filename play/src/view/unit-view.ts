@@ -36,6 +36,10 @@ function kitePoints(): number[] {
   return [0, -23, 17, -4, 0, 21, -17, -4];
 }
 
+function hourglassPoints(): number[] {
+  return [-16, -18, 16, -18, 6, -2, 16, 16, -16, 16, -6, -2];
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -72,6 +76,7 @@ export class UnitView {
     else if (shape === 'cross') this.body.poly(crossPoints()).fill(color);
     else if (shape === 'octa') this.body.poly(polygonPoints(8, 20, Math.PI / 8)).fill(color);
     else if (shape === 'kite') this.body.poly(kitePoints()).fill(color);
+    else if (shape === 'hourglass') this.body.poly(hourglassPoints()).fill(color);
     else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
     this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
 
@@ -117,6 +122,7 @@ export class UnitView {
     if (shape === 'cross') return crossPoints();
     if (shape === 'octa') return polygonPoints(8, 20, Math.PI / 8);
     if (shape === 'kite') return kitePoints();
+    if (shape === 'hourglass') return hourglassPoints();
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 

@@ -268,8 +268,9 @@ function advanceUnits(battle: Battle, order: Unit[]): void {
     const categories = new Set(unit.statuses.map((status) => status.category));
     battle.maxDistinctCategoriesOnUnit = Math.max(battle.maxDistinctCategoriesOnUnit, categories.size);
     if (categories.size >= 2) anyCoexist = true;
+    const frozen = unit.statuses.some((st) => st.remain > 0 && st.category === 'freeze_gauge');
     const slowed = unit.statuses.some((st) => st.remain > 0 && st.category === 'slow');
-    unit.gauge += slowed ? Math.max(1, Math.floor(unit.def.rate / 2)) : unit.def.rate;
+    unit.gauge += frozen ? 0 : slowed ? Math.max(1, Math.floor(unit.def.rate / 2)) : unit.def.rate;
     unit.energy = Math.min(ENERGY_MAX, unit.energy + 1);
     unit.talentCd = Math.max(0, unit.talentCd - 1);
     for (let slot = 0; slot < unit.cd.length; slot++) unit.cd[slot] = Math.max(0, unit.cd[slot] - 1);

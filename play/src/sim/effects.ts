@@ -96,7 +96,8 @@ export function dealDamage(
   const hellMult = battle.hell ? HELL_DAMAGE_MULT : 1;
   const vulnMult = !passiveDmg && getStacks(victim, 'vulnerable') > 0 ? 1.25 : 1;
   const weakMult = !passiveDmg && getStacks(attacker, 'weaken') > 0 ? 0.75 : 1;
-  const applied = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult * weakMult)) : damage;
+  const empowerMult = !passiveDmg && getStacks(attacker, 'empower') > 0 ? 1.25 : 1;
+  const applied = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult * weakMult * empowerMult)) : damage;
   if (battle.ward?.active && victim.team === 1) {
     battle.ward.blockedHits++;
     emit(battle, { type: 'WardBlocked', unitId: attacker.id, targetId: victim.id, team: attacker.team, value: applied });
@@ -278,17 +279,21 @@ function commitDisplace(battle: Battle, pending: PendingEffect, plan: DisplacePl
     if (plan.path.length === 0) battle.metrics[caster.team].push++;
     const targetDealt = dealDamage(battle, caster, target, slam.dmg);
     if (pending.actionEvent) pending.actionEvent.value = (pending.actionEvent.value ?? 0) + targetDealt;
-    if (slam.stunTicks) {
+    if (slam.stunTicks && !consumeImmuneIfDebuff(battle, caster, target, 'stun')) {
       mountLegacyMark(battle, target, 'stun', slam.stunTicks);
       interruptUnitCasts(battle, target, '被眩晕打断');
     }
-    if (slam.markCategory) mountLegacyMark(battle, target, slam.markCategory, slam.markTicks ?? 6);
+    if (slam.markCategory && !consumeImmuneIfDebuff(battle, caster, target, slam.markCategory)) {
+      mountLegacyMark(battle, target, slam.markCategory, slam.markTicks ?? 6);
+    }
     if (plan.wallSlam.blockedBy === 'unit' && plan.wallSlam.blockerId) {
       const blocker = unitById(battle, plan.wallSlam.blockerId);
       if (blocker?.alive && blocker.team !== caster.team) {
         const blockerDealt = dealDamage(battle, caster, blocker, slam.dmg);
         if (pending.actionEvent) pending.actionEvent.value = (pending.actionEvent.value ?? 0) + blockerDealt;
-        if (slam.markCategory) mountLegacyMark(battle, blocker, slam.markCategory, slam.markTicks ?? 6);
+        if (slam.markCategory && !consumeImmuneIfDebuff(battle, caster, blocker, slam.markCategory)) {
+          mountLegacyMark(battle, blocker, slam.markCategory, slam.markTicks ?? 6);
+        }
       }
     }
     emit(battle, {
@@ -315,6 +320,19 @@ function applyGaugeShift(target: Unit, effect: Effect, scale = 1, skipSlot?: num
     }
   }
   return gauge;
+}
+
+function consumeImmuneIfDebuff(battle: Battle, caster: Unit, target: Unit, category: string): boolean {
+  if (caster.team === target.team || !DEBUFF_SET.has(category)) return false;
+  const immuneInst = target.statuses.find((s) => s.remain > 0 && s.category === 'immune');
+  if (!immuneInst) return false;
+  immuneInst.remain = 0;
+  target.statuses = target.statuses.filter((s) => s.remain > 0);
+  emit(battle, {
+    type: 'ImmuneBlocked', unitId: target.id, targetId: caster.id, team: target.team,
+    data: { category },
+  });
+  return true;
 }
 
 function interruptUnitCasts(battle: Battle, unit: Unit, reason: string): void {
@@ -357,16 +375,20 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
       data: { remain: effect.ticks ?? 1, kind },
     });
   } else if (effect.type === 'mark') {
-    mountLegacyMark(battle, target, effect.category ?? 'mark', effect.ticks ?? 1, caster.id);
-    if (effect.category === 'taunt' && caster.alive && caster.team !== target.team) {
+    const markCategory = effect.category ?? 'mark';
+    if (consumeImmuneIfDebuff(battle, caster, target, markCategory)) return;
+    mountLegacyMark(battle, target, markCategory, effect.ticks ?? 1, caster.id);
+    if (markCategory === 'taunt' && caster.alive && caster.team !== target.team) {
       target.targetId = caster.id;
       interruptUnitCasts(battle, target, '被嘲讽打断');
-    } else if (effect.category === 'stun') {
+    } else if (markCategory === 'stun') {
       interruptUnitCasts(battle, target, '被眩晕打断');
-    } else if (effect.category === 'silence') {
+    } else if (markCategory === 'silence') {
       interruptUnitCasts(battle, target, '被沉默打断');
     }
   } else if (effect.type === 'mount_status') {
+    const def = statusById(effect.statusId ?? '');
+    if (def && consumeImmuneIfDebuff(battle, caster, target, def.category)) return;
     mountStatus(battle, target, effect.statusId ?? '', { sourceId: caster.id });
   } else if (effect.type === 'gauge_shift') {
     const value = applyGaugeShift(target, effect, 1, effect.skipSelfSlot && target === caster ? pending.sourceSlot : undefined);
@@ -407,6 +429,7 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
       if (!srcInst) continue;
       const def = statusById(srcInst.id);
       for (const neighbor of neighborsList) {
+        if (consumeImmuneIfDebuff(battle, caster, neighbor, cat)) continue;
         if (def) mountStatus(battle, neighbor, srcInst.id, { sourceId: caster.id });
         else mountLegacyMark(battle, neighbor, cat, effect.ticks ?? Math.max(1, srcInst.remain), caster.id);
         spreadCount++;

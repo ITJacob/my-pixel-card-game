@@ -1730,6 +1730,305 @@ export const MVP_HERO_DATA = {
         ]
       }
     ]
+  },
+  "h03A": {
+    "id": "h03A",
+    "faction": "派系·壹",
+    "name": "长夜值守·更钟",
+    "line": 0,
+    "hp": 295,
+    "atk": 12,
+    "rate": 15,
+    "range": 1,
+    "talent": {
+      "id": "t03A",
+      "name": "晨昏叩钟",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "branches": [
+        {
+          "id": "day_watch",
+          "when": {
+            "type": "phase_is",
+            "phase": "day"
+          },
+          "band": 1,
+          "sink": "skill",
+          "sinkScope": "unit",
+          "order": 0,
+          "effects": [
+            {
+              "type": "damage",
+              "dmg": 16
+            },
+            {
+              "type": "mark",
+              "category": "immune",
+              "ticks": 8,
+              "onSelf": true
+            }
+          ]
+        },
+        {
+          "id": "night_toll",
+          "when": {
+            "type": "phase_is",
+            "phase": "night"
+          },
+          "band": 1,
+          "sink": "skill",
+          "sinkScope": "unit",
+          "order": 1,
+          "effects": [
+            {
+              "type": "damage",
+              "dmg": 24
+            },
+            {
+              "type": "mark",
+              "category": "freeze_gauge",
+              "ticks": 4
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 16
+        },
+        {
+          "type": "mark",
+          "category": "immune",
+          "ticks": 8,
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_03A",
+        "name": "定更护幕",
+        "chainLevel": "L2",
+        "prerequisite": "t03A",
+        "band": 2,
+        "cd": 14,
+        "cost": 2,
+        "shape": "single",
+        "target": {
+          "side": "ally",
+          "pick": "lowest_hp_percent",
+          "limit": 2
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "ally_missing_category",
+              "category": "immune"
+            },
+            {
+              "type": "ally_missing_category",
+              "category": "empower"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "mark",
+            "category": "immune",
+            "ticks": 8
+          },
+          {
+            "type": "mark",
+            "category": "empower",
+            "ticks": 10
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_03A",
+        "name": "停摆敲击",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_03A",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "branches": [
+          {
+            "id": "day_stall",
+            "when": {
+              "type": "all_of",
+              "conditions": [
+                {
+                  "type": "phase_is",
+                  "phase": "day"
+                },
+                {
+                  "type": "any_of",
+                  "conditions": [
+                    {
+                      "type": "self_has_category",
+                      "category": "immune"
+                    },
+                    {
+                      "type": "self_has_category",
+                      "category": "empower"
+                    }
+                  ]
+                }
+              ]
+            },
+            "band": 3,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 0,
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 22
+              },
+              {
+                "type": "mark",
+                "category": "freeze_gauge",
+                "ticks": 5
+              }
+            ]
+          },
+          {
+            "id": "night_stall",
+            "when": {
+              "type": "phase_is",
+              "phase": "night"
+            },
+            "band": 3,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 1,
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 32
+              },
+              {
+                "type": "mark",
+                "category": "freeze_gauge",
+                "ticks": 5
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 22
+          },
+          {
+            "type": "mark",
+            "category": "freeze_gauge",
+            "ticks": 5
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_03A",
+        "name": "子夜终钟",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_03A",
+        "band": 0,
+        "cd": 21,
+        "cost": 4,
+        "castTime": 2,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 3
+        },
+        "branches": [
+          {
+            "id": "day_bell",
+            "when": {
+              "type": "all_of",
+              "conditions": [
+                {
+                  "type": "phase_is",
+                  "phase": "day"
+                },
+                {
+                  "type": "self_has_category",
+                  "category": "immune"
+                }
+              ]
+            },
+            "band": 0,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 0,
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 84
+              },
+              {
+                "type": "mark",
+                "category": "freeze_gauge",
+                "ticks": 4
+              }
+            ]
+          },
+          {
+            "id": "night_bell",
+            "when": {
+              "type": "phase_is",
+              "phase": "night"
+            },
+            "band": 0,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 1,
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 114
+              },
+              {
+                "type": "mark",
+                "category": "freeze_gauge",
+                "ticks": 5
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 84
+          },
+          {
+            "type": "mark",
+            "category": "freeze_gauge",
+            "ticks": 4
+          }
+        ]
+      }
+    ]
   }
 } as const;
 export const MVP_STATUS_DATA = {

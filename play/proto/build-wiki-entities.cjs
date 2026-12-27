@@ -96,6 +96,7 @@ const HERO_SUMMARY = {
   h18A: '中距能量打火机与扇面重炮链：天赋充能中继在能量低于 8 时 0 费自充 +3 并喂最低血队友 +12 条与 +2 能；L2 冻流滞拍双目标 8 拍迟缓（行动条增速减半）并自充 +3；L3 逆流抽薪抽敌 3 能反哺自身与队友并对迟缓目标追伤 +10；L4 全能超载耗尽全部能量轰出目标及身后 2 格扇面重炮（每实耗 1 能 +3 伤）。',
   h07A: '前排 2 格净化驱散斗士链：天赋律纹探针挂 8 拍虚弱（造成伤害降低 25%）并自回 1 能；L2 越权清洗优先净化带负面队友至多 2 个负面（先清重伤再回血 14/个）并套 24 盾推条 15；L3 逆向拆解先剥离目标护盾与正面增益至多 2 项再结算重击（每拆 1 项 +10 伤并窃 16 盾给自己）；L4 法条覆写环形群拆 1 项并施加 5 拍沉默打断吟唱。',
   h11A: '后排链式弹射法师链：天赋电弧试探 2 格链弹 2 敌挂 6 拍易伤；L2 拓扑共振在邻格有队友或自身残血时给身旁至多 3 名友方附魔「导雷」（命中弹射 10 导电伤，无其他敌追击 6 点）并缩短其他技能冷却 3 拍；L3 连锁传导链弹 3 敌兑现易伤追伤并挂 6 拍迟缓；L4 超导清算链弹至多 4 敌、每多一跳再 +6（18→24→30→36）并击退全员量表 12。',
+  h03A: '前排昼夜双形态守夜判官（全池首位 2 拍公开吟唱大招）：天赋晨昏叩钟白天自套免控护膜、黑夜冻停行动条；L2 定更护幕给血量最低至多 2 友套免控护膜与强击（造伤 +25%）；L3 停摆敲击白天需自身带护膜或强击、黑夜解禁重击并凝滞 5 拍；L4 子夜终钟公开吟唱 2 拍敲响 1 环至多 3 敌重伤并群体凝滞。',
 };
 
 const FORBIDDEN_TERMS = [
@@ -180,6 +181,12 @@ function createBuilderHelpers(src) {
                     ? '（每拍行动条增速减半，不封移动与出手）'
                     : effect.category === 'conduit'
                       ? '（命中弹射 10 点导电伤害，无其他敌追击 6 点）'
+                      : effect.category === 'immune'
+                        ? '（抵挡下 1 次敌方控制或减益）'
+                        : effect.category === 'empower'
+                          ? '（非反伤造伤 +25%）'
+                          : effect.category === 'freeze_gauge'
+                            ? '（行动条停表）'
                       : effect.category === 'weaken'
                       ? '（造成的非反伤伤害降低 25%）'
                       : effect.category === 'taunt'
@@ -515,9 +522,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 73, `skills=${payload.skills.length} (expected 73)`);
-  assert(payload.meta.shopSkillCount === 42 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 42 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 11, 'mvpHeroes must be 11');
+  assert(payload.skills.length === 76, `skills=${payload.skills.length} (expected 76)`);
+  assert(payload.meta.shopSkillCount === 45 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 45 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 12, 'mvpHeroes must be 12');
   assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -630,6 +637,12 @@ function runSelfChecks(payload, content) {
   assert(h11aL2 && h11aL2.inShop && h11aL2.price === 3 && h11aL2.chainLevel === 'L2' && h11aL2.playerDesc.includes('导雷') && h11aL2.playerDesc.includes('冷却 -3'), 'sk_l2_11A conduit + cd reduction in shop at 3 expected');
   assert(h11aL3 && h11aL3.inShop && h11aL3.price === 5 && h11aL3.chainLevel === 'L3' && h11aL3.playerDesc.includes('链式弹射') && h11aL3.playerDesc.includes('迟缓'), 'sk_l3_11A chain slow in shop at 5 expected');
   assert(h11aL4 && h11aL4.inShop && h11aL4.price === 8 && h11aL4.chainLevel === 'L4' && h11aL4.playerDesc.includes('链式弹射') && h11aL4.playerDesc.includes('每多弹跳 1 次再 +6'), 'sk_l4_11A escalating chain in shop at 8 expected');
+  const h03aL2 = skillById.get('sk_l2_03A');
+  const h03aL3 = skillById.get('sk_l3_03A');
+  const h03aL4 = skillById.get('sk_l4_03A');
+  assert(h03aL2 && h03aL2.inShop && h03aL2.price === 3 && h03aL2.chainLevel === 'L2' && h03aL2.playerDesc.includes('免控护膜') && h03aL2.playerDesc.includes('强击'), 'sk_l2_03A immune + empower in shop at 3 expected');
+  assert(h03aL3 && h03aL3.inShop && h03aL3.price === 5 && h03aL3.chainLevel === 'L3' && h03aL3.playerDesc.includes('凝滞') && h03aL3.playerDesc.includes('黑夜'), 'sk_l3_03A dual-phase freeze_gauge in shop at 5 expected');
+  assert(h03aL4 && h03aL4.inShop && h03aL4.price === 8 && h03aL4.chainLevel === 'L4' && h03aL4.playerDesc.includes('吟唱 2 拍') && h03aL4.playerDesc.includes('凝滞'), 'sk_l4_03A castTime 2 ring freeze_gauge in shop at 8 expected');
 
   for (const s of payload.skills) {
     assert(s.playerDesc && s.playerDesc.length <= 280, `playerDesc length ${s.id}: ${s.playerDesc.length}`);

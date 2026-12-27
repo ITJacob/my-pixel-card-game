@@ -7,7 +7,9 @@ import { cellAtPoint, hexToPixel } from '../../.test-dist/view/coordinates.js';
 import { isValidRunState } from '../../.test-dist/persistence.js';
 import {
   createRun, chooseOpeningHero, chooseEnemy, prepareBattle, setHeroPosition,
+  skillChainInfo, swapHeroSlots,
 } from '../../.test-dist/run/index.js';
+import { MVP_HEROES, anySkillById } from '../../.test-dist/sim/content/index.js';
 
 test('portrait shell presentation moves prep windows and bottom nav in and out together', () => {
   assert.deepEqual(PREP_NAV_ITEMS.map((item) => item.label), ['布局', '装配', '商店']);
@@ -108,6 +110,7 @@ test('source and CSS wire persistent battlefield, sliding windows, in-layout sta
     'ensureRunShell', 'game-bottom-nav', 'prepWindowEls', 'shellPresentationFor', 'startFromLayout',
     'updateBattlefieldPreview', 'handleBoardTap', 'handleBoardDragMove', 'syncShellPresentation',
     'formationCollapsed', 'formation-collapse-btn', '--run-topbar-h',
+    'swapHeroSlots', 'skillChainInfo', 'loadout-swap-btn', 'loadoutReorderMode',
   ]) {
     assert.ok(app.includes(marker), `app.ts should wire ${marker}`);
   }
@@ -133,6 +136,7 @@ test('source and CSS wire persistent battlefield, sliding windows, in-layout sta
     '.run-shell.is-battle-active', 'translate3d(-122%', 'translate3d(122%', 'translate3d(0, 145%',
     '.portrait-orientation-blocker', '@media (orientation: landscape)', '.game-float-window[hidden]',
     '.formation-collapse-btn', '--run-topbar-h', '.game-nav-btn.is-locked',
+    '.loadout-swap-btn', '.is-swap-source', '.is-swap-target',
   ]) {
     assert.ok(css.includes(marker), `styles.css should define ${marker}`);
   }
@@ -141,4 +145,57 @@ test('source and CSS wire persistent battlefield, sliding windows, in-layout sta
     css.indexOf('.game-window-skill-shop .offer-owner-line { color:'),
   );
   assert.ok(!shopTagSlice.includes('overflow: visible'), 'shop offer tags must clip with ellipsis, not overflow');
+});
+
+test('skillChainInfo returns each skill own chain instead of always returning hero chain', () => {
+  const hero = MVP_HEROES.h04A;
+  const talentInfo = skillChainInfo(hero.talent);
+  assert.equal(talentInfo.kind, 'exclusive');
+  assert.equal(talentInfo.ownerHeroId, 'h04A');
+  assert.equal(talentInfo.nodes.length, 4);
+  assert.equal(talentInfo.currentIndex, 0);
+
+  const l3Info = skillChainInfo(hero.chain[1]);
+  assert.equal(l3Info.kind, 'exclusive');
+  assert.equal(l3Info.ownerHeroId, 'h04A');
+  assert.equal(l3Info.currentIndex, 2);
+  assert.equal(l3Info.prerequisiteId, hero.chain[0].id);
+
+  const generic = anySkillById('sk_l1_phase');
+  const genericInfo = skillChainInfo(generic);
+  assert.equal(genericInfo.kind, 'standalone');
+  assert.equal(genericInfo.ownerHeroId, null);
+  assert.equal(genericInfo.nodes.length, 1);
+
+  const enemySkill = anySkillById('esk_hunter_zone');
+  const enemyInfo = skillChainInfo(enemySkill);
+  assert.equal(enemyInfo.kind, 'none');
+  assert.equal(enemyInfo.nodes.length, 0);
+});
+
+test('swapHeroSlots swaps filled/empty slots with policies and validates bounds/state', () => {
+  const created = createRun(20261227);
+  const opened = chooseOpeningHero(created, created.opening[0]).state;
+  const heroId = opened.team[0];
+  const withSlots = structuredClone(opened);
+  withSlots.mode = 'preparation';
+  withSlots.roster[heroId].slots = ['sk_l1_phase', null, 'sk_l1_line', null];
+  withSlots.policies[heroId] = ['peril', null, 'always', null];
+
+  const moved = swapHeroSlots(withSlots, heroId, 0, 1);
+  assert.equal(moved.ok, true);
+  assert.deepEqual(moved.state.roster[heroId].slots, [null, 'sk_l1_phase', 'sk_l1_line', null]);
+  assert.deepEqual(moved.state.policies[heroId], [null, 'peril', 'always', null]);
+
+  const swapped = swapHeroSlots(moved.state, heroId, 1, 2);
+  assert.equal(swapped.ok, true);
+  assert.deepEqual(swapped.state.roster[heroId].slots, [null, 'sk_l1_line', 'sk_l1_phase', null]);
+  assert.deepEqual(swapped.state.policies[heroId], [null, 'always', 'peril', null]);
+
+  assert.equal(swapHeroSlots(swapped.state, heroId, 0, 3).ok, false, 'two empty slots rejected');
+  assert.equal(swapHeroSlots(swapped.state, heroId, -1, 1).ok, false, 'negative slot rejected');
+  assert.equal(swapHeroSlots(swapped.state, heroId, 0, 4).ok, false, 'out-of-range slot rejected');
+
+  const inBattle = { ...swapped.state, mode: 'battle' };
+  assert.equal(swapHeroSlots(inBattle, heroId, 1, 2).ok, false, 'rejected outside prep/choose_enemy');
 });

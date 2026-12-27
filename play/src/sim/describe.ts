@@ -20,6 +20,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
   snare: '围困', vulnerable: '易伤', weaken: '虚弱', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
   cover: '援护', undying: '锁血不死', silence: '沉默', untargetable: '潜行', disarm: '缴械', slow: '迟缓', conduit: '导雷',
+  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞',
 };
 
 export const ZONE_KIND_NAMES: Record<string, string> = {
@@ -450,6 +451,27 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
         full: `「锁血不死」持续 ${t} 拍、最多 1 层：持有期间受到任何伤害扣血后生命最低锁在 1 点、不会阵亡，到期恢复正常结算。`,
       };
     }
+    if (category === 'immune') {
+      return {
+        key: `cat:${category}`, name: '免控护膜', kind: 'mark', role: 'apply',
+        inline: '抵挡下 1 次敌方控制或减益',
+        full: `「免控护膜」持续 ${t} 拍、最多 1 层：抵挡并消耗下 1 次来自敌方的负面控制或减益（同时防止其打断吟唱）；可被驱散，不抵挡纯伤害。`,
+      };
+    }
+    if (category === 'empower') {
+      return {
+        key: `cat:${category}`, name: '强击', kind: 'mark', role: 'apply',
+        inline: '非反伤造伤 +25%',
+        full: `「强击」持续 ${t} 拍、最多 1 层：持有期间造成的非反伤直接伤害提高 25%（四舍五入），可被驱散。`,
+      };
+    }
+    if (category === 'freeze_gauge') {
+      return {
+        key: `cat:${category}`, name: '凝滞', kind: 'mark', role: 'apply',
+        inline: '行动条停表',
+        full: `「凝滞」持续 ${t} 拍、最多 1 层：持有期间每拍行动条停止增长（能量、冷却与移动不受影响），可被净化或免控护膜抵挡。`,
+      };
+    }
     if (def && def.effects.length > 0 && def.trigger !== 'on_opportunity') {
       return {
         key: `cat:${category}`, name: catName(category), kind: 'mark', role: 'apply',
@@ -492,6 +514,12 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
               ? `「援护」的效果：所受直接伤害的 50% 转由守护者代为承受。`
               : category === 'undying'
                 ? `「锁血不死」的效果：持有期间生命最低锁在 1 点、不会阵亡。`
+                : category === 'immune'
+                  ? `「免控护膜」的效果：抵挡并消耗下 1 次来自敌方的负面控制或减益（同时防止其打断吟唱）。`
+                  : category === 'empower'
+                    ? `「强击」的效果：持有期间造成的非反伤直接伤害提高 25%。`
+                    : category === 'freeze_gauge'
+                      ? `「凝滞」的效果：持有期间每拍行动条停止增长（能量、冷却与移动不受影响）。`
                 : def && hasRealTriggerEffects(def)
           ? `「${name}」本身效果：${statusExplainFull(def)}`
           : `「${name}」本身说明：${pureMarkUseNote(category, def).detail}。`;
@@ -618,7 +646,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     case 'mark': {
       const related = relatedInfoForSkill({ ...skill, effects: [effect] })[0];
       if (related) {
-        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '潜行' || related.name === '缴械' || related.name === '迟缓' || related.name === '导雷' || related.name === '虚弱' || related.name === '嘲讽' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死') {
+        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '潜行' || related.name === '缴械' || related.name === '迟缓' || related.name === '导雷' || related.name === '虚弱' || related.name === '嘲讽' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死' || related.name === '免控护膜' || related.name === '强击' || related.name === '凝滞') {
           return join(`施加「${related.name}」${effect.ticks ?? 1} 拍（${related.inline}）`);
         }
         if (effect.category && templateForMarkCategory(effect.category)?.effects.length) {
