@@ -8,7 +8,7 @@ import {
   type CameraTransform, type Insets, type Point, type Size,
 } from './camera.js';
 import { HexBoard } from './board.js';
-import { boardBounds, cellAtPoint, hexToPixel } from './coordinates.js';
+import { boardBounds, cellAtPoint, hexPoints, hexToPixel } from './coordinates.js';
 import { BattleHud } from './hud.js';
 import { PathMotion } from './motion.js';
 import { PALETTE } from './palette.js';
@@ -27,6 +27,7 @@ export interface BattleViewOptions {
   showReportPanel?: boolean;
   getExtraInsets?: () => Partial<Insets>;
   onBoardTap?: (cell: Cell, unit: Unit | null) => void;
+  onBoardDragMove?: (from: Cell, to: Cell, unit: Unit) => void;
 }
 
 export class BattleView {
@@ -34,7 +35,16 @@ export class BattleView {
   private readonly world = new Container();
   private readonly unitLayer = new Container();
   private readonly fxLayer = new Container();
+  private readonly dragHighlight = new Graphics();
   private readonly board = new HexBoard();
+  private draggingUnit: {
+    pointerId: number;
+    unit: Unit;
+    fromCell: Cell;
+    hoverCell: Cell | null;
+    started: boolean;
+    origZ: number;
+  } | null = null;
   private readonly floats: Array<{ text: Text; life: number; maxLife: number }> = [];
   private readonly skillEffects: Array<{ graphics: Graphics; life: number; maxLife: number }> = [];
   private reportPanel: ReportPanel | null = null;
@@ -126,6 +136,7 @@ export class BattleView {
     this.unitLayer.zIndex = 10;
     this.unitLayer.sortableChildren = true;
     this.fxLayer.zIndex = 100000;
+    this.fxLayer.addChild(this.dragHighlight);
     this.board.container.zIndex = 0;
     this.world.addChild(this.board.container, this.unitLayer, this.fxLayer);
     this.app.stage.addChild(this.world);
@@ -137,8 +148,10 @@ export class BattleView {
     if (this.battle) this.board.update(this.battle);
   }
 
-  showPreview(units: Unit[], options: { highlights?: BoardHighlight[]; selectedUnitId?: string | null } = {}): void {
+  showPreview(units: Unit[], options: { highlights?: BoardHighlight[]; selectedUnitId?: string | null; preserveCamera?: boolean } = {}): void {
     if (this.destroyed) return;
+    const wasPreview = this.mode === 'preview';
+    this.cancelUnitDrag();
     this.stopPlayback();
     this.mode = 'preview';
     this.battle = null;
@@ -166,12 +179,15 @@ export class BattleView {
       this.motions.set(unit.id, new PathMotion(point));
       view.setVisual(point.x, point.y);
     }
-    this.userMovedCamera = false;
+    if (!options.preserveCamera || !wasPreview) {
+      this.userMovedCamera = false;
+    }
     this.refreshViewport();
   }
 
   startBattle(battle: Battle, onEnd: (battle: Battle, abandoned: boolean) => void): void {
     if (this.destroyed || !this.initialized) throw new Error('战场尚未初始化');
+    this.cancelUnitDrag();
     this.stopPlayback();
     this.mode = 'battle';
     this.battle = battle;
@@ -320,6 +336,31 @@ export class BattleView {
     return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
   }
 
+  private cancelUnitDrag(): void {
+    if (!this.draggingUnit) return;
+    const { unit, fromCell, origZ } = this.draggingUnit;
+    const view = this.views.get(unit.id);
+    if (view) {
+      const pt = hexToPixel(fromCell);
+      view.setVisual(pt.x, pt.y);
+      view.container.zIndex = origZ;
+    }
+    this.dragHighlight.clear();
+    this.draggingUnit = null;
+  }
+
+  private drawDragHighlight(cell: Cell | null): void {
+    this.dragHighlight.clear();
+    if (!cell) return;
+    const center = hexToPixel(cell);
+    const valid = cell.row >= 6 && cell.row < 12;
+    const color = valid ? PALETTE.ally : PALETTE.enemy;
+    this.dragHighlight
+      .poly(hexPoints(center.x, center.y))
+      .fill({ color, alpha: valid ? 0.24 : 0.2 })
+      .stroke({ color, width: 3 });
+  }
+
   private bindCameraInput(): void {
     const canvas = this.app.canvas;
     const signal = this.listenerAbort.signal;
@@ -327,8 +368,24 @@ export class BattleView {
       if (this.pointers.size === 0) {
         this.pointerTravel.clear();
         this.multiTouchGesture = false;
+        if (this.mode === 'preview' && this.options.onBoardDragMove) {
+          const local = this.localPoint(event);
+          const cell = cellAtPoint(this.worldPoint(local));
+          const unit = cell ? this.unitAtCell(cell) : null;
+          if (unit && unit.team === 0 && cell) {
+            this.draggingUnit = {
+              pointerId: event.pointerId,
+              unit,
+              fromCell: cell,
+              hoverCell: cell,
+              started: false,
+              origZ: this.views.get(unit.id)?.container.zIndex ?? 0,
+            };
+          }
+        }
       } else {
         this.multiTouchGesture = true;
+        this.cancelUnitDrag();
       }
       try { canvas.setPointerCapture(event.pointerId); } catch {}
       this.pointers.set(event.pointerId, this.localPoint(event));
@@ -342,6 +399,21 @@ export class BattleView {
       const next = this.localPoint(event);
       this.pointers.set(event.pointerId, next);
       this.pointerTravel.set(event.pointerId, (this.pointerTravel.get(event.pointerId) ?? 0) + Math.hypot(next.x - previous.x, next.y - previous.y));
+      if (this.draggingUnit && this.draggingUnit.pointerId === event.pointerId && this.pointers.size === 1) {
+        if (!this.draggingUnit.started && (this.pointerTravel.get(event.pointerId) ?? 0) > 10) {
+          this.draggingUnit.started = true;
+          const view = this.views.get(this.draggingUnit.unit.id);
+          if (view) view.container.zIndex = 9999;
+        }
+        if (this.draggingUnit.started) {
+          const wp = this.worldPoint(next);
+          this.views.get(this.draggingUnit.unit.id)?.setVisual(wp.x, wp.y);
+          const hoverCell = cellAtPoint(wp);
+          this.draggingUnit.hoverCell = hoverCell;
+          this.drawDragHighlight(hoverCell);
+        }
+        return;
+      }
       this.insets = this.measureInsets();
       if (this.pointers.size === 1) {
         const dx = next.x - previous.x;
@@ -361,6 +433,26 @@ export class BattleView {
       this.applyCamera();
     }, { signal });
     const release = (event: PointerEvent, allowTap: boolean) => {
+      if (this.draggingUnit && this.draggingUnit.pointerId === event.pointerId) {
+        const drag = this.draggingUnit;
+        this.draggingUnit = null;
+        this.dragHighlight.clear();
+        if (drag.started) {
+          const view = this.views.get(drag.unit.id);
+          if (view) {
+            const pt = hexToPixel(drag.fromCell);
+            view.setVisual(pt.x, pt.y);
+            view.container.zIndex = drag.origZ;
+          }
+          this.pointers.delete(event.pointerId);
+          this.pointerTravel.delete(event.pointerId);
+          try { canvas.releasePointerCapture(event.pointerId); } catch {}
+          if (allowTap && drag.hoverCell && (drag.hoverCell.col !== drag.fromCell.col || drag.hoverCell.row !== drag.fromCell.row)) {
+            this.options.onBoardDragMove?.(drag.fromCell, drag.hoverCell, drag.unit);
+          }
+          return;
+        }
+      }
       const wasSingle = this.pointers.size === 1 && !this.multiTouchGesture;
       const travel = this.pointerTravel.get(event.pointerId) ?? Number.POSITIVE_INFINITY;
       this.pointers.delete(event.pointerId);
@@ -531,6 +623,7 @@ export class BattleView {
   }
 
   private clearTransientFx(): void {
+    this.dragHighlight.clear();
     for (const item of this.floats) item.text.destroy();
     this.floats.length = 0;
     for (const item of this.skillEffects) item.graphics.destroy();
@@ -569,6 +662,7 @@ export class BattleView {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.cancelUnitDrag();
     this.stopPlayback();
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;

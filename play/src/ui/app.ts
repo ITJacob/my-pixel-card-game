@@ -124,7 +124,7 @@ export class App {
   private selectedHeroId = '';
   private loadoutHeroId = '';
   private intelFocusKey = '';
-  private sidePanelMode: 'ally' | 'enemy' = 'ally';
+  private formationCollapsed = false;
   private runShellEl: HTMLElement | null = null;
   private battlefieldHostEl: HTMLElement | null = null;
   private runTopbarEl: HTMLElement | null = null;
@@ -135,7 +135,6 @@ export class App {
   private transientWindowEl: HTMLElement | null = null;
   private battleViewReady: Promise<void> | null = null;
   private previewEnemyId = '';
-  private previewTimer: number | null = null;
   private lastBattleForReport: { battle: Battle; abandoned: boolean } | null = null;
   private prepStatsEl: HTMLElement | null = null;
   private prepStartBtn: HTMLButtonElement | null = null;
@@ -163,6 +162,7 @@ export class App {
       if (this.screen === 'home') this.renderHome();
     });
     window.addEventListener('resize', () => {
+      this.syncTopbarHeightVar();
       this.battleView?.refreshViewport();
       if (this.screen === 'codex') this.renderCodexResults();
       else if (this.screen === 'records') this.renderRecordsContent();
@@ -189,15 +189,13 @@ export class App {
     this.noticeSeq++;
   }
 
-  private clearPreviewTimer(): void {
-    if (this.previewTimer !== null) {
-      window.clearTimeout(this.previewTimer);
-      this.previewTimer = null;
-    }
+  private syncTopbarHeightVar(): void {
+    if (!this.runShellEl || !this.runTopbarEl) return;
+    const h = Math.max(38, this.runTopbarEl.offsetHeight);
+    this.runShellEl.style.setProperty('--run-topbar-h', `${h}px`);
   }
 
   private clearView(): void {
-    this.clearPreviewTimer();
     closeTipsNow();
     closeGameDialog(false);
     this.battleToken++;
@@ -338,13 +336,12 @@ export class App {
   }
 
   private resetRunUiState(): void {
-    this.clearPreviewTimer();
     this.setNotice('');
     this.prepTab = 'formation';
     this.selectedHeroId = '';
     this.loadoutHeroId = '';
     this.intelFocusKey = '';
-    this.sidePanelMode = 'ally';
+    this.formationCollapsed = false;
     this.previewEnemyId = '';
     this.lastBattleForReport = null;
     this.runEndPage = 1;
@@ -587,6 +584,7 @@ export class App {
       showReportPanel: false,
       getExtraInsets: () => this.extraViewportInsets(),
       onBoardTap: (cell, unit) => this.handleBoardTap(cell, unit),
+      onBoardDragMove: (from, to, unit) => this.handleBoardDragMove(from, to, unit),
     });
     this.battleView = view;
     this.battleViewReady = view.init();
@@ -650,6 +648,7 @@ export class App {
     attachTip(statsBar, `出战 ${this.run.team.length}/${MAX_TEAM} · 预计利息 +${expectedInterest(this.run.gold)} 金 · 连胜 ${this.run.streakWin} · 连败 ${this.run.streakLoss} · ${bossCountdownText(this.run.round)} · 种子 ${this.run.runSeed}`);
     this.prepStatsEl.append(statsBar);
     this.runTopbarEl.replaceChildren(left, this.prepStatsEl);
+    this.syncTopbarHeightVar();
   }
 
   private syncNoticeToast(): void {
@@ -692,7 +691,9 @@ export class App {
     this.bottomNavEl.setAttribute('aria-hidden', String(!navVisible));
     this.bottomNavEl.querySelectorAll<HTMLButtonElement>('.game-nav-btn').forEach((navBtn) => {
       const active = presentation.activeWindow === navBtn.dataset.tab;
+      const locked = navBtn.dataset.tab === 'skill-shop' && this.run.mode === 'choose_enemy';
       navBtn.classList.toggle('active', active);
+      navBtn.classList.toggle('is-locked', locked);
       navBtn.setAttribute('aria-selected', String(active));
       navBtn.tabIndex = navVisible ? 0 : -1;
     });
@@ -708,9 +709,13 @@ export class App {
     }
 
     this.renderRunTopbar();
+    this.syncTopbarHeightVar();
     this.syncNoticeToast();
     this.battleView?.refreshViewport();
-    requestAnimationFrame(() => this.battleView?.refreshViewport());
+    requestAnimationFrame(() => {
+      this.syncTopbarHeightVar();
+      this.battleView?.refreshViewport();
+    });
   }
 
   private extraViewportInsets(): Partial<{ top: number; right: number; bottom: number; left: number }> {
@@ -754,7 +759,7 @@ export class App {
     this.apply(chooseEnemy(this.run, option.id));
   }
 
-  private updateBattlefieldPreview(): void {
+  private updateBattlefieldPreview(preserveCamera = false): void {
     if (!this.battleView || this.screen === 'battle' || this.screen === 'run-end' || this.run.mode === 'ended') return;
     const enemy = this.displayedEnemy();
     const units = createPreviewUnits([
@@ -780,6 +785,7 @@ export class App {
     this.battleView.showPreview(units, {
       highlights,
       selectedUnitId: this.run.team.includes(this.selectedHeroId) ? this.selectedHeroId : null,
+      preserveCamera,
     });
   }
 
@@ -792,15 +798,9 @@ export class App {
       return hero.col === cell.col && hero.row === cell.row;
     });
     if (allyId) {
-      const previous = this.selectedHeroId;
-      this.selectedHeroId = allyId;
-      this.sidePanelMode = 'ally';
-      if (previous && previous !== allyId && this.run.team.includes(previous)) {
-        this.apply(swapHeroPositions(this.run, previous, allyId));
-        return;
-      }
+      this.selectedHeroId = this.selectedHeroId === allyId ? '' : allyId;
       this.setNotice('');
-      this.refreshPreparation();
+      this.refreshPreparation({ preserveCamera: true });
       return;
     }
 
@@ -815,11 +815,33 @@ export class App {
       return;
     }
     if (!this.selectedHeroId || !this.run.team.includes(this.selectedHeroId)) {
-      this.setNotice('先点选一名已上阵英雄，再点空格移动');
+      this.setNotice('先点选己方英雄再点空格，或直接拖动棋子');
       this.syncNoticeToast();
       return;
     }
     this.apply(setHeroPosition(this.run, this.selectedHeroId, cell.col, cell.row));
+  }
+
+  private handleBoardDragMove(from: Cell, to: Cell, unit: Unit): void {
+    if ((this.screen !== 'preparation' && this.screen !== 'choose-enemy') || this.prepTab !== 'formation') return;
+    if (this.run.mode !== 'preparation' && this.run.mode !== 'choose_enemy') return;
+
+    const heroId = this.run.team.find((id) => id === unit.def.id)
+      ?? this.run.team.find((id) => this.run.roster[id].col === from.col && this.run.roster[id].row === from.row);
+    if (!heroId) return;
+    if (to.row < 6 || to.row >= 12) {
+      this.setNotice('只能布阵在己方半场（下方 6 行）');
+      this.syncNoticeToast();
+      this.updateBattlefieldPreview(true);
+      return;
+    }
+    const occupantId = this.run.team.find((id) => id !== heroId && this.run.roster[id].col === to.col && this.run.roster[id].row === to.row);
+    this.selectedHeroId = heroId;
+    if (occupantId) {
+      this.apply(swapHeroPositions(this.run, heroId, occupantId));
+    } else {
+      this.apply(setHeroPosition(this.run, heroId, to.col, to.row));
+    }
   }
 
   private startFromLayout(): void {
@@ -845,7 +867,6 @@ export class App {
   private async startBattle(): Promise<void> {
     if (this.screen === 'battle' && this.run.mode === 'battle') return;
     this.ensureRunShell();
-    this.clearPreviewTimer();
     closeTipsNow();
     closeGameDialog(false);
     void lockPortraitOrientation();
@@ -902,11 +923,7 @@ export class App {
     this.persist();
     this.screen = 'preparation';
     this.removeTransientWindow();
-    this.refreshPreparation({ deferPreview: true });
-    this.previewTimer = window.setTimeout(() => {
-      this.previewTimer = null;
-      if (this.screen === 'preparation' && this.run.mode === 'preparation') this.updateBattlefieldPreview();
-    }, 850);
+    this.refreshPreparation({ preserveCamera: false });
   }
 
   private openBattleReportModal(): void {
@@ -926,7 +943,7 @@ export class App {
     this.prepTab = 'formation';
     this.setNotice('');
     this.intelFocusKey = '';
-    this.sidePanelMode = 'ally';
+    this.formationCollapsed = false;
     this.runEndPage = 1;
     if (!this.run.team.includes(this.selectedHeroId)) this.selectedHeroId = this.run.team[0] ?? '';
   }
@@ -935,7 +952,7 @@ export class App {
     this.ensureRunShell();
     this.screen = this.run.mode === 'choose_enemy' ? 'choose-enemy' : 'preparation';
     this.removeTransientWindow();
-    this.refreshPreparation();
+    this.refreshPreparation({ preserveCamera: false });
   }
 
   private ensurePrepSelection(): void {
@@ -948,7 +965,7 @@ export class App {
     }
   }
 
-  private refreshPreparation(options: { deferPreview?: boolean } = {}): void {
+  private refreshPreparation(options: { preserveCamera?: boolean } = {}): void {
     if (!this.gameWindowLayerEl || !this.runShellEl) return;
     if (this.run.mode !== 'preparation' && this.run.mode !== 'choose_enemy') return;
     closeTipsNow();
@@ -960,10 +977,7 @@ export class App {
       if (win) win.replaceChildren(this.buildPrepTabPanel(item.id));
     }
     this.syncShellPresentation();
-    if (!options.deferPreview) {
-      this.clearPreviewTimer();
-      this.updateBattlefieldPreview();
-    }
+    this.updateBattlefieldPreview(options.preserveCamera ?? true);
   }
 
   private buildPrepTabPanel(tab: PrepTab = this.prepTab): HTMLElement {
@@ -977,18 +991,6 @@ export class App {
   private switchPrepTab(tab: PrepTab): void {
     if (this.run.mode !== 'preparation' && this.run.mode !== 'choose_enemy') return;
     this.prepTab = tab;
-    this.setNotice('');
-    this.refreshPreparation();
-  }
-
-  private showEnemyPanel(focusKey = ''): void {
-    if (focusKey) this.intelFocusKey = focusKey;
-    if ((window.innerWidth || 1024) <= 900) {
-      this.openEnemyDetailModal(focusKey || this.intelFocusKey, this.displayedEnemy() ?? undefined);
-      return;
-    }
-    this.prepTab = 'formation';
-    this.sidePanelMode = 'enemy';
     this.setNotice('');
     this.refreshPreparation();
   }
@@ -1042,6 +1044,7 @@ export class App {
       'is-talent',
     ));
     if (heroState) {
+      const shopAvailable = this.run.mode === 'preparation';
       heroState.slots.forEach((skillId, idx) => {
         if (skillId) {
           const sk = skillById(skillId);
@@ -1050,11 +1053,15 @@ export class App {
             skillName(skillId),
             () => this.openSkillDetailModal(sk, heroId, () => this.openHeroDetailModal(heroId, recruitPrice)),
           ));
-        } else {
+        } else if (shopAvailable) {
           skillGrid.append(this.unitSkillButton(`槽${idx + 1}`, '空槽 · 去商店', () => {
             closeGameDialog(true);
             this.switchPrepTab('skill-shop');
           }, 'is-empty'));
+        } else {
+          const lockedBtn = this.unitSkillButton(`槽${idx + 1}`, '空槽 · 首战后开放', () => {}, 'is-empty');
+          lockedBtn.disabled = true;
+          skillGrid.append(lockedBtn);
         }
       });
     } else if (heroDef.chain?.length) {
@@ -1080,37 +1087,6 @@ export class App {
     showContentModal({
       title: heroName(heroId),
       subtitle: `${heroDef.faction ?? ''} · ${heroDef.line === 0 ? '前排' : '后排'}`,
-      content,
-    });
-  }
-
-  private openEnemyUnitModal(unit: EnemyIntel['units'][number], encounter: EnemyIntel): void {
-    const hero = anyUnitDef(unit.heroId);
-    const content = node('div', 'modal-section');
-    const card = node('div', 'unit-detail-card modal-unit-card');
-    card.append(unitStatsBar({
-      hp: unit.hp ?? hero?.hp,
-      atk: unit.atk ?? hero?.atk,
-      rate: hero?.rate,
-      range: hero?.range,
-      line: unit.line,
-    }));
-    if (hero?.faction) card.append(node('p', 'modal-meta-line', hero.faction));
-    const skillGrid = node('div', 'unit-skill-grid');
-    unit.skillIds.forEach((skillId, idx) => {
-      const skill = scaledEnemySkill(skillId, unit.dmgScalePct);
-      skillGrid.append(this.unitSkillButton(
-        idx === 0 ? '天赋' : `技${idx}`,
-        skillName(skillId),
-        () => this.openSkillDetailModal(skill, undefined, () => this.openEnemyUnitModal(unit, encounter)),
-        idx === 0 ? 'is-talent' : '',
-      ));
-    });
-    card.append(skillGrid);
-    content.append(card);
-    showContentModal({
-      title: heroName(unit.heroId),
-      subtitle: `${tierBadgeText(unit.tier)} · ${unit.line === 0 ? '前排' : '后排'} · ${encounter.name}`,
       content,
     });
   }
@@ -1353,111 +1329,113 @@ export class App {
   }
 
   private formationPanel(): HTMLElement {
-    const panel = node('section', 'tab-panel formation-tab formation-float-panel');
+    const panel = node('section', `tab-panel formation-tab formation-float-panel${this.formationCollapsed ? ' is-collapsed' : ''}`);
     const currentEnemy = this.displayedEnemy();
 
     const head = node('div', 'float-panel-head formation-float-head');
     const titleWrap = node('div', 'formation-title-wrap');
     titleWrap.append(
       node('h2', '', '布局'),
-      node('span', 'tag', this.run.mode === 'choose_enemy' ? '首战准备' : `第 ${this.run.round} 轮`),
+      node(
+        'span',
+        'tag',
+        this.formationCollapsed
+          ? (currentEnemy ? currentEnemy.name : '待选敌')
+          : (this.run.mode === 'choose_enemy' ? '首战准备' : `第 ${this.run.round} 轮`),
+      ),
     );
-    head.append(
-      titleWrap,
-      helpDot('直接点背景战场操作：点己子选中，再点另一己子换位，点绿色空格移动；点敌方棋子看情报。', '布局操作'),
+    const headActions = node('div', 'formation-head-actions');
+    const collapseBtn = button(
+      this.formationCollapsed ? '展开' : '收起',
+      () => {
+        this.formationCollapsed = !this.formationCollapsed;
+        this.refreshPreparation({ preserveCamera: true });
+      },
+      false,
+      'formation-collapse-btn',
     );
+    collapseBtn.setAttribute('aria-expanded', String(!this.formationCollapsed));
+    headActions.append(
+      collapseBtn,
+      helpDot('直接操作背景战场：拖动己方棋子可移动或与另一己子换位；轻点己子选中或取消，选中后点绿色空格移动；点敌方棋子看情报。', '布局操作'),
+    );
+    head.append(titleWrap, headActions);
     panel.append(head);
 
-    const enemyBox = node('div', 'formation-enemy-box');
-    const enemyRow = node('div', 'formation-enemy-row');
-    enemyRow.append(node('span', 'formation-section-label', '选敌'));
-    const choices = this.run.enemyChoices;
-    if (choices.length >= 2) {
-      const picker = node('div', 'encounter-picker formation-encounter-picker');
-      picker.setAttribute('role', 'group');
-      picker.setAttribute('aria-label', '选择本轮对手');
-      for (const option of choices) {
-        const active = currentEnemy?.id === option.id;
-        const shortRisk = option.risk === 'high' ? `高危+${option.bonusGold}金` : option.risk === 'boss' ? 'Boss' : '常规';
-        const btn = button(
-          `${shortRisk}·${option.units.length}敌`,
-          () => {
-            if (active) this.openEnemyDetailModal('', option);
-            else this.selectEnemyOption(option);
-          },
+    if (!this.formationCollapsed) {
+      const enemyBox = node('div', 'formation-enemy-box');
+      const enemyRow = node('div', 'formation-enemy-row');
+      enemyRow.append(node('span', 'formation-section-label', '选敌'));
+      const choices = this.run.enemyChoices;
+      if (choices.length >= 2) {
+        const picker = node('div', 'encounter-picker formation-encounter-picker');
+        picker.setAttribute('role', 'group');
+        picker.setAttribute('aria-label', '选择本轮对手');
+        for (const option of choices) {
+          const active = currentEnemy?.id === option.id;
+          const shortRisk = option.risk === 'high' ? `高危+${option.bonusGold}金` : option.risk === 'boss' ? 'Boss' : '常规';
+          const btn = button(
+            `${shortRisk}·${option.units.length}敌`,
+            () => {
+              if (active) this.openEnemyDetailModal('', option);
+              else this.selectEnemyOption(option);
+            },
+            false,
+            `encounter-choice-btn risk-${option.risk}${active ? ' active' : ''}`,
+          );
+          btn.dataset.enemyId = option.id;
+          btn.setAttribute('aria-pressed', String(active));
+          btn.title = `${option.name}：${option.summary}`;
+          picker.append(btn);
+        }
+        enemyRow.append(picker);
+      } else {
+        const bossBtn = button(
+          currentEnemy ? `${riskBadgeText(currentEnemy)}·${currentEnemy.units.length}敌` : '查看对手',
+          () => this.openEnemyDetailModal('', currentEnemy ?? undefined),
           false,
-          `encounter-choice-btn risk-${option.risk}${active ? ' active' : ''}`,
+          `encounter-boss-pill formation-boss-pill${currentEnemy?.boss ? ' is-boss' : ''}`,
         );
-        btn.dataset.enemyId = option.id;
-        btn.setAttribute('aria-pressed', String(active));
-        btn.title = `${option.name}：${option.summary}`;
-        picker.append(btn);
+        if (currentEnemy) {
+          bossBtn.dataset.enemyId = currentEnemy.id;
+          bossBtn.title = currentEnemy.summary;
+        }
+        enemyRow.append(bossBtn);
       }
-      enemyRow.append(picker);
-    } else {
-      const bossBtn = button(
-        currentEnemy ? `${riskBadgeText(currentEnemy)}·${currentEnemy.units.length}敌` : '查看对手',
+      const topIntelBtn = button(
+        `敌情 ${currentEnemy?.units.length ?? 0}`,
         () => this.openEnemyDetailModal('', currentEnemy ?? undefined),
         false,
-        `encounter-boss-pill formation-boss-pill${currentEnemy?.boss ? ' is-boss' : ''}`,
+        'open-intel-btn formation-intel-btn',
       );
+      enemyRow.append(topIntelBtn);
+      enemyBox.append(enemyRow);
       if (currentEnemy) {
-        bossBtn.dataset.enemyId = currentEnemy.id;
-        bossBtn.title = currentEnemy.summary;
+        const brief = node('div', 'formation-enemy-brief');
+        brief.append(
+          node('strong', 'formation-enemy-name', currentEnemy.name),
+          node('span', 'tag', `${formationBadgeText(currentEnemy.formation)}${currentEnemy.bonusGold > 0 ? ` · 胜奖 +${currentEnemy.bonusGold}金` : ''}`),
+        );
+        enemyBox.append(brief);
       }
-      enemyRow.append(bossBtn);
-    }
-    const topIntelBtn = button(
-      `敌情 ${currentEnemy?.units.length ?? 0}`,
-      () => this.openEnemyDetailModal('', currentEnemy ?? undefined),
-      false,
-      'open-intel-btn formation-intel-btn',
-    );
-    enemyRow.append(topIntelBtn);
-    enemyBox.append(enemyRow);
-    if (currentEnemy) {
-      const brief = node('div', 'formation-enemy-brief');
-      brief.append(
-        node('strong', 'formation-enemy-name', currentEnemy.name),
-        node('span', 'tag', `${formationBadgeText(currentEnemy.formation)}${currentEnemy.bonusGold > 0 ? ` · 胜奖 +${currentEnemy.bonusGold}金` : ''}`),
-      );
-      enemyBox.append(brief);
-    }
-    panel.append(enemyBox);
+      panel.append(enemyBox);
 
-    const settlement = this.run.lastSettlement;
-    if (settlement) {
-      const totalGold = settlement.baseGold + settlement.streakGold + settlement.interestGold + (settlement.bonusGold ?? 0);
-      const settlementRow = node('div', 'formation-settlement-row');
-      settlementRow.append(
-        node('span', 'formation-settlement-text',
-          `上轮${settlement.winner === 0 ? '胜利' : settlement.winner === 1 ? '失败' : '平局'} · 金币 +${totalGold}${settlement.lifeLost > 0 ? ` · 生命 -${settlement.lifeLost}` : ''}`),
-        helpDot(`上轮结果：${settlement.winner === 0 ? '胜利' : settlement.winner === 1 ? '失败' : '平局'}（${endReasonLabel(settlement.reason)}）\n${settlementGoldText(settlement)}`, '上轮结算'),
-      );
-      if (this.lastBattleForReport) {
-        settlementRow.append(button('战报', () => this.openBattleReportModal(), false, 'formation-report-btn'));
+      const settlement = this.run.lastSettlement;
+      if (settlement) {
+        const totalGold = settlement.baseGold + settlement.streakGold + settlement.interestGold + (settlement.bonusGold ?? 0);
+        const settlementRow = node('div', 'formation-settlement-row');
+        settlementRow.append(
+          node('span', 'formation-settlement-text',
+            `上轮${settlement.winner === 0 ? '胜利' : settlement.winner === 1 ? '失败' : '平局'} · 金币 +${totalGold}${settlement.lifeLost > 0 ? ` · 生命 -${settlement.lifeLost}` : ''}`),
+          helpDot(`上轮结果：${settlement.winner === 0 ? '胜利' : settlement.winner === 1 ? '失败' : '平局'}（${endReasonLabel(settlement.reason)}）\n${settlementGoldText(settlement)}`, '上轮结算'),
+        );
+        if (this.lastBattleForReport) {
+          settlementRow.append(button('战报', () => this.openBattleReportModal(), false, 'formation-report-btn'));
+        }
+        panel.append(settlementRow);
       }
-      panel.append(settlementRow);
-    }
 
-    const modeSwitch = node('div', 'sidebar-mode-switch formation-mode-switch');
-    modeSwitch.setAttribute('role', 'group');
-    modeSwitch.setAttribute('aria-label', '布局详情切换');
-    const allyBtn = button(`己方 ${Object.keys(this.run.roster).length}`, () => {
-      this.sidePanelMode = 'ally';
-      this.refreshPreparation();
-    }, false, `sidebar-mode-btn${this.sidePanelMode === 'ally' ? ' active' : ''}`);
-    const enemyBtn = button(`敌方 ${currentEnemy?.units.length ?? 0}`, () => {
-      this.sidePanelMode = 'enemy';
-      this.refreshPreparation();
-    }, false, `sidebar-mode-btn${this.sidePanelMode === 'enemy' ? ' active' : ''}`);
-    modeSwitch.append(allyBtn, enemyBtn);
-    if ((window.innerWidth || 1024) > 900) panel.append(modeSwitch);
-
-    const sideBody = node('div', 'sidebar-panel-body');
-    if (this.sidePanelMode === 'enemy') {
-      sideBody.append(this.inlineEnemyPanel());
-    } else {
+      const sideBody = node('div', 'sidebar-panel-body');
       const selector = node('div', 'unit-selector-strip formation-roster-strip');
       selector.setAttribute('role', 'tablist');
       selector.setAttribute('aria-label', '切换己方英雄');
@@ -1466,9 +1444,8 @@ export class App {
         const chip = node('div', `roster-chip${active ? ' active' : ''}${this.selectedHeroId === heroId ? ' selected' : ''}`);
         const nameBtn = button(heroName(heroId), () => {
           this.selectedHeroId = heroId;
-          this.sidePanelMode = 'ally';
           this.setNotice('');
-          this.refreshPreparation();
+          this.refreshPreparation({ preserveCamera: true });
         }, false, 'chip-name-btn');
         const toggleBtn = button(active ? '下阵' : '上阵', () => {
           this.apply(setHeroActive(this.run, heroId, !active));
@@ -1505,9 +1482,8 @@ export class App {
         );
         sideBody.append(card);
       }
-      sideBody.append(node('p', 'formation-board-hint', '点上方背景格盘点子选子、点空格移动；拖动可平移视角'));
+      panel.append(sideBody);
     }
-    panel.append(sideBody);
 
     const footer = node('div', 'formation-start-footer');
     footer.append(
@@ -1577,19 +1553,24 @@ export class App {
     talentCard.append(talentHead, talentBody);
     slotsGrid.append(talentCard);
 
+    const shopAvailable = this.run.mode === 'preparation';
     heroState.slots.forEach((skillId, index) => {
-      const card = node('article', `loadout-slot-card slot-card-${index}${skillId ? ' clickable-card' : ' is-empty clickable-empty'}`);
-      card.setAttribute('role', 'button');
-      card.tabIndex = 0;
+      const card = node('article', `loadout-slot-card slot-card-${index}${skillId ? ' clickable-card' : ` is-empty${shopAvailable ? ' clickable-empty' : ''}`}`);
+      if (skillId || shopAvailable) {
+        card.setAttribute('role', 'button');
+        card.tabIndex = 0;
+      }
       const titleRow = node('div', 'slot-card-head');
       titleRow.append(node('span', 'slot-badge', `槽 ${index + 1}`));
       if (!skillId) {
-        card.append(titleRow, node('p', 'empty-slot-text', '空槽'), node('p', 'hint empty-slot-hint', '去商店选购'));
-        const goShop = () => this.switchPrepTab('skill-shop');
-        card.onclick = goShop;
-        card.onkeydown = (event) => {
-          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); goShop(); }
-        };
+        card.append(titleRow, node('p', 'empty-slot-text', '空槽'), node('p', 'hint empty-slot-hint', shopAvailable ? '去商店选购' : '首战后开放商店'));
+        if (shopAvailable) {
+          const goShop = () => this.switchPrepTab('skill-shop');
+          card.onclick = goShop;
+          card.onkeydown = (event) => {
+            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); goShop(); }
+          };
+        }
       } else {
         const skill = skillById(skillId);
         titleRow.append(node('span', 'tag', `${levelLabel(skill)} · ${bandLabel(skill)}`));
@@ -1662,12 +1643,10 @@ export class App {
         const topRow = node('div', 'offer-top-row');
         topRow.append(node('h3', '', heroName(offer.heroId)), iconStat('gold', offer.price, '价格', 'offer-price'));
         card.append(topRow);
-        card.append(node('p', 'tag offer-tag', '新英雄 · 点看详情'));
-        if (hero) card.append(unitStatsBar({ hp: hero.hp, atk: hero.atk, rate: hero.rate, range: hero.range, line: hero.line }));
+        card.append(node('p', 'tag offer-tag', `${hero?.line === 0 ? '前排' : '后排'} · 新英雄`));
         if (hero) {
-          const heroSkills = node('div', 'unit-skill-grid');
-          heroSkills.append(this.unitSkillButton('天赋', skillName(hero.talent.id), () => this.openSkillDetailModal(hero.talent, offer.heroId), 'is-talent'));
-          card.append(heroSkills);
+          card.append(unitStatsBar({ hp: hero.hp, atk: hero.atk, rate: hero.rate, range: hero.range }));
+          card.append(node('p', 'tag offer-owner-line', `天赋 · ${skillName(hero.talent.id)}`));
         }
         const recruitBtn = button(`招募 · ${offer.price}金`, () => this.apply(buyHero(this.run, offer.id)), this.run.gold < offer.price, 'buy-hero-btn');
         recruitBtn.onclick = (event) => { event.stopPropagation(); this.apply(buyHero(this.run, offer.id)); };
@@ -1717,67 +1696,6 @@ export class App {
     }
     panel.append(grid);
     return panel;
-  }
-
-  private inlineEnemyPanel(): HTMLElement {
-    const enemy = this.displayedEnemy();
-    const wrap = node('div', 'sidebar-enemy-panel');
-    const units = enemy?.units ?? [];
-    if (!units.length) {
-      wrap.append(node('p', 'hint', '暂无敌方情报'));
-      return wrap;
-    }
-    let focusIdx = units.findIndex((u) => `${u.col},${u.row}` === this.intelFocusKey);
-    if (focusIdx < 0) focusIdx = 0;
-
-    const selector = node('div', 'unit-selector-strip enemy-unit-chips');
-    selector.setAttribute('role', 'tablist');
-    selector.setAttribute('aria-label', '切换敌方单位');
-    units.forEach((unit, idx) => {
-      const cellKey = `${unit.col},${unit.row}`;
-      const chip = button(
-        heroName(unit.heroId),
-        () => {
-          this.intelFocusKey = cellKey;
-          this.refreshPreparation();
-        },
-        false,
-        `enemy-unit-chip tier-${unit.tier ?? 'minion'}${idx === focusIdx ? ' active' : ''}`,
-      );
-      chip.setAttribute('role', 'tab');
-      chip.setAttribute('aria-selected', String(idx === focusIdx));
-      selector.append(chip);
-    });
-    wrap.append(selector);
-
-    const focused = units[focusIdx];
-    const hero = anyUnitDef(focused.heroId);
-    const cellKey = `${focused.col},${focused.row}`;
-    const card = node('article', 'unit-detail-card sidebar-enemy-card selected');
-    card.dataset.cellKey = cellKey;
-    const headRow = node('div', 'sidebar-ally-head');
-    const titleGroup = node('div', 'sidebar-ally-title');
-    titleGroup.append(
-      node('strong', 'sidebar-enemy-name', heroName(focused.heroId)),
-      node('span', `unit-role-badge tier-${focused.tier ?? 'minion'}`, tierBadgeText(focused.tier)),
-    );
-    const detailBtn = button('详情', () => this.openEnemyDetailModal(cellKey, enemy ?? undefined), false, 'sidebar-mini-btn');
-    headRow.append(titleGroup, detailBtn);
-    card.append(headRow);
-    card.append(unitStatsBar({ hp: focused.hp ?? hero?.hp, atk: focused.atk ?? hero?.atk, rate: hero?.rate, range: hero?.range, line: focused.line }));
-    const skillGrid = node('div', 'unit-skill-grid');
-    focused.skillIds.forEach((skillId, index) => {
-      const skill = scaledEnemySkill(skillId, focused.dmgScalePct);
-      skillGrid.append(this.unitSkillButton(
-        index === 0 ? '天赋' : `技${index}`,
-        skillName(skillId),
-        () => this.openSkillDetailModal(skill),
-        index === 0 ? 'is-talent' : '',
-      ));
-    });
-    card.append(skillGrid);
-    wrap.append(card);
-    return wrap;
   }
 
   private openRecords(): void {
@@ -2131,7 +2049,6 @@ export class App {
     this.ensureRunShell();
     this.screen = 'run-end';
     this.runEndPage = 1;
-    this.clearPreviewTimer();
     this.syncFinishedRecord();
     this.persist();
     const content = node('div', 'run-end-window-content');
@@ -2193,7 +2110,7 @@ export class App {
     const wrap = this.root.querySelector<HTMLElement>('[data-role="run-end-history"]');
     if (!wrap || this.screen !== 'run-end') return;
     const height = window.innerHeight || 800;
-    const pageSize = Math.max(2, Math.min(5, Math.floor((height - 500) / 34)));
+    const pageSize = Math.max(1, Math.min(5, Math.floor((height - 470) / 34)));
     const totalPages = Math.max(1, Math.ceil(this.run.history.length / pageSize));
     if (this.runEndPage > totalPages) this.runEndPage = totalPages;
     if (this.runEndPage < 1) this.runEndPage = 1;

@@ -39,7 +39,7 @@ test('portrait shell presentation moves prep windows and bottom nav in and out t
   assert.equal(returned.bottomNavVisible, true);
   assert.equal(returned.battleInProgress, false);
 
-  const ended = shellPresentationFor({ screen: 'run-end', prepTab: 'shop', battleActive: false });
+  const ended = shellPresentationFor({ screen: 'run-end', prepTab: 'skill-shop', battleActive: false });
   assert.equal(ended.activeWindow, 'run-end');
   assert.equal(ended.bottomNavVisible, false);
 });
@@ -106,13 +106,17 @@ test('source and CSS wire persistent battlefield, sliding windows, in-layout sta
   assert.equal(manifest.orientation, 'portrait');
   for (const marker of [
     'ensureRunShell', 'game-bottom-nav', 'prepWindowEls', 'shellPresentationFor', 'startFromLayout',
-    'updateBattlefieldPreview', 'handleBoardTap', 'syncShellPresentation',
+    'updateBattlefieldPreview', 'handleBoardTap', 'handleBoardDragMove', 'syncShellPresentation',
+    'formationCollapsed', 'formation-collapse-btn', '--run-topbar-h',
   ]) {
     assert.ok(app.includes(marker), `app.ts should wire ${marker}`);
   }
   assert.ok(!app.includes('renderHexMap'), 'formation must operate directly on the persistent battlefield, not a duplicate SVG board');
+  assert.ok(!app.includes('previewTimer'), 'post-battle return must not stall on a delayed preview timer');
+  assert.ok(!app.includes('openEnemyUnitModal'), 'dead openEnemyUnitModal helper should be removed');
+  assert.ok(!app.includes('inlineEnemyPanel'), 'dead inlineEnemyPanel helper should be removed');
 
-  const switchSlice = app.slice(app.indexOf('private switchPrepTab('), app.indexOf('private showEnemyPanel('));
+  const switchSlice = app.slice(app.indexOf('private switchPrepTab('), app.indexOf('private openSkillDetailModal('));
   assert.ok(!switchSlice.includes('clearView()'), 'switching bottom nav must not destroy the run shell');
   assert.ok(!switchSlice.includes('this.renderPreparation()'), 'switching bottom nav must not re-mount run screens');
 
@@ -121,14 +125,20 @@ test('source and CSS wire persistent battlefield, sliding windows, in-layout sta
     assert.ok(formationSlice.includes(marker), `formation window should contain ${marker}`);
   }
 
-  for (const marker of ['showPreview(', 'startBattle(', 'cellAtPoint', 'showReportPanel']) {
+  for (const marker of ['showPreview(', 'startBattle(', 'cellAtPoint', 'showReportPanel', 'onBoardDragMove', 'preserveCamera', 'dragHighlight']) {
     assert.ok(view.includes(marker), `BattleView should support ${marker}`);
   }
   for (const marker of [
     '.run-shell', '.battlefield-stage', '.game-bottom-nav', '.game-bottom-nav.is-offscreen', '.game-float-window',
     '.run-shell.is-battle-active', 'translate3d(-122%', 'translate3d(122%', 'translate3d(0, 145%',
     '.portrait-orientation-blocker', '@media (orientation: landscape)', '.game-float-window[hidden]',
+    '.formation-collapse-btn', '--run-topbar-h', '.game-nav-btn.is-locked',
   ]) {
     assert.ok(css.includes(marker), `styles.css should define ${marker}`);
   }
+  const shopTagSlice = css.slice(
+    css.indexOf('.game-window-skill-shop .offer-tag'),
+    css.indexOf('.game-window-skill-shop .offer-owner-line { color:'),
+  );
+  assert.ok(!shopTagSlice.includes('overflow: visible'), 'shop offer tags must clip with ellipsis, not overflow');
 });

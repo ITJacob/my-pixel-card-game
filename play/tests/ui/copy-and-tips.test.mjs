@@ -59,7 +59,7 @@ test('UI replaces native selects with custom pickers, embeds status chips and us
   const source = readFileSync('src/ui/app.ts', 'utf8');
   assert.ok(!source.includes("createElement('select')"), 'app.ts must not create native <select> elements');
   assert.ok(!source.includes('<select'), 'app.ts must not render <select> markup');
-  for (const marker of ['slot-pick-btn', 'codex-level-btn', 'relatedStatuses', 'statusFullText', 'attachTip', 'helpDot', 'closeTipsNow', 'openEnemyUnitModal', 'modal-back-btn', 'encounter-unit-grid', 'opening-card-head']) {
+  for (const marker of ['slot-pick-btn', 'codex-level-btn', 'relatedStatuses', 'statusFullText', 'attachTip', 'helpDot', 'closeTipsNow', 'openEnemyDetailModal', 'modal-back-btn', 'encounter-unit-grid', 'opening-card-head']) {
     const target = marker === 'modal-back-btn' ? readFileSync('src/ui/dialog.ts', 'utf8') : source;
     assert.ok(target.includes(marker), `should wire ${marker}`);
   }
@@ -71,7 +71,7 @@ test('UI replaces native selects with custom pickers, embeds status chips and us
   for (const stale of ['shop-odds-line', 'shop-quota-line', 'shop-active-only-hint', 'rosterSummaryStrip', 'formationSwapMode', 'swap-mode-btn', 'intel-modal-backdrop']) {
     assert.ok(!source.includes(stale), `stale verbose block should be removed: ${stale}`);
   }
-  for (const synced of ['./icons.js', 'unitStatsBar', 'skillMetaBar', 'sidebar-mode-btn', 'codexEnemyTier']) {
+  for (const synced of ['./icons.js', 'unitStatsBar', 'skillMetaBar', 'codexEnemyTier']) {
     assert.ok(source.includes(synced), `app.ts should wire synced icon/inline-enemy/codex feature: ${synced}`);
   }
   const wikiCodex = readFileSync('../wiki/codex.js', 'utf8');
@@ -114,8 +114,6 @@ test('native browser alert/confirm are replaced by styled game dialog and detail
   ]) {
     assert.ok(app.includes(marker), `app.ts should wire ${marker}`);
   }
-  const inlineEnemySlice = app.slice(app.indexOf('private inlineEnemyPanel()'), app.indexOf('private openRecords()'));
-  assert.ok(!inlineEnemySlice.includes('sidebar-enemy-switcher'), 'inlineEnemyPanel must not duplicate top encounter difficulty switcher');
   assert.ok(!app.includes('relatedStatusChips'), 'status tags must be flat non-popup badges, not separate tooltip chips');
   const css = readFileSync('src/styles.css', 'utf8');
   for (const cls of ['.unit-skill-btn', '.unit-skill-grid', '.status-badge', '.unit-detail-card', '.unit-selector-strip', '.unit-role-badge']) {
