@@ -26,6 +26,7 @@ export interface BoardHighlight {
 export interface BattleViewOptions {
   showReportPanel?: boolean;
   getExtraInsets?: () => Partial<Insets>;
+  canDragUnits?: () => boolean;
   onBoardTap?: (cell: Cell, unit: Unit | null) => void;
   onBoardDragMove?: (from: Cell, to: Cell, unit: Unit) => void;
 }
@@ -56,6 +57,7 @@ export class BattleView {
   private readonly pointers = new Map<number, Point>();
   private readonly pointerTravel = new Map<number, number>();
   private multiTouchGesture = false;
+  private panning = false;
   private readonly listenerAbort = new AbortController();
   private resizeObserver: ResizeObserver | null = null;
   private view: Size = { width: 1, height: 1 };
@@ -276,15 +278,27 @@ export class BattleView {
     if (this.app.screen.width !== width || this.app.screen.height !== height) {
       this.app.renderer.resize(width, height);
     }
+    const prevView = this.view;
     const previousFit = fitScale(this.view, this.bounds, this.insets);
     this.view = { width, height };
     this.insets = this.measureInsets();
     if (!this.userMovedCamera) {
       this.camera = fitCamera(this.view, this.bounds, this.insets);
-    } else {
+    } else if (prevView.width > 1 && (prevView.width !== width || prevView.height !== height)) {
       const nextFit = fitScale(this.view, this.bounds, this.insets);
       const scale = this.camera.scale * (nextFit / previousFit);
-      this.camera = clampCamera({ ...this.camera, scale }, this.view, this.bounds, this.insets);
+      const prevCenter = { x: prevView.width / 2, y: prevView.height / 2 };
+      const worldX = (prevCenter.x - this.camera.x) / this.camera.scale;
+      const worldY = (prevCenter.y - this.camera.y) / this.camera.scale;
+      const nextCenter = { x: width / 2, y: height / 2 };
+      this.camera = clampCamera(
+        { scale, x: nextCenter.x - worldX * scale, y: nextCenter.y - worldY * scale },
+        this.view,
+        this.bounds,
+        this.insets,
+      );
+    } else {
+      this.camera = clampCamera(this.camera, this.view, this.bounds, this.insets);
     }
     this.applyCamera();
   }
@@ -368,7 +382,8 @@ export class BattleView {
       if (this.pointers.size === 0) {
         this.pointerTravel.clear();
         this.multiTouchGesture = false;
-        if (this.mode === 'preview' && this.options.onBoardDragMove) {
+        this.panning = false;
+        if (this.mode === 'preview' && this.options.onBoardDragMove && (this.options.canDragUnits?.() ?? true)) {
           const local = this.localPoint(event);
           const cell = cellAtPoint(this.worldPoint(local));
           const unit = cell ? this.unitAtCell(cell) : null;
@@ -416,11 +431,14 @@ export class BattleView {
       }
       this.insets = this.measureInsets();
       if (this.pointers.size === 1) {
+        if (!this.panning && (this.pointerTravel.get(event.pointerId) ?? 0) <= 6) return;
+        this.panning = true;
         const dx = next.x - previous.x;
         const dy = next.y - previous.y;
         if (dx === 0 && dy === 0) return;
         this.camera = panCamera(this.camera, dx, dy, this.view, this.bounds, this.insets);
       } else {
+        this.panning = true;
         const nextMid = this.pinchMidpoint();
         const nextDist = this.pinchDistance();
         let camera = panCamera(this.camera, nextMid.x - prevMid.x, nextMid.y - prevMid.y, this.view, this.bounds, this.insets);
@@ -454,11 +472,13 @@ export class BattleView {
         }
       }
       const wasSingle = this.pointers.size === 1 && !this.multiTouchGesture;
+      const wasPanning = this.panning;
       const travel = this.pointerTravel.get(event.pointerId) ?? Number.POSITIVE_INFINITY;
       this.pointers.delete(event.pointerId);
       this.pointerTravel.delete(event.pointerId);
+      if (this.pointers.size === 0) this.panning = false;
       try { canvas.releasePointerCapture(event.pointerId); } catch {}
-      if (!allowTap || !wasSingle || travel > 10 || this.mode !== 'preview' || !this.options.onBoardTap) return;
+      if (!allowTap || !wasSingle || wasPanning || travel > 10 || this.mode !== 'preview' || !this.options.onBoardTap) return;
       const cell = cellAtPoint(this.worldPoint(this.localPoint(event)));
       if (cell) this.options.onBoardTap(cell, this.unitAtCell(cell));
     };

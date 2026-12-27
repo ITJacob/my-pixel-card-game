@@ -108,12 +108,18 @@ test('source and CSS wire persistent battlefield, sliding windows, in-layout sta
   assert.equal(manifest.orientation, 'portrait');
   for (const marker of [
     'ensureRunShell', 'game-bottom-nav', 'prepWindowEls', 'shellPresentationFor', 'startFromLayout',
-    'updateBattlefieldPreview', 'handleBoardTap', 'handleBoardDragMove', 'syncShellPresentation',
+    'updateBattlefieldPreview', 'handleBoardTap', 'handleBoardDragMove', 'canDragUnits', 'syncShellPresentation',
     'formationCollapsed', 'formation-collapse-btn', '--run-topbar-h',
     'swapHeroSlots', 'skillChainInfo', 'loadout-swap-btn', 'loadoutReorderMode',
   ]) {
     assert.ok(app.includes(marker), `app.ts should wire ${marker}`);
   }
+  const openingSlice = app.slice(app.indexOf('private renderOpening()'), app.indexOf('private renderChooseEnemy()'));
+  assert.ok(
+    openingSlice.includes('unitStatsBar({ hp: hero.hp, atk: hero.atk, rate: hero.rate, range: hero.range, line: hero.line })'),
+    'opening hero cards should show unified line icon via unitStatsBar',
+  );
+  assert.ok(!openingSlice.includes('unit-role-badge'), 'opening hero cards should not render duplicate 前排/后排 badge');
   assert.ok(!app.includes('renderHexMap'), 'formation must operate directly on the persistent battlefield, not a duplicate SVG board');
   assert.ok(!app.includes('previewTimer'), 'post-battle return must not stall on a delayed preview timer');
   assert.ok(!app.includes('openEnemyUnitModal'), 'dead openEnemyUnitModal helper should be removed');
@@ -128,7 +134,7 @@ test('source and CSS wire persistent battlefield, sliding windows, in-layout sta
     assert.ok(formationSlice.includes(marker), `formation window should contain ${marker}`);
   }
 
-  for (const marker of ['showPreview(', 'startBattle(', 'cellAtPoint', 'showReportPanel', 'onBoardDragMove', 'preserveCamera', 'dragHighlight']) {
+  for (const marker of ['showPreview(', 'startBattle(', 'cellAtPoint', 'showReportPanel', 'onBoardDragMove', 'canDragUnits', 'preserveCamera', 'dragHighlight']) {
     assert.ok(view.includes(marker), `BattleView should support ${marker}`);
   }
   for (const marker of [

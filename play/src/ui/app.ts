@@ -475,7 +475,6 @@ export class App {
       const head = node('div', 'opening-card-head');
       head.append(
         node('h3', 'hero-name', hero.name ?? hero.displayName ?? hero.id),
-        node('span', 'unit-role-badge role-ally', hero.line === 0 ? '前排' : '后排'),
         node('span', 'tag opening-faction-tag', hero.faction ?? ''),
       );
       const chooseBtn = button('选择英雄', () => {
@@ -497,7 +496,7 @@ export class App {
         else void this.startBattle();
       }, false, 'choose-hero-btn');
       topRow.append(head);
-      const stats = unitStatsBar({ hp: hero.hp, atk: hero.atk, rate: hero.rate, range: hero.range });
+      const stats = unitStatsBar({ hp: hero.hp, atk: hero.atk, rate: hero.rate, range: hero.range, line: hero.line });
       const skillGrid = node('div', 'unit-skill-grid opening-skill-grid');
       skillGrid.append(this.unitSkillButton('天赋', skillName(hero.talent.id), () => this.openSkillDetailModal(hero.talent, heroId), 'is-talent'));
       for (const chainSkill of hero.chain ?? []) {
@@ -587,6 +586,7 @@ export class App {
     const view = new BattleView(stage, {
       showReportPanel: false,
       getExtraInsets: () => this.extraViewportInsets(),
+      canDragUnits: () => (this.screen === 'preparation' || this.screen === 'choose-enemy') && this.prepTab === 'formation',
       onBoardTap: (cell, unit) => this.handleBoardTap(cell, unit),
       onBoardDragMove: (from, to, unit) => this.handleBoardDragMove(from, to, unit),
     });
@@ -1042,7 +1042,7 @@ export class App {
       ? `(${heroState.col},${heroState.row}) · ${this.run.team.includes(heroId) ? '已上阵' : '替补'}`
       : recruitPrice !== undefined ? `未拥有 · 招募价 ${recruitPrice} 金` : '未拥有';
     card.append(
-      unitStatsBar({ hp: heroDef.hp, atk: heroDef.atk, rate: heroDef.rate, range: heroDef.range }),
+      unitStatsBar({ hp: heroDef.hp, atk: heroDef.atk, rate: heroDef.rate, range: heroDef.range, line: heroDef.line }),
       node('p', 'modal-meta-line', metaText),
     );
     const skillGrid = node('div', 'unit-skill-grid');
@@ -1378,7 +1378,7 @@ export class App {
     collapseBtn.setAttribute('aria-expanded', String(!this.formationCollapsed));
     headActions.append(
       collapseBtn,
-      helpDot('直接操作背景战场：拖动己方棋子可移动或与另一己子换位；轻点己子选中或取消，选中后点绿色空格移动；点敌方棋子看情报。', '布局操作'),
+      helpDot('直接操作背景战场：拖动空白处可平移视角；拖动己方棋子可移动或与另一己子换位；轻点己子选中或取消，选中后点绿色空格移动；点敌方棋子看情报。', '布局操作'),
     );
     head.append(titleWrap, headActions);
     panel.append(head);

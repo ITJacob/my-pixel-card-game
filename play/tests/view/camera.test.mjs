@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  fitCamera, fitScale, clampCamera, panCamera, zoomCamera, MIN_ZOOM, MAX_ZOOM,
+  fitCamera, fitScale, clampCamera, panCamera, panAxisBounds, zoomCamera, MIN_ZOOM, MAX_ZOOM,
 } from '../../.test-dist/view/camera.js';
 import { boardBounds, hexToPixel, HEX_SIZE } from '../../.test-dist/view/coordinates.js';
 import { neighbors } from '../../.test-dist/sim/geometry.js';
@@ -19,15 +19,22 @@ function assertBoardFullyInside(transform, view, insets) {
   assert.ok(bottom <= view.height - insets.bottom + 1e-6, `bottom ${bottom} > ${view.height - insets.bottom}`);
 }
 
-function assertNoViewportGaps(transform, view, insets) {
+function assertWithinPanBounds(transform, view, insets) {
+  const availW = Math.max(1, view.width - insets.left - insets.right);
+  const availH = Math.max(1, view.height - insets.top - insets.bottom);
+  const bx = panAxisBounds(bounds.x, bounds.width, transform.scale, insets.left, availW);
+  const by = panAxisBounds(bounds.y, bounds.height, transform.scale, insets.top, availH);
+  assert.ok(transform.x >= bx.min - 1e-6 && transform.x <= bx.max + 1e-6, `x ${transform.x} outside [${bx.min}, ${bx.max}]`);
+  assert.ok(transform.y >= by.min - 1e-6 && transform.y <= by.max + 1e-6, `y ${transform.y} outside [${by.min}, ${by.max}]`);
+
   const left = transform.x + bounds.x * transform.scale;
   const right = transform.x + (bounds.x + bounds.width) * transform.scale;
   const top = transform.y + bounds.y * transform.scale;
   const bottom = transform.y + (bounds.y + bounds.height) * transform.scale;
-  assert.ok(left <= insets.left + 1e-6, `left gap ${left} > ${insets.left}`);
-  assert.ok(right >= view.width - insets.right - 1e-6, `right gap ${right} < ${view.width - insets.right}`);
-  assert.ok(top <= insets.top + 1e-6, `top gap ${top} > ${insets.top}`);
-  assert.ok(bottom >= view.height - insets.bottom - 1e-6, `bottom gap ${bottom} < ${view.height - insets.bottom}`);
+  const visibleW = Math.min(right, view.width - insets.right) - Math.max(left, insets.left);
+  const visibleH = Math.min(bottom, view.height - insets.bottom) - Math.max(top, insets.top);
+  assert.ok(visibleW >= Math.min(availW, bounds.width * transform.scale) * 0.5 - 1e-6, `visibleW ${visibleW} too small`);
+  assert.ok(visibleH >= Math.min(availH, bounds.height * transform.scale) * 0.5 - 1e-6, `visibleH ${visibleH} too small`);
 }
 
 test('hexToPixel maps every logical neighbor to an exact adjacent hex and keeps mirror symmetry', () => {
@@ -80,7 +87,7 @@ test('fitCamera shows the whole battlefield inside safe insets on mobile, landsc
   for (const { view, insets } of cases) {
     const camera = fitCamera(view, bounds, insets);
     assert.ok(camera.scale > 0 && Number.isFinite(camera.scale));
-    assert.ok(Math.abs(camera.scale - fitScale(view, bounds, insets) * MIN_ZOOM) < 1e-9);
+    assert.ok(Math.abs(camera.scale - fitScale(view, bounds, insets)) < 1e-9);
     assertBoardFullyInside(camera, view, insets);
     for (const cell of [{ col: 0, row: 0 }, { col: 8, row: 11 }, { col: 8, row: 0 }, { col: 0, row: 11 }]) {
       const p = hexToPixel(cell);
@@ -92,26 +99,35 @@ test('fitCamera shows the whole battlefield inside safe insets on mobile, landsc
   }
 });
 
-test('pan at min zoom keeps board fitted; zoomed-in pan never exposes empty canvas gaps', () => {
+test('pan works at default 1x fit and stays within finite bounds at all zoom levels', () => {
   const view = { width: 349, height: 541 };
   const insets = { top: 78, right: 10, bottom: 54, left: 10 };
   const fit = fitCamera(view, bounds, insets);
-  const pannedAtFit = panCamera(fit, 400, -300, view, bounds, insets);
-  assert.ok(Math.abs(pannedAtFit.x - fit.x) < 1e-6);
-  assert.ok(Math.abs(pannedAtFit.y - fit.y) < 1e-6);
-  assertBoardFullyInside(pannedAtFit, view, insets);
+  const step = 40;
+  const right = panCamera(fit, step, 0, view, bounds, insets);
+  const left = panCamera(fit, -step, 0, view, bounds, insets);
+  const down = panCamera(fit, 0, step, view, bounds, insets);
+  const up = panCamera(fit, 0, -step, view, bounds, insets);
+  assert.ok(Math.abs((right.x - fit.x) - step) < 1e-6);
+  assert.ok(Math.abs((left.x - fit.x) + step) < 1e-6);
+  assert.ok(Math.abs((down.y - fit.y) - step) < 1e-6);
+  assert.ok(Math.abs((up.y - fit.y) + step) < 1e-6);
+  assertWithinPanBounds(right, view, insets);
+  assertWithinPanBounds(left, view, insets);
+  assertWithinPanBounds(down, view, insets);
+  assertWithinPanBounds(up, view, insets);
 
-  const zoomed = zoomCamera(fit, 3, { x: 180, y: 300 }, view, bounds, insets);
-  assert.ok(Math.abs(zoomed.scale - fit.scale * 3) < 1e-9);
-  assertNoViewportGaps(zoomed, view, insets);
-
-  const draggedFar = panCamera(zoomed, 100000, -100000, view, bounds, insets);
-  assertNoViewportGaps(draggedFar, view, insets);
-  const draggedBack = panCamera(zoomed, -100000, 100000, view, bounds, insets);
-  assertNoViewportGaps(draggedBack, view, insets);
+  for (const zoomFactor of [MIN_ZOOM, 1, 3]) {
+    const zoomed = zoomCamera(fit, zoomFactor, { x: 180, y: 300 }, view, bounds, insets);
+    const farA = panCamera(zoomed, 100000, -100000, view, bounds, insets);
+    const farB = panCamera(zoomed, -100000, 100000, view, bounds, insets);
+    assertWithinPanBounds(zoomed, view, insets);
+    assertWithinPanBounds(farA, view, insets);
+    assertWithinPanBounds(farB, view, insets);
+  }
 });
 
-test('zoomCamera clamps zoom range and keeps anchor world point fixed while zooming in', () => {
+test('zoomCamera clamps zoom range, keeps anchor fixed, and avoids drift past bounds', () => {
   const view = { width: 349, height: 541 };
   const insets = { top: 78, right: 10, bottom: 54, left: 10 };
   const fit = fitCamera(view, bounds, insets);
@@ -124,10 +140,26 @@ test('zoomCamera clamps zoom range and keeps anchor world point fixed while zoom
   assert.ok(Math.abs(worldBeforeX - worldAfterX) < 1e-6, `${worldBeforeX} != ${worldAfterX}`);
   assert.ok(Math.abs(worldBeforeY - worldAfterY) < 1e-6, `${worldBeforeY} != ${worldAfterY}`);
 
+  const panned = panCamera(fit, 50, -35, view, bounds, insets);
+  const zoomedOut = zoomCamera(panned, 0.8, anchor, view, bounds, insets);
+  const pannedWorldX = (anchor.x - panned.x) / panned.scale;
+  const pannedWorldY = (anchor.y - panned.y) / panned.scale;
+  const outWorldX = (anchor.x - zoomedOut.x) / zoomedOut.scale;
+  const outWorldY = (anchor.y - zoomedOut.y) / zoomedOut.scale;
+  assert.ok(Math.abs(pannedWorldX - outWorldX) < 1e-6, 'zooming out must not snap back to center');
+  assert.ok(Math.abs(pannedWorldY - outWorldY) < 1e-6, 'zooming out must not snap back to center');
+
   const overZoom = zoomCamera(fit, 1000, anchor, view, bounds, insets);
   assert.ok(Math.abs(overZoom.scale - fit.scale * MAX_ZOOM) < 1e-9);
+  const overZoomAgain = zoomCamera(overZoom, 2, { x: 10, y: 10 }, view, bounds, insets);
+  assert.ok(Math.abs(overZoomAgain.x - overZoom.x) < 1e-9);
+  assert.ok(Math.abs(overZoomAgain.y - overZoom.y) < 1e-9);
+
   const underZoom = zoomCamera(overZoom, 0.0001, anchor, view, bounds, insets);
   assert.ok(Math.abs(underZoom.scale - fit.scale * MIN_ZOOM) < 1e-9);
+  const underZoomAgain = zoomCamera(underZoom, 0.5, { x: 300, y: 500 }, view, bounds, insets);
+  assert.ok(Math.abs(underZoomAgain.x - underZoom.x) < 1e-9);
+  assert.ok(Math.abs(underZoomAgain.y - underZoom.y) < 1e-9);
 
   const invalid = zoomCamera(fit, Number.NaN, anchor, view, bounds, insets);
   assert.ok(Number.isFinite(invalid.scale) && Number.isFinite(invalid.x) && Number.isFinite(invalid.y));
