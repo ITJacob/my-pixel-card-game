@@ -1061,6 +1061,163 @@ export const MVP_HERO_DATA = {
         ]
       }
     ]
+  },
+  "h08A": {
+    "id": "h08A",
+    "faction": "派系·肆",
+    "name": "命运掮客·切影",
+    "line": 0,
+    "hp": 215,
+    "atk": 15,
+    "rate": 18,
+    "range": 1,
+    "talent": {
+      "id": "t08A",
+      "name": "影步切入",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 14,
+      "cost": 2,
+      "castTime": 0,
+      "ignoreRange": true,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "farthest",
+        "limit": 1
+      },
+      "when": {
+        "type": "has_far_enemy",
+        "min": 2
+      },
+      "effects": [
+        {
+          "type": "leap"
+        },
+        {
+          "type": "damage",
+          "dmg": 16
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_08A",
+        "name": "匿影脱身",
+        "chainLevel": "L2",
+        "prerequisite": "t08A",
+        "band": 2,
+        "cd": 12,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "self_category_below",
+          "category": "untargetable",
+          "maxStacks": 1
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 16
+          },
+          {
+            "type": "mark",
+            "category": "untargetable",
+            "ticks": 6,
+            "onSelf": true
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 20,
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_08A",
+        "name": "卸刃断势",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_08A",
+        "band": 3,
+        "cd": 11,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "missing_category",
+          "category": "disarm"
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 24
+          },
+          {
+            "type": "mark",
+            "category": "disarm",
+            "ticks": 6
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": -2
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_08A",
+        "name": "孤影绝杀",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_08A",
+        "band": 0,
+        "cd": 14,
+        "cost": 4,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "self_has_category",
+              "category": "untargetable",
+              "minStacks": 1
+            },
+            {
+              "type": "has_category",
+              "category": "disarm",
+              "minStacks": 1
+            }
+          ]
+        },
+        "clearSelfCategory": "untargetable",
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 36,
+            "bonusIfIsolated": 16,
+            "bonusIfCategory": "disarm",
+            "bonusDmg": 10
+          }
+        ]
+      }
+    ]
   }
 } as const;
 export const MVP_STATUS_DATA = {

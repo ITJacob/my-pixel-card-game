@@ -77,7 +77,7 @@
 
       <section aria-labelledby="closed-set">
         <h2 id="closed-set">先定性：什么是闭集</h2>
-        <p>效果是「行为命中后写入什么」的封闭枚举，不是数值加成表。封闭的意义：新技能只能换<strong>机制动词</strong>，不能靠抬倍率造差异。下列 11 个核心效果类型（含护盾、节拍推进与壁咚碰撞）已在正式客户端 <span class="mono">play/src/sim/effects.ts</span> 实装。<cite class="source">play/src/sim/types.ts · effects.ts</cite></p>
+        <p>效果是「行为命中后写入什么」的封闭枚举，不是数值加成表。封闭的意义：新技能只能换<strong>机制动词</strong>，不能靠抬倍率造差异。下列 12 个核心效果类型（含护盾、节拍推进、跃迁切入与壁咚碰撞）已在正式客户端 <span class="mono">play/src/sim/effects.ts</span> 实装。<cite class="source">play/src/sim/types.ts · effects.ts</cite></p>
       </section>
 
       <section aria-labelledby="five-types">
@@ -92,13 +92,19 @@
                 <th scope="row"><span id="damage">damage</span> 伤害 <span class="tag tag--accent">直接伤害</span></th>
                 <td>目标 HP 与伤害统计</td>
                 <td>技能结算期扣 HP；失活在 tick 边界统一落账</td>
-                <td>按目标与形状命中；每目标按 <span class="mono">round(dmg / min(byShape, limit))</span> 折价，支持 <span class="mono">bonusIfCategory</span> / <span class="mono">perSelfStack</span> / <span class="mono">perSelfShieldPct</span>（按自身当前护盾百分比额外追加伤害）/ <span class="mono">perMissingHpPct</span> / <span class="mono">pierceShield</span>（无视护盾直扣生命），受绝对护壁阻挡时免疫并记格挡</td>
+                <td>按目标与形状命中；每目标按 <span class="mono">round(dmg / min(byShape, limit))</span> 折价，支持 <span class="mono">bonusIfCategory</span> / <span class="mono">bonusIfIsolated</span>（孤立追伤）/ <span class="mono">perSelfStack</span> / <span class="mono">perSelfShieldPct</span>（按自身当前护盾百分比额外追加伤害）/ <span class="mono">perMissingHpPct</span> / <span class="mono">pierceShield</span>（无视护盾直扣生命），受绝对护壁阻挡时免疫并记格挡</td>
               </tr>
               <tr>
                 <th scope="row"><span id="displace">displace</span> 位移</th>
                 <td>目标格坐标</td>
                 <td>tick 边界写入，下一 tick 移动阶段生效</td>
                 <td>沿六邻域按 <span class="mono">effect.n</span> 推/拉 N 格；<span class="mono">dir=swap</span> 时交换双方格位并要求施法者存活；越界或越阵线停在边界；携带 <span class="mono">wallSlam</span> 的击退受阻时触发壁咚（追加撞伤、眩晕与标记，仍写位移计时）</td>
+              </tr>
+              <tr>
+                <th scope="row"><span id="leap">leap</span> 跃迁切入</th>
+                <td>施法者格坐标与锁定目标</td>
+                <td>tick 边界写入，下一 tick 生效</td>
+                <td>跳过前排落到目标相邻空格并切换锁定目标；无空格时停在原地不穿模</td>
               </tr>
               <tr>
                 <th scope="row"><span id="hex-zone">hex_zone</span> 格域</th>

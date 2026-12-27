@@ -3,11 +3,11 @@ import {
   SURROUND_MIN, TALENT_SLOT,
 } from './constants.js';
 import { assertBand, BAND_NAMES, describeBranch, predicateText, policyBandValue } from './describe.js';
-import { cellKey, hexDist, neighbors, toCube } from './geometry.js';
+import { cellKey, hexDist, lcol, lrow, neighbors, toCube } from './geometry.js';
 import { getStacks, hasAnyStatus } from './statuses.js';
 import { effectiveSkillForBranch, resolveBatch, selectVictims } from './targeting.js';
 import type {
-  Band, Battle, Choice, Intent, PolicyBranch, PolicyId, Predicate, SkillDef, Unit,
+  Band, Battle, Choice, Intent, PolicyBranch, PolicyId, Predicate, SkillDef, Team, Unit,
 } from './types.js';
 
 export const POLICY_IDS: readonly PolicyId[] = ['always', 'night_shadow', 'peril', 'twin'];
@@ -47,16 +47,25 @@ export function activeTaunter(battle: Battle, unit: Unit): Unit | null {
 
 export const targetSelectable = (unit: Unit | null | undefined): unit is Unit => Boolean(unit?.alive);
 
+export function isUntargetable(unit: Unit | null | undefined): boolean {
+  return Boolean(unit?.alive && unit.statuses.some((st) => st.remain > 0 && st.category === 'untargetable'));
+}
+
+export function isSelectableBy(battle: Battle, observerTeam: Team, target: Unit | null | undefined): target is Unit {
+  if (!target?.alive) return false;
+  if (target.team === observerTeam || !isUntargetable(target)) return true;
+  return !battle.units.some((u) => u.alive && u.team === target.team && !isUntargetable(u));
+}
+
 export function targetLost(battle: Battle, unit: Unit, target: Unit | null = unitById(battle, unit.targetId)): boolean {
-  void battle;
-  return !targetSelectable(target);
+  return !isSelectableBy(battle, unit.team, target);
 }
 
 export function nearestEnemy(battle: Battle, unit: Unit): Unit | null {
   let best: Unit | null = null;
   let bestDistance = Infinity;
   for (const other of battle.units) {
-    if (!other.alive || other.team === unit.team) continue;
+    if (!other.alive || other.team === unit.team || !isSelectableBy(battle, unit.team, other)) continue;
     const distance = hexDist(unit, other);
     if (distance < bestDistance || (distance === bestDistance && best && other.idx < best.idx)) {
       best = other;
@@ -64,6 +73,15 @@ export function nearestEnemy(battle: Battle, unit: Unit): Unit | null {
     }
   }
   return best;
+}
+
+export function farthestEnemy(battle: Battle, unit: Unit): Unit | null {
+  const candidates = battle.units.filter((other) => other.alive && other.team !== unit.team && isSelectableBy(battle, unit.team, other));
+  candidates.sort((a, b) => hexDist(b, unit) - hexDist(a, unit)
+    || lrow(unit.team, a.row) - lrow(unit.team, b.row)
+    || lcol(unit.team, a.col) - lcol(unit.team, b.col)
+    || a.idx - b.idx);
+  return candidates[0] ?? null;
 }
 
 export function resolvePolicy(skill: SkillDef, pick: string | null | undefined): string | null {
@@ -276,6 +294,9 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
   self_has_shield: ({ unit, when }) => unit.shieldSnapshot >= (when?.min ?? 1),
   cadence_at: ({ unit, when }) => unit.cadence >= (when?.min ?? 3),
   cadence_below: ({ unit, when }) => unit.cadence < (when?.max ?? 2),
+  has_far_enemy: ({ battle, unit, when }) => battle.units.some((other) => (
+    other.team !== unit.team && isSelectableBy(battle, unit.team, other) && hexDist(unit, other) >= (when?.min ?? 2)
+  )),
   chance: () => false,
 };
 
@@ -311,7 +332,15 @@ function validSkillAnchor(battle: Battle, unit: Unit, skill: SkillDef, sticky: U
   if (batch.target.side === 'ally') {
     return selectVictims(battle, unit, fallback, batch)[0] ?? null;
   }
-  if (!targetSelectable(sticky) || hexDist(unit, sticky) > unit.def.range) return null;
+  if (skill.ignoreRange || batch.target.pick === 'farthest') {
+    const anchor = batch.target.pick === 'farthest'
+      ? farthestEnemy(battle, unit)
+      : (isSelectableBy(battle, unit.team, sticky) ? sticky : nearestEnemy(battle, unit));
+    if (!anchor) return null;
+    if (!skill.ignoreRange && hexDist(unit, anchor) > unit.def.range) return null;
+    return anchor;
+  }
+  if (!isSelectableBy(battle, unit.team, sticky) || hexDist(unit, sticky) > unit.def.range) return null;
   const victims = selectVictims(battle, unit, sticky, batch);
   if (!victims.length && !skill.effects.some((effect) => effect.onSelf || effect.onLowestAlly)) return null;
   return sticky;
@@ -324,10 +353,11 @@ export function primaryCastTarget(battle: Battle, unit: Unit, choice: Choice): U
 
 export function choose(battle: Battle, unit: Unit, consumedSinks?: Set<string>): Choice | null {
   if (unit.statuses.some((st) => st.remain > 0 && st.category === 'stun')) return null;
+  const disarmed = unit.statuses.some((st) => st.remain > 0 && st.category === 'disarm');
   const target = unitById(battle, unit.targetId);
-  if (!targetSelectable(target) || hexDist(unit, target) > unit.def.range) return null;
+  const inBasicRange = Boolean(isSelectableBy(battle, unit.team, target) && hexDist(unit, target) <= unit.def.range);
   const choices: Choice[] = [];
-  if (targetSelectable(target) && hexDist(unit, target) <= unit.def.range) {
+  if (inBasicRange && !disarmed) {
     choices.push({
       band: 4, slot: -1, slotOrder: -1, order: 0, kind: 'basic', skill: null,
       label: '普攻', reason: `${BAND_NAMES[4]}档·射程内有目标`, sink: null, sinkScope: 'unit',
@@ -350,6 +380,7 @@ export function choose(battle: Battle, unit: Unit, consumedSinks?: Set<string>):
   for (const entry of skillSlots) {
     const { skill, slot, cd, pick } = entry;
     if (!skill) continue;
+    if (!skill.ignoreRange && !inBasicRange) continue;
     if (slot === unit.casting || battle.casts.some((cast) => cast.unitId === unit.id && cast.choice.slot === slot)) continue;
     if (cd > 0 || unit.energy < skill.cost) continue;
     const branches = policyBranches(skill, pick);
@@ -389,11 +420,12 @@ export function choose(battle: Battle, unit: Unit, consumedSinks?: Set<string>):
 
 export function intentFor(unit: Unit, choice: Choice | null): Intent {
   const stunned = unit.statuses.some((st) => st.remain > 0 && st.category === 'stun');
+  const disarmed = unit.statuses.some((st) => st.remain > 0 && st.category === 'disarm');
   return {
     action: choice?.kind ?? 'wait',
     skillId: choice?.skill?.id ?? null,
     band: choice?.band ?? 4,
-    reason: choice?.reason ?? (stunned ? '处于眩晕中' : '目标不在射程内'),
+    reason: choice?.reason ?? (stunned ? '处于眩晕中' : disarmed ? '被缴械无法普攻' : '目标不在射程内'),
     targetId: unit.targetId,
     moveDest: unit.moveDest ? { ...unit.moveDest } : null,
     slot: choice?.slot ?? -1,

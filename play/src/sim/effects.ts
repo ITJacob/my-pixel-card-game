@@ -2,7 +2,7 @@ import { statusById } from './content/index.js';
 import { COLS, ENERGY_MAX, GAUGE, HELL_DAMAGE_MULT, TALENT_SLOT } from './constants.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf, ringCells } from './geometry.js';
-import { unitById } from './policy.js';
+import { farthestEnemy, unitById } from './policy.js';
 import { getStacks, mountLegacyMark, mountStatus } from './statuses.js';
 import { maxHits, narrowBatch, resolveBatch, selectVictims } from './targeting.js';
 import type {
@@ -123,6 +123,7 @@ export function dealDamage(
 type DisplacePlan =
   | { kind: 'move'; path: Cell[]; wallSlam?: { blockedBy: 'wall' | 'unit'; blockerId?: string } }
   | { kind: 'swap' }
+  | { kind: 'leap'; dest: Cell | null }
   | null;
 
 function stepDisplaceOptions(target: Unit, cursor: Cell, casterPos: Cell, occ: Set<number>, direction: 'push' | 'pull'): Cell[] {
@@ -140,13 +141,22 @@ function planDisplacements(battle: Battle, pendings: PendingEffect[]): DisplaceP
   const snapshotOcc = new Set(battle.occ);
   const snapshotPositions = new Map<string, Cell>(battle.units.map((unit) => [unit.id, { col: unit.col, row: unit.row }]));
   return pendings.map((pending) => {
-    if (pending.effect.type !== 'displace') return null;
+    if (pending.effect.type !== 'displace' && pending.effect.type !== 'leap') return null;
     const caster = unitById(battle, pending.unitId);
     const target = unitById(battle, pending.targetId);
     if (!caster?.alive || !target?.alive) return null;
     const casterPos = snapshotPositions.get(caster.id);
     const targetPos = snapshotPositions.get(target.id);
     if (!casterPos || !targetPos) return null;
+    if (pending.effect.type === 'leap') {
+      const dest = neighbors(targetPos.col, targetPos.row)
+        .filter((cell) => !snapshotOcc.has(cellKey(cell.col, cell.row))
+          && !(caster.line === 1 && !ownHalf(caster.team, cell.row)))
+        .sort((a, b) => hexDist(a, casterPos) - hexDist(b, casterPos)
+          || lrow(caster.team, a.row) - lrow(caster.team, b.row)
+          || lcol(caster.team, a.col) - lcol(caster.team, b.col))[0];
+      return { kind: 'leap', dest: dest ?? null };
+    }
     if (pending.effect.dir === 'swap') {
       if (caster.id === target.id) return null;
       if ((caster.line === 1 && !ownHalf(caster.team, targetPos.row))
@@ -190,6 +200,31 @@ function commitDisplace(battle: Battle, pending: PendingEffect, plan: DisplacePl
   const caster = unitById(battle, pending.unitId);
   const target = unitById(battle, pending.targetId);
   if (!caster?.alive || !target?.alive || !plan) return;
+  if (plan.kind === 'leap') {
+    caster.targetId = target.id;
+    let dest = plan.dest && !battle.occ.has(cellKey(plan.dest.col, plan.dest.row)) ? plan.dest : null;
+    if (!dest) {
+      dest = neighbors(target.col, target.row)
+        .filter((cell) => !battle.occ.has(cellKey(cell.col, cell.row))
+          && !(caster.line === 1 && !ownHalf(caster.team, cell.row)))
+        .sort((a, b) => hexDist(a, caster) - hexDist(b, caster)
+          || lrow(caster.team, a.row) - lrow(caster.team, b.row)
+          || lcol(caster.team, a.col) - lcol(caster.team, b.col))[0] ?? null;
+    }
+    if (dest) {
+      const from = { col: caster.col, row: caster.row };
+      battle.occ.delete(cellKey(from.col, from.row));
+      caster.col = dest.col;
+      caster.row = dest.row;
+      battle.occ.add(cellKey(dest.col, dest.row));
+      caster.displacedTick = battle.tick;
+      emit(battle, {
+        type: 'UnitDisplaced', unitId: caster.id, targetId: caster.id, team: caster.team,
+        from, to: dest, cells: [{ ...dest }], data: { dir: 'leap', targetEnemyId: target.id },
+      });
+    }
+    return;
+  }
   if (plan.kind === 'swap') {
     if (caster.id === target.id) return;
     if ((caster.line === 1 && !ownHalf(caster.team, target.row))
@@ -302,7 +337,7 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
   const target = unitById(battle, pending.targetId);
   const effect = pending.effect;
   if (!caster || !target?.alive) return;
-  if (effect.type === 'displace') {
+  if (effect.type === 'displace' || effect.type === 'leap') {
     commitDisplace(battle, pending, plan);
   } else if (effect.type === 'hex_zone') {
     const radius = Math.max(0, effect.radius ?? 0);
@@ -455,10 +490,28 @@ export function flushKillResets(battle: Battle): void {
   }
 }
 
+export function flushClearStatuses(battle: Battle): void {
+  const clears = battle.pendingClearStatuses.splice(0);
+  for (const item of clears) {
+    const unit = unitById(battle, item.unitId);
+    if (!unit?.alive) continue;
+    const removed = unit.statuses.filter((st) => st.category === item.category);
+    if (!removed.length) continue;
+    unit.statuses = unit.statuses.filter((st) => st.category !== item.category);
+    for (const st of removed) {
+      emit(battle, {
+        type: 'StatusExpired', unitId: unit.id, team: unit.team, value: st.stacks,
+        data: { statusId: st.id },
+      });
+    }
+  }
+}
+
 export function flushEffects(battle: Battle): void {
   const pendings = battle.pendingEffects.splice(0);
   const plans = planDisplacements(battle, pendings);
   for (let i = 0; i < pendings.length; i++) applyNonDamage(battle, pendings[i], plans[i]);
+  flushClearStatuses(battle);
   flushKillResets(battle);
 }
 
@@ -605,8 +658,11 @@ export function payChoice(battle: Battle, unit: Unit, choice: Choice): void {
 export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTarget?: Unit | null, paid = false): void {
   const skill = choice.skill;
   const batch = resolveBatch(skill);
-  const stickyEnemy = (castTarget && castTarget.team !== unit.team ? castTarget : null) ?? unitById(battle, unit.targetId);
-  const target = castTarget ?? stickyEnemy ?? (batch.target.side === 'self' ? unit : null);
+  const pickedEnemy = !castTarget && batch.target.side === 'enemy' && batch.target.pick === 'farthest'
+    ? farthestEnemy(battle, unit)
+    : null;
+  const stickyEnemy = (castTarget && castTarget.team !== unit.team ? castTarget : null) ?? pickedEnemy ?? unitById(battle, unit.targetId);
+  const target = castTarget ?? pickedEnemy ?? stickyEnemy ?? (batch.target.side === 'self' ? unit : null);
   if (!target?.alive) return;
   if (!paid) payChoice(battle, unit, choice);
   const effects = skill?.effects ?? [{ type: 'damage' as const }];
@@ -629,8 +685,13 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
         : 0;
       for (const victim of targets) {
         const categoryBonus = effect.bonusIfCategory && getStacks(victim, effect.bonusIfCategory) > 0 ? effect.bonusDmg ?? 0 : 0;
+        const isolatedBonus = effect.bonusIfIsolated && !battle.units.some((other) => (
+          other.alive && other.team === victim.team && other !== victim && hexDist(other, victim) <= 1
+        ))
+          ? effect.bonusIfIsolated
+          : 0;
         if (categoryBonus > 0) battle.metrics[unit.team].preyBonusHits++;
-        total += dealDamage(battle, unit, victim, per + stackBonus + shieldBonus + missingHpBonus + categoryBonus, false, false, false, Boolean(effect.pierceShield));
+        total += dealDamage(battle, unit, victim, per + stackBonus + shieldBonus + missingHpBonus + categoryBonus + isolatedBonus, false, false, false, Boolean(effect.pierceShield));
       }
     } else {
       for (const victim of targets) {
@@ -645,6 +706,10 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
   }
   if (skill?.resetCadence) unit.cadence = 0;
   else unit.cadence += 1;
+  if (skill?.clearSelfCategory) {
+    battle.pendingClearStatuses.push({ unitId: unit.id, category: skill.clearSelfCategory });
+    if (battle.immediateEffects) flushClearStatuses(battle);
+  }
   if (skill?.onKillReset) {
     const scoredKill = battle.units.some((u) => (
       u.team !== unit.team && (

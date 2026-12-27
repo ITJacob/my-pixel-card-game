@@ -56,7 +56,7 @@ function loadRuntimeSources() {
 const EFFECT_CN = {
   damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态挂载',
   gauge_shift: '量表', heal: '治疗', shield: '护盾', reflect_dmg: '反震', detonate_category: '类别引爆',
-  spread_status: '传染', amplify_stacks: '催化', self_damage: '自损', cadence_shift: '节拍',
+  spread_status: '传染', amplify_stacks: '催化', self_damage: '自损', cadence_shift: '节拍', leap: '跃迁',
 };
 
 const STACK_POLICY_CN = {
@@ -92,6 +92,7 @@ const HERO_SUMMARY = {
   h21A: '中距毒燃传染链：污水每 4 拍按层持续腐蚀扣血；天赋点火并附 8 拍重伤（治疗量减半）；L2 腐水漫溢叠层并将污水与重伤传染给周围 1 格内至多 2 名其他敌人；L3 催化发酵令污水层数翻倍（封顶 5 层）并刷新时长；L4 仓爆清算在目标至少 3 层污水时环形引爆清仓。',
   h22B: '前排援护卖血反照链：天赋起手挂苦难反照；L2 代偿援护叠层并替血量最低的其他队友分担 50% 直接伤害（照常触发自身反甲）；L3 放血记账自扣 24 血（保底留 1 点）叠满反甲并重击推条；L4 本息反照在半血以下开启 6 拍锁血不死并按已损失生命 25% 反照清算。',
   h13A: '后排节拍穿盾连斩链：每次出手积累节拍；天赋第四响在 3 拍时无视护盾狙击并回能 +2、归零节拍；L2 快手加注加速推进节拍并自拉条 20；L3 封喉定音在 2 拍时精准点射并施加 6 拍沉默（打断吟唱、封技能与天赋）；L4 终局清台在 3 拍时轰出 44 点无视护盾重狙，击杀敌人立即重置冷却、返还 4 点能量并将节拍回填至 3 层。',
+  h08A: '前排跃迁刺客链：天赋影步切入无视射程直跳最远敌人身旁并锁定；L2 匿影脱身进入 6 拍潜行（敌方单体索敌跳过自身并作废锁定自身的吟唱，仍受范围伤害）并自拉条 20；L3 卸刃断势施加 6 拍缴械（禁止普攻）并抽能 -2；L4 孤影绝杀在潜行或目标缴械时破隐背刺（孤立 +16、缴械 +10）并解除自身潜行。',
 };
 
 const FORBIDDEN_TERMS = [
@@ -144,6 +145,7 @@ function createBuilderHelpers(src) {
         const raw = effect.dmg ?? skill.dmg ?? 0;
         const per = raw <= 0 ? 0 : Math.max(1, Math.round(raw / targeting.maxHits(batch)));
         const extras = [
+          effect.bonusIfIsolated ? `目标周围 1 格内无其他友军时再 +${effect.bonusIfIsolated}` : '',
           effect.bonusIfCategory ? `目标带${labels.categoryLabel(effect.bonusIfCategory)}时再 +${effect.bonusDmg ?? 0}` : '',
           effect.perSelfStack ? `自身每层${labels.categoryLabel(effect.perSelfStack.category)} +${effect.perSelfStack.bonus}` : '',
           effect.perSelfShieldPct ? `外加自身当前护盾 ${effect.perSelfShieldPct}%` : '',
@@ -165,7 +167,11 @@ function createBuilderHelpers(src) {
             ? '（不能移动也不能出手）'
             : effect.category === 'silence'
               ? '（打断吟唱，不能施放技能与天赋，仍可移动与普攻）'
-              : effect.category === 'taunt'
+              : effect.category === 'untargetable'
+                ? '（敌方单体索敌跳过自身并转火其他队友，仍受范围伤害）'
+                : effect.category === 'disarm'
+                  ? '（禁止普攻，仍可移动与施放技能）'
+                  : effect.category === 'taunt'
               ? '（打断吟唱，强制锁目标且只用普攻）'
               : effect.category === 'wound'
                 ? '（持有期间治疗量减半）'
@@ -191,6 +197,8 @@ function createBuilderHelpers(src) {
         const amt = effect.amount ?? 0;
         return { text: `节拍 ${signed(amt)}${scopeNote}`, step: `节拍 ${signed(amt)}` };
       }
+      case 'leap':
+        return { text: `跃迁至最远或目标敌人身旁并切换锁定${scopeNote}`, step: '跃迁切入' };
       case 'heal':
         return { text: `回复生命 ${effect.amount ?? 0}${scopeNote}`, step: `治疗 ${effect.amount ?? 0}` };
       case 'self_damage':
@@ -475,9 +483,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 61, `skills=${payload.skills.length} (expected 61)`);
-  assert(payload.meta.shopSkillCount === 30 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 30 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 7, 'mvpHeroes must be 7');
+  assert(payload.skills.length === 64, `skills=${payload.skills.length} (expected 64)`);
+  assert(payload.meta.shopSkillCount === 33 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 33 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 8, 'mvpHeroes must be 8');
   assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -566,6 +574,12 @@ function runSelfChecks(payload, content) {
   assert(h13aL2 && h13aL2.inShop && h13aL2.price === 3 && h13aL2.chainLevel === 'L2' && h13aL2.playerDesc.includes('节拍 +1') && h13aL2.playerDesc.includes('量表 +20'), 'sk_l2_13A cadence boost in shop at 3 expected');
   assert(h13aL3 && h13aL3.inShop && h13aL3.price === 5 && h13aL3.chainLevel === 'L3' && h13aL3.playerDesc.includes('沉默') && h13aL3.playerDesc.includes('22 点伤害'), 'sk_l3_13A silence sniper in shop at 5 expected');
   assert(h13aL4 && h13aL4.inShop && h13aL4.price === 8 && h13aL4.chainLevel === 'L4' && h13aL4.playerDesc.includes('无视护盾') && h13aL4.playerDesc.includes('重置本技能冷却'), 'sk_l4_13A pierceShield onKillReset in shop at 8 expected');
+  const h08aL2 = skillById.get('sk_l2_08A');
+  const h08aL3 = skillById.get('sk_l3_08A');
+  const h08aL4 = skillById.get('sk_l4_08A');
+  assert(h08aL2 && h08aL2.inShop && h08aL2.price === 3 && h08aL2.chainLevel === 'L2' && h08aL2.playerDesc.includes('潜行') && h08aL2.playerDesc.includes('量表 +20'), 'sk_l2_08A stealth boost in shop at 3 expected');
+  assert(h08aL3 && h08aL3.inShop && h08aL3.price === 5 && h08aL3.chainLevel === 'L3' && h08aL3.playerDesc.includes('缴械') && h08aL3.playerDesc.includes('能量 -2'), 'sk_l3_08A disarm energy drain in shop at 5 expected');
+  assert(h08aL4 && h08aL4.inShop && h08aL4.price === 8 && h08aL4.chainLevel === 'L4' && h08aL4.playerDesc.includes('无其他友军') && h08aL4.playerDesc.includes('解除自身'), 'sk_l4_08A isolated backstab in shop at 8 expected');
   assert(statusById.get('st_prey') && statusById.get('st_prey').producedBy === '当前无直接产出', 'st_prey should have no direct producer after H02 v2');
 
   for (const s of payload.skills) {

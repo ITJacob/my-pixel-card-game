@@ -19,7 +19,7 @@ function dummy(id, col, row, hp = 500, atk = 0, line = 0, skills = [null, null, 
   };
 }
 
-test('h15A full chain literals, describe text, and catalog counts (61/30/21/31/26)', () => {
+test('h15A full chain literals, describe text, and catalog counts (64/33/24/31/26)', () => {
   const hero = MVP_HEROES.h15A;
   assert.equal(hero.talent.id, 't15A');
   assert.deepEqual(hero.talent.when, { type: 'self_category_below', category: 'root', maxStacks: 1 });
@@ -60,8 +60,8 @@ test('h15A full chain literals, describe text, and catalog counts (61/30/21/31/2
   assert.match(describeSkill(l4), /100%/);
   assert.match(describeSkill(l4), /眩晕.*4 拍/);
 
-  assert.equal(CODEX_CATALOG.length, 61);
-  assert.equal(PLAYABLE_CATALOG.length, 30);
+  assert.equal(CODEX_CATALOG.length, 64);
+  assert.equal(PLAYABLE_CATALOG.length, 33);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
   assert.equal(STATUS_LIST.length, 26);
 

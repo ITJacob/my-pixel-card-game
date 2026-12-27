@@ -24,6 +24,10 @@ function starPoints(spikes = 5, outerR = 23, innerR = 11, rotation = -Math.PI / 
   return points;
 }
 
+function chevronPoints(): number[] {
+  return [0, -23, 21, 9, 8, 5, 0, 17, -8, 5, -21, 9];
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -52,6 +56,7 @@ export class UnitView {
     else if (shape === 'pentagon') this.body.poly(polygonPoints(5, 21)).fill(color);
     else if (shape === 'downTriangle') this.body.poly(polygonPoints(3, 23, Math.PI / 2)).fill(color);
     else if (shape === 'star') this.body.poly(starPoints(5, 23, 11)).fill(color);
+    else if (shape === 'chevron') this.body.poly(chevronPoints()).fill(color);
     else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
     this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
 
@@ -93,6 +98,7 @@ export class UnitView {
     if (shape === 'pentagon') return polygonPoints(5, 21);
     if (shape === 'downTriangle') return polygonPoints(3, 23, Math.PI / 2);
     if (shape === 'star') return starPoints(5, 23, 11);
+    if (shape === 'chevron') return chevronPoints();
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 

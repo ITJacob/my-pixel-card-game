@@ -19,7 +19,7 @@ function dummy(id, col, row, hp = 500, atk = 0, line = 0, skills = [null, null, 
   };
 }
 
-test('h21A full chain literals, describe text, st_sewage upgrade, and catalog counts (61/30/21/31/26)', () => {
+test('h21A full chain literals, describe text, st_sewage upgrade, and catalog counts (64/33/24/31/26)', () => {
   const hero = MVP_HEROES.h21A;
   assert.equal(hero.talent.id, 't21A');
   assert.equal(hero.talent.chainLevel, 'L0');
@@ -69,10 +69,10 @@ test('h21A full chain literals, describe text, st_sewage upgrade, and catalog co
   assert.match(describeSkill(l4), /至少 3 层.*污水/);
   assert.match(describeSkill(l4), /引爆.*基础 10 \+ 每层 12/);
 
-  assert.equal(CODEX_CATALOG.length, 61);
-  assert.equal(PLAYABLE_CATALOG.length, 30);
+  assert.equal(CODEX_CATALOG.length, 64);
+  assert.equal(PLAYABLE_CATALOG.length, 33);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 21);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 24);
   assert.equal(STATUS_LIST.length, 26);
 
   const run = createRun(321);

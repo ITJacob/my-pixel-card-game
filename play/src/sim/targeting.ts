@@ -75,6 +75,7 @@ export function selectVictims(battle: Battle, unit: Unit, target: Unit, batch: B
   candidates.sort((a, b) => {
     let result = 0;
     if (pick === 'nearest') result = hexDist(a, unit) - hexDist(b, unit);
+    else if (pick === 'farthest') result = hexDist(b, unit) - hexDist(a, unit);
     else if (pick === 'lowest_hp_percent') result = a.hpSnapshot * b.maxHp - b.hpSnapshot * a.maxHp;
     else if (pick === 'highest_hp_percent') result = b.hpSnapshot * a.maxHp - a.hpSnapshot * b.maxHp;
     return result || lrow(unit.team, a.row) - lrow(unit.team, b.row)

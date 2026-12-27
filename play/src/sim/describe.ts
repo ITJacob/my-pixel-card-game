@@ -19,7 +19,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   lease: '借约', debt: '债约', ban: '禁令', hack: '扭曲', appraise: '估价', oath: '誓约',
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
   snare: '围困', vulnerable: '易伤', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
-  cover: '援护', undying: '锁血不死', silence: '沉默',
+  cover: '援护', undying: '锁血不死', silence: '沉默', untargetable: '潜行', disarm: '缴械',
 };
 
 const STATUS_NAMES: Record<string, string> = {
@@ -50,6 +50,7 @@ const STRING_TEXT: Record<string, string> = {
   not_in_zone: '目标不在格域内',
   cadence_at: '自身节拍达到阈值',
   cadence_below: '自身节拍低于阈值',
+  has_far_enemy: '存在远处敌人',
 };
 
 const ALL_STATUS_DEFS: StatusDef[] = [
@@ -193,6 +194,7 @@ export function predicateText(when: Predicate | string | undefined): string {
     case 'self_has_shield': return (when.min ?? 1) > 1 ? `自身护盾至少达到 ${when.min} 点` : '自身拥有护盾';
     case 'cadence_at': return `自身节拍达到 ${when.min ?? 3} 层`;
     case 'cadence_below': return `自身节拍低于 ${when.max ?? 2} 层`;
+    case 'has_far_enemy': return `存在相隔至少 ${when.min ?? 2} 格的敌人`;
     case 'chance': return '已停用';
     default: return STRING_TEXT[when.type] ?? '满足条件';
   }
@@ -209,7 +211,7 @@ function scopeText(target?: TargetSpec, shape?: string, limitFallback = 1): stri
   if (target?.side === 'self') return '自身';
   const limit = Math.max(1, target?.limit ?? limitFallback);
   const count = limit > 1 ? `至多 ${limit} 名` : '';
-  const pick = target?.pick === 'nearest' ? '最近的' : target?.pick === 'lowest_hp_percent' ? '血量比例最低的' : target?.pick === 'highest_hp_percent' ? '血量比例最高的' : '';
+  const pick = target?.pick === 'nearest' ? '最近的' : target?.pick === 'farthest' ? '最远的' : target?.pick === 'lowest_hp_percent' ? '血量比例最低的' : target?.pick === 'highest_hp_percent' ? '血量比例最高的' : '';
   const area = target?.area && target.area.n > 0 && target.area.n < 99
     ? `${target.area.center === 'self' ? '自身' : '目标'}周围 ${target.area.n} 格内` : '';
   const shapeText = shape === 'ring' ? '环形范围内' : shape === 'line' ? '直线方向上' : '';
@@ -344,6 +346,20 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
         full: `「沉默」持续 ${t} 拍、最多 1 层：挂上时打断目标正在进行的吟唱，持有期间不能施放主动技能与天赋，仍可正常移动与普攻，到期恢复。`,
       };
     }
+    if (category === 'untargetable') {
+      return {
+        key: `cat:${category}`, name: '潜行', kind: 'mark', role: 'apply',
+        inline: '敌方单体索敌跳过自身并转火其他队友（仍受范围伤）',
+        full: `「潜行」持续 ${t} 拍、最多 1 层：持有期间敌方单体锁定会跳过自身并改选其他可见队友，锁定自身的吟唱也会因目标丢失而作废（全队均潜行时兜底可选，仍受范围伤害），到期或触发破隐技时解除。`,
+      };
+    }
+    if (category === 'disarm') {
+      return {
+        key: `cat:${category}`, name: '缴械', kind: 'mark', role: 'apply',
+        inline: '禁止普攻（仍可移动与施放技能）',
+        full: `「缴械」持续 ${t} 拍、最多 1 层：持有期间无法使用普攻（也无法靠普攻重置天赋冷却），仍可正常移动与施放满足条件的技能与天赋，到期恢复。`,
+      };
+    }
     if (category === 'vulnerable') {
       return {
         key: `cat:${category}`, name: '易伤', kind: 'mark', role: 'apply',
@@ -401,7 +417,11 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
       ? `「眩晕」的效果：打断吟唱，持有期间不能自主移动，也不能普攻或施放技能。`
       : category === 'silence'
         ? `「沉默」的效果：打断吟唱，持有期间不能施放主动技能与天赋，仍可正常移动与普攻。`
-        : category === 'vulnerable'
+        : category === 'untargetable'
+          ? `「潜行」的效果：敌方单体索敌跳过自身并转火其他队友（锁定自身的吟唱会作废，仍受范围伤害）。`
+          : category === 'disarm'
+            ? `「缴械」的效果：持有期间无法使用普攻，仍可正常移动与施放满足条件的技能与天赋。`
+            : category === 'vulnerable'
         ? `「易伤」的效果：持有期间受到的非反伤伤害提高 25%。`
         : category === 'taunt'
           ? `「嘲讽」的效果：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻。`
@@ -508,6 +528,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
       const raw = effect.dmg ?? skill.dmg ?? 0;
       const per = raw <= 0 ? 0 : Math.max(1, Math.round(raw / maxHits(batch)));
       const extras = [
+        effect.bonusIfIsolated ? `目标周围 1 格内无其他友军再 +${effect.bonusIfIsolated}` : '',
         effect.bonusIfCategory ? `目标带「${catName(effect.bonusIfCategory)}」再 +${effect.bonusDmg ?? 0}` : '',
         effect.perSelfStack ? `自身每层「${catName(effect.perSelfStack.category)}」+${effect.perSelfStack.bonus}` : '',
         effect.perSelfShieldPct ? `外加自身当前护盾 ${effect.perSelfShieldPct}% 的伤害` : '',
@@ -523,6 +544,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
         : '';
       return join(`${effect.dir === 'pull' ? '拉拽' : '击退'} ${effect.n ?? 1} 格${slam}`);
     }
+    case 'leap': return join('跃迁至其身旁并切换锁定目标');
     case 'mount_status': {
       const def = RAW_STATUS_BY_ID.get(effect.statusId ?? '');
       if (def) return join(`挂上「${statusShortName(def)}」（${inlineStatusText(def)}）`);
@@ -531,7 +553,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     case 'mark': {
       const related = relatedInfoForSkill({ ...skill, effects: [effect] })[0];
       if (related) {
-        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '嘲讽' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死') {
+        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '潜行' || related.name === '缴械' || related.name === '嘲讽' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死') {
           return join(`施加「${related.name}」${effect.ticks ?? 1} 拍（${related.inline}）`);
         }
         if (effect.category && templateForMarkCategory(effect.category)?.effects.length) {
@@ -642,7 +664,7 @@ function bareEffectVerb(effect: Effect, skill: SkillDef, batch: ReturnType<typeo
   for (const p of prefixes) if (full.startsWith(p)) return full.slice(p.length);
   const idx = full.indexOf('造成 ');
   if (idx >= 0 && effect.type === 'damage') return full.slice(idx);
-  const m = full.match(/^(?:对|给)[^，；]*?(造成|回复|提供|挂上|施加|铺出|引爆|令其|交换位置|击退|拉拽|量表|节拍|反震)/);
+  const m = full.match(/^(?:对|给)[^，；]*?(造成|回复|提供|挂上|施加|铺出|引爆|令其|交换位置|击退|拉拽|跃迁|量表|节拍|反震)/);
   if (m && m.index === 0) return full.slice(m[0].length - m[1].length);
   return full;
 }
@@ -664,6 +686,7 @@ export function describeBranch(branch: Pick<PolicyBranch, 'when' | 'band' | 'tar
     }
   }
   let body = segments.map((item) => item.text).join('；') || '无附加效果';
+  if (effSkill.clearSelfCategory) body += `；释放后解除自身「${catName(effSkill.clearSelfCategory)}」`;
   if (effSkill.resetCadence) body += '（释放后清空节拍）';
   if (effSkill.onKillReset) {
     const resetParts: string[] = [];
@@ -681,7 +704,8 @@ export function describeBranch(branch: Pick<PolicyBranch, 'when' | 'band' | 'tar
   const bandText = `${BAND_NAMES[assertBand(branch.band)]}档`;
   const condText = predicateText(branch.when).replace(/%$/, '% ').replace(/≥ (\d+)$/, '≥ $1 ');
   const head = isTrivialWhen(branch.when) ? bandText : `${bandText} · 当${condText}时`;
-  return `${head}：${body}${cast}（耗 ${effSkill.cost} 能量，冷却 ${effSkill.cd} 拍）。`;
+  const rangeNote = effSkill.ignoreRange ? '无视射程，' : '';
+  return `${head}：${body}${cast}（${rangeNote}耗 ${effSkill.cost} 能量，冷却 ${effSkill.cd} 拍）。`;
 }
 
 export function describeSkill(skill: SkillDef): string {

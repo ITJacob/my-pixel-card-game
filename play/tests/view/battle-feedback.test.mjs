@@ -66,9 +66,9 @@ test('intentPreviewCells yields ring/line previews only for matching skill inten
   unit.intent.skillId = 'single_shape';
   assert.deepEqual(intentPreviewCells(battle, 0), []);
 
-  const profiles = ['h04A', 'h05B', 'h14A', 'h15A', 'h21A', 'h22B'].map((id) => unitVisualProfile(id, 0, 0));
-  assert.equal(new Set(profiles.map((p) => p.shape)).size, 6);
-  assert.equal(new Set(profiles.map((p) => p.color)).size, 6);
+  const profiles = ['h04A', 'h05B', 'h14A', 'h15A', 'h21A', 'h22B', 'h13A', 'h08A'].map((id) => unitVisualProfile(id, 0, 0));
+  assert.equal(new Set(profiles.map((p) => p.shape)).size, 8);
+  assert.equal(new Set(profiles.map((p) => p.color)).size, 8);
 
   const castRing = { ...ringSkill, id: 'cast_ring_preview', shape: 'ring', castTime: 2 };
   unit.talent = castRing;

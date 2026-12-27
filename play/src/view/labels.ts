@@ -13,7 +13,7 @@ export const BAND_NAMES = ['反制', '布设', '生产', '兑现', '基础'];
 const EFFECT_NAMES: Record<string, string> = {
   damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态',
   gauge_shift: '量表', heal: '治疗', shield: '护盾', reflect_dmg: '反震', detonate_category: '引爆',
-  spread_status: '传染', amplify_stacks: '催化', self_damage: '自损', cadence_shift: '节拍',
+  spread_status: '传染', amplify_stacks: '催化', self_damage: '自损', cadence_shift: '节拍', leap: '跃迁',
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -24,6 +24,8 @@ export const CATEGORY_LABELS: Record<string, string> = {
   vulnerable: '易伤',
   stun: '眩晕',
   silence: '沉默',
+  untargetable: '潜行',
+  disarm: '缴械',
   taunt: '嘲讽',
   wound: '重伤',
   cover: '援护',
@@ -89,6 +91,8 @@ const CATEGORY_HINTS: Record<string, string> = {
   snare: '围困定身：持有期间不能自主移动（外力推拉仍生效）',
   stun: '眩晕：持有期间不能自主移动，也不能普攻或施放技能',
   silence: '沉默：打断吟唱，不能施放主动技能与天赋，仍可移动与普攻',
+  untargetable: '潜行：敌方单体索敌跳过自身并转火其他队友（仍受范围伤害）',
+  disarm: '缴械：禁止普攻（也无法靠普攻重置天赋冷却），仍可移动与施放技能',
   taunt: '嘲讽：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻',
   wound: '重伤：持有期间受到的所有回血效果治疗量减半',
   cover: '援护：所受直接伤害的 50% 转由存活的守护者代为承受',
@@ -136,6 +140,7 @@ const STRING_WHEN_LABELS: Record<string, string> = {
   self_has_shield: '自身拥有足够护盾',
   cadence_at: '自身节拍达到阈值',
   cadence_below: '自身节拍低于阈值',
+  has_far_enemy: '存在远处敌人',
   chance: '概率条件恒不触发',
 };
 
@@ -177,6 +182,7 @@ const REASON_LABELS: Record<string, string> = {
   self_has_shield: '自身护盾达标',
   cadence_at: '自身节拍达标',
   cadence_below: '自身节拍未满',
+  has_far_enemy: '存在远处敌人',
 };
 
 export function bandLabel(skill: SkillDef): string {
@@ -237,6 +243,7 @@ export function sideLabel(side: string | undefined): string {
 
 export function pickLabel(pick: string | undefined): string {
   if (pick === 'nearest') return '最近的 ';
+  if (pick === 'farthest') return '最远的 ';
   if (pick === 'lowest_hp_percent') return '血量比例最低的 ';
   if (pick === 'highest_hp_percent') return '血量比例最高的 ';
   return '';
@@ -282,6 +289,7 @@ export function predicateSummary(when: SkillDef['when']): string {
     case 'self_has_shield': return (when.min ?? 1) > 1 ? `自身护盾至少 ${when.min} 点` : '自身拥有护盾';
     case 'cadence_at': return `自身节拍达到 ${when.min ?? 3} 层`;
     case 'cadence_below': return `自身节拍低于 ${when.max ?? 2} 层`;
+    case 'has_far_enemy': return `存在相隔至少 ${when.min ?? 2} 格的敌人`;
     case 'phase_is': {
       const raw = when.phase ?? when.value;
       if (raw === 'dawn') return '当前是黎明';
@@ -340,6 +348,7 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       const per = skill && raw !== undefined ? (raw <= 0 ? 0 : Math.max(1, Math.round(raw / maxHits(resolveBatch(skill))))) : raw;
       text = per === undefined ? `基础${effect.pierceShield ? '无视护盾' : '攻击'}伤害` : `每名命中目标受到 ${per} 点${effect.pierceShield ? '无视护盾' : ''}伤害`;
       const extras: string[] = [];
+      if (effect.bonusIfIsolated) extras.push(`目标周围 1 格内无其他友军时额外 +${effect.bonusIfIsolated}`);
       if (effect.bonusIfCategory) extras.push(`目标带「${categoryLabel(effect.bonusIfCategory)}」时额外 +${effect.bonusDmg ?? 0}`);
       if (effect.perSelfStack) extras.push(`自身每层「${categoryLabel(effect.perSelfStack.category)}」额外 +${effect.perSelfStack.bonus}`);
       if (effect.perSelfShieldPct) extras.push(`外加自身当前护盾 ${effect.perSelfShieldPct}% 的伤害`);
@@ -365,7 +374,11 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
           ? '（不能移动也不能出手）'
           : effect.category === 'silence'
             ? '（打断吟唱，不能施放技能与天赋，仍可移动与普攻）'
-            : effect.category === 'taunt'
+            : effect.category === 'untargetable'
+              ? '（敌方单体索敌跳过自身并转火其他队友，仍受范围伤害）'
+              : effect.category === 'disarm'
+                ? '（禁止普攻，仍可移动与施放技能）'
+                : effect.category === 'taunt'
             ? '（打断吟唱，强制锁目标且只用普攻）'
             : effect.category === 'wound'
               ? '（治疗量减半）'
@@ -393,6 +406,9 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       text = `节拍 ${amt >= 0 ? '+' : ''}${amt}`;
       break;
     }
+    case 'leap':
+      text = '跃迁至目标身旁并切换锁定';
+      break;
     case 'heal':
       text = `治疗 ${effect.amount ?? effect.dmg ?? 0}`;
       break;

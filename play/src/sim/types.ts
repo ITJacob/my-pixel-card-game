@@ -4,7 +4,7 @@ export type Line = 0 | 1;
 export type Shape = 'single' | 'ring' | 'line';
 export type CubeAxis = 'q' | 'r' | 's';
 export type TargetSide = 'enemy' | 'ally' | 'self';
-export type TargetPick = 'stable' | 'nearest' | 'lowest_hp_percent' | 'highest_hp_percent';
+export type TargetPick = 'stable' | 'nearest' | 'farthest' | 'lowest_hp_percent' | 'highest_hp_percent';
 export type StackPolicy = 'refresh' | 'independent';
 export type StatusTrigger = 'on_applied' | 'on_opportunity' | 'on_damaged' | 'on_tick' | 'on_expire' | 'on_kill';
 export type Rarity = 'T1' | 'T2' | 'T3' | 'T4' | 'T5';
@@ -35,7 +35,7 @@ export interface BatchSpec {
 
 export type EffectType = 'damage' | 'displace' | 'hex_zone' | 'mark' | 'mount_status'
   | 'gauge_shift' | 'heal' | 'reflect_dmg' | 'detonate_category' | 'shield'
-  | 'spread_status' | 'amplify_stacks' | 'self_damage' | 'cadence_shift';
+  | 'spread_status' | 'amplify_stacks' | 'self_damage' | 'cadence_shift' | 'leap';
 
 export type ShapeSpec = Omit<BatchSpec, 'target'>;
 
@@ -72,6 +72,7 @@ export interface Effect {
   onLowestOtherAlly?: boolean;
   perMissingHpPct?: number;
   pierceShield?: boolean;
+  bonusIfIsolated?: number;
 }
 
 export type SubPhase = 'dawn' | 'morning' | 'noon' | 'dusk' | 'evening' | 'midnight';
@@ -84,7 +85,7 @@ export type PredicateType =
   | 'on_kill' | 'dead_count' | 'has_status' | 'has_mark' | 'has_category' | 'missing_category'
   | 'category_below' | 'category_eq' | 'self_has_category' | 'self_category_below' | 'self_category_eq'
   | 'self_hp_below' | 'ally_hp_below' | 'has_ally_category' | 'ally_missing_category'
-  | 'self_has_shield' | 'cadence_at' | 'cadence_below' | 'chance';
+  | 'self_has_shield' | 'cadence_at' | 'cadence_below' | 'has_far_enemy' | 'chance';
 
 interface PredicateFields {
   window?: number;
@@ -151,6 +152,8 @@ export interface SkillDef {
   presentation?: { fx?: string };
   resetCadence?: boolean;
   onKillReset?: { resetCd?: boolean; refundEnergy?: number; setCadence?: number };
+  ignoreRange?: boolean;
+  clearSelfCategory?: string;
 }
 
 export interface StatusDef {
@@ -312,6 +315,11 @@ export interface PendingKillReset {
   reset: NonNullable<SkillDef['onKillReset']>;
 }
 
+export interface PendingClearStatus {
+  unitId: string;
+  category: string;
+}
+
 export interface WardState {
   active: boolean;
   breachCategory: string;
@@ -375,6 +383,7 @@ export interface Battle {
   pendingEffects: PendingEffect[];
   pendingTriggers: PendingTrigger[];
   pendingKillResets: PendingKillReset[];
+  pendingClearStatuses: PendingClearStatus[];
   casts: CastInstance[];
   consumedSinks: Set<string>;
   deathAttackers: Map<string, string>;
