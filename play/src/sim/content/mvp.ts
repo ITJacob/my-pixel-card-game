@@ -168,7 +168,8 @@ export const MVP_HERO_DATA = {
         {
           "type": "hex_zone",
           "radius": 1,
-          "ticks": 15
+          "ticks": 15,
+          "zoneKind": "hunt"
         }
       ]
     },
@@ -1569,18 +1570,169 @@ export const MVP_HERO_DATA = {
         ]
       }
     ]
+  },
+  "h11A": {
+    "id": "h11A",
+    "faction": "派系·伍",
+    "name": "知识掮客·链弧",
+    "line": 1,
+    "hp": 215,
+    "atk": 11,
+    "rate": 16,
+    "range": 3,
+    "talent": {
+      "id": "t11A",
+      "name": "电弧试探",
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "shape": "chain",
+      "radius": 2,
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 2
+      },
+      "when": {
+        "type": "missing_category",
+        "category": "vulnerable"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 30
+        },
+        {
+          "type": "mark",
+          "category": "vulnerable",
+          "ticks": 6
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_11A",
+        "name": "拓扑共振",
+        "chainLevel": "L2",
+        "prerequisite": "t11A",
+        "band": 2,
+        "cd": 15,
+        "cost": 2,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "ally",
+          "area": {
+            "center": "self",
+            "n": 1
+          },
+          "pick": "lowest_hp_percent",
+          "limit": 3
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "adjacent_ally_count",
+              "min": 1
+            },
+            {
+              "type": "self_hp_below",
+              "pct": 85
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "mark",
+            "category": "conduit",
+            "ticks": 8
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "cd": -3,
+            "skipSelfSlot": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_11A",
+        "name": "连锁传导",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_11A",
+        "band": 3,
+        "cd": 11,
+        "cost": 3,
+        "shape": "chain",
+        "radius": 2,
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "has_category",
+          "category": "vulnerable"
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 54,
+            "bonusIfCategory": "vulnerable",
+            "bonusDmg": 6
+          },
+          {
+            "type": "mark",
+            "category": "slow",
+            "ticks": 6
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_11A",
+        "name": "超导清算",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_11A",
+        "band": 0,
+        "cd": 15,
+        "cost": 4,
+        "shape": "chain",
+        "radius": 2,
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 4
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "enemies_clustered",
+              "min": 2
+            },
+            {
+              "type": "has_category",
+              "category": "vulnerable"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 54,
+            "perHopBonus": 6
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": -12
+          }
+        ]
+      }
+    ]
   }
 } as const;
 export const MVP_STATUS_DATA = {
-  "st_prey": {
-    "id": "st_prey",
-    "category": "prey",
-    "duration": 9,
-    "maxStacks": 1,
-    "stackPolicy": "refresh",
-    "trigger": "on_opportunity",
-    "effects": []
-  },
   "st_dawn": {
     "id": "st_dawn",
     "category": "dawn",

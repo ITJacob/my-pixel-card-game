@@ -97,7 +97,7 @@ export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
     occ: new Set(units.map((unit) => cellKey(unit.col, unit.row))), zones: [], log: [], ended: null,
     flip: setup.flip ?? false, killMode: setup.killMode ?? 'deferred',
     immediateEffects: setup.immediateEffects ?? false,
-    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], pendingStripShields: [], casts: [],
+    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], pendingStripShields: [], pendingConduits: [], conduitFiredThisTick: new Set(), casts: [],
     consumedSinks: new Set(), deathAttackers: new Map(),
     ward: setup.enemyWard ? {
       active: true, breachCategory: setup.enemyWard.breachCategory, brokenTick: null, blockedHits: 0,
@@ -453,6 +453,7 @@ function checkEnd(battle: Battle): void {
 
 export function step(battle: Battle): void {
   if (battle.ended) return;
+  battle.conduitFiredThisTick.clear();
   advanceClock(battle);
   const first = firstTeam(battle.tick, battle.flip);
   const order = ordered(battle, first);

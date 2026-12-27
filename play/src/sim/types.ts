@@ -1,7 +1,8 @@
 export type Team = 0 | 1;
 export type Winner = Team | 2;
 export type Line = 0 | 1;
-export type Shape = 'single' | 'ring' | 'line' | 'cone';
+export type Shape = 'single' | 'ring' | 'line' | 'cone' | 'chain';
+export type ZoneKind = 'hunt' | 'beacon' | 'hazard' | 'sanctuary' | 'wall';
 export type CubeAxis = 'q' | 'r' | 's';
 export type TargetSide = 'enemy' | 'ally' | 'self';
 export type TargetPick = 'stable' | 'nearest' | 'farthest' | 'lowest_hp_percent' | 'highest_hp_percent' | 'debuffed_first';
@@ -81,6 +82,9 @@ export interface Effect {
   perStripDmg?: number;
   selfShieldPerStrip?: number;
   shieldTicks?: number;
+  perHopBonus?: number;
+  zoneKind?: ZoneKind;
+  skipSelfSlot?: boolean;
 }
 
 export type SubPhase = 'dawn' | 'morning' | 'noon' | 'dusk' | 'evening' | 'midnight';
@@ -94,7 +98,7 @@ export type PredicateType =
   | 'category_below' | 'category_eq' | 'self_has_category' | 'self_category_below' | 'self_category_eq'
   | 'self_hp_below' | 'ally_hp_below' | 'has_ally_category' | 'ally_missing_category'
   | 'self_has_shield' | 'cadence_at' | 'cadence_below' | 'has_far_enemy'
-  | 'self_energy_at' | 'self_energy_below' | 'ally_has_debuff' | 'target_has_buff' | 'chance';
+  | 'self_energy_at' | 'self_energy_below' | 'ally_has_debuff' | 'target_has_buff' | 'adjacent_ally_count' | 'chance';
 
 interface PredicateFields {
   window?: number;
@@ -110,6 +114,8 @@ interface PredicateFields {
   value?: string | number;
   conditions?: Predicate[];
   condition?: Predicate;
+  zoneKind?: ZoneKind | ZoneKind[];
+  zoneSide?: 'ally' | 'enemy' | 'any';
 }
 
 export type Predicate = { [K in PredicateType]: { type: K } & PredicateFields }[PredicateType];
@@ -231,6 +237,7 @@ export interface ZoneInstance {
   cells: Set<number>;
   remain: number;
   team: Team;
+  kind: ZoneKind;
   tick: number;
   used: boolean;
 }
@@ -310,6 +317,7 @@ export interface PendingEffect {
   effect: Effect;
   actionEvent?: BattleEvent;
   batchMaxHits?: number;
+  sourceSlot?: number;
 }
 
 export interface PendingTrigger {
@@ -336,6 +344,11 @@ export interface PendingStripShield {
   unitId: string;
   amount: number;
   ticks: number;
+}
+
+export interface PendingConduit {
+  attackerId: string;
+  pivotId: string;
 }
 
 export interface WardState {
@@ -403,6 +416,8 @@ export interface Battle {
   pendingKillResets: PendingKillReset[];
   pendingClearStatuses: PendingClearStatus[];
   pendingStripShields: PendingStripShield[];
+  pendingConduits: PendingConduit[];
+  conduitFiredThisTick: Set<string>;
   casts: CastInstance[];
   consumedSinks: Set<string>;
   deathAttackers: Map<string, string>;

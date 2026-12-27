@@ -102,6 +102,10 @@ export function dealDamage(
     emit(battle, { type: 'WardBlocked', unitId: attacker.id, targetId: victim.id, team: attacker.team, value: applied });
     return 0;
   }
+  if (!passiveDmg && !isDerived && applied > 0 && attacker.alive && getStacks(attacker, 'conduit') > 0 && !battle.conduitFiredThisTick.has(attacker.id)) {
+    battle.conduitFiredThisTick.add(attacker.id);
+    battle.pendingConduits.push({ attackerId: attacker.id, pivotId: victim.id });
+  }
   if (!passiveDmg && !isDerived && applied > 0) {
     const link = victim.statuses.find((s) => s.remain > 0 && s.category === 'cover' && s.sourceId);
     const guardian = link?.sourceId ? unitById(battle, link.sourceId) : null;
@@ -294,7 +298,7 @@ function commitDisplace(battle: Battle, pending: PendingEffect, plan: DisplacePl
   }
 }
 
-function applyGaugeShift(target: Unit, effect: Effect, scale = 1): number {
+function applyGaugeShift(target: Unit, effect: Effect, scale = 1, skipSlot?: number): number {
   const gauge = (effect.gauge ?? 0) * scale;
   target.gauge = Math.max(0, Math.min(GAUGE, target.gauge + gauge));
   if (effect.energy) target.energy = Math.max(0, Math.min(ENERGY_MAX, target.energy + effect.energy * scale));
@@ -304,8 +308,10 @@ function applyGaugeShift(target: Unit, effect: Effect, scale = 1): number {
       if (effect.slot === TALENT_SLOT) target.talentCd = Math.max(0, target.talentCd + delta);
       else if (effect.slot >= 0 && effect.slot < target.cd.length) target.cd[effect.slot] = Math.max(0, target.cd[effect.slot] + delta);
     } else {
-      target.talentCd = Math.max(0, target.talentCd + delta);
-      for (let slot = 0; slot < target.cd.length; slot++) target.cd[slot] = Math.max(0, target.cd[slot] + delta);
+      if (skipSlot !== TALENT_SLOT) target.talentCd = Math.max(0, target.talentCd + delta);
+      for (let slot = 0; slot < target.cd.length; slot++) {
+        if (slot !== skipSlot) target.cd[slot] = Math.max(0, target.cd[slot] + delta);
+      }
     }
   }
   return gauge;
@@ -342,12 +348,13 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
     commitDisplace(battle, pending, plan);
   } else if (effect.type === 'hex_zone') {
     const radius = Math.max(0, effect.radius ?? 0);
+    const kind = effect.zoneKind ?? 'hunt';
     const cells = new Set(ringCells(target, radius).map((cell) => cellKey(cell.col, cell.row)));
-    battle.zones.push({ cells, remain: effect.ticks ?? 1, team: caster.team, tick: battle.tick, used: false });
+    battle.zones.push({ cells, remain: effect.ticks ?? 1, team: caster.team, kind, tick: battle.tick, used: false });
     emit(battle, {
       type: 'ZoneCreated', unitId: caster.id, team: caster.team,
       cells: [...cells].map((key) => ({ col: key % COLS, row: Math.floor(key / COLS) })),
-      data: { remain: effect.ticks ?? 1 },
+      data: { remain: effect.ticks ?? 1, kind },
     });
   } else if (effect.type === 'mark') {
     mountLegacyMark(battle, target, effect.category ?? 'mark', effect.ticks ?? 1, caster.id);
@@ -362,7 +369,7 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
   } else if (effect.type === 'mount_status') {
     mountStatus(battle, target, effect.statusId ?? '', { sourceId: caster.id });
   } else if (effect.type === 'gauge_shift') {
-    const value = applyGaugeShift(target, effect);
+    const value = applyGaugeShift(target, effect, 1, effect.skipSelfSlot && target === caster ? pending.sourceSlot : undefined);
     emit(battle, {
       type: 'GaugeShifted', unitId: target.id, team: target.team, value,
       data: { energy: effect.energy ?? 0, cd: effect.cd ?? 0 },
@@ -604,10 +611,39 @@ export function flushStripShields(battle: Battle): void {
   }
 }
 
+export function flushConduits(battle: Battle): void {
+  const items = battle.pendingConduits.splice(0);
+  for (const item of items) {
+    const attacker = unitById(battle, item.attackerId);
+    const pivot = unitById(battle, item.pivotId);
+    if (!attacker?.alive || !pivot) continue;
+    const bounce = battle.units
+      .filter((other) => other.alive && !isDying(battle, other) && other !== pivot && other.team !== attacker.team && hexDist(other, pivot) <= 2)
+      .sort((a, b) => hexDist(a, pivot) - hexDist(b, pivot)
+        || lrow(attacker.team, a.row) - lrow(attacker.team, b.row)
+        || lcol(attacker.team, a.col) - lcol(attacker.team, b.col)
+        || a.idx - b.idx)[0];
+    if (bounce) {
+      const dealt = dealDamage(battle, attacker, bounce, 10, false, false, true);
+      emit(battle, {
+        type: 'ConduitArc', unitId: attacker.id, targetId: bounce.id, team: attacker.team, value: dealt,
+        data: { pivotId: pivot.id },
+      });
+    } else if (pivot.alive && !isDying(battle, pivot)) {
+      const dealt = dealDamage(battle, attacker, pivot, 6, false, false, true);
+      emit(battle, {
+        type: 'ConduitArc', unitId: attacker.id, targetId: pivot.id, team: attacker.team, value: dealt,
+        data: { pivotId: pivot.id, overload: true },
+      });
+    }
+  }
+}
+
 export function flushEffects(battle: Battle): void {
   const pendings = battle.pendingEffects.splice(0);
   const plans = planDisplacements(battle, pendings);
   for (let i = 0; i < pendings.length; i++) applyNonDamage(battle, pendings[i], plans[i]);
+  flushConduits(battle);
   flushStripShields(battle);
   flushClearStatuses(battle);
   flushKillResets(battle);
@@ -791,15 +827,17 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
         ? Math.round(Math.max(0, unit.maxHp - unit.hpSnapshot) * effect.perMissingHpPct / 100)
         : 0;
       const spentBonus = effect.perSpentEnergyDmg ? spentEnergy * effect.perSpentEnergyDmg : 0;
-      for (const victim of targets) {
+      for (let vi = 0; vi < targets.length; vi++) {
+        const victim = targets[vi];
         const categoryBonus = effect.bonusIfCategory && getStacks(victim, effect.bonusIfCategory) > 0 ? effect.bonusDmg ?? 0 : 0;
+        const hopBonus = effect.perHopBonus ? vi * effect.perHopBonus : 0;
         const isolatedBonus = effect.bonusIfIsolated && !battle.units.some((other) => (
           other.alive && other.team === victim.team && other !== victim && hexDist(other, victim) <= 1
         ))
           ? effect.bonusIfIsolated
           : 0;
         if (categoryBonus > 0) battle.metrics[unit.team].preyBonusHits++;
-        total += dealDamage(battle, unit, victim, per + stackBonus + shieldBonus + missingHpBonus + spentBonus + categoryBonus + isolatedBonus, false, false, false, Boolean(effect.pierceShield));
+        total += dealDamage(battle, unit, victim, per + stackBonus + shieldBonus + missingHpBonus + spentBonus + categoryBonus + hopBonus + isolatedBonus, false, false, false, Boolean(effect.pierceShield));
       }
     } else {
       for (const victim of targets) {
@@ -807,10 +845,12 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
           unitId: unit.id,
           targetId: victim.id,
           effect,
+          sourceSlot: choice.slot,
           ...(effect.type === 'strip' ? { batchMaxHits: maxHits(batch) } : {}),
         };
         if (battle.immediateEffects) {
           immediateEffect(battle, pending);
+          if (battle.pendingConduits.length) flushConduits(battle);
           if (battle.pendingStripShields.length) flushStripShields(battle);
         } else {
           battle.pendingEffects.push(pending);

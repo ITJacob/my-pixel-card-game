@@ -32,6 +32,10 @@ function crossPoints(): number[] {
   return [-7, -21, 7, -21, 7, -9, 19, -9, 19, 5, 7, 5, 7, 17, -7, 17, -7, 5, -19, 5, -19, -9, -7, -9];
 }
 
+function kitePoints(): number[] {
+  return [0, -23, 17, -4, 0, 21, -17, -4];
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -67,6 +71,7 @@ export class UnitView {
     else if (shape === 'chevron') this.body.poly(chevronPoints()).fill(color);
     else if (shape === 'cross') this.body.poly(crossPoints()).fill(color);
     else if (shape === 'octa') this.body.poly(polygonPoints(8, 20, Math.PI / 8)).fill(color);
+    else if (shape === 'kite') this.body.poly(kitePoints()).fill(color);
     else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
     this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
 
@@ -111,6 +116,7 @@ export class UnitView {
     if (shape === 'chevron') return chevronPoints();
     if (shape === 'cross') return crossPoints();
     if (shape === 'octa') return polygonPoints(8, 20, Math.PI / 8);
+    if (shape === 'kite') return kitePoints();
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 

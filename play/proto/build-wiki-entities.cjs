@@ -95,6 +95,7 @@ const HERO_SUMMARY = {
   h08A: '前排跃迁刺客链：天赋影步切入无视射程直跳最远敌人身旁并锁定；L2 匿影脱身进入 6 拍潜行（敌方单体索敌跳过自身并作废锁定自身的吟唱，仍受范围伤害）并自拉条 20；L3 卸刃断势施加 6 拍缴械（禁止普攻）并抽能 -2；L4 孤影绝杀在潜行或目标缴械时破隐背刺（孤立 +16、缴械 +10）并解除自身潜行。',
   h18A: '中距能量打火机与扇面重炮链：天赋充能中继在能量低于 8 时 0 费自充 +3 并喂最低血队友 +12 条与 +2 能；L2 冻流滞拍双目标 8 拍迟缓（行动条增速减半）并自充 +3；L3 逆流抽薪抽敌 3 能反哺自身与队友并对迟缓目标追伤 +10；L4 全能超载耗尽全部能量轰出目标及身后 2 格扇面重炮（每实耗 1 能 +3 伤）。',
   h07A: '前排 2 格净化驱散斗士链：天赋律纹探针挂 8 拍虚弱（造成伤害降低 25%）并自回 1 能；L2 越权清洗优先净化带负面队友至多 2 个负面（先清重伤再回血 14/个）并套 24 盾推条 15；L3 逆向拆解先剥离目标护盾与正面增益至多 2 项再结算重击（每拆 1 项 +10 伤并窃 16 盾给自己）；L4 法条覆写环形群拆 1 项并施加 5 拍沉默打断吟唱。',
+  h11A: '后排链式弹射法师链：天赋电弧试探 2 格链弹 2 敌挂 6 拍易伤；L2 拓扑共振在邻格有队友或自身残血时给身旁至多 3 名友方附魔「导雷」（命中弹射 10 导电伤，无其他敌追击 6 点）并缩短其他技能冷却 3 拍；L3 连锁传导链弹 3 敌兑现易伤追伤并挂 6 拍迟缓；L4 超导清算链弹至多 4 敌、每多一跳再 +6（18→24→30→36）并击退全员量表 12。',
 };
 
 const FORBIDDEN_TERMS = [
@@ -153,6 +154,7 @@ function createBuilderHelpers(src) {
           effect.perSelfShieldPct ? `外加自身当前护盾 ${effect.perSelfShieldPct}%` : '',
           effect.perMissingHpPct ? `外加自身已损失生命 ${effect.perMissingHpPct}%` : '',
           effect.perSpentEnergyDmg ? `每消耗 1 点能量再 +${effect.perSpentEnergyDmg}` : '',
+          effect.perHopBonus ? `每多弹跳 1 次再 +${effect.perHopBonus}` : '',
         ].filter(Boolean);
         const dmgNoun = effect.pierceShield ? '无视护盾伤害' : '伤害';
         return { text: `每名命中目标受到 ${per} 点${dmgNoun}${extras.length ? `（${extras.join('；')}）` : ''}${scopeNote}`, step: `${effect.pierceShield ? '穿盾 ' : '伤害 '}${per}/人` };
@@ -176,7 +178,9 @@ function createBuilderHelpers(src) {
                   ? '（禁止普攻，仍可移动与施放技能）'
                   : effect.category === 'slow'
                     ? '（每拍行动条增速减半，不封移动与出手）'
-                    : effect.category === 'weaken'
+                    : effect.category === 'conduit'
+                      ? '（命中弹射 10 点导电伤害，无其他敌追击 6 点）'
+                      : effect.category === 'weaken'
                       ? '（造成的非反伤伤害降低 25%）'
                       : effect.category === 'taunt'
               ? '（打断吟唱，强制锁目标且只用普攻）'
@@ -191,8 +195,10 @@ function createBuilderHelpers(src) {
       }
       case 'mount_status':
         return { text: `附加「${labels.statusName(effect.statusId)}」${scopeNote}`, step: labels.statusName(effect.statusId) };
-      case 'hex_zone':
-        return { text: `写入持续 ${effect.ticks ?? 1} 拍的格域${scopeNote}`, step: `格域 ${effect.ticks ?? 1}拍` };
+      case 'hex_zone': {
+        const zName = effect.zoneKind === 'beacon' ? '日耀格域' : effect.zoneKind === 'hazard' ? '灼蚀格域' : effect.zoneKind === 'sanctuary' ? '庇护格域' : effect.zoneKind === 'wall' ? '阻挡地形' : '猎场格域';
+        return { text: `写入持续 ${effect.ticks ?? 1} 拍的${zName}${scopeNote}`, step: `${zName} ${effect.ticks ?? 1}拍` };
+      }
       case 'gauge_shift': {
         const parts = [];
         if ((effect.gauge ?? 0) !== 0 || (!effect.energy && !effect.cd)) parts.push(`量表 ${signed(effect.gauge)}`);
@@ -509,9 +515,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 70, `skills=${payload.skills.length} (expected 70)`);
-  assert(payload.meta.shopSkillCount === 39 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 39 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 10, 'mvpHeroes must be 10');
+  assert(payload.skills.length === 73, `skills=${payload.skills.length} (expected 73)`);
+  assert(payload.meta.shopSkillCount === 42 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 42 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 11, 'mvpHeroes must be 11');
   assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -522,8 +528,8 @@ function runSelfChecks(payload, content) {
       assert(!sk.desc.includes(sk.id), `raw enemy skill id leaked in ${sk.id}`);
     }
   }
-  assert(payload.statuses.length === 26, 'statuses must be 26');
-  assert(payload.statuses.filter((s) => s.mvpImplemented).length === 6, '6 MVP statuses expected');
+  assert(payload.statuses.length === 5, 'statuses must be 5 active autonomous StatusDefs');
+  assert(payload.statuses.filter((s) => s.mvpImplemented).length === 5, '5 active MVP statuses expected');
   assert(payload.factions.length === 9 && payload.families.length === 22, '9 factions and 22 families expected');
 
   const statusById = new Map(payload.statuses.map((s) => [s.id, s]));
@@ -554,7 +560,7 @@ function runSelfChecks(payload, content) {
   const surgeSkill = skillById.get('sk_l1_surge');
   assert(surgeSkill && surgeSkill.inShop && surgeSkill.band === 2 && surgeSkill.chainLevel === 'L2' && surgeSkill.chainTag === '链层 L2' && surgeSkill.price === 3 && surgeSkill.playerDesc.includes('16 点伤害') && surgeSkill.playerDesc.includes('7 格直线上所有敌人') && surgeSkill.playerDesc.includes('量表 -15') && surgeSkill.playerDesc.includes('量表 +18'), 'sk_l1_surge must be standalone L2 full-line tempo steal');
   const phaseSkill = skillById.get('sk_l1_phase');
-  assert(phaseSkill && phaseSkill.inShop && phaseSkill.band === 1 && phaseSkill.bandTag.includes('布设') && phaseSkill.chainTag === '链层 L1' && phaseSkill.price === 2 && phaseSkill.playerDesc.includes('12 点伤害') && phaseSkill.playerDesc.includes('地面格域') && phaseSkill.playerDesc.includes('24 点护盾'), 'sk_l1_phase must be L1 day shield + zone setup');
+  assert(phaseSkill && phaseSkill.inShop && phaseSkill.band === 1 && phaseSkill.bandTag.includes('布设') && phaseSkill.chainTag === '链层 L1' && phaseSkill.price === 2 && phaseSkill.playerDesc.includes('12 点伤害') && phaseSkill.playerDesc.includes('日耀格域') && phaseSkill.playerDesc.includes('24 点护盾'), 'sk_l1_phase must be L1 day shield + beacon zone setup');
   const nightfallSkill = skillById.get('sk_l1_nightfall');
   assert(nightfallSkill && nightfallSkill.inShop && nightfallSkill.band === 3 && nightfallSkill.chainLevel === 'L3' && nightfallSkill.chainTag === '链层 L3' && nightfallSkill.price === 5 && nightfallSkill.playerDesc.includes('28 点伤害') && nightfallSkill.playerDesc.includes('易伤') && nightfallSkill.playerDesc.includes('夜晚') && nightfallSkill.playerDesc.includes('深夜') && !nightfallSkill.playerDesc.includes('影辉'), 'sk_l1_nightfall must be standalone L3 night ring nuke');
 
@@ -618,7 +624,12 @@ function runSelfChecks(payload, content) {
   assert(h07aL2 && h07aL2.inShop && h07aL2.price === 3 && h07aL2.chainLevel === 'L2' && h07aL2.playerDesc.includes('净化') && h07aL2.playerDesc.includes('护盾'), 'sk_l2_07A cleanse + shield in shop at 3 expected');
   assert(h07aL3 && h07aL3.inShop && h07aL3.price === 5 && h07aL3.chainLevel === 'L3' && h07aL3.playerDesc.includes('剥离') && h07aL3.playerDesc.includes('26 点伤害'), 'sk_l3_07A strip + steal shield in shop at 5 expected');
   assert(h07aL4 && h07aL4.inShop && h07aL4.price === 8 && h07aL4.chainLevel === 'L4' && h07aL4.playerDesc.includes('剥离') && h07aL4.playerDesc.includes('沉默'), 'sk_l4_07A ring strip + silence in shop at 8 expected');
-  assert(statusById.get('st_prey') && statusById.get('st_prey').producedBy === '当前无直接产出', 'st_prey should have no direct producer after H02 v2');
+  const h11aL2 = skillById.get('sk_l2_11A');
+  const h11aL3 = skillById.get('sk_l3_11A');
+  const h11aL4 = skillById.get('sk_l4_11A');
+  assert(h11aL2 && h11aL2.inShop && h11aL2.price === 3 && h11aL2.chainLevel === 'L2' && h11aL2.playerDesc.includes('导雷') && h11aL2.playerDesc.includes('冷却 -3'), 'sk_l2_11A conduit + cd reduction in shop at 3 expected');
+  assert(h11aL3 && h11aL3.inShop && h11aL3.price === 5 && h11aL3.chainLevel === 'L3' && h11aL3.playerDesc.includes('链式弹射') && h11aL3.playerDesc.includes('迟缓'), 'sk_l3_11A chain slow in shop at 5 expected');
+  assert(h11aL4 && h11aL4.inShop && h11aL4.price === 8 && h11aL4.chainLevel === 'L4' && h11aL4.playerDesc.includes('链式弹射') && h11aL4.playerDesc.includes('每多弹跳 1 次再 +6'), 'sk_l4_11A escalating chain in shop at 8 expected');
 
   for (const s of payload.skills) {
     assert(s.playerDesc && s.playerDesc.length <= 280, `playerDesc length ${s.id}: ${s.playerDesc.length}`);

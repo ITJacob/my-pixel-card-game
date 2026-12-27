@@ -88,11 +88,11 @@ test('h18A full chain literals, describe text, slow badge, visual profile, shop 
 
   assert.deepEqual(unitVisualProfile('h18A', 0, 0), { color: 0x2d8282, shape: 'cross' });
 
-  assert.equal(CODEX_CATALOG.length, 70);
-  assert.equal(PLAYABLE_CATALOG.length, 39);
+  assert.equal(CODEX_CATALOG.length, 73);
+  assert.equal(PLAYABLE_CATALOG.length, 42);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 30);
-  assert.equal(STATUS_LIST.length, 26);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 33);
+  assert.equal(STATUS_LIST.length, 5);
 
   const run = createRun(909);
   run.roster.h18A = createHeroState('h18A', 0);

@@ -7,7 +7,7 @@ export const DEBUFF_PRIORITY = [
 ] as const;
 
 export const BUFF_PRIORITY = [
-  'undying', 'cover', 'untargetable', 'affliction', 'root', 'dawn',
+  'undying', 'cover', 'untargetable', 'conduit', 'affliction', 'root', 'dawn',
 ] as const;
 
 export const DEBUFF_SET = new Set<string>(DEBUFF_PRIORITY);
@@ -60,7 +60,7 @@ export function resolveBatch(skill: SkillDef | null): BatchSpec {
   return {
     target,
     shape,
-    radius: shape === 'ring' ? (skill.radius ?? (aoe ? 1 : target.area?.n || 1)) : (skill.radius ?? 0),
+    radius: (shape === 'ring' || shape === 'chain') ? (skill.radius ?? (shape === 'chain' ? 2 : (aoe ? 1 : target.area?.n || 1))) : (skill.radius ?? 0),
     axis: skill.axis ?? null,
     length: (shape === 'line' || shape === 'cone') ? (skill.length ?? (shape === 'cone' ? 2 : 3)) : (skill.length ?? 0),
   };
@@ -87,7 +87,34 @@ export function shapeKeys(unit: Unit, target: Unit, batch: BatchSpec): number[] 
   return lineCells(unit, target, batch.axis, batch.length || 3).map((cell) => cellKey(cell.col, cell.row));
 }
 
+function chainVictims(battle: Battle, unit: Unit, target: Unit, batch: BatchSpec): Unit[] {
+  const side = batch.target.side;
+  const matchesSide = (other: Unit) => (
+    side === 'self' ? other === unit : side === 'ally' ? other.team === unit.team : other.team !== unit.team
+  );
+  if (!target.alive || !matchesSide(target)) return [];
+  const hopRadius = batch.radius && batch.radius > 0 ? batch.radius : 2;
+  const limit = Math.max(1, batch.target.limit || 1);
+  const visited = new Set<string>([target.id]);
+  const out: Unit[] = [target];
+  let current = target;
+  while (out.length < limit) {
+    const next = battle.units
+      .filter((other) => other.alive && !visited.has(other.id) && matchesSide(other) && hexDist(other, current) <= hopRadius)
+      .sort((a, b) => hexDist(a, current) - hexDist(b, current)
+        || lrow(unit.team, a.row) - lrow(unit.team, b.row)
+        || lcol(unit.team, a.col) - lcol(unit.team, b.col)
+        || a.idx - b.idx)[0];
+    if (!next) break;
+    visited.add(next.id);
+    out.push(next);
+    current = next;
+  }
+  return out;
+}
+
 export function selectVictims(battle: Battle, unit: Unit, target: Unit, batch: BatchSpec): Unit[] {
+  if (batch.shape === 'chain') return chainVictims(battle, unit, target, batch);
   const cells = new Set(shapeKeys(unit, target, batch));
   const center = batch.target.area?.center === 'self' ? unit : target;
   const n = batch.target.area?.n ?? 0;
@@ -114,7 +141,7 @@ export function selectVictims(battle: Battle, unit: Unit, target: Unit, batch: B
 }
 
 function shapeWidth(shape: Shape, batch: BatchSpec): number {
-  return shape === 'ring' || shape === 'cone'
+  return shape === 'ring' || shape === 'cone' || shape === 'chain'
     ? 3
     : shape === 'line'
       ? Math.min(3, batch.length || 3)
@@ -137,7 +164,7 @@ export function narrowBatch(batch: BatchSpec, effect: Effect): BatchSpec {
     ...batch,
     target,
     shape,
-    radius: shape === 'ring' ? (batch.radius ?? 1) : 0,
+    radius: (shape === 'ring' || shape === 'chain') ? (batch.radius ?? (shape === 'chain' ? 2 : 1)) : 0,
     length: (shape === 'line' || shape === 'cone') ? (batch.length ?? (shape === 'cone' ? 2 : 3)) : 0,
   };
 }

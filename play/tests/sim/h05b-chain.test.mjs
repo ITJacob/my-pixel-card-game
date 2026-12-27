@@ -77,14 +77,14 @@ test('h05B reworked literals restore pull on L2 and make L4 a snare-bonus ring f
   assert.match(l4.describe, /围困/);
   assert.match(l4.describe, /易伤/);
 
-  assert.equal(predicateSummary(talent.when), '目标不在格域内');
-  assert.equal(predicateSummary(l2.when), '目标处于格域内 且 目标缺少「围困」');
+  assert.equal(predicateSummary(talent.when), '目标不在己方格域内');
+  assert.equal(predicateSummary(l2.when), '目标处于己方格域内 且 目标缺少「围困」');
   assert.doesNotMatch(predicateSummary(l2.when), /[A-Za-z]/);
 
-  assert.equal(CODEX_CATALOG.length, 70);
-  assert.equal(PLAYABLE_CATALOG.length, 39);
-  assert.equal(STATUS_LIST.length, 26);
-  assert.ok(statusById('st_prey'));
+  assert.equal(CODEX_CATALOG.length, 73);
+  assert.equal(PLAYABLE_CATALOG.length, 42);
+  assert.equal(STATUS_LIST.length, 5);
+  assert.equal(statusById('st_prey'), undefined);
   assert.equal(catalogPrice(PLAYABLE_CATALOG.find((entry) => entry.skill.id === l2.id)), 3);
   assert.equal(catalogPrice(PLAYABLE_CATALOG.find((entry) => entry.skill.id === l3.id)), 5);
   assert.equal(catalogPrice(PLAYABLE_CATALOG.find((entry) => entry.skill.id === l4.id)), 8);
@@ -146,13 +146,32 @@ test('sk_l3_05B pierces enemies before, at, and behind in_zone target along 7-he
   battle.occ.delete(cellKey(before.col, before.row));
   before.col = 3; before.row = 7;
   battle.occ.add(cellKey(before.col, before.row));
-  battle.zones.push({ id: 'z_test', cells: new Set([cellKey(target.col, target.row)]), remain: 10, tick: -1, sourceTeam: 0, used: false });
+  battle.zones.push({ cells: new Set([cellKey(target.col, target.row)]), remain: 10, team: 0, kind: 'hunt', tick: -1, used: false });
   caster.targetId = target.id;
   assert.equal(evalWhen(battle, caster, l3.when), true);
   castOn(battle, caster, l3, target, 1);
   assert.equal(500 - before.hp, 22, 'enemy before target takes 22 dmg');
   assert.equal(500 - target.hp, 22, 'target enemy takes 22 dmg');
   assert.equal(500 - behind.hp, 22, 'enemy behind target takes 22 dmg');
+});
+
+test('in_zone/not_in_zone respect team ownership and allow ally beacon synergy while ignoring enemy hunt zones', () => {
+  const battle = createBattle(25, {
+    teams: [
+      [{ hero, col: 4, row: 7, line: 1, talent, skills: [l2, l3, l4] }],
+      [{ hero: { ...hero, id: 'z_foe', hp: 500, atk: 0, talent: passiveTalent('zf_t') }, col: 4, row: 5, line: 0, talent: passiveTalent('zf_t'), skills: [] }],
+    ],
+  });
+  const [caster, foe] = battle.units;
+  caster.targetId = foe.id;
+  battle.zones.push({ cells: new Set([cellKey(foe.col, foe.row)]), remain: 10, team: 1, kind: 'hunt', tick: -1, used: false });
+  assert.equal(evalWhen(battle, caster, { type: 'in_zone' }), false, 'enemy hunt zone must not trigger ally in_zone');
+  assert.equal(evalWhen(battle, caster, { type: 'not_in_zone' }), true, 'enemy hunt zone must still allow ally to lay own zone');
+
+  battle.zones.push({ cells: new Set([cellKey(foe.col, foe.row)]), remain: 10, team: 0, kind: 'beacon', tick: -1, used: false });
+  assert.equal(evalWhen(battle, caster, { type: 'in_zone' }), true, 'ally beacon zone must satisfy in_zone for cross-hero synergy');
+  assert.equal(evalWhen(battle, caster, { type: 'in_zone', zoneKind: 'hunt' }), false, 'zoneKind:hunt filter excludes beacon zone');
+  assert.equal(evalWhen(battle, caster, { type: 'in_zone', zoneKind: 'beacon' }), true, 'zoneKind:beacon matches beacon zone');
 });
 
 test('snare locks self movement with moveDest null, keeps gauge and casting alive, allows external push, expires cleanly, caps at 1 stack', () => {

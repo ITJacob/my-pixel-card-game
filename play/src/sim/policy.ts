@@ -182,6 +182,16 @@ const readStatus = (trace: EvalTrace, holder: Unit | null, category?: string): b
   return true;
 };
 
+function matchesZone(zone: Battle['zones'][number], unit: Unit, when?: Predicate): boolean {
+  const side = when?.zoneSide ?? 'ally';
+  if (side === 'ally' && zone.team !== unit.team) return false;
+  if (side === 'enemy' && zone.team === unit.team) return false;
+  if (when?.zoneKind) {
+    return Array.isArray(when.zoneKind) ? when.zoneKind.includes(zone.kind) : zone.kind === when.zoneKind;
+  }
+  return zone.kind === 'hunt' || zone.kind === 'beacon';
+}
+
 export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
   always: () => true,
   always_in_range: ({ unit, target }) => Boolean(targetSelectable(target) && hexDist(unit, target) <= unit.def.range),
@@ -232,16 +242,19 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
     const b = toCube(target);
     return a.q === b.q || a.r === b.r || a.s === b.s;
   },
-  in_zone: ({ battle, target, trace }) => {
+  in_zone: ({ battle, unit, target, when, trace }) => {
     if (!targetSelectable(target)) return false;
     const zone = battle.zones.find((item) => item.remain > 0 && item.tick < battle.tick
+      && matchesZone(item, unit, when)
       && item.cells.has(cellKey(target.col, target.row)));
     if (!zone) return false;
     trace.zones.add(zone);
     return true;
   },
-  not_in_zone: ({ battle, target }) => Boolean(targetSelectable(target)
-    && !battle.zones.some((item) => item.remain > 0 && item.tick < battle.tick && item.cells.has(cellKey(target.col, target.row)))),
+  not_in_zone: ({ battle, unit, target, when }) => Boolean(targetSelectable(target)
+    && !battle.zones.some((item) => item.remain > 0 && item.tick < battle.tick
+      && matchesZone(item, unit, when)
+      && item.cells.has(cellKey(target.col, target.row)))),
   target_displaced: ({ battle, target, when }) => Boolean(targetSelectable(target)
     && target.displacedTick >= 0 && battle.tick - target.displacedTick <= (when?.window ?? DISPLACE_WINDOW)),
   target_not_displaced: ({ battle, target, when }) => Boolean(targetSelectable(target)
@@ -302,6 +315,9 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
   self_energy_below: ({ unit, when }) => unit.energy < (when?.max ?? 8),
   ally_has_debuff: ({ battle, unit }) => battle.units.some((ally) => ally.alive && ally.team === unit.team && unitHasDebuff(ally)),
   target_has_buff: ({ target }) => Boolean(targetSelectable(target) && target && unitHasBuff(target, true)),
+  adjacent_ally_count: ({ battle, unit, when }) => battle.units.filter((other) => (
+    other.alive && other.team === unit.team && other !== unit && hexDist(other, unit) <= 1
+  )).length >= (when?.min ?? 1),
   chance: () => false,
 };
 

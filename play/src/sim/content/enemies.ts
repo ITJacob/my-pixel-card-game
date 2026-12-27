@@ -304,7 +304,7 @@ const ELITE_DEFS: EnemyUnitDef[] = [
       when: { type: 'not_in_zone' },
       effects: [
         { type: 'damage', dmg: 12 },
-        { type: 'hex_zone', radius: 1, ticks: 14 },
+        { type: 'hex_zone', radius: 1, ticks: 14, zoneKind: 'hunt' },
       ],
     }),
     extraSkills: [
@@ -579,7 +579,7 @@ const BOSS_DEFS: EnemyUnitDef[] = [
       when: { type: 'not_in_zone' },
       effects: [
         { type: 'damage', dmg: 16 },
-        { type: 'hex_zone', radius: 1, ticks: 16 },
+        { type: 'hex_zone', radius: 1, ticks: 16, zoneKind: 'hunt' },
       ],
     }),
     extraSkills: [

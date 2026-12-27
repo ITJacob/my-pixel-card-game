@@ -92,7 +92,7 @@
                 <th scope="row"><span id="damage">damage</span> 伤害 <span class="tag tag--accent">直接伤害</span></th>
                 <td>目标 HP 与伤害统计</td>
                 <td>技能结算期扣 HP；失活在 tick 边界统一落账</td>
-                <td>按目标与形状命中；每目标按 <span class="mono">round(dmg / min(byShape, limit))</span> 折价，支持 <span class="mono">bonusIfCategory</span> / <span class="mono">bonusIfIsolated</span>（孤立追伤）/ <span class="mono">perSelfStack</span> / <span class="mono">perSelfShieldPct</span>（按自身当前护盾百分比额外追加伤害）/ <span class="mono">perMissingHpPct</span> / <span class="mono">perSpentEnergyDmg</span>（配合耗尽全能按实耗能量追加伤害）/ <span class="mono">pierceShield</span>（无视护盾直扣生命），受绝对护壁阻挡时免疫并记格挡；形状现支持单体、环形、直线与定向扇面（目标及身后扇区）</td>
+                <td>按目标与形状命中；每目标按 <span class="mono">round(dmg / min(byShape, limit))</span> 折价，支持 <span class="mono">bonusIfCategory</span> / <span class="mono">bonusIfIsolated</span>（孤立追伤）/ <span class="mono">perSelfStack</span> / <span class="mono">perSelfShieldPct</span>（按自身当前护盾百分比额外追加伤害）/ <span class="mono">perMissingHpPct</span> / <span class="mono">perSpentEnergyDmg</span>（配合耗尽全能按实耗能量追加伤害）/ <span class="mono">perHopBonus</span>（链式弹射每跳递增）/ <span class="mono">pierceShield</span>（无视护盾直扣生命），受绝对护壁阻挡时免疫并记格挡；形状现支持单体、环形、直线、定向扇面与链式弹射</td>
               </tr>
               <tr>
                 <th scope="row"><span id="displace">displace</span> 位移</th>
@@ -192,7 +192,7 @@
 
         <aside class="note note--success">
           <span class="note-icon" aria-hidden="true">✓</span>
-          <div><strong>折价公式已封档且逐成员可读</strong>　批级形状封档为 <span class="mono">ring=3 / cone=3 / line=min(length, 3) / single=1</span>，每目标伤害 <span class="mono">round(dmg / min(byShape, limit))</span>；直线（<span class="mono">line</span>）自施法者前方 1 格起沿目标方向贯穿目标前、目标本体与目标身后至多 <span class="mono">length</span> 格；成员覆盖只收窄不改变批级命中集，技能的动态说明 <span class="mono">describeBranch</span> 同时写明条件、档位与每目标实际数值。<cite class="source">ddd/04 §六 · play/src/sim/describe.ts</cite></div>
+          <div><strong>折价公式已封档且逐成员可读</strong>　批级形状封档为 <span class="mono">ring=3 / cone=3 / chain=3 / line=min(length, 3) / single=1</span>，每目标伤害 <span class="mono">round(dmg / min(byShape, limit))</span>；直线（<span class="mono">line</span>）自施法者前方 1 格起沿目标方向贯穿目标前、目标本体与目标身后至多 <span class="mono">length</span> 格；链式（<span class="mono">chain</span>）从目标起在半径内贪心连跳不重复目标；成员覆盖只收窄不改变批级命中集，技能的动态说明 <span class="mono">describeBranch</span> 同时写明条件、档位与每目标实际数值。<cite class="source">ddd/04 §六 · play/src/sim/describe.ts</cite></div>
         </aside>
         <aside class="note note--danger">
           <span class="note-icon" aria-hidden="true">×</span>

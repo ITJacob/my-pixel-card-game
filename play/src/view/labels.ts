@@ -29,6 +29,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   untargetable: '潜行',
   disarm: '缴械',
   slow: '迟缓',
+  conduit: '导雷',
   taunt: '嘲讽',
   wound: '重伤',
   cover: '援护',
@@ -54,27 +55,6 @@ export const CATEGORY_LABELS: Record<string, string> = {
 };
 
 export const STATUS_NAMES: Record<string, string> = {
-  st_ledger_mark: '挂账标记',
-  st_ledger_zone: '挂账格域',
-  st_vigil_mark: '值守标记',
-  st_quarry_mark: '围猎标记',
-  st_pincer_zone: '夹击格域',
-  st_lease_mark: '借约',
-  st_debt_mark: '债务借约',
-  st_ban_mark: '禁令',
-  st_hack_mark: '扭曲标记',
-  st_appraise_mark: '估价标记',
-  st_factory_zone: '工厂格域',
-  st_dawn_mark: '预服标记',
-  st_root_mark: '根须标记',
-  st_growth_zone: '成长格域',
-  st_pipeline_zone: '流水线格域',
-  st_oath_mark: '誓约标记',
-  st_audience_zone: '观众席格域',
-  st_shepherd_mark: '追偿标记',
-  st_appetite_mark: '欲望仓位',
-  st_affliction_mark: '苦难标记',
-  st_prey: '猎物',
   st_dawn: '预服药',
   st_root: '根须',
   st_sewage: '污水',
@@ -97,6 +77,7 @@ const CATEGORY_HINTS: Record<string, string> = {
   untargetable: '潜行：敌方单体索敌跳过自身并转火其他队友（仍受范围伤害）',
   disarm: '缴械：禁止普攻（也无法靠普攻重置天赋冷却），仍可移动与施放技能',
   slow: '迟缓：每拍行动条增速减半（向下取整），仍可移动与出手',
+  conduit: '导雷：直接伤害命中时向 2 格内另 1 敌弹射 10 点导电伤害（无其他敌时对主目标追加 6 点）',
   taunt: '嘲讽：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻',
   wound: '重伤：持有期间受到的所有回血效果治疗量减半',
   cover: '援护：所受直接伤害的 50% 转由存活的守护者代为承受',
@@ -119,6 +100,7 @@ const SHAPE_LABELS: Record<string, string> = {
   ring: '环形范围',
   line: '直线范围',
   cone: '扇面范围',
+  chain: '链式弹射',
 };
 
 const STRING_WHEN_LABELS: Record<string, string> = {
@@ -140,8 +122,8 @@ const STRING_WHEN_LABELS: Record<string, string> = {
   has_category: '目标带有类别标记',
   hp_percent: '目标血量低于阈值档',
   phase_is: '白昼相位',
-  in_zone: '目标处于格域内',
-  not_in_zone: '目标不在格域内',
+  in_zone: '目标处于己方格域内',
+  not_in_zone: '目标不在己方格域内',
   target_selectable: '目标可被选取',
   self_has_shield: '自身拥有足够护盾',
   cadence_at: '自身节拍达到阈值',
@@ -151,6 +133,7 @@ const STRING_WHEN_LABELS: Record<string, string> = {
   self_energy_below: '自身能量低于阈值',
   ally_has_debuff: '有友方带负面状态',
   target_has_buff: '目标带护盾或正面增益',
+  adjacent_ally_count: '自身周围 1 格内有队友',
   chance: '概率条件恒不触发',
 };
 
@@ -187,8 +170,8 @@ const REASON_LABELS: Record<string, string> = {
   has_mark: '目标带标记',
   hp_percent: '目标血量偏低',
   phase_is: '白昼相位',
-  in_zone: '目标处于格域',
-  not_in_zone: '目标不在格域内',
+  in_zone: '目标处于己方格域',
+  not_in_zone: '目标不在己方格域内',
   self_has_shield: '自身护盾达标',
   cadence_at: '自身节拍达标',
   cadence_below: '自身节拍未满',
@@ -197,6 +180,7 @@ const REASON_LABELS: Record<string, string> = {
   self_energy_below: '自身能量低于阈值',
   ally_has_debuff: '有友方带负面状态',
   target_has_buff: '目标带护盾或正面增益',
+  adjacent_ally_count: '自身周围 1 格内有队友',
 };
 
 export function bandLabel(skill: SkillDef): string {
@@ -275,6 +259,7 @@ export function targetText(target?: TargetSpec | null, shape?: string, radius?: 
   else if (shape === 'ring') scope = `目标周围 ${radius && radius > 0 ? radius : 1} 环内的`;
   else if (shape === 'line') scope = '共线方向上的';
   else if (shape === 'cone') scope = `目标及身后 ${radius && radius > 0 ? radius : 2} 格扇面内的`;
+  else if (shape === 'chain') scope = `从目标起 ${radius && radius > 0 ? radius : 2} 格链式弹射的`;
   return `${scope}${pickLabel(target.pick)}${sideLabel(target.side)} ${countText}`;
 }
 
@@ -310,6 +295,7 @@ export function predicateSummary(when: SkillDef['when']): string {
     case 'self_energy_below': return `自身能量低于 ${when.max ?? 8} 点`;
     case 'ally_has_debuff': return '有友方带负面状态';
     case 'target_has_buff': return '目标带护盾或正面增益';
+    case 'adjacent_ally_count': return `自身周围 1 格内至少有 ${when.min ?? 1} 名队友`;
     case 'phase_is': {
       const raw = when.phase ?? when.value;
       if (raw === 'dawn') return '当前是黎明';
@@ -401,7 +387,9 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
                 ? '（禁止普攻，仍可移动与施放技能）'
                 : effect.category === 'slow'
                   ? '（每拍行动条增速减半，不封移动与出手）'
-                  : effect.category === 'weaken'
+                  : effect.category === 'conduit'
+                    ? '（直接伤害命中时向 2 格内另 1 敌弹射 10 点导电伤害，无其他敌时追击 6 点）'
+                    : effect.category === 'weaken'
                     ? '（造成的非反伤伤害降低 25%）'
                     : effect.category === 'taunt'
             ? '（打断吟唱，强制锁目标且只用普攻）'
@@ -415,9 +403,11 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       text = `施加「${categoryLabel(effect.category ?? 'mark')}」标记（持续 ${effect.ticks ?? 1} 拍）${note}`;
       break;
     }
-    case 'hex_zone':
-      text = `在${(effect.radius ?? 0) >= 1 ? '目标周围 1 环' : '目标格'}铺出格域（持续 ${effect.ticks ?? 1} 拍）`;
+    case 'hex_zone': {
+      const zName = effect.zoneKind === 'beacon' ? '日耀格域' : effect.zoneKind === 'hazard' ? '灼蚀格域' : effect.zoneKind === 'sanctuary' ? '庇护格域' : effect.zoneKind === 'wall' ? '阻挡地形' : '猎场格域';
+      text = `在${(effect.radius ?? 0) >= 1 ? '目标周围 1 环' : '目标格'}铺出${zName}（持续 ${effect.ticks ?? 1} 拍）`;
       break;
+    }
     case 'gauge_shift': {
       const parts: string[] = [];
       if ((effect.gauge ?? 0) !== 0 || (!effect.energy && !effect.cd)) parts.push(`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`);

@@ -21,10 +21,10 @@ function dummy(id, col, row, hp = 500, atk = 0, lineIdx = 0, skills = [null, nul
 }
 
 test('L13/L14 literals, describeSkill, 6 L1 + 2 L2 + 1 L3 generic pyramid, and catalog counts (67/36/31/26)', () => {
-  assert.equal(CODEX_CATALOG.length, 70);
-  assert.equal(PLAYABLE_CATALOG.length, 39);
+  assert.equal(CODEX_CATALOG.length, 73);
+  assert.equal(PLAYABLE_CATALOG.length, 42);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(STATUS_LIST.length, 26);
+  assert.equal(STATUS_LIST.length, 5);
 
   assert.equal(phaseSkill.chainLevel, 'L1');
   assert.equal(phaseSkill.prerequisite, null);
@@ -36,7 +36,7 @@ test('L13/L14 literals, describeSkill, 6 L1 + 2 L2 + 1 L3 generic pyramid, and c
   assert.equal(phaseSkill.describe, describeSkill(phaseSkill));
   assert.match(phaseSkill.describe, /^布设档 · 当当前是白天时：/);
   assert.match(phaseSkill.describe, /12 点伤害/);
-  assert.match(phaseSkill.describe, /地面格域/);
+  assert.match(phaseSkill.describe, /日耀格域/);
   assert.match(phaseSkill.describe, /24 点护盾/);
 
   assert.equal(nightfall.chainLevel, 'L3');

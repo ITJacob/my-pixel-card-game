@@ -1,7 +1,7 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import { COLS, ROWS } from '../sim/constants.js';
 import { cellKey, neighbors } from '../sim/geometry.js';
-import { resolveBatch, shapeKeys } from '../sim/targeting.js';
+import { resolveBatch, selectVictims, shapeKeys } from '../sim/targeting.js';
 import { unitById } from '../sim/policy.js';
 import type { Battle, Cell } from '../sim/types.js';
 import { hexPoints, hexToPixel } from './coordinates.js';
@@ -12,17 +12,25 @@ export function intentPreviewCells(battle: Battle, team: 0 | 1): Cell[] {
   for (const unit of battle.units) {
     if (!unit.alive || unit.team !== team || unit.intent.action !== 'skill') continue;
     const skill = unit.skills.find((item) => item?.id === unit.intent.skillId) ?? (unit.talent.id === unit.intent.skillId ? unit.talent : undefined);
-    if (!skill || (skill.shape !== 'ring' && skill.shape !== 'line' && skill.shape !== 'cone')) continue;
+    if (!skill || (skill.shape !== 'ring' && skill.shape !== 'line' && skill.shape !== 'cone' && skill.shape !== 'chain')) continue;
     const sticky = unitById(battle, unit.targetId) ?? unit;
-    for (const key of shapeKeys(unit, sticky, resolveBatch(skill))) keys.add(key);
+    if (skill.shape === 'chain') {
+      for (const victim of selectVictims(battle, unit, sticky, resolveBatch(skill))) keys.add(cellKey(victim.col, victim.row));
+    } else {
+      for (const key of shapeKeys(unit, sticky, resolveBatch(skill))) keys.add(key);
+    }
   }
   for (const cast of battle.casts) {
     const unit = unitById(battle, cast.unitId);
     if (!unit?.alive || unit.team !== team) continue;
     const skill = cast.choice.skill;
-    if (!skill || (skill.shape !== 'ring' && skill.shape !== 'line' && skill.shape !== 'cone')) continue;
+    if (!skill || (skill.shape !== 'ring' && skill.shape !== 'line' && skill.shape !== 'cone' && skill.shape !== 'chain')) continue;
     const anchor = unitById(battle, cast.targetId) ?? unitById(battle, unit.targetId) ?? unit;
-    for (const key of shapeKeys(unit, anchor, resolveBatch(skill))) keys.add(key);
+    if (skill.shape === 'chain') {
+      for (const victim of selectVictims(battle, unit, anchor, resolveBatch(skill))) keys.add(cellKey(victim.col, victim.row));
+    } else {
+      for (const key of shapeKeys(unit, anchor, resolveBatch(skill))) keys.add(key);
+    }
   }
   return [...keys].map((key) => ({ col: key % COLS, row: Math.floor(key / COLS) }));
 }
@@ -110,7 +118,8 @@ export class HexBoard {
       const anchorKey = keys[Math.floor(keys.length / 2)] ?? 0;
       const point = hexToPixel({ col: anchorKey % COLS, row: Math.floor(anchorKey / COLS) });
       label.position.set(point.x, point.y);
-      label.text = `域 ${zone.remain}拍`;
+      const kindLabel = zone.kind === 'beacon' ? '日耀' : zone.kind === 'hunt' ? '猎场' : '域';
+      label.text = `${kindLabel} ${zone.remain}拍`;
       label.visible = true;
       this.zoneLabels.addChild(label);
     });

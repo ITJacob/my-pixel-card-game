@@ -19,11 +19,19 @@ export const CATEGORY_NAMES: Record<string, string> = {
   lease: '借约', debt: '债约', ban: '禁令', hack: '扭曲', appraise: '估价', oath: '誓约',
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
   snare: '围困', vulnerable: '易伤', weaken: '虚弱', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
-  cover: '援护', undying: '锁血不死', silence: '沉默', untargetable: '潜行', disarm: '缴械', slow: '迟缓',
+  cover: '援护', undying: '锁血不死', silence: '沉默', untargetable: '潜行', disarm: '缴械', slow: '迟缓', conduit: '导雷',
+};
+
+export const ZONE_KIND_NAMES: Record<string, string> = {
+  hunt: '猎场格域',
+  beacon: '日耀格域',
+  hazard: '灼蚀格域',
+  sanctuary: '庇护格域',
+  wall: '阻挡地形',
 };
 
 const STATUS_NAMES: Record<string, string> = {
-  st_prey: '猎物', st_dawn: '预服药', st_root: '根须', st_sewage: '污水',
+  st_dawn: '预服药', st_root: '根须', st_sewage: '污水',
   st_affliction: '苦难反照', st_breach: '破壁',
 };
 
@@ -46,8 +54,8 @@ const STRING_TEXT: Record<string, string> = {
   has_category: '目标带有标记',
   hp_percent: `目标血量低于 ${HP_TIERS.normal}%`,
   phase_is: '当前是白昼',
-  in_zone: '目标在格域内',
-  not_in_zone: '目标不在格域内',
+  in_zone: '目标在己方格域内',
+  not_in_zone: '目标不在己方格域内',
   cadence_at: '自身节拍达到阈值',
   cadence_below: '自身节拍低于阈值',
   has_far_enemy: '存在远处敌人',
@@ -55,6 +63,7 @@ const STRING_TEXT: Record<string, string> = {
   self_energy_below: '自身能量低于阈值',
   ally_has_debuff: '有队友带负面状态',
   target_has_buff: '目标带护盾或正面增益',
+  adjacent_ally_count: '自身周围 1 格内有队友',
 };
 
 const ALL_STATUS_DEFS: StatusDef[] = [
@@ -203,6 +212,17 @@ export function predicateText(when: Predicate | string | undefined): string {
     case 'self_energy_below': return `自身能量低于 ${when.max ?? 8} 点`;
     case 'ally_has_debuff': return '有队友带负面状态';
     case 'target_has_buff': return '目标带护盾或正面增益';
+    case 'adjacent_ally_count': return `自身周围 1 格内至少有 ${when.min ?? 1} 名队友`;
+    case 'in_zone': {
+      const sideText = when.zoneSide === 'enemy' ? '敌方' : when.zoneSide === 'any' ? '' : '己方';
+      const kindText = typeof when.zoneKind === 'string' ? (ZONE_KIND_NAMES[when.zoneKind] ?? '格域') : '格域';
+      return `目标在${sideText}${kindText}内`;
+    }
+    case 'not_in_zone': {
+      const sideText = when.zoneSide === 'enemy' ? '敌方' : when.zoneSide === 'any' ? '' : '己方';
+      const kindText = typeof when.zoneKind === 'string' ? (ZONE_KIND_NAMES[when.zoneKind] ?? '格域') : '格域';
+      return `目标不在${sideText}${kindText}内`;
+    }
     case 'chance': return '已停用';
     default: return STRING_TEXT[when.type] ?? '满足条件';
   }
@@ -214,7 +234,7 @@ function isTrivialWhen(when: Predicate | string | undefined): boolean {
 
 const sideShort = (side?: string): string => side === 'ally' ? '队友' : side === 'self' ? '自身' : '敌人';
 
-function scopeText(target?: TargetSpec, shape?: string, limitFallback = 1, length?: number): string {
+function scopeText(target?: TargetSpec, shape?: string, limitFallback = 1, length?: number, radius?: number): string {
   if (!target && !shape) return '目标';
   if (target?.side === 'self') return '自身';
   const limit = Math.max(1, target?.limit ?? limitFallback);
@@ -227,7 +247,8 @@ function scopeText(target?: TargetSpec, shape?: string, limitFallback = 1, lengt
   const shapeText = shape === 'ring' ? '环形范围内'
     : shape === 'line' ? `沿目标方向 ${lineLen} 格直线上`
       : shape === 'cone' ? `目标及身后 ${length || 2} 格扇面内`
-        : '';
+        : shape === 'chain' ? `从目标起 ${radius || 2} 格链式弹射`
+          : '';
   if (!area && !shapeText && !pick && limit === 1) return target?.side === 'enemy' ? '目标敌人' : target?.side === 'ally' ? '队友' : '自身';
   return `${area}${shapeText}${pick}${count}${sideShort(target?.side)}`;
 }
@@ -380,6 +401,13 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
         full: `「迟缓」持续 ${t} 拍、最多 1 层：持有期间每拍行动条增速减半（向下取整），仍可正常移动、普攻与施放技能，到期恢复。`,
       };
     }
+    if (category === 'conduit') {
+      return {
+        key: `cat:${category}`, name: '导雷', kind: 'mark', role: 'apply',
+        inline: '直接伤害命中时向 2 格内另 1 敌弹射 10 点导电伤害，无其他敌时对主目标追加 6 点',
+        full: `「导雷」持续 ${t} 拍、最多 1 层：持有者直接伤害命中敌人时（每拍每单位至多触发 1 次），自动向受击目标 2 格内另 1 名最近敌人弹射 10 点导电伤害（无其他敌时对主目标追加 6 点），属正面增益可被驱散。`,
+      };
+    }
     if (category === 'vulnerable') {
       return {
         key: `cat:${category}`, name: '易伤', kind: 'mark', role: 'apply',
@@ -450,6 +478,8 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
             ? `「缴械」的效果：持有期间无法使用普攻，仍可正常移动与施放满足条件的技能与天赋。`
             : category === 'slow'
               ? `「迟缓」的效果：持有期间每拍行动条增速减半（向下取整），仍可正常移动与出手。`
+              : category === 'conduit'
+                ? `「导雷」的效果：直接伤害命中时向 2 格内另 1 敌弹射 10 点导电伤害（无其他敌时对主目标追加 6 点）。`
               : category === 'vulnerable'
         ? `「易伤」的效果：持有期间受到的非反伤伤害提高 25%。`
         : category === 'weaken'
@@ -523,10 +553,12 @@ export function relatedInfoForSkill(skill: SkillDef): RelatedStatusInfo[] {
       const item = categoryRelatedItem(effect.category, 'apply');
       pushApply(item.key, item);
     } else if (effect.type === 'hex_zone') {
-      pushApply('zone:hex', {
-        key: 'zone:hex', name: '地面格域', kind: 'zone', role: 'zone',
-        inline: `持续 ${effect.ticks ?? 1} 拍的地面区域`,
-        full: `「地面格域」：在目标周围地面铺出持续 ${effect.ticks ?? 1} 拍的区域，本身不自动掉血；站在区域内的单位会被「格域内」类条件识别。`,
+      const zKind = effect.zoneKind ?? 'hunt';
+      const zName = ZONE_KIND_NAMES[zKind] ?? '猎场格域';
+      pushApply(`zone:${zKind}`, {
+        key: `zone:${zKind}`, name: zName, kind: 'zone', role: 'zone',
+        inline: `持续 ${effect.ticks ?? 1} 拍的己方${zName}`,
+        full: `「${zName}」：在目标周围地面铺出持续 ${effect.ticks ?? 1} 拍的己方区域，本身不自动掉血；站在区域内的单位会被己方「格域内」类条件识别（与敌方及其他类型格域叠格互不覆盖）。`,
       });
     }
   }
@@ -548,11 +580,11 @@ export function relatedInfoForSkill(skill: SkillDef): RelatedStatusInfo[] {
 
 export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolveBatch(skill)): string {
   const narrowed = narrowBatch(batch, effect);
-  const narrowedScope = scopeText(narrowed.target, narrowed.shape, narrowed.target.limit, narrowed.length);
+  const narrowedScope = scopeText(narrowed.target, narrowed.shape, narrowed.target.limit, narrowed.length, narrowed.radius);
   const prefix = effect.onSelf ? '作用于自身，' : effect.onAttacker ? '作用于攻击者，'
     : effect.onLowestAlly ? '作用于生命比例最低的队友，'
       : effect.onLowestOtherAlly ? '作用于血量比例最低的其他队友，'
-        : `对${effect.target || effect.shape ? narrowedScope : scopeText(batch.target, batch.shape, batch.target.limit, batch.length)}`;
+        : `对${effect.target || effect.shape ? narrowedScope : scopeText(batch.target, batch.shape, batch.target.limit, batch.length, batch.radius)}`;
   const join = (text: string) => `${prefix}${text}`;
   switch (effect.type) {
     case 'damage': {
@@ -561,6 +593,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
       const extras = [
         effect.bonusIfIsolated ? `目标周围 1 格内无其他友军再 +${effect.bonusIfIsolated}` : '',
         effect.bonusIfCategory ? `目标带「${catName(effect.bonusIfCategory)}」再 +${effect.bonusDmg ?? 0}` : '',
+        effect.perHopBonus ? `每多弹跳 1 次再 +${effect.perHopBonus}` : '',
         effect.perSelfStack ? `自身每层「${catName(effect.perSelfStack.category)}」+${effect.perSelfStack.bonus}` : '',
         effect.perSelfShieldPct ? `外加自身当前护盾 ${effect.perSelfShieldPct}% 的伤害` : '',
         effect.perMissingHpPct ? `外加自身已损失生命 ${effect.perMissingHpPct}% 的伤害` : '',
@@ -585,7 +618,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     case 'mark': {
       const related = relatedInfoForSkill({ ...skill, effects: [effect] })[0];
       if (related) {
-        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '潜行' || related.name === '缴械' || related.name === '迟缓' || related.name === '虚弱' || related.name === '嘲讽' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死') {
+        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '潜行' || related.name === '缴械' || related.name === '迟缓' || related.name === '导雷' || related.name === '虚弱' || related.name === '嘲讽' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死') {
           return join(`施加「${related.name}」${effect.ticks ?? 1} 拍（${related.inline}）`);
         }
         if (effect.category && templateForMarkCategory(effect.category)?.effects.length) {
@@ -595,7 +628,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
       }
       return join(`施加${catName(effect.category)}标记 ${effect.ticks ?? 1} 拍`);
     }
-    case 'hex_zone': return join(`铺出持续 ${effect.ticks ?? 1} 拍的地面格域`);
+    case 'hex_zone': return join(`铺出持续 ${effect.ticks ?? 1} 拍的${ZONE_KIND_NAMES[effect.zoneKind ?? 'hunt'] ?? '猎场格域'}`);
     case 'gauge_shift': {
       const parts: string[] = [];
       if ((effect.gauge ?? 0) !== 0 || (!effect.energy && !effect.cd)) parts.push(`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`);
@@ -643,7 +676,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
 
 function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<typeof resolveBatch>): { subj: string; verb: string } {
   const narrowed = narrowBatch(batch, effect);
-  const scope = scopeText(narrowed.target, narrowed.shape, narrowed.target.limit, narrowed.length);
+  const scope = scopeText(narrowed.target, narrowed.shape, narrowed.target.limit, narrowed.length, narrowed.radius);
   const side = narrowed.target?.side ?? batch.target?.side;
   const healish = effect.type === 'heal' || effect.type === 'shield' || effect.type === 'cleanse' || (effect.type === 'gauge_shift' && (effect.gauge ?? 0) >= 0) || effect.type === 'mount_status';
   const giveWord = side === 'enemy' && !effect.onLowestAlly ? '对' : healish ? '给' : '对';
