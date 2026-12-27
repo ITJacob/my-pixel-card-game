@@ -37,7 +37,7 @@ test('report exposes representative action, zero-damage functional actions, key 
   assert.ok(Array.isArray(report.keyEvents));
 });
 
-test('policyBandValue maps five bands closed values and battle emits PhaseChanged/MeterGrown/BattleCreated setup', () => {
+test('policyBandValue maps five bands closed values and battle emits PhaseChanged/BattleCreated setup', () => {
   assert.deepEqual([policyBandValue('peril'), policyBandValue('always'), policyBandValue('night_shadow'), policyBandValue('other')], [0, 2, 3, 3]);
   const battle = runToEnd(createBattle(SEEDS[0], mvpSetup(
     [{ ...MVP_HEROES.h04A, atk: 0, hp: 5000 }],

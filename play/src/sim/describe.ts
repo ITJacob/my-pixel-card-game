@@ -8,7 +8,7 @@ export const BAND_NAMES = ['反制', '布设', '生产', '兑现', '基础'] as 
 
 export const POLICY_NAMES: Record<string, string> = {
   always: '常击',
-  night_shadow: '影辉兑现',
+  night_shadow: '深夜兑现',
   peril: '危急反制',
   twin: '双相裁决',
 };
@@ -30,12 +30,13 @@ const STATUS_NAMES: Record<string, string> = {
 const STRING_TEXT: Record<string, string> = {
   always: '随时可放',
   always_in_range: '敌人在射程内',
-  night_shadow: '夜晚且影辉 ≥ 3',
+  night_shadow: '夜晚或深夜',
   peril: '自身危急或敌方正在蓄力',
   on_kill: '近 3 拍内击杀过敌人',
   dead_count: '己方有队友阵亡',
   distance_band: '与目标格距在 2–4 格',
   surrounded: `目标周围己方不少于 ${SURROUND_MIN} 名`,
+  enemies_clustered: '目标周围 1 格内至少有 2 名敌人',
   target_displaced: '目标刚被位移过',
   facing_is: '与目标共线',
   meter_compare: `目标量表 ≥ ${METER_TIERS.normal}`,
@@ -155,14 +156,19 @@ export function predicateText(when: Predicate | string | undefined): string {
     case 'not': return `并非「${predicateText(when.condition ?? { type: 'always' })}」`;
     case 'phase_is': {
       const raw = when.phase ?? when.value;
+      if (raw === 'dawn') return '当前是黎明';
+      if (raw === 'morning') return '当前是晨午';
+      if (raw === 'noon') return '当前是正午';
+      if (raw === 'dusk') return '当前是傍晚';
+      if (raw === 'evening') return '当前是夜晚';
+      if (raw === 'midnight') return '当前是深夜';
       if (raw === 'night') return '当前是黑夜';
       if (raw === 'hell') return '当前处于炼狱';
       if (raw === 'hell_day') return '当前是炼狱白天';
       if (raw === 'hell_night') return '当前是炼狱黑夜';
       return '当前是白天';
     }
-    case 'meter_compare': return `目标量表达到 ${tierValue(when, METER_TIERS)}`;
-    case 'shadow_compare': return `影辉达到 ${when.min ?? (typeof when.value === 'number' ? when.value : 3)}`;
+    case 'meter_compare': return `目标量表达到 ${tierValue(when, METER_TIERS)} 点`;
     case 'hp_percent': return `目标血量低于 ${when.pct ?? tierValue(when, HP_TIERS)}%`;
     case 'self_hp_below': return `自身血量低于 ${when.pct ?? 50}%`;
     case 'ally_hp_below': return `有队友血量低于 ${when.pct ?? 50}%`;
@@ -171,6 +177,8 @@ export function predicateText(when: Predicate | string | undefined): string {
     case 'target_displaced': return `目标近 ${when.window ?? DISPLACE_WINDOW} 拍被位移`;
     case 'target_not_displaced': return `目标站稳了 ${when.window ?? DISPLACE_WINDOW} 拍`;
     case 'target_selectable': return '目标可被选中';
+    case 'on_kill': return `近 ${when.window ?? 3} 拍内击杀过敌人`;
+    case 'enemies_clustered': return `目标周围 1 格内至少有 ${when.min ?? 2} 名敌人`;
     case 'has_category': return (when.minStacks ?? 1) > 1 ? `目标带至少 ${when.minStacks} 层「${cat}」` : `目标带「${cat}」`;
     case 'missing_category': return `目标没有「${cat}」`;
     case 'category_below': return `目标「${cat}」少于 ${when.maxStacks ?? 1} 层`;
@@ -321,8 +329,8 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
     if (category === 'stun') {
       return {
         key: `cat:${category}`, name: '眩晕', kind: 'mark', role: 'apply',
-        inline: `不能移动也不能出手`,
-        full: `「眩晕」持续 ${t} 拍、最多 1 层：持有期间不能自主移动，也不能普攻或施放技能（外力推/拉/换位照常生效），到期恢复。`,
+        inline: '打断吟唱，不能移动也不能出手',
+        full: `「眩晕」持续 ${t} 拍、最多 1 层：挂上时打断目标正在进行的吟唱，持有期间不能自主移动，也不能普攻或施放技能（外力推/拉/换位照常生效），到期恢复。`,
       };
     }
     if (category === 'vulnerable') {
@@ -379,7 +387,7 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
   const body = category === 'snare'
     ? `「围困」的效果：持有期间不能自主移动，仍可原地出手。`
     : category === 'stun'
-      ? `「眩晕」的效果：持有期间不能自主移动，也不能普攻或施放技能。`
+      ? `「眩晕」的效果：打断吟唱，持有期间不能自主移动，也不能普攻或施放技能。`
       : category === 'vulnerable'
         ? `「易伤」的效果：持有期间受到的非反伤伤害提高 25%。`
         : category === 'taunt'

@@ -113,11 +113,12 @@ const STRING_WHEN_LABELS: Record<string, string> = {
   always: '恒真',
   always_in_range: '恒真（射程内）',
   peril: '自身危急或敌方蓄力',
-  night_shadow: '夜相位且影辉 ≥ 3',
+  night_shadow: '夜晚或深夜',
   on_kill: '近期击杀窗口内',
   dead_count: '己方存在阵亡',
   distance_band: '距离落在默认档位',
   surrounded: '目标六邻域内己方达到合围数',
+  enemies_clustered: '目标周围 1 格内至少有 2 名敌人',
   target_displaced: '目标近期被位移',
   facing_is: '与目标共线',
   meter_compare: '目标量表达到阈值',
@@ -130,7 +131,6 @@ const STRING_WHEN_LABELS: Record<string, string> = {
   in_zone: '目标处于格域内',
   not_in_zone: '目标不在格域内',
   target_selectable: '目标可被选取',
-  shadow_compare: '影辉达到阈值',
   self_has_shield: '自身拥有足够护盾',
   chance: '概率条件恒不触发',
 };
@@ -156,10 +156,11 @@ const REASON_LABELS: Record<string, string> = {
   has_ally_category: '友方带类别标记',
   ally_missing_category: '友方缺类别标记',
   peril: '危急或敌方蓄力',
-  night_shadow: '夜影充足',
+  night_shadow: '夜晚/深夜',
   on_kill: '近期击杀',
   dead_count: '己方有减员',
   surrounded: '目标被合围',
+  enemies_clustered: '敌方邻格扎堆',
   facing_is: '与目标共线',
   meter_compare: '目标量表达标',
   enemy_charging: '敌方正在蓄力',
@@ -275,6 +276,12 @@ export function predicateSummary(when: SkillDef['when']): string {
     case 'self_has_shield': return (when.min ?? 1) > 1 ? `自身护盾至少 ${when.min} 点` : '自身拥有护盾';
     case 'phase_is': {
       const raw = when.phase ?? when.value;
+      if (raw === 'dawn') return '当前是黎明';
+      if (raw === 'morning') return '当前是晨午';
+      if (raw === 'noon') return '当前是正午';
+      if (raw === 'dusk') return '当前是傍晚';
+      if (raw === 'evening') return '当前是夜晚';
+      if (raw === 'midnight') return '当前是深夜';
       if (raw === 'night') return '当前是黑夜';
       if (raw === 'hell') return '当前处于炼狱';
       if (raw === 'hell_day') return '当前是炼狱白天';
@@ -283,8 +290,9 @@ export function predicateSummary(when: SkillDef['when']): string {
     }
     case 'meter_compare': return `目标量表达到 ${when.value ?? (when.tier === 'common' ? 30 : when.tier === 'rare' ? 55 : 40)} 点阈值`;
     case 'hp_percent': return `目标生命比例低于 ${when.pct ?? (when.tier === 'common' ? 65 : when.tier === 'rare' ? 35 : 50)}%`;
-    case 'shadow_compare': return `影辉至少 ${when.min ?? 3} 点`;
     case 'target_selectable': return '目标可被选取';
+    case 'on_kill': return `近 ${when.window ?? 3} 拍内击杀过敌人`;
+    case 'enemies_clustered': return `目标周围 1 格内至少有 ${when.min ?? 2} 名敌人`;
     case 'in_range': return '目标在攻击距离内';
     case 'chance': return '概率条件不启用';
     default: return STRING_WHEN_LABELS[when.type] ?? '满足条件';

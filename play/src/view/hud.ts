@@ -1,5 +1,5 @@
 import type { Battle } from '../sim/types.js';
-import { PHASE_SEGMENT_TICKS, TALENT_SLOT, TICK_MS } from '../sim/constants.js';
+import { SUBPHASE_TICKS, TALENT_SLOT, TICK_MS } from '../sim/constants.js';
 import { reasonLabel } from './labels.js';
 
 export interface HudActions {
@@ -54,10 +54,19 @@ export class BattleHud {
   update(battle: Battle, speed: number, paused: boolean): void {
     this.speedButton.textContent = `${speed}×`;
     this.pauseButton.textContent = paused ? '继续' : '暂停';
-    const phaseName = battle.phase === 'night' ? '☾ 黑夜' : '☀ 白天';
-    const endTick = Math.ceil(battle.tick / PHASE_SEGMENT_TICKS) * PHASE_SEGMENT_TICKS;
+    const SUBPHASE_ICON_LABELS: Record<Battle['subPhase'], string> = {
+      dawn: '🌅 黎明',
+      morning: '🌤 晨午',
+      noon: '☀ 正午',
+      dusk: '🌆 傍晚',
+      evening: '☾ 夜晚',
+      midnight: '🌑 深夜',
+    };
+    const phaseName = SUBPHASE_ICON_LABELS[battle.subPhase] ?? (battle.phase === 'night' ? '☾ 夜晚' : '☀ 正午');
+    const endTick = Math.ceil(Math.max(1, battle.tick) / SUBPHASE_TICKS) * SUBPHASE_TICKS;
     const remainSec = Math.max(0, Math.ceil((endTick - battle.tick) * TICK_MS / 1000));
     this.summary.dataset.phase = battle.phase;
+    this.summary.dataset.subphase = battle.subPhase;
     this.summary.dataset.hell = battle.hell ? '1' : '0';
     this.summary.textContent = `${phaseName}${battle.hell ? ' · 🔥 炼狱' : ''} · 剩 ${remainSec} 秒${battle.ward?.active ? ' · 护壁' : ''}`;
     this.intents.replaceChildren();

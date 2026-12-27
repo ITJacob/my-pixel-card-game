@@ -263,9 +263,17 @@ export class BattleView {
     const visualPhaseKey = `${this.battle.phase}:${this.battle.hell ? 1 : 0}`;
     if (visualPhaseKey !== this.lastVisualPhase) {
       this.lastVisualPhase = visualPhaseKey;
+      const skyBySubPhase = {
+        dawn: 0xf5e3d0,
+        morning: 0xf3ead5,
+        noon: 0xf7f0db,
+        dusk: 0x5c4756,
+        evening: 0x2d3a54,
+        midnight: 0x1e2638,
+      } as const;
       this.app.renderer.background.color = this.battle.hell
         ? (this.battle.phase === 'night' ? 0x3d1c22 : 0x7d4328)
-        : (this.battle.phase === 'night' ? 0x273248 : PALETTE.paper);
+        : (skyBySubPhase[this.battle.subPhase] ?? PALETTE.paper);
     }
     this.board.update(this.battle);
     this.hud.update(this.battle, this.playback.speed, this.playback.paused);

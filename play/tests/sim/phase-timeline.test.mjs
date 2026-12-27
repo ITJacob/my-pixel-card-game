@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MAX_TICKS, PHASE_SEGMENT_TICKS, PHASE_SEQUENCE, HELL_START_TICK, HELL_DAMAGE_MULT, isHellTick,
-  MVP_HEROES, STATUS_LIST, createBattle, step, mvpSetup, phaseForTick, evalWhen, describeSkill,
+  MAX_TICKS, PHASE_SEGMENT_TICKS, PHASE_SEQUENCE, SUBPHASE_TICKS, SUBPHASE_SEQUENCE, SUBPHASE_LABELS,
+  HELL_START_TICK, HELL_DAMAGE_MULT, isHellTick,
+  MVP_HEROES, STATUS_LIST, createBattle, getSnapshot, buildReport, step, mvpSetup, phaseForTick, subPhaseForTick, evalWhen, describeSkill,
 } from '../../.test-dist/sim/index.js';
 import { dealDamage, resolveAction, flushEffects } from '../../.test-dist/sim/effects.js';
 import { predicateSummary } from '../../.test-dist/view/labels.js';
@@ -64,47 +65,72 @@ test('day/night cycles 3 full 30s rounds independently from hell environment (ti
   }
 });
 
-test('shadow grows only at night (including 3rd night under hell); phase_is evaluates day/night and hell orthogonally', () => {
-  const b = longBattle(77);
-  advanceTo(b, 150);
-  assert.deepEqual(b.shadow, [0, 0], 'first daylight has zero shadow');
-  assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'day' }), true);
-  assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'hell' }), false);
+test('six sub-phases (dawn/morning/noon/dusk/evening/midnight) replace shadow and stay orthogonal to hell', () => {
+  assert.equal(SUBPHASE_TICKS, 50);
+  assert.deepEqual([...SUBPHASE_SEQUENCE], ['dawn', 'morning', 'noon', 'dusk', 'evening', 'midnight']);
+  assert.equal(SUBPHASE_LABELS.dawn, '黎明');
+  assert.equal(SUBPHASE_LABELS.midnight, '深夜');
 
-  advanceTo(b, 156);
-  assert.equal(b.shadow[0], 1, 'shadow grows on tick 156 in first night');
-  advanceTo(b, 300);
-  assert.equal(b.shadow[0], 9, 'shadow caps at 9');
+  const subBounds = [
+    [1, 'dawn', 'day', false], [50, 'dawn', 'day', false],
+    [51, 'morning', 'day', false], [100, 'morning', 'day', false],
+    [101, 'noon', 'day', false], [150, 'noon', 'day', false],
+    [151, 'dusk', 'night', false], [200, 'dusk', 'night', false],
+    [201, 'evening', 'night', false], [250, 'evening', 'night', false],
+    [251, 'midnight', 'night', false], [300, 'midnight', 'night', false],
+    [601, 'dawn', 'day', true], [750, 'noon', 'day', true],
+    [751, 'dusk', 'night', true], [801, 'evening', 'night', true],
+    [851, 'midnight', 'night', true], [900, 'midnight', 'night', true],
+  ];
+  for (const [tick, sub, phase, hell] of subBounds) {
+    assert.equal(subPhaseForTick(tick), sub, `subPhaseForTick(${tick})`);
+    assert.equal(phaseForTick(tick), phase, `phaseForTick(${tick})`);
+    assert.equal(isHellTick(tick), hell, `isHellTick(${tick})`);
+  }
+
+  const b = longBattle(77);
+  assert.equal('shadow' in b, false, 'Battle must not carry shadow');
+  assert.equal('shadow' in getSnapshot(b), false, 'Snapshot must not carry shadow');
+  assert.equal('shadow' in buildReport(b), false, 'Report must not carry shadow');
+
+  advanceTo(b, 1);
+  assert.equal(b.subPhase, 'dawn');
+  assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'dawn' }), true);
+  assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'day' }), true);
+  assert.equal(evalWhen(b, b.units[0], { type: 'night_shadow' }), false);
+
+  advanceTo(b, 160);
+  assert.equal(b.subPhase, 'dusk');
+  assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'dusk' }), true);
+  assert.equal(evalWhen(b, b.units[0], { type: 'night_shadow' }), false, 'dusk is too early for night_shadow');
+
+  advanceTo(b, 201);
+  assert.equal(b.subPhase, 'evening');
+  assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'evening' }), true);
   assert.equal(evalWhen(b, b.units[0], { type: 'night_shadow' }), true);
 
-  advanceTo(b, 301);
-  b.shadow = [2, 2];
-  advanceTo(b, 450);
-  assert.deepEqual(b.shadow, [2, 2], 'second daylight does not grow shadow');
+  advanceTo(b, 251);
+  assert.equal(b.subPhase, 'midnight');
+  assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'midnight' }), true);
+  assert.equal(evalWhen(b, b.units[0], { type: 'night_shadow' }), true);
 
   advanceTo(b, 601);
+  assert.equal(b.subPhase, 'dawn');
   assert.equal(b.phase, 'day');
   assert.equal(b.hell, true);
-  b.shadow = [4, 4];
-  advanceTo(b, 750);
-  assert.deepEqual(b.shadow, [4, 4], '3rd daylight under hell still does not grow shadow');
-  assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'day' }), true, 'hell day still matches day');
-  assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'night' }), false);
-  assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'hell' }), true);
+  assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'day' }), true);
   assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'hell_day' }), true);
   assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'hell_night' }), false);
   assert.equal(evalWhen(b, b.units[0], { type: 'night_shadow' }), false);
 
-  advanceTo(b, 756);
+  advanceTo(b, 851);
+  assert.equal(b.subPhase, 'midnight');
   assert.equal(b.phase, 'night');
   assert.equal(b.hell, true);
-  assert.equal(b.shadow[0], 5, '3rd night under hell grows shadow');
-  assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'night' }), true, 'hell night still matches night');
-  assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'day' }), false);
-  assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'hell' }), true);
+  assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'midnight' }), true);
   assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'hell_night' }), true);
-  assert.equal(evalWhen(b, b.units[0], { type: 'phase_is', phase: 'hell_day' }), false);
-  assert.equal(evalWhen(b, b.units[0], { type: 'night_shadow' }), true, 'night_shadow works in 3rd night under hell');
+  assert.equal(evalWhen(b, b.units[0], { type: 'night_shadow' }), true);
+  assert.equal(b.log.some((e) => e.type === 'MeterGrown' && e.data?.meter === 'shadow'), false, 'no shadow MeterGrown events');
 });
 
 test('hell environment amplifies damage by 25% regardless of day or night', () => {
@@ -136,12 +162,13 @@ test('hell environment amplifies damage by 25% regardless of day or night', () =
 test('phase_is labels render natural Chinese and a full match ends at 900 ticks (180s) in night under hell', () => {
   const labels = [
     ['day', '白天'], ['night', '黑夜'], ['hell', '炼狱'], ['hell_day', '炼狱白天'], ['hell_night', '炼狱黑夜'],
+    ['dawn', '黎明'], ['morning', '晨午'], ['noon', '正午'], ['dusk', '傍晚'], ['evening', '夜晚'], ['midnight', '深夜'],
   ];
   for (const [p, word] of labels) {
     const sk = { ...MVP_HEROES.h04A.talent, id: `cond_${p}`, when: { type: 'phase_is', phase: p } };
     assert.ok(describeSkill(sk).includes(word), `describeSkill phase ${p}`);
     assert.ok(predicateSummary(sk.when).includes(word), `predicateSummary phase ${p}`);
-    assert.doesNotMatch(describeSkill(sk), /hell_day|hell_night|\bhell\b|\bphase_is\b/);
+    assert.doesNotMatch(describeSkill(sk), /hell_day|hell_night|\bhell\b|\bphase_is\b|影辉/);
   }
 
   const b = longBattle(123);

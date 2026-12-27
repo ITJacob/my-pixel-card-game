@@ -236,7 +236,10 @@ function commitDisplace(battle: Battle, pending: PendingEffect, plan: DisplacePl
     if (plan.path.length === 0) battle.metrics[caster.team].push++;
     const targetDealt = dealDamage(battle, caster, target, slam.dmg);
     if (pending.actionEvent) pending.actionEvent.value = (pending.actionEvent.value ?? 0) + targetDealt;
-    if (slam.stunTicks) mountLegacyMark(battle, target, 'stun', slam.stunTicks);
+    if (slam.stunTicks) {
+      mountLegacyMark(battle, target, 'stun', slam.stunTicks);
+      interruptUnitCasts(battle, target, '被眩晕打断');
+    }
     if (slam.markCategory) mountLegacyMark(battle, target, slam.markCategory, slam.markTicks ?? 6);
     if (plan.wallSlam.blockedBy === 'unit' && plan.wallSlam.blockerId) {
       const blocker = unitById(battle, plan.wallSlam.blockerId);
@@ -313,6 +316,8 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
     if (effect.category === 'taunt' && caster.alive && caster.team !== target.team) {
       target.targetId = caster.id;
       interruptUnitCasts(battle, target, '被嘲讽打断');
+    } else if (effect.category === 'stun') {
+      interruptUnitCasts(battle, target, '被眩晕打断');
     }
   } else if (effect.type === 'mount_status') {
     mountStatus(battle, target, effect.statusId ?? '', { sourceId: caster.id });

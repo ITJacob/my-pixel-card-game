@@ -579,7 +579,7 @@ export const LEGACY_SKILLS = [
       }
     ],
     "defaultPolicy": "night_shadow",
-    "describe": "兑现档（夜相位且影辉 ≥ 3），吟唱 2 tick，归零的 tick 边界结算；批级取自身格 3 格内 3 环中血量最低的 1 名友方 → 挂 8 tick vigil 标记；量表成员覆盖为粘滞敌方单体 −6 量表；耗能量 3、间隔 6 tick。",
+    "describe": "兑现档（夜晚或深夜），吟唱 2 tick，归零的 tick 边界结算；批级取自身格 3 格内 3 环中血量最低的 1 名友方 → 挂 8 tick vigil 标记；量表成员覆盖为粘滞敌方单体 −6 量表；耗能量 3、间隔 6 tick。",
     "presentation": {
       "fx": "bolt"
     },
@@ -1560,34 +1560,37 @@ export const LEGACY_SKILLS = [
   {
     "id": "sk_l1_line",
     "displayName": "列阵穿刺",
-    "dmg": 9,
-    "cd": 6,
-    "cost": 4,
+    "chainLevel": "L1",
+    "dmg": 45,
+    "cd": 10,
+    "cost": 3,
     "castTime": 0,
     "prerequisite": null,
+    "band": 3,
     "target": {
       "side": "enemy",
-      "area": {
-        "center": "target",
-        "n": 3
-      },
       "pick": "nearest",
-      "limit": 2
+      "limit": 3
     },
     "shape": "line",
-    "axis": "r",
     "length": 3,
+    "when": {
+      "type": "facing_is"
+    },
     "effects": [
       {
-        "type": "damage"
+        "type": "damage",
+        "dmg": 45
       },
       {
         "type": "displace",
-        "n": 1
+        "dir": "push",
+        "n": 1,
+        "wallSlam": {
+          "dmg": 10
+        }
       }
     ],
-    "defaultPolicy": "facing_is",
-    "describe": "兑现档（施法者 → 粘滞目标 cube 主轴恒定，即共线），批级取自身 3 格内 r 主轴线长 3 格上最近的至多 2 名敌方 → 按定义序 9 点折价伤害 → 沿六邻域推 1 格；耗能量 4、间隔 6 tick。L1 通用基础，常驻刷新池。",
     "presentation": {
       "fx": "bolt"
     }
@@ -1595,43 +1598,45 @@ export const LEGACY_SKILLS = [
   {
     "id": "sk_l1_reap",
     "displayName": "收割储能",
-    "dmg": 8,
-    "cd": 7,
-    "cost": 3,
+    "chainLevel": "L1",
+    "dmg": 36,
+    "cd": 8,
+    "cost": 2,
     "castTime": 0,
     "prerequisite": null,
+    "band": 2,
     "target": {
       "side": "enemy",
       "area": {
         "center": "target",
         "n": 1
       },
-      "pick": "stable",
-      "limit": 2
+      "pick": "nearest",
+      "limit": 3
     },
     "shape": "ring",
     "radius": 1,
+    "when": {
+      "type": "on_kill",
+      "window": 8
+    },
     "effects": [
       {
-        "type": "damage"
+        "type": "damage",
+        "dmg": 36
+      },
+      {
+        "type": "heal",
+        "amount": 16,
+        "onSelf": true
       },
       {
         "type": "gauge_shift",
-        "gauge": 4,
-        "target": {
-          "side": "ally",
-          "area": {
-            "center": "self",
-            "n": 2
-          },
-          "pick": "lowest_hp_percent",
-          "limit": 1
-        },
-        "shape": "single"
+        "gauge": 25,
+        "energy": 2,
+        "onSelf": true
       }
     ],
-    "defaultPolicy": "on_kill",
-    "describe": "兑现档（近 3 tick 内本方由该单位完成击杀），批级取粘滞目标 1 环内至多 2 名敌方 → 8 点折价伤害；量表成员覆盖为自身 2 格内血量最低的 1 名友方 +4 量表；耗能量 3、间隔 7 tick。L1 通用基础，常驻刷新池。",
     "presentation": {
       "fx": "flame"
     }
@@ -1639,28 +1644,34 @@ export const LEGACY_SKILLS = [
   {
     "id": "sk_l1_execute",
     "displayName": "残局处决",
-    "dmg": 15,
-    "cd": 8,
-    "cost": 4,
+    "chainLevel": "L1",
+    "dmg": 26,
+    "cd": 9,
+    "cost": 3,
     "castTime": 0,
     "prerequisite": null,
+    "band": 3,
     "target": {
       "side": "enemy",
-      "area": {
-        "center": "target",
-        "n": 0
-      },
       "pick": "stable",
       "limit": 1
     },
     "shape": "single",
+    "when": {
+      "type": "hp_percent",
+      "pct": 50
+    },
     "effects": [
       {
-        "type": "damage"
+        "type": "damage",
+        "dmg": 26
+      },
+      {
+        "type": "mark",
+        "category": "wound",
+        "ticks": 8
       }
     ],
-    "defaultPolicy": "hp_percent",
-    "describe": "兑现档（粘滞目标血量比 < 50%），批级取粘滞敌方单体 → 造成 15 点伤害；耗能量 4、间隔 8 tick。L1 通用基础，常驻刷新池。",
     "presentation": {
       "fx": "spikes"
     }
@@ -1668,42 +1679,37 @@ export const LEGACY_SKILLS = [
   {
     "id": "sk_l1_charge",
     "displayName": "乘预告发",
-    "dmg": 9,
-    "cd": 6,
+    "chainLevel": "L2",
+    "dmg": 18,
+    "cd": 16,
     "cost": 3,
     "castTime": 0,
     "prerequisite": null,
+    "band": 0,
     "target": {
       "side": "enemy",
-      "area": {
-        "center": "target",
-        "n": 1
-      },
       "pick": "stable",
       "limit": 1
     },
     "shape": "single",
+    "when": {
+      "type": "enemy_charging"
+    },
     "effects": [
       {
-        "type": "damage"
+        "type": "damage",
+        "dmg": 18
+      },
+      {
+        "type": "mark",
+        "category": "stun",
+        "ticks": 4
       },
       {
         "type": "gauge_shift",
-        "gauge": 4,
-        "target": {
-          "side": "ally",
-          "area": {
-            "center": "self",
-            "n": 0
-          },
-          "pick": "stable",
-          "limit": 1
-        },
-        "shape": "single"
+        "gauge": -20
       }
     ],
-    "defaultPolicy": "enemy_charging",
-    "describe": "兑现档（读到敌方蓄力预告，即可乘势出手），批级取粘滞敌方单体 → 造成 9 点伤害；量表成员覆盖为自身 +4 量表；耗能量 3、间隔 6 tick。L1 通用基础，常驻刷新池。",
     "presentation": {
       "fx": "lightning"
     }
@@ -1711,11 +1717,54 @@ export const LEGACY_SKILLS = [
   {
     "id": "sk_l1_phase",
     "displayName": "正午烙印",
-    "dmg": 8,
-    "cd": 7,
-    "cost": 4,
+    "chainLevel": "L1",
+    "dmg": 12,
+    "cd": 11,
+    "cost": 3,
     "castTime": 0,
     "prerequisite": null,
+    "band": 1,
+    "target": {
+      "side": "enemy",
+      "pick": "stable",
+      "limit": 1
+    },
+    "shape": "single",
+    "when": {
+      "type": "phase_is",
+      "phase": "day"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dmg": 12
+      },
+      {
+        "type": "hex_zone",
+        "radius": 1,
+        "ticks": 8
+      },
+      {
+        "type": "shield",
+        "amount": 24,
+        "ticks": 8,
+        "onLowestAlly": true
+      }
+    ],
+    "presentation": {
+      "fx": "flame"
+    }
+  },
+  {
+    "id": "sk_l1_siege",
+    "displayName": "合围压制",
+    "chainLevel": "L1",
+    "dmg": 36,
+    "cd": 11,
+    "cost": 3,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 3,
     "target": {
       "side": "enemy",
       "area": {
@@ -1727,48 +1776,33 @@ export const LEGACY_SKILLS = [
     },
     "shape": "ring",
     "radius": 1,
-    "effects": [
-      {
-        "type": "damage"
-      },
-      {
-        "type": "hex_zone",
-        "radius": 1,
-        "ticks": 8
-      }
-    ],
-    "defaultPolicy": "phase_is",
-    "describe": "兑现档（相位为正午 day），批级取粘滞目标 1 环内最近的至多 2 名敌方 → 8 点折价伤害，并在该处写 8 tick 格域；耗能量 4、间隔 7 tick。L1 通用基础，常驻刷新池。",
-    "presentation": {
-      "fx": "flame"
-    }
-  },
-  {
-    "id": "sk_l1_siege",
-    "displayName": "合围压制",
-    "dmg": 9,
-    "cd": 7,
-    "cost": 4,
-    "castTime": 0,
-    "prerequisite": null,
-    "target": {
-      "side": "enemy",
-      "area": {
-        "center": "target",
-        "n": 1
-      },
-      "pick": "stable",
-      "limit": 2
+    "when": {
+      "type": "enemies_clustered",
+      "min": 2
     },
-    "shape": "ring",
-    "radius": 1,
     "effects": [
       {
-        "type": "damage"
+        "type": "damage",
+        "dmg": 36
+      },
+      {
+        "type": "mark",
+        "category": "snare",
+        "ticks": 6,
+        "target": {
+          "side": "enemy",
+          "area": {
+            "center": "target",
+            "n": 0
+          },
+          "pick": "stable",
+          "limit": 1
+        },
+        "shape": "single"
       },
       {
         "type": "gauge_shift",
-        "gauge": -6,
+        "gauge": -15,
         "target": {
           "side": "enemy",
           "area": {
@@ -1781,8 +1815,6 @@ export const LEGACY_SKILLS = [
         "shape": "single"
       }
     ],
-    "defaultPolicy": "surrounded",
-    "describe": "兑现档（目标六邻域内 ≥2 名己方存活，即合围），批级取目标 1 环内至多 2 名敌方 → 9 点伤害；量表成员覆盖为粘滞敌方单体 −6 量表（只收窄）；耗能量 4、间隔 7 tick。L1 通用基础，常驻刷新池。",
     "presentation": {
       "fx": "spikes"
     }
@@ -1790,44 +1822,40 @@ export const LEGACY_SKILLS = [
   {
     "id": "sk_l1_surge",
     "displayName": "蓄势贯穿",
-    "dmg": 9,
-    "cd": 6,
+    "chainLevel": "L2",
+    "dmg": 32,
+    "cd": 12,
     "cost": 3,
     "castTime": 0,
     "prerequisite": null,
+    "band": 2,
     "target": {
       "side": "enemy",
-      "area": {
-        "center": "target",
-        "n": 3
-      },
       "pick": "nearest",
       "limit": 2
     },
     "shape": "line",
-    "axis": "r",
     "length": 3,
+    "when": {
+      "type": "meter_compare",
+      "tier": "normal"
+    },
     "effects": [
       {
-        "type": "damage"
+        "type": "damage",
+        "dmg": 32
       },
       {
         "type": "gauge_shift",
-        "gauge": 4,
-        "target": {
-          "side": "ally",
-          "area": {
-            "center": "self",
-            "n": 0
-          },
-          "pick": "stable",
-          "limit": 1
-        },
-        "shape": "single"
+        "gauge": -15
+      },
+      {
+        "type": "gauge_shift",
+        "gauge": 18,
+        "energy": 1,
+        "onLowestAlly": true
       }
     ],
-    "defaultPolicy": "meter_compare",
-    "describe": "兑现档（粘滞目标量表 ≥40），批级取目标 3 格内 r 主轴线长 3 格上最近的至多 2 名敌方 → 9 点伤害；量表成员覆盖为自身 +4 量表；耗能量 3、间隔 6 tick。L1 通用基础，常驻刷新池。",
     "presentation": {
       "fx": "bolt"
     }
@@ -1835,33 +1863,48 @@ export const LEGACY_SKILLS = [
   {
     "id": "sk_l1_nightfall",
     "displayName": "夜幕落印",
-    "dmg": 8,
-    "cd": 7,
-    "cost": 3,
+    "chainLevel": "L3",
+    "dmg": 84,
+    "cd": 12,
+    "cost": 4,
     "castTime": 0,
     "prerequisite": null,
+    "band": 3,
     "target": {
       "side": "enemy",
       "area": {
         "center": "target",
-        "n": 0
+        "n": 1
       },
-      "pick": "stable",
-      "limit": 1
+      "pick": "nearest",
+      "limit": 3
     },
-    "shape": "single",
+    "shape": "ring",
+    "radius": 1,
+    "when": {
+      "type": "any_of",
+      "conditions": [
+        {
+          "type": "phase_is",
+          "phase": "evening"
+        },
+        {
+          "type": "phase_is",
+          "phase": "midnight"
+        }
+      ]
+    },
     "effects": [
       {
-        "type": "damage"
+        "type": "damage",
+        "dmg": 84
       },
       {
-        "type": "hex_zone",
-        "radius": 1,
+        "type": "mark",
+        "category": "vulnerable",
         "ticks": 8
       }
     ],
-    "defaultPolicy": "night_shadow",
-    "describe": "兑现档（相位为夜且本方影辉 ≥3），批级取粘滞敌方单体 → 8 点伤害并在该处写 8 tick 格域；耗能量 3、间隔 7 tick。L1 通用基础，常驻刷新池。",
     "presentation": {
       "fx": "flame"
     }
@@ -2060,7 +2103,7 @@ export const LEGACY_SKILLS = [
       }
     ],
     "defaultPolicy": "night_shadow",
-    "describe": "兑现档（夜相位且本方影辉 ≥ 3），批级取目标 1 环内最近的最多 3 名敌方 → 按定义序 18 点折价伤害 → 沿六邻域推 1 格；量表成员覆盖为粘滞敌方单体 −8 量表（只收窄）；耗能量 6、间隔 10 tick。L3 通用后继，仅先遣锋卫在位进池，买进其所在装配槽并覆盖之。",
+    "describe": "兑现档（夜晚或深夜），批级取目标 1 环内最近的最多 3 名敌方 → 按定义序 18 点折价伤害 → 沿六邻域推 1 格；量表成员覆盖为粘滞敌方单体 −8 量表（只收窄）；耗能量 6、间隔 10 tick。L3 通用后继，仅先遣锋卫在位进池，买进其所在装配槽并覆盖之。",
     "presentation": {
       "fx": "lightning"
     }
@@ -2486,7 +2529,7 @@ export const COUNTER_TALENT = {
     }
   ],
   "defaultPolicy": "night_shadow",
-  "describe": "夜相兑现档（夜相位且我方影辉 ≥3 才出手）；批级取粘滞敌方单体 → 22 点折价伤害；耗能量 3、间隔 5 tick。天赋槽 0 随英雄发放、不可替换；与基准天赋 t1 数值逐项相同，差异只在缺省策略指向 night_shadow 分支组。",
+  "describe": "夜相兑现档（夜晚或深夜才出手）；批级取粘滞敌方单体 → 22 点折价伤害；耗能量 3、间隔 5 tick。天赋槽 0 随英雄发放、不可替换；与基准天赋 t1 数值逐项相同，差异只在缺省策略指向 night_shadow 分支组。",
   "prerequisite": null,
   "presentation": {
     "fx": "slash"

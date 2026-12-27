@@ -1,6 +1,6 @@
 import {
   BASE_PATTERN, COLS, ENERGY_MAX, ENERGY_START, GAUGE, isHellTick, MAX_ENEMY_UNITS, MAX_TICKS, PHASE_SEGMENT_TICKS, PHASE_SEQUENCE, PHASE_VALUES,
-  ROWS, SHADOW_MAX, TICK_MS,
+  ROWS, SUBPHASE_SEQUENCE, SUBPHASE_TICKS, TICK_MS,
 } from './constants.js';
 import { assertBand } from './describe.js';
 import {
@@ -13,7 +13,7 @@ import { lcg } from './rng.js';
 import { getStacks, queueStatusTrigger } from './statuses.js';
 import { statusById } from './content/index.js';
 import type {
-  Battle, BattleSetup, BattleSummary, Cell, Choice, Intent, Team, TeamMetrics, Unit, UnitSetup,
+  Battle, BattleSetup, BattleSummary, Cell, Choice, Intent, SubPhase, Team, TeamMetrics, Unit, UnitSetup,
 } from './types.js';
 
 function makeMetrics(): TeamMetrics {
@@ -86,7 +86,7 @@ export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
     ...setup.teams[1].map((unit, idx) => createUnit(unit, 1, idx)),
   ];
   const battle: Battle = {
-    seed, setup, tick: 0, jitter, phase: 'day', hell: false, shadow: [0, 0], units,
+    seed, setup, tick: 0, jitter, phase: 'day', subPhase: 'dawn', hell: false, units,
     occ: new Set(units.map((unit) => cellKey(unit.col, unit.row))), zones: [], log: [], ended: null,
     flip: setup.flip ?? false, killMode: setup.killMode ?? 'deferred',
     immediateEffects: setup.immediateEffects ?? false,
@@ -225,34 +225,30 @@ export function phaseForTick(tick: number): Battle['phase'] {
   return PHASE_SEQUENCE[index];
 }
 
+export function subPhaseForTick(tick: number): SubPhase {
+  const index = Math.floor(Math.max(0, tick - 1) / SUBPHASE_TICKS) % SUBPHASE_SEQUENCE.length;
+  return SUBPHASE_SEQUENCE[index];
+}
+
 function advanceClock(battle: Battle): void {
   battle.consumedSinks.clear();
   battle.tick++;
   const previousPhase = battle.phase;
   battle.phase = phaseForTick(battle.tick);
+  battle.subPhase = subPhaseForTick(battle.tick);
   const enteredHell = !battle.hell && isHellTick(battle.tick);
   if (enteredHell) battle.hell = true;
   if (battle.phase !== previousPhase) {
     emit(battle, {
       type: 'PhaseChanged', value: PHASE_VALUES[battle.phase],
-      data: { phase: battle.phase, hell: battle.hell },
+      data: { phase: battle.phase, subPhase: battle.subPhase, hell: battle.hell },
     });
   }
   if (enteredHell) {
     emit(battle, {
       type: 'HellEntered', value: 1,
-      data: { hell: true, phase: battle.phase },
+      data: { hell: true, phase: battle.phase, subPhase: battle.subPhase },
     });
-  }
-  if (battle.phase === 'night' && battle.tick % 12 === 0) {
-    const before: [number, number] = [...battle.shadow];
-    battle.shadow[0] = Math.min(SHADOW_MAX, battle.shadow[0] + 1);
-    battle.shadow[1] = Math.min(SHADOW_MAX, battle.shadow[1] + 1);
-    for (const team of [0, 1] as Team[]) {
-      if (battle.shadow[team] !== before[team]) {
-        emit(battle, { type: 'MeterGrown', team, value: battle.shadow[team], data: { meter: 'shadow' } });
-      }
-    }
   }
 }
 
@@ -364,14 +360,16 @@ function voidInvalidCasts(battle: Battle): void {
     const target = unitById(battle, cast.targetId);
     touched.add(cast.unitId);
     const taunted = Boolean(unit && activeTaunter(battle, unit));
+    const stunned = Boolean(unit && unit.statuses.some((st) => st.remain > 0 && st.category === 'stun'));
     const invalid = !unit?.alive || unit.hp <= 0 || isPendingDeath(battle, unit.id)
       || taunted
+      || stunned
       || !target || targetLost(battle, unit, target) || target.hp <= 0 || isPendingDeath(battle, target.id);
     if (invalid) {
       battle.castVoid++;
       emit(battle, {
         type: 'CastVoided', unitId: cast.unitId, targetId: cast.targetId, team: unit?.team,
-        skillId: cast.choice.skill?.id ?? undefined, reason: taunted ? '被嘲讽打断' : '施法者或目标已失效',
+        skillId: cast.choice.skill?.id ?? undefined, reason: taunted ? '被嘲讽打断' : stunned ? '被眩晕打断' : '施法者或目标已失效',
         data: { slot: cast.choice.slot },
       });
       continue;
@@ -542,8 +540,8 @@ export function getSnapshot(battle: Battle) {
   return structuredClone({
     tick: battle.tick,
     phase: battle.phase,
+    subPhase: battle.subPhase,
     hell: battle.hell,
-    shadow: [...battle.shadow],
     ended: battle.ended ? { ...battle.ended } : null,
     occupiedCells: [...battle.occ].sort((a, b) => a - b).map((key) => ({ col: key % COLS, row: Math.floor(key / COLS) })),
     zones: battle.zones.map((zone) => ({

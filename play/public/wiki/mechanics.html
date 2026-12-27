@@ -156,7 +156,7 @@
         <p>同档破平时天赋恒最先、装配槽再按槽位号（<span class="mono">slotOrder</span>），与每 tick 轮换的先手序是两套序、不混用。<cite class="source">ddd/03 §二 · ddd/01 §三</cite></p>
 
         <h3>条件谓词</h3>
-        <p>出手条件由注册式封闭谓词拼成条件树（<span class="mono">all_of / any_of / not</span> 组合）：局面类 <span class="mono mono-field">phase_is</span>（昼夜与炼狱是两个独立维度：可指定白天/黑夜/炼狱环境，也兼容炼狱白天/炼狱黑夜组合，默认白天）、<span class="mono mono-field">meter_compare</span>（读目标机会量表 gauge，三档阈值 30 / 40 / 55）、<span class="mono mono-field">shadow_compare</span>（读影辉）；单位类 <span class="mono mono-field">hp_percent</span>（三档生命比例阈值 &lt;65% / &lt;50% / &lt;35%，默认标准档 &lt;50%）、<span class="mono mono-field">self_hp_below</span>、<span class="mono mono-field">ally_hp_below</span>；行为与空间类 <span class="mono mono-field">enemy_charging</span>（读敌方意图预告与吟唱）、<span class="mono mono-field">in_range</span>、<span class="mono mono-field">distance_band</span>、<span class="mono mono-field">surrounded</span>、<span class="mono mono-field">facing_is</span>、<span class="mono mono-field">in_zone</span>、<span class="mono mono-field">target_selectable</span>、<span class="mono mono-field">target_displaced / target_not_displaced</span>；事件类 <span class="mono mono-field">on_kill / dead_count</span>；状态类别类 <span class="mono mono-field">has_status</span>、<span class="mono mono-field">has_category</span> 及 MVP 新增 <span class="mono mono-field">missing_category</span>、<span class="mono mono-field">category_below / category_eq</span>、<span class="mono mono-field">self_has_category / self_category_below / self_category_eq</span>、<span class="mono mono-field">has_ally_category / ally_missing_category</span>、<span class="mono mono-field">self_has_shield</span>（检查自身护盾是否达到阈值）。游戏端已移除手动策略预设按钮，所有技能直接按自身 <span class="mono">when / band</span> 自动执行；<span class="mono">chance</span> 显式注册为恒假。<cite class="source">ddd/03 §六 · play/src/sim/policy.ts</cite></p>
+        <p>出手条件由注册式封闭谓词拼成条件树（<span class="mono">all_of / any_of / not</span> 组合）：局面类 <span class="mono mono-field">phase_is</span>（昼夜、六时段与炼狱彼此正交：支持 <span class="mono">day / night / hell / hell_day / hell_night</span> 及 <span class="mono">dawn / morning / noon / dusk / evening / midnight</span>，默认白天）、<span class="mono mono-field">meter_compare</span>（读目标机会量表 gauge，三档阈值 30 / 40 / 55）；单位类 <span class="mono mono-field">hp_percent</span>（三档生命比例阈值 &lt;65% / &lt;50% / &lt;35%，默认标准档 &lt;50%）、<span class="mono mono-field">self_hp_below</span>、<span class="mono mono-field">ally_hp_below</span>；行为与空间类 <span class="mono mono-field">enemy_charging</span>（读敌方意图预告与吟唱）、<span class="mono mono-field">in_range</span>、<span class="mono mono-field">distance_band</span>、<span class="mono mono-field">surrounded</span>、<span class="mono mono-field">enemies_clustered</span>、<span class="mono mono-field">facing_is</span>、<span class="mono mono-field">in_zone</span>、<span class="mono mono-field">target_selectable</span>、<span class="mono mono-field">target_displaced / target_not_displaced</span>；事件类 <span class="mono mono-field">on_kill / dead_count</span>；状态类别类 <span class="mono mono-field">has_status</span>、<span class="mono mono-field">has_category</span> 及 MVP 新增 <span class="mono mono-field">missing_category</span>、<span class="mono mono-field">category_below / category_eq</span>、<span class="mono mono-field">self_has_category / self_category_below / self_category_eq</span>、<span class="mono mono-field">has_ally_category / ally_missing_category</span>、<span class="mono mono-field">self_has_shield</span>（检查自身护盾是否达到阈值）。游戏端已移除手动策略预设按钮，所有技能直接按自身 <span class="mono">when / band</span> 自动执行；<span class="mono">chance</span> 显式注册为恒假。<cite class="source">ddd/03 §六 · play/src/sim/policy.ts</cite></p>
         <aside class="note note--success">
           <span class="note-icon" aria-hidden="true">✓</span>
           <div><strong>形状折价已封档</strong>　按批级形状最大命中数计算 <span class="mono mono-field">per = round(dmg / min(byShape, limit))</span>，其中 ring 取 3、line 取 length、single 取 1；<span class="mono">limit=1</span> 时全额。范围技能即使本拍只命中单个目标，也按该上限折价，不再按实际命中数规避折价。<cite class="source">ddd/04 §六 · play/src/sim/effects.ts</cite></div>
@@ -170,7 +170,7 @@
 
         <h3>唯一随机入口</h3>
         <p>一条战役一个主种子 <span class="mono">runSeed</span>，按轮派生 <span class="mono mono-field">roundSeed = derive(runSeed, round)</span>。抽样只发生在整备期：开局三选一、共享 4 格商店、每轮敌方遭遇双选与 Boss 轮次顺序。<cite class="source">ddd/06 §一 · ddd/07 §六</cite></p>
-        <p><strong>战斗内零随机</strong>：每 tick 不调用随机数，伤害、命中、目标、相位、影辉全部确定性；表现层粒子抖动不写回战斗、不进事件流。<cite class="source">ddd/06 §一 R3、R5、R6</cite></p>
+        <p><strong>战斗内零随机</strong>：每 tick 不调用随机数，伤害、命中、目标、昼夜与六时段全部确定性；表现层粒子抖动不写回战斗、不进事件流。<cite class="source">ddd/06 §一 R3、R5、R6</cite></p>
 
         <h3>相位时钟</h3>
         <p class="scroll-hint">← 左右滑动查看完整表格</p>
@@ -181,8 +181,8 @@
             <tbody>
               <tr><th scope="row">昼夜轮回</th><td>每段 30 秒（150 拍）交替，共 <strong>3 轮完整昼夜</strong>：白天 30s → 黑夜 30s ×3（第 1–900 拍）；不受起始抖动影响</td><td><cite class="source">ddd/06 §二</cite></td></tr>
               <tr><th scope="row">炼狱环境</th><td>与昼夜<strong>正交独立</strong>：第 601–900 拍（最后 60 秒，跨越第 3 个白天与第 3 个黑夜）开启炼狱环境状态，双方受到的所有伤害均 <strong>×1.25</strong>（四舍五入取整、正伤害保底 1）；白天与黑夜仍正常切换</td><td><cite class="source">ddd/06 §二</cite></td></tr>
-              <tr><th scope="row">影辉</th><td>所有<strong>黑夜</strong>段（含第 3 个黑夜 751–900 拍）每 12 tick 双方各 +1，上限 9；所有白天段（含 601–750 拍炼狱中的白天）不增长</td><td><cite class="source">ddd/06 §二 · ddd/00 §五</cite></td></tr>
-              <tr><th scope="row">归属</th><td>由时钟推进自动触发、不占出手机会；<span class="mono mono-field">phase_is</span> 按正交维度判定：<span class="mono">day</span>（全部 3 个白天）、<span class="mono">night</span>（全部 3 个黑夜）、<span class="mono">hell</span>（炼狱环境第 601–900 拍），亦兼容组合写法 <span class="mono">hell_day / hell_night</span></td><td><cite class="source">ddd/06 §二</cite></td></tr>
+              <tr><th scope="row">六时段时序</th><td>将每轮 60 秒均分为 <strong>6 个 10 秒（50 拍）时段</strong>：白天依次为<strong>黎明 → 晨午 → 正午</strong>，黑夜依次为<strong>傍晚 → 夜晚 → 深夜</strong>；共 3 轮循环（900 拍）</td><td><cite class="source">ddd/06 §二 · ddd/00 §五</cite></td></tr>
+              <tr><th scope="row">归属</th><td>由时钟推进自动触发、不占出手机会；<span class="mono mono-field">phase_is</span> 支持大相位 <span class="mono">day / night</span>、六时段 <span class="mono">dawn / morning / noon / dusk / evening / midnight</span> 与炼狱 <span class="mono">hell / hell_day / hell_night</span></td><td><cite class="source">ddd/06 §二</cite></td></tr>
               <tr><th scope="row">配套</th><td>三轮昼夜合计 <strong>900 拍 = 180 秒</strong>，与单场硬上限 <span class="mono mono-field">MAX_TICKS = 900</span> 对齐；到点仍按双方存活总 HP 裁定</td><td><cite class="source">ddd/06 §二 · ddd/00 §五</cite></td></tr>
             </tbody>
           </table>
@@ -202,7 +202,7 @@
         <p>每个存活单位下一机会将出手的行为名 + 命中的条件理由 + 移动目标格；与实算共用同一次求值，双方可见。没有移动目标格预告，格位与扇面就不可预演。<cite class="source">ddd/05 §一</cite></p>
 
         <h3>战报归因</h3>
-        <p>终局后把事件流翻成人话——胜负手（累计伤害前三 + 代表出手）、条件回放（例：第 N tick，夜相位 ∧ 影辉 5≥3 → 兑现档命中 X，造成 Y 伤害）、局面摘要。玩家看完说不出「哪条链决定了胜负」即归因失败。<cite class="source">ddd/05 §三</cite></p>
+        <p>终局后把事件流翻成人话——胜负手（累计伤害前三 + 代表出手）、条件回放（例：第 N tick，深夜 ∧ 兑现档命中 X，造成 Y 伤害）、局面摘要。玩家看完说不出「哪条链决定了胜负」即归因失败。<cite class="source">ddd/05 §三</cite></p>
 
         <ul class="inline-list">
           <li>术语速查 → <a href="glossary.html">术语表</a></li>

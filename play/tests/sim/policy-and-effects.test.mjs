@@ -285,16 +285,15 @@ test('policy contract: twin branches, battle sink mutual exclusion, chance=false
     talent: neverSkill, skills: [talent, neverSkill, null, null], policies: ['twin', null, null, null],
   });
   const battle = createBattle(112, setup);
-  battle.tick = 150;
-  battle.shadow = [6, 6];
+  battle.tick = 200;
   for (const unit of battle.units.filter((u) => u.team === 0)) unit.gauge = GAUGE;
   step(battle);
   const twinChoices = battle.log.filter((e) => e.type === 'ActionChosen' && e.team === 0 && (e.data?.branchId === 'seal' || e.data?.branchId === 'settle'));
   assert.ok(twinChoices.length >= 1, 'twin 条件满足时应命中分支');
-  assert.equal(twinChoices.length, 1, '同 tick battle 级 shadow sink 只能被一个先手单位占用');
+  assert.equal(twinChoices.length, 1, '同 tick battle 级 night sink 只能被一个先手单位占用');
   assert.equal(twinChoices[0].data.band, 3);
   assert.deepEqual(policyBranches(talent, 'twin').map((b) => [b.id, b.sink, b.sinkScope]), [
-    ['seal', 'shadow', 'battle'], ['settle', 'shadow', 'battle'],
+    ['seal', 'night', 'battle'], ['settle', 'night', 'battle'],
   ]);
 
   assert.equal(PREDICATE_REGISTRY.chance !== undefined, true);

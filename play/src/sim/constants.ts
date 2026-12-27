@@ -6,7 +6,16 @@ export const MAX_TICKS = 900;
 export const TICK_MS = 200;
 export const ENERGY_START = 5;
 export const ENERGY_MAX = 10;
-export const SHADOW_MAX = 9;
+export const SUBPHASE_TICKS = 50;
+export const SUBPHASE_SEQUENCE = ['dawn', 'morning', 'noon', 'dusk', 'evening', 'midnight'] as const;
+export const SUBPHASE_LABELS = {
+  dawn: '黎明',
+  morning: '晨午',
+  noon: '正午',
+  dusk: '傍晚',
+  evening: '夜晚',
+  midnight: '深夜',
+} as const;
 export const PHASE_SEGMENT_TICKS = 150;
 export const PHASE_SEQUENCE = ['day', 'night', 'day', 'night', 'day', 'night'] as const;
 export const HELL_START_TICK = 601;

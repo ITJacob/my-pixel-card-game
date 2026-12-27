@@ -13,7 +13,7 @@ import type {
 export const POLICY_IDS: readonly PolicyId[] = ['always', 'night_shadow', 'peril', 'twin'];
 export const POLICY_OPTIONS: ReadonlyArray<{ id: PolicyId; label: string }> = [
   { id: 'always', label: '常击' },
-  { id: 'night_shadow', label: '影辉兑现' },
+  { id: 'night_shadow', label: '深夜兑现' },
   { id: 'peril', label: '危急反制' },
   { id: 'twin', label: '双相裁决' },
 ];
@@ -87,13 +87,13 @@ function presetBranches(policy: PolicyId): PolicyBranch[] {
   return [
     {
       id: 'seal',
-      when: { type: 'all_of', conditions: [{ type: 'phase_is', phase: 'night' }, { type: 'shadow_compare', min: 3 }] },
-      band: 3, sink: 'shadow', sinkScope: 'battle', order: 0,
+      when: { type: 'any_of', conditions: [{ type: 'phase_is', phase: 'evening' }, { type: 'phase_is', phase: 'midnight' }] },
+      band: 3, sink: 'night', sinkScope: 'battle', order: 0,
     },
     {
       id: 'settle',
-      when: { type: 'shadow_compare', min: 5 },
-      band: 3, sink: 'shadow', sinkScope: 'battle', order: 1,
+      when: { type: 'phase_is', phase: 'midnight' },
+      band: 3, sink: 'night', sinkScope: 'battle', order: 1,
     },
   ];
 }
@@ -166,7 +166,7 @@ const readStatus = (trace: EvalTrace, holder: Unit | null, category?: string): b
 export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
   always: () => true,
   always_in_range: ({ unit, target }) => Boolean(targetSelectable(target) && hexDist(unit, target) <= unit.def.range),
-  night_shadow: ({ battle, unit }) => battle.phase === 'night' && battle.shadow[unit.team] >= 3,
+  night_shadow: ({ battle }) => battle.subPhase === 'evening' || battle.subPhase === 'midnight',
   peril: ({ battle, unit }) => unit.hpSnapshot * 100 < 50 * unit.maxHp || enemyCharging(battle, unit),
   all_of: ({ battle, unit, target, when, trace }) => (when?.conditions ?? []).every((item) => evalPredicate(battle, unit, target, item, trace)),
   any_of: ({ battle, unit, target, when, trace }) => (when?.conditions ?? []).some((item) => evalPredicate(battle, unit, target, item, trace)),
@@ -177,11 +177,14 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
     if (wanted === 'hell') return battle.hell;
     if (wanted === 'hell_day') return battle.hell && battle.phase === 'day';
     if (wanted === 'hell_night') return battle.hell && battle.phase === 'night';
+    if (wanted === 'dawn' || wanted === 'morning' || wanted === 'noon'
+      || wanted === 'dusk' || wanted === 'evening' || wanted === 'midnight') {
+      return battle.subPhase === wanted;
+    }
     return battle.phase === wanted;
   },
   meter_compare: ({ target, when }) => Boolean(targetSelectable(target)
     && target.gauge >= thresholdTier(when, METER_TIERS)),
-  shadow_compare: ({ battle, unit, when }) => battle.shadow[unit.team] >= (when?.min ?? (typeof when?.value === 'number' ? when.value : 3)),
   hp_percent: ({ target, when }) => {
     if (!targetSelectable(target)) return false;
     const pct = when?.pct ?? thresholdTier(when, HP_TIERS);
@@ -197,6 +200,12 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
     const cells = new Set(neighbors(target.col, target.row).map((cell) => cellKey(cell.col, cell.row)));
     return battle.units.filter((other) => other.alive && other.team === unit.team
       && cells.has(cellKey(other.col, other.row))).length >= SURROUND_MIN;
+  },
+  enemies_clustered: ({ battle, unit, target, when }) => {
+    if (!targetSelectable(target)) return false;
+    const min = when?.min ?? 2;
+    return battle.units.filter((other) => other.alive && other.team !== unit.team
+      && hexDist(other, target) <= 1).length >= min;
   },
   facing_is: ({ unit, target }) => {
     if (!targetSelectable(target)) return false;

@@ -1,4 +1,4 @@
-import type { Battle, BattleEvent, Cell, Team } from './types.js';
+import type { Battle, BattleEvent, Cell, SubPhase, Team } from './types.js';
 
 export interface BattleReport {
   winner: number;
@@ -7,8 +7,8 @@ export interface BattleReport {
   totalDamage: [number, number];
   totalActions: number;
   phase: string;
+  subPhase: SubPhase;
   hell: boolean;
-  shadow: [number, number];
   topDamage: Array<{ unitId: string; team: Team; damage: number; representative: BattleEvent | null }>;
   conditions: Array<{
     tick: number;
@@ -46,8 +46,8 @@ export function buildReport(battle: Battle): BattleReport {
     totalDamage: [battle.metrics[0].damage, battle.metrics[1].damage],
     totalActions: actions.length,
     phase: battle.phase,
+    subPhase: battle.subPhase,
     hell: battle.hell,
-    shadow: [...battle.shadow],
     topDamage,
     conditions: actions.slice(-30).map((event) => ({
       tick: event.tick, unitId: event.unitId ?? '', targetId: event.targetId, skillId: event.skillId,

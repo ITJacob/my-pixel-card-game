@@ -1843,7 +1843,10 @@ h1, h2, h3, p { margin-top: 0; }
   min-height: 8rem;
 }
 
+.battle-summary[data-subphase="dawn"] { background: #f3dcc4; color: #3d2c20; }
 .battle-summary[data-phase="night"] { background: #2d3a54; color: #f3ead5; }
+.battle-summary[data-subphase="dusk"] { background: #5c4756; color: #f8e8dc; }
+.battle-summary[data-subphase="midnight"] { background: #1e2638; color: #ece6d5; }
 .battle-summary[data-hell="1"] { background: #9c4e29; color: #fff6e8; }
 .battle-summary[data-phase="night"][data-hell="1"] { background: #4a1d24; color: #ffe9e2; }
 

@@ -42,9 +42,9 @@ const SEARCH_INDEX = [
   { title: "五档职能", page: "mechanics", anchor: "#band-five", keywords: ["band", "反制", "布设", "生产", "兑现", "基础", "优先级"] },
   { title: "裁决链", page: "mechanics", anchor: "#band-five", keywords: ["slotOrder", "分支定义序", "同 sink 互斥", "稳定序", "INV-06", "INV-09"] },
   { title: "机会授予", page: "mechanics", anchor: "#band-five", keywords: ["Opportunity", "机会", "量表", "tick 执行序", "rate"] },
-  { title: "条件谓词", page: "mechanics", anchor: "#band-five", keywords: ["phase_is", "meter_compare", "shadow_compare", "in_zone", "has_status", "target_selectable", "target_not_displaced", "ally_hp_below", "twin", "条件树", "chance 恒假"] },
+  { title: "条件谓词", page: "mechanics", anchor: "#band-five", keywords: ["phase_is", "meter_compare", "六时段", "in_zone", "has_status", "target_selectable", "target_not_displaced", "ally_hp_below", "twin", "条件树", "chance 恒假"] },
   { title: "随机与确定性", page: "mechanics", anchor: "#determinism", keywords: ["确定性", "随机性", "seed", "种子", "可复现", "runSeed", "roundSeed"] },
-  { title: "相位时钟", page: "mechanics", anchor: "#determinism", keywords: ["相位", "昼夜", "炼狱", "150 tick", "影辉", "12 tick", "上限 9"] },
+  { title: "相位时钟", page: "mechanics", anchor: "#determinism", keywords: ["相位", "昼夜", "炼狱", "150 tick", "六时段", "50 拍", "10 秒", "黎明", "晨午", "正午", "傍晚", "夜晚", "深夜"] },
   { title: "可见集与意图预告", page: "mechanics", anchor: "#visible", keywords: ["Visible", "可见集", "意图预告", "移动目标格", "战报归因", "INV-08"] },
 
   /* ---- heroes ---- */
@@ -126,7 +126,7 @@ const SEARCH_INDEX = [
   { title: "折价伤害", page: "glossary", anchor: "#discounted-damage", keywords: ["折价", "群伤", "ring", "line", "期望总伤"] },
   { title: "夜相位", page: "glossary", anchor: "#night-phase", keywords: ["夜相位", "昼夜", "150 tick", "phase_is"] },
   { title: "独立敌对池 Enemies", page: "glossary", anchor: "#enemy-system", keywords: ["独立敌对池", "小怪", "精英", "Boss", "21 种", "6 敌"] },
-  { title: "影辉", page: "glossary", anchor: "#shadow-glow", keywords: ["影辉", "shadow", "12 tick", "上限 9"] },
+  { title: "六时段时序", page: "glossary", anchor: "#time-of-day", keywords: ["六时段", "黎明", "晨午", "正午", "傍晚", "夜晚", "深夜", "50 拍", "10 秒"] },
   { title: "时间步 tick", page: "glossary", anchor: "#tick", keywords: ["tick", "一拍", "200ms", "最小时间步"] },
   { title: "不变量摘要", page: "glossary", anchor: "#invariants", keywords: ["INV-01", "INV-14", "不变量", "门槛"] }
 ];

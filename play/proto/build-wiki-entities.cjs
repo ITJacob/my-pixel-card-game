@@ -73,11 +73,11 @@ const TRIGGER_LABEL = {
 };
 
 const POLICY_NAMES = {
-  always: '常击', night_shadow: '影辉兑现', peril: '危急反制', twin: '双相裁决',
+  always: '常击', night_shadow: '深夜兑现', peril: '危急反制', twin: '双相裁决',
 };
 
 const POLICY_FAMILY = {
-  peril: '危急反制签名', night_shadow: '夜影兑现签名', in_zone: '格域联动签名', has_mark: '标记兑现签名',
+  peril: '危急反制签名', night_shadow: '深夜兑现签名', in_zone: '格域联动签名', has_mark: '标记兑现签名',
   distance_band: '距离带签名', on_kill: '击杀窗口签名', facing_is: '共线空间签名', surrounded: '合围空间签名',
   enemy_charging: '蓄力反制签名', has_status: '状态持有签名', meter_compare: '量表阈值签名',
   hp_percent: '血量阈值签名', phase_is: '相位条件签名', always: '常击签名',
@@ -96,7 +96,7 @@ const FORBIDDEN_TERMS = [
   '批级', '成员覆盖', '定义序', '六邻域', '1 环', '读到',
   'phase_is', 'meter_compare', 'on_kill', 'dead_count',
   'peril', 'night_shadow', 'in_zone', 'distance_band',
-  'ddd/', 'ledger ', 'vigil ', '间隔',
+  'ddd/', 'ledger ', 'vigil ', '间隔', '影辉',
 ];
 
 function stripMd(s) {
@@ -495,17 +495,26 @@ function runSelfChecks(payload, content) {
     const s = skillById.get(id);
     assert(s && s.band === 0 && s.bandTag.includes('反制'), `${id} bandTag must be 反制`);
   }
-  for (const id of [
-    'sk_l1_line', 'sk_l1_reap', 'sk_l1_execute', 'sk_l1_charge',
-    'sk_l1_phase', 'sk_l1_siege', 'sk_l1_surge', 'sk_l1_nightfall',
-  ]) {
-    const s = skillById.get(id);
-    assert(s && s.band === 3 && s.bandTag.includes('兑现') && s.chainTag === '链层 L1', `L1 band/chain separation ${s?.id}`);
-  }
   const probe = skillById.get('sk_l1_probe');
   assert(probe && probe.band === 1 && probe.bandTag.includes('布设') && probe.chainTag === '链层 L1' && probe.playerDesc.includes('易伤'), 'sk_l1_probe must be setup band vulnerable marker');
+  const charge = skillById.get('sk_l1_charge');
+  assert(charge && charge.inShop && charge.band === 0 && charge.bandTag.includes('反制') && charge.chainLevel === 'L2' && charge.chainTag === '链层 L2' && charge.price === 3 && charge.playerDesc.includes('眩晕') && charge.playerDesc.includes('量表 -20'), 'sk_l1_charge must be standalone L2 counter interrupt');
+  const execute = skillById.get('sk_l1_execute');
+  assert(execute && execute.inShop && execute.band === 3 && execute.chainTag === '链层 L1' && execute.price === 2 && execute.playerDesc.includes('26 点伤害') && execute.playerDesc.includes('重伤'), 'sk_l1_execute must be L1 wound finisher');
+  const lineSkill = skillById.get('sk_l1_line');
+  assert(lineSkill && lineSkill.inShop && lineSkill.band === 3 && lineSkill.chainTag === '链层 L1' && lineSkill.price === 2 && lineSkill.playerDesc.includes('15 点伤害') && lineSkill.playerDesc.includes('壁咚'), 'sk_l1_line must be L1 line pierce with wallSlam');
+  const reapSkill = skillById.get('sk_l1_reap');
+  assert(reapSkill && reapSkill.inShop && reapSkill.band === 2 && reapSkill.chainTag === '链层 L1' && reapSkill.price === 2 && reapSkill.playerDesc.includes('近 8 拍内击杀过敌人') && reapSkill.playerDesc.includes('回复 16 点生命') && reapSkill.playerDesc.includes('量表 +25'), 'sk_l1_reap must be L1 on_kill snowball');
+  const siegeSkill = skillById.get('sk_l1_siege');
+  assert(siegeSkill && siegeSkill.inShop && siegeSkill.band === 3 && siegeSkill.chainTag === '链层 L1' && siegeSkill.price === 2 && siegeSkill.playerDesc.includes('18 点伤害') && siegeSkill.playerDesc.includes('围困') && siegeSkill.playerDesc.includes('量表 -15'), 'sk_l1_siege must be L1 cluster snare suppressor');
+  const surgeSkill = skillById.get('sk_l1_surge');
+  assert(surgeSkill && surgeSkill.inShop && surgeSkill.band === 2 && surgeSkill.chainLevel === 'L2' && surgeSkill.chainTag === '链层 L2' && surgeSkill.price === 3 && surgeSkill.playerDesc.includes('16 点伤害') && surgeSkill.playerDesc.includes('量表 -15') && surgeSkill.playerDesc.includes('量表 +18'), 'sk_l1_surge must be standalone L2 tempo steal');
+  const phaseSkill = skillById.get('sk_l1_phase');
+  assert(phaseSkill && phaseSkill.inShop && phaseSkill.band === 1 && phaseSkill.bandTag.includes('布设') && phaseSkill.chainTag === '链层 L1' && phaseSkill.price === 2 && phaseSkill.playerDesc.includes('12 点伤害') && phaseSkill.playerDesc.includes('地面格域') && phaseSkill.playerDesc.includes('24 点护盾'), 'sk_l1_phase must be L1 day shield + zone setup');
+  const nightfallSkill = skillById.get('sk_l1_nightfall');
+  assert(nightfallSkill && nightfallSkill.inShop && nightfallSkill.band === 3 && nightfallSkill.chainLevel === 'L3' && nightfallSkill.chainTag === '链层 L3' && nightfallSkill.price === 5 && nightfallSkill.playerDesc.includes('28 点伤害') && nightfallSkill.playerDesc.includes('易伤') && nightfallSkill.playerDesc.includes('夜晚') && nightfallSkill.playerDesc.includes('深夜') && !nightfallSkill.playerDesc.includes('影辉'), 'sk_l1_nightfall must be standalone L3 night ring nuke');
 
-  for (const id of ['sk_f01_ledger', 'sk_l1_siege', 'sk_l1_surge']) {
+  for (const id of ['sk_f01_ledger']) {
     const s = skillById.get(id);
     assert(s && s.playerDesc.includes('5 点伤害') && !s.playerDesc.includes('各造成 10'), `${id} discount value mismatch`);
   }

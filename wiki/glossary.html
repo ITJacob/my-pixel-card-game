@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>术语表 · 玩家 Wiki v3</title>
-<meta name="description" content="把文档里的行话翻成玩家能用的词：00 §二通用语言 32 条 + 玩家补充 4 条（折价伤害 / 夜相位 / 影辉 / tick），共 36 条一页查全。">
+<meta name="description" content="把文档里的行话翻成玩家能用的词：00 §二通用语言 32 条 + 玩家补充（折价伤害 / 夜相位 / 炼狱环境 / 六时段时序 / tick / 独立敌对池），一页查全。">
 <link rel="stylesheet" href="style.css">
 <script src="entities.js" defer></script>
 <script src="app.js" defer></script>
@@ -72,7 +72,7 @@
 
     <div class="doc-body">
       <h1>文档里的词，在这里说人话</h1>
-      <p class="lead">全站术语的唯一权威口径：含 <span class="mono">ddd/00</span> §二通用语言 32 条及玩家高频补充（<strong>折价伤害 / 夜相位 / 炼狱相位 / 影辉 / tick / 独立敌对池</strong>），共 38 条。带删除线的词是<strong>禁用旧称</strong>。全站统一用「冷却」描述技能冷却数值。</p>
+      <p class="lead">全站术语的唯一权威口径：含 <span class="mono">ddd/00</span> §二通用语言 32 条及玩家高频补充（<strong>折价伤害 / 夜相位 / 炼狱环境 / 六时段时序 / tick / 独立敌对池</strong>），共 38 条。带删除线的词是<strong>禁用旧称</strong>。全站统一用「冷却」描述技能冷却数值。</p>
 
       <section aria-labelledby="time">
         <h2 id="time">时间与流程（8 条）</h2>
@@ -155,9 +155,9 @@
               <tr id="visible-set"><th scope="row">可见集 <span class="mono">Visible</span></th><td>策略求值可读的战场快照上界</td><td>不含隐藏状态、不含插值</td><td><a href="mechanics.html#visible">可见集与意图预告</a></td></tr>
               <tr id="intent"><th scope="row">意图预告</th><td>下一机会将出手的声明，含条件理由与移动目标格</td><td>不是特效预播放</td><td><a href="mechanics.html#visible">可见集与意图预告</a></td></tr>
               <tr id="battle-report"><th scope="row">战报归因</th><td>把事件流翻译成「哪条条件决定了胜负」</td><td>不是伤害统计表本身</td><td><a href="mechanics.html#visible">战报归因</a></td></tr>
-              <tr id="night-phase"><th scope="row">夜相位</th><td>三轮「30 秒白天 + 30 秒黑夜」中的全部黑夜段：第 151–300、451–600、751–900 拍，期间每 12 拍双方影辉 +1，用于解锁夜窗类技能条件</td><td>与炼狱环境状态正交独立，第 3 个黑夜（炼狱中）仍为夜相位</td><td><a href="mechanics.html#determinism">相位时钟</a></td></tr>
-              <tr id="hell-phase"><th scope="row">炼狱环境</th><td>一局最后 60 秒（第 601–900 拍）叠加的独立环境状态：双方受到的所有伤害均提高 25%；与昼夜正交，期间白天（601–750 拍）与黑夜（751–900 拍）仍正常切换</td><td>全局同步；不影响 <span class="mono">phase_is('day')</span> / <span class="mono">phase_is('night')</span> / 影辉规则；第 900 拍（180 秒）到点按存活总生命裁定</td><td><a href="mechanics.html#determinism">相位时钟</a></td></tr>
-              <tr id="shadow-glow"><th scope="row">影辉</th><td>全部黑夜段每 12 tick 双方各 +1、上限 9 的全局量表（白天不涨，炼狱本身不影响影辉）</td><td>由时钟自动推进，不占出手机会</td><td><a href="mechanics.html#determinism">相位时钟</a></td></tr>
+              <tr id="night-phase"><th scope="row">夜相位</th><td>三轮「30 秒白天 + 30 秒黑夜」中的全部黑夜段：第 151–300、451–600、751–900 拍（含傍晚、夜晚、深夜 3 个 10 秒时段），用于解锁夜窗类技能条件</td><td>与炼狱环境状态正交独立，第 3 个黑夜（炼狱中）仍为夜相位</td><td><a href="mechanics.html#determinism">相位时钟</a></td></tr>
+              <tr id="hell-phase"><th scope="row">炼狱环境</th><td>一局最后 60 秒（第 601–900 拍）叠加的独立环境状态：双方受到的所有伤害均提高 25%；与昼夜及六时段正交，期间黎明至深夜仍正常切换</td><td>全局同步；不影响 <span class="mono">phase_is</span> 的昼夜与六时段判定；第 900 拍（180 秒）到点按存活总生命裁定</td><td><a href="mechanics.html#determinism">相位时钟</a></td></tr>
+              <tr id="time-of-day"><th scope="row">六时段时序</th><td>将每轮 60 秒昼夜均分为 6 个 10 秒（50 拍）时段：白天为<strong>黎明 → 晨午 → 正午</strong>，黑夜为<strong>傍晚 → 夜晚 → 深夜</strong>；共 3 轮循环（900 拍 = 180 秒）</td><td>由时钟自动推进，与炼狱环境正交；供时段类技能条件读取</td><td><a href="mechanics.html#determinism">相位时钟</a></td></tr>
               <tr id="enemy-system"><th scope="row">独立敌对池 <span class="mono">Enemies</span></th><td>21 种专用敌方单位（8 小怪 / 6 精英 / 4 中段 Boss / 3 终局 Boss），普通轮双选常规/高危，每 10 轮单选 Boss，最多 6 敌上场</td><td>不占玩家图鉴（58）与商店池（27）</td><td><a href="enemies.html">敌方图鉴</a></td></tr>
             </tbody>
           </table>
