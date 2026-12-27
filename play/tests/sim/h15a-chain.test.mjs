@@ -60,10 +60,10 @@ test('h15A full chain literals, describe text, and catalog counts (67/36/27/31/2
   assert.match(describeSkill(l4), /100%/);
   assert.match(describeSkill(l4), /眩晕.*4 拍/);
 
-  assert.equal(CODEX_CATALOG.length, 76);
-  assert.equal(PLAYABLE_CATALOG.length, 45);
+  assert.equal(CODEX_CATALOG.length, 79);
+  assert.equal(PLAYABLE_CATALOG.length, 48);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(STATUS_LIST.length, 5);
+  assert.equal(STATUS_LIST.length, 6);
 
   // Shop visibility progression
   const run = createRun(123);

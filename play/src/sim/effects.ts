@@ -3,7 +3,7 @@ import { COLS, ENERGY_MAX, GAUGE, HELL_DAMAGE_MULT, TALENT_SLOT } from './consta
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf, ringCells } from './geometry.js';
 import { farthestEnemy, unitById } from './policy.js';
-import { getStacks, mountLegacyMark, mountStatus } from './statuses.js';
+import { MORPH_BLOCK, effectiveAtk, getStacks, mountLegacyMark, mountStatus } from './statuses.js';
 import { BUFF_PRIORITY, BUFF_SET, DEBUFF_PRIORITY, DEBUFF_SET, maxHits, narrowBatch, resolveBatch, selectVictims } from './targeting.js';
 import type {
   BatchSpec, Battle, Cell, Choice, Effect, PendingEffect, PendingTrigger, Unit,
@@ -97,7 +97,9 @@ export function dealDamage(
   const vulnMult = !passiveDmg && getStacks(victim, 'vulnerable') > 0 ? 1.25 : 1;
   const weakMult = !passiveDmg && getStacks(attacker, 'weaken') > 0 ? 0.75 : 1;
   const empowerMult = !passiveDmg && getStacks(attacker, 'empower') > 0 ? 1.25 : 1;
-  const applied = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult * weakMult * empowerMult)) : damage;
+  const scaled = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult * weakMult * empowerMult)) : damage;
+  const morphBlock = !passiveDmg && getStacks(victim, 'morph') > 0 ? MORPH_BLOCK : 0;
+  const applied = scaled > 0 ? Math.max(1, scaled - morphBlock) : scaled;
   if (battle.ward?.active && victim.team === 1) {
     battle.ward.blockedHits++;
     emit(battle, { type: 'WardBlocked', unitId: attacker.id, targetId: victim.id, team: attacker.team, value: applied });
@@ -840,9 +842,9 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
   for (const effect of effects) {
     const targets = effectTargets(battle, unit, target, effect, batch, victims, stickyEnemy);
     if (effect.type === 'damage') {
-      const raw = effect.dmg ?? skill?.dmg ?? unit.def.atk;
+      const raw = effect.dmg ?? skill?.dmg ?? effectiveAtk(unit);
       const per = choice.kind === 'basic'
-        ? unit.def.atk
+        ? effectiveAtk(unit)
         : (raw <= 0 ? 0 : Math.max(1, Math.round(raw / maxHits(batch))));
       const stackBonus = effect.perSelfStack ? getStacks(unit, effect.perSelfStack.category) * effect.perSelfStack.bonus : 0;
       const shieldBonus = effect.perSelfShieldPct ? Math.round(unit.shieldSnapshot * effect.perSelfShieldPct / 100) : 0;

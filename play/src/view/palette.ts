@@ -11,6 +11,8 @@ export const PALETTE = {
   white: 0xfffaf0,
 };
 
+export const MORPH_COLOR = 0xb84a32;
+
 export const FACTION_COLORS = [0x4f7f75, 0xb45b48, 0x9b7435, 0x687b9e, 0x84658e, 0x4e879c];
 
 export const HERO_COLORS: Record<string, number> = {
@@ -26,6 +28,7 @@ export const HERO_COLORS: Record<string, number> = {
   h07A: 0x5b4b8a,
   h11A: 0x3b7a9e,
   h03A: 0x324663,
+  h10A: 0x4d6b7a,
   h_breach: 0xd49a37,
   em_scout: 0xb87654,
   em_archer: 0xc98b5b,

@@ -60,12 +60,12 @@ test('h03A full chain literals, describe text, immune/empower/freeze_gauge badge
 
   assert.deepEqual(unitVisualProfile('h03A', 0, 0), { color: 0x324663, shape: 'hourglass' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 12);
-  assert.equal(CODEX_CATALOG.length, 76);
-  assert.equal(PLAYABLE_CATALOG.length, 45);
+  assert.equal(Object.keys(MVP_HEROES).length, 13);
+  assert.equal(CODEX_CATALOG.length, 79);
+  assert.equal(PLAYABLE_CATALOG.length, 48);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 36);
-  assert.equal(STATUS_LIST.length, 5);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 39);
+  assert.equal(STATUS_LIST.length, 6);
 
   const run = createRun(3030);
   run.roster.h03A = createHeroState('h03A', 1);

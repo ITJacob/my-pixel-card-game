@@ -97,6 +97,7 @@ const HERO_SUMMARY = {
   h07A: '前排 2 格净化驱散斗士链：天赋律纹探针挂 8 拍虚弱（造成伤害降低 25%）并自回 1 能；L2 越权清洗优先净化带负面队友至多 2 个负面（先清重伤再回血 14/个）并套 24 盾推条 15；L3 逆向拆解先剥离目标护盾与正面增益至多 2 项再结算重击（每拆 1 项 +10 伤并窃 16 盾给自己）；L4 法条覆写环形群拆 1 项并施加 5 拍沉默打断吟唱。',
   h11A: '后排链式弹射法师链：天赋电弧试探 2 格链弹 2 敌挂 6 拍易伤；L2 拓扑共振在邻格有队友或自身残血时给身旁至多 3 名友方附魔「导雷」（命中弹射 10 导电伤，无其他敌追击 6 点）并缩短其他技能冷却 3 拍；L3 连锁传导链弹 3 敌兑现易伤追伤并挂 6 拍迟缓；L4 超导清算链弹至多 4 敌、每多一跳再 +6（18→24→30→36）并击退全员量表 12。',
   h03A: '前排昼夜双形态守夜判官（全池首位 2 拍公开吟唱大招）：天赋晨昏叩钟白天自套免控护膜、黑夜冻停行动条；L2 定更护幕给血量最低至多 2 友套免控护膜与强击（造伤 +25%）；L3 停摆敲击白天需自身带护膜或强击、黑夜解禁重击并凝滞 5 拍；L4 子夜终钟公开吟唱 2 拍敲响 1 环至多 3 敌重伤并群体凝滞。',
+  h10A: '前排双形态变身斗士（全池首位真形态切换与固定格挡）：常态 3 格中距弦月形态；天赋典躯借形变身 18 拍（不可驱散），切为 1 格近战、攻击 +7、受直接伤害固定减 3，到期归契 10 拍并回能 +2；L2 两面典契兽态环扫套盾 / 人态易伤自拉条；L3 重债冲撞兽态击退壁咚 / 人态虚弱抽能；L4 兽债终算变身态 2 格扇面重砸并群体眩晕 4 拍。',
 };
 
 const FORBIDDEN_TERMS = [
@@ -183,6 +184,8 @@ function createBuilderHelpers(src) {
                       ? '（命中弹射 10 点导电伤害，无其他敌追击 6 点）'
                       : effect.category === 'immune'
                         ? '（抵挡下 1 次敌方控制或减益）'
+                        : effect.category === 'morph_rest'
+                          ? '（不可驱散，期间无法再次变身）'
                         : effect.category === 'empower'
                           ? '（非反伤造伤 +25%）'
                           : effect.category === 'freeze_gauge'
@@ -522,9 +525,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 76, `skills=${payload.skills.length} (expected 76)`);
-  assert(payload.meta.shopSkillCount === 45 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 45 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 12, 'mvpHeroes must be 12');
+  assert(payload.skills.length === 79, `skills=${payload.skills.length} (expected 79)`);
+  assert(payload.meta.shopSkillCount === 48 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 48 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 13, 'mvpHeroes must be 13');
   assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -535,8 +538,8 @@ function runSelfChecks(payload, content) {
       assert(!sk.desc.includes(sk.id), `raw enemy skill id leaked in ${sk.id}`);
     }
   }
-  assert(payload.statuses.length === 5, 'statuses must be 5 active autonomous StatusDefs');
-  assert(payload.statuses.filter((s) => s.mvpImplemented).length === 5, '5 active MVP statuses expected');
+  assert(payload.statuses.length === 6, 'statuses must be 6 active autonomous StatusDefs');
+  assert(payload.statuses.filter((s) => s.mvpImplemented).length === 6, '6 active MVP statuses expected');
   assert(payload.factions.length === 9 && payload.families.length === 22, '9 factions and 22 families expected');
 
   const statusById = new Map(payload.statuses.map((s) => [s.id, s]));
@@ -643,6 +646,12 @@ function runSelfChecks(payload, content) {
   assert(h03aL2 && h03aL2.inShop && h03aL2.price === 3 && h03aL2.chainLevel === 'L2' && h03aL2.playerDesc.includes('免控护膜') && h03aL2.playerDesc.includes('强击'), 'sk_l2_03A immune + empower in shop at 3 expected');
   assert(h03aL3 && h03aL3.inShop && h03aL3.price === 5 && h03aL3.chainLevel === 'L3' && h03aL3.playerDesc.includes('凝滞') && h03aL3.playerDesc.includes('黑夜'), 'sk_l3_03A dual-phase freeze_gauge in shop at 5 expected');
   assert(h03aL4 && h03aL4.inShop && h03aL4.price === 8 && h03aL4.chainLevel === 'L4' && h03aL4.playerDesc.includes('吟唱 2 拍') && h03aL4.playerDesc.includes('凝滞'), 'sk_l4_03A castTime 2 ring freeze_gauge in shop at 8 expected');
+  const h10aL2 = skillById.get('sk_l2_10A');
+  const h10aL3 = skillById.get('sk_l3_10A');
+  const h10aL4 = skillById.get('sk_l4_10A');
+  assert(h10aL2 && h10aL2.inShop && h10aL2.price === 3 && h10aL2.chainLevel === 'L2' && h10aL2.playerDesc.includes('巨兽变身') && h10aL2.playerDesc.includes('护盾') && h10aL2.playerDesc.includes('易伤'), 'sk_l2_10A morph sweep/vulnerable in shop at 3 expected');
+  assert(h10aL3 && h10aL3.inShop && h10aL3.price === 5 && h10aL3.chainLevel === 'L3' && h10aL3.playerDesc.includes('壁咚') && h10aL3.playerDesc.includes('虚弱') && h10aL3.playerDesc.includes('能量 -2'), 'sk_l3_10A morph ram/tax in shop at 5 expected');
+  assert(h10aL4 && h10aL4.inShop && h10aL4.price === 8 && h10aL4.chainLevel === 'L4' && h10aL4.playerDesc.includes('扇面') && h10aL4.playerDesc.includes('眩晕'), 'sk_l4_10A morph cone stun in shop at 8 expected');
 
   for (const s of payload.skills) {
     assert(s.playerDesc && s.playerDesc.length <= 280, `playerDesc length ${s.id}: ${s.playerDesc.length}`);

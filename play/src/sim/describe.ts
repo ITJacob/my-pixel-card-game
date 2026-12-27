@@ -20,7 +20,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
   snare: '围困', vulnerable: '易伤', weaken: '虚弱', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
   cover: '援护', undying: '锁血不死', silence: '沉默', untargetable: '潜行', disarm: '缴械', slow: '迟缓', conduit: '导雷',
-  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞',
+  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契',
 };
 
 export const ZONE_KIND_NAMES: Record<string, string> = {
@@ -33,7 +33,7 @@ export const ZONE_KIND_NAMES: Record<string, string> = {
 
 const STATUS_NAMES: Record<string, string> = {
   st_dawn: '预服药', st_root: '根须', st_sewage: '污水',
-  st_affliction: '苦难反照', st_breach: '破壁',
+  st_affliction: '苦难反照', st_breach: '破壁', st_morph: '巨兽变身',
 };
 
 const STRING_TEXT: Record<string, string> = {
@@ -267,10 +267,13 @@ function statusEffectClause(effect: Effect): string {
   switch (effect.type) {
     case 'heal': return `${who}回 ${effect.amount ?? effect.dmg ?? 0} 血`;
     case 'gauge_shift': {
-      const parts = [`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`];
+      const parts: string[] = [];
+      if ((effect.gauge ?? 0) !== 0 || (!effect.energy && !effect.cd)) parts.push(`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`);
       if (effect.energy) parts.push(`能量 ${effect.energy > 0 ? '+' : ''}${effect.energy}`);
+      if (effect.cd) parts.push(`冷却 ${effect.cd > 0 ? '+' : ''}${effect.cd}`);
       return `${who}${parts.join('，')}`;
     }
+    case 'mark': return `${who}挂「${catName(effect.category)}」${effect.ticks ?? 1} 拍`;
     case 'reflect_dmg': return `${who ? '攻击者受' : '受'} ${effect.amount ?? effect.dmg ?? 0} 点反伤`;
     case 'damage': return `${who || ''}受 ${effect.dmg ?? effect.amount ?? 0} 点伤害`;
     default: return '触发附加效果';
@@ -318,6 +321,9 @@ function pureMarkUseNote(category: string, def: StatusDef | undefined): { short:
 }
 
 function inlineStatusText(def: StatusDef, ticksOverride?: number): string {
+  if (def.id === 'st_morph') {
+    return `持续 ${ticksOverride ?? def.duration} 拍，射程切为 1 格、攻击 +7、受直接伤害固定减 3；到期退回常态并归契休整 10 拍、能量 +2`;
+  }
   if (hasRealTriggerEffects(def)) {
     const clauses = def.effects.map(statusEffectClause).join('、');
     const scaleNote = (def.maxStacks ?? 1) > 1
@@ -340,6 +346,9 @@ export interface RelatedStatusInfo {
 
 export function statusExplainFull(def: StatusDef, displayName?: string): string {
   const name = displayName ?? statusShortName(def);
+  if (def.id === 'st_morph') {
+    return `「${name}」持续 ${def.duration} 拍（不可驱散）：期间射程切为 1 格近战、基础攻击 +7、受到非反伤直接伤害固定减免 3 点（保底 1 点）；${def.duration} 拍到期退回常态并挂上 10 拍「归契」休整（不可再次变身）、同时回复能量 +2。${stackRuleNote(def)}。`;
+  }
   if (hasRealTriggerEffects(def)) {
     const clauses = def.effects.map(statusEffectClause).join('、');
     return `「${name}」持续 ${def.duration} 拍，${triggerPhrase(def)}：${clauses}。${stackRuleNote(def)}。`;
@@ -520,6 +529,8 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
                     ? `「强击」的效果：持有期间造成的非反伤直接伤害提高 25%。`
                     : category === 'freeze_gauge'
                       ? `「凝滞」的效果：持有期间每拍行动条停止增长（能量、冷却与移动不受影响）。`
+                      : category === 'morph_rest'
+                        ? `「归契」为不可驱散的变身休整标记，持有期间无法再次变身，到期自动解除。`
                 : def && hasRealTriggerEffects(def)
           ? `「${name}」本身效果：${statusExplainFull(def)}`
           : `「${name}」本身说明：${pureMarkUseNote(category, def).detail}。`;

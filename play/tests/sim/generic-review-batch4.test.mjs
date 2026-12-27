@@ -21,10 +21,10 @@ function dummy(id, col, row, hp = 500, atk = 0, lineIdx = 0, skills = [null, nul
 }
 
 test('L13/L14 literals, describeSkill, 6 L1 + 2 L2 + 1 L3 generic pyramid, and catalog counts (67/36/31/26)', () => {
-  assert.equal(CODEX_CATALOG.length, 76);
-  assert.equal(PLAYABLE_CATALOG.length, 45);
+  assert.equal(CODEX_CATALOG.length, 79);
+  assert.equal(PLAYABLE_CATALOG.length, 48);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(STATUS_LIST.length, 5);
+  assert.equal(STATUS_LIST.length, 6);
 
   assert.equal(phaseSkill.chainLevel, 'L1');
   assert.equal(phaseSkill.prerequisite, null);

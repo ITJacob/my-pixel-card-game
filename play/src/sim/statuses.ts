@@ -2,12 +2,24 @@ import { STATUS_LIST, statusById } from './content/index.js';
 import { emit } from './events.js';
 import type { Battle, StatusDef, StatusInstance, StatusTrigger, Unit } from './types.js';
 
+export const MORPH_RANGE = 1;
+export const MORPH_ATK_BONUS = 7;
+export const MORPH_BLOCK = 3;
+
 export function getStacks(unit: Unit, category: string): number {
   let total = 0;
   for (const status of unit.statuses) {
     if (status.remain > 0 && status.category === category) total += status.stacks;
   }
   return total;
+}
+
+export function effectiveRange(unit: Unit): number {
+  return getStacks(unit, 'morph') > 0 ? MORPH_RANGE : unit.def.range;
+}
+
+export function effectiveAtk(unit: Unit): number {
+  return unit.def.atk + (getStacks(unit, 'morph') > 0 ? MORPH_ATK_BONUS : 0);
 }
 
 export function hasAnyStatus(unit: Unit): boolean {

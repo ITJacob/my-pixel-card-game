@@ -2029,6 +2029,293 @@ export const MVP_HERO_DATA = {
         ]
       }
     ]
+  },
+  "h10A": {
+    "id": "h10A",
+    "faction": "派系·肆",
+    "name": "当铺大盗·借形",
+    "line": 0,
+    "hp": 280,
+    "atk": 11,
+    "rate": 15,
+    "range": 3,
+    "talent": {
+      "id": "t10A",
+      "name": "典躯借形",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 10,
+      "cost": 2,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "all_of",
+        "conditions": [
+          {
+            "type": "self_category_below",
+            "category": "morph",
+            "maxStacks": 1
+          },
+          {
+            "type": "self_category_below",
+            "category": "morph_rest",
+            "maxStacks": 1
+          }
+        ]
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 14
+        },
+        {
+          "type": "mount_status",
+          "statusId": "st_morph",
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_10A",
+        "name": "两面典契",
+        "chainLevel": "L2",
+        "prerequisite": "t10A",
+        "band": 2,
+        "cd": 10,
+        "cost": 2,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "branches": [
+          {
+            "id": "beast_sweep",
+            "when": {
+              "type": "self_has_category",
+              "category": "morph",
+              "minStacks": 1
+            },
+            "band": 2,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 0,
+            "shape": "ring",
+            "radius": 1,
+            "target": {
+              "side": "enemy",
+              "area": {
+                "center": "self",
+                "n": 1
+              },
+              "pick": "stable",
+              "limit": 3
+            },
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 54
+              },
+              {
+                "type": "shield",
+                "amount": 26,
+                "ticks": 8,
+                "onSelf": true
+              }
+            ]
+          },
+          {
+            "id": "human_mark",
+            "when": {
+              "type": "self_category_below",
+              "category": "morph",
+              "maxStacks": 1
+            },
+            "band": 2,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 1,
+            "shape": "single",
+            "target": {
+              "side": "enemy",
+              "pick": "stable",
+              "limit": 1
+            },
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 20
+              },
+              {
+                "type": "mark",
+                "category": "vulnerable",
+                "ticks": 8
+              },
+              {
+                "type": "gauge_shift",
+                "gauge": 15,
+                "onSelf": true
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 20
+          },
+          {
+            "type": "mark",
+            "category": "vulnerable",
+            "ticks": 8
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 15,
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_10A",
+        "name": "重债冲撞",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_10A",
+        "band": 3,
+        "cd": 9,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "branches": [
+          {
+            "id": "beast_ram",
+            "when": {
+              "type": "self_has_category",
+              "category": "morph",
+              "minStacks": 1
+            },
+            "band": 3,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 0,
+            "shape": "single",
+            "target": {
+              "side": "enemy",
+              "pick": "stable",
+              "limit": 1
+            },
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 32
+              },
+              {
+                "type": "displace",
+                "n": 1,
+                "dir": "push",
+                "wallSlam": {
+                  "dmg": 14,
+                  "stunTicks": 4
+                }
+              }
+            ]
+          },
+          {
+            "id": "human_tax",
+            "when": {
+              "type": "self_category_below",
+              "category": "morph",
+              "maxStacks": 1
+            },
+            "band": 3,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 1,
+            "shape": "single",
+            "target": {
+              "side": "enemy",
+              "pick": "stable",
+              "limit": 1
+            },
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 24
+              },
+              {
+                "type": "mark",
+                "category": "weaken",
+                "ticks": 8
+              },
+              {
+                "type": "gauge_shift",
+                "gauge": 0,
+                "energy": -2
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 24
+          },
+          {
+            "type": "mark",
+            "category": "weaken",
+            "ticks": 8
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": -2
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_10A",
+        "name": "兽债终算",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_10A",
+        "band": 0,
+        "cd": 22,
+        "cost": 4,
+        "shape": "cone",
+        "length": 2,
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "self_has_category",
+          "category": "morph",
+          "minStacks": 1
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 90
+          },
+          {
+            "type": "mark",
+            "category": "stun",
+            "ticks": 4
+          }
+        ]
+      }
+    ]
   }
 } as const;
 export const MVP_STATUS_DATA = {
@@ -2108,6 +2395,26 @@ export const MVP_STATUS_DATA = {
     "stackPolicy": "refresh",
     "trigger": "on_opportunity",
     "effects": []
+  },
+  "st_morph": {
+    "id": "st_morph",
+    "category": "morph",
+    "duration": 18,
+    "maxStacks": 1,
+    "stackPolicy": "refresh",
+    "trigger": "on_expire",
+    "effects": [
+      {
+        "type": "mark",
+        "category": "morph_rest",
+        "ticks": 10
+      },
+      {
+        "type": "gauge_shift",
+        "gauge": 0,
+        "energy": 2
+      }
+    ]
   }
 } as const;
 export const COUNTER_BREACH_DATA = {

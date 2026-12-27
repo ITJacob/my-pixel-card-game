@@ -33,6 +33,8 @@ export const CATEGORY_LABELS: Record<string, string> = {
   immune: '免控护膜',
   empower: '强击',
   freeze_gauge: '凝滞',
+  morph: '巨兽变身',
+  morph_rest: '归契',
   taunt: '嘲讽',
   wound: '重伤',
   cover: '援护',
@@ -63,6 +65,7 @@ export const STATUS_NAMES: Record<string, string> = {
   st_sewage: '污水',
   st_affliction: '苦难反照',
   st_breach: '破壁',
+  st_morph: '巨兽变身',
 };
 
 const CATEGORY_HINTS: Record<string, string> = {
@@ -84,6 +87,8 @@ const CATEGORY_HINTS: Record<string, string> = {
   immune: '免控护膜：抵挡并消耗下 1 次来自敌方的负面控制或减益（可防打断吟唱，可被驱散）',
   empower: '强击：持有期间造成的非反伤直接伤害提高 25%（可被驱散）',
   freeze_gauge: '凝滞：持有期间每拍行动条停止增长（能量、冷却与移动不受影响）',
+  morph: '巨兽变身（不可驱散）：射程切为 1 格近战、攻击 +7、受直接伤害固定减 3；18 拍到期退回常态并归契 10 拍、回能 +2',
+  morph_rest: '归契休整（不可驱散）：变身结束后持续 10 拍，期间无法再次变身',
   taunt: '嘲讽：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻',
   wound: '重伤：持有期间受到的所有回血效果治疗量减半',
   cover: '援护：所受直接伤害的 50% 转由存活的守护者代为承受',

@@ -14,7 +14,7 @@ const RAW_KEYS_RE = /\bst_[a-z0-9_]+|\bon_(applied|tick|expire|damaged|opportuni
 const STATUS_TOKEN_RE = /\b(prey|dawn|root|sewage|affliction|breach|ledger|vigil|quarry|lease|debt|ban|hack|appraise|oath|shepherd|appetite)\b/;
 
 test('26 个图鉴状态全部有纯中文名称与中文类别', () => {
-  assert.equal(STATUS_LIST.length, 5);
+  assert.equal(STATUS_LIST.length, 6);
   for (const status of STATUS_LIST) {
     const name = statusName(status.id);
     assert.match(name, /^[\u3400-\u9fff]+$/, `状态 ${status.id} 名称应为纯中文: ${name}`);
@@ -25,7 +25,7 @@ test('26 个图鉴状态全部有纯中文名称与中文类别', () => {
     assert.doesNotMatch(effectText, RAW_KEYS_RE);
     assert.doesNotMatch(effectText, /\b(gauge_shift|reflect_dmg|heal)\b/);
   }
-  assert.equal(Object.keys(STATUS_NAMES).length, 5);
+  assert.equal(Object.keys(STATUS_NAMES).length, 6);
 });
 
 test('类别映射覆盖图鉴类别与全部传统 mark 类别', () => {

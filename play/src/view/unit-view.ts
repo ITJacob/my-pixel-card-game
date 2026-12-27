@@ -1,7 +1,7 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import { TALENT_SLOT } from '../sim/constants.js';
 import type { Unit } from '../sim/types.js';
-import { PALETTE } from './palette.js';
+import { MORPH_COLOR, PALETTE } from './palette.js';
 import { categoryLabel } from './labels.js';
 import { unitVisualProfile, type UnitShapeKind as ShapeKind } from './appearance.js';
 
@@ -40,6 +40,14 @@ function hourglassPoints(): number[] {
   return [-16, -18, 16, -18, 6, -2, 16, 16, -16, 16, -6, -2];
 }
 
+function crescentPoints(): number[] {
+  return [4, -22, 16, -14, 18, -2, 14, 12, 2, 19, -8, 14, 4, 8, 6, -2, 2, -12, -8, -16];
+}
+
+function beastPoints(): number[] {
+  return starPoints(8, 25, 16, -Math.PI / 8);
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -51,6 +59,9 @@ export class UnitView {
   private readonly resourceText: Text;
   private readonly statusText: Text;
   private readonly castText: Text;
+  private readonly baseColor: number;
+  private readonly baseShape: ShapeKind;
+  private morphed = false;
   private ringLife = 0;
   private deathLife = 0;
   private deathStarted = false;
@@ -61,33 +72,12 @@ export class UnitView {
 
   constructor(private unit: Unit) {
     const { color, shape } = unitVisualProfile(unit.def.id, unit.team, unit.idx);
+    this.baseColor = color;
+    this.baseShape = shape;
     this.ring.visible = false;
     this.selectionRing.circle(0, 1, 29).fill({ color: PALETTE.gold, alpha: 0.16 }).stroke({ color: PALETTE.gold, width: 3 });
     this.selectionRing.visible = false;
-    this.body.ellipse(0, 16, 22, 8).fill({ color: PALETTE.ink, alpha: 0.18 });
-    if (shape === 'circle') this.body.circle(0, -2, 19).fill(color);
-    else if (shape === 'square') this.body.roundRect(-17, -19, 34, 34, 4).fill(color);
-    else if (shape === 'diamond') this.body.poly(polygonPoints(4, 23, -Math.PI / 2)).fill(color);
-    else if (shape === 'hex') this.body.poly(polygonPoints(6, 20)).fill(color);
-    else if (shape === 'pentagon') this.body.poly(polygonPoints(5, 21)).fill(color);
-    else if (shape === 'downTriangle') this.body.poly(polygonPoints(3, 23, Math.PI / 2)).fill(color);
-    else if (shape === 'star') this.body.poly(starPoints(5, 23, 11)).fill(color);
-    else if (shape === 'chevron') this.body.poly(chevronPoints()).fill(color);
-    else if (shape === 'cross') this.body.poly(crossPoints()).fill(color);
-    else if (shape === 'octa') this.body.poly(polygonPoints(8, 20, Math.PI / 8)).fill(color);
-    else if (shape === 'kite') this.body.poly(kitePoints()).fill(color);
-    else if (shape === 'hourglass') this.body.poly(hourglassPoints()).fill(color);
-    else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
-    this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
-
-    if (this.unit.def.line === 0) {
-      this.body.moveTo(-21, 12).lineTo(0, -27).lineTo(21, 12).stroke({ color: PALETTE.ink, width: 2.5, alpha: 0.55 });
-    } else {
-      this.body.roundRect(-24, -13, 48, 24, 7).stroke({ color: PALETTE.ink, width: 2, alpha: 0.5 });
-    }
-    this.body.circle(-6, -5, 2.5).fill(PALETTE.ink);
-    this.body.circle(6, -5, 2.5).fill(PALETTE.ink);
-    this.body.moveTo(-6, 6).lineTo(6, 6).stroke({ color: PALETTE.ink, width: 2 });
+    this.drawBody(false);
 
     this.label = new Text({
       text: this.unit.def.name ?? '单位',
@@ -110,6 +100,46 @@ export class UnitView {
     this.container.addChild(this.ring, this.selectionRing, this.body, this.bars, this.label, this.hpText, this.castText, this.resourceText, this.statusText);
   }
 
+  private drawBody(morphed: boolean): void {
+    this.body.clear();
+    const color = morphed ? MORPH_COLOR : this.baseColor;
+    const shape = this.baseShape;
+    this.body.ellipse(0, 16, morphed ? 26 : 22, morphed ? 9 : 8).fill({ color: PALETTE.ink, alpha: 0.18 });
+    if (morphed) {
+      this.body.circle(0, -2, 27).stroke({ color: PALETTE.gold, width: 3, alpha: 0.72 });
+      const pts = beastPoints();
+      this.body.poly(pts).fill(color);
+      this.body.poly(pts, true).stroke({ color: PALETTE.ink, width: 3 });
+      this.body.scale.set(1.2);
+    } else {
+      if (shape === 'circle') this.body.circle(0, -2, 19).fill(color);
+      else if (shape === 'square') this.body.roundRect(-17, -19, 34, 34, 4).fill(color);
+      else if (shape === 'diamond') this.body.poly(polygonPoints(4, 23, -Math.PI / 2)).fill(color);
+      else if (shape === 'hex') this.body.poly(polygonPoints(6, 20)).fill(color);
+      else if (shape === 'pentagon') this.body.poly(polygonPoints(5, 21)).fill(color);
+      else if (shape === 'downTriangle') this.body.poly(polygonPoints(3, 23, Math.PI / 2)).fill(color);
+      else if (shape === 'star') this.body.poly(starPoints(5, 23, 11)).fill(color);
+      else if (shape === 'chevron') this.body.poly(chevronPoints()).fill(color);
+      else if (shape === 'cross') this.body.poly(crossPoints()).fill(color);
+      else if (shape === 'octa') this.body.poly(polygonPoints(8, 20, Math.PI / 8)).fill(color);
+      else if (shape === 'kite') this.body.poly(kitePoints()).fill(color);
+      else if (shape === 'hourglass') this.body.poly(hourglassPoints()).fill(color);
+      else if (shape === 'crescent') this.body.poly(crescentPoints()).fill(color);
+      else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
+      this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
+      this.body.scale.set(1);
+    }
+
+    if (this.unit.def.line === 0) {
+      this.body.moveTo(-21, 12).lineTo(0, -27).lineTo(21, 12).stroke({ color: PALETTE.ink, width: 2.5, alpha: 0.55 });
+    } else {
+      this.body.roundRect(-24, -13, 48, 24, 7).stroke({ color: PALETTE.ink, width: 2, alpha: 0.5 });
+    }
+    this.body.circle(-6, -5, 2.5).fill(PALETTE.ink);
+    this.body.circle(6, -5, 2.5).fill(PALETTE.ink);
+    this.body.moveTo(-6, 6).lineTo(6, 6).stroke({ color: PALETTE.ink, width: 2 });
+  }
+
   private shapeOutline(shape: ShapeKind): number[] {
     if (shape === 'circle') return polygonPoints(24, 19);
     if (shape === 'square') return [-17, -19, 17, -19, 17, 15, -17, 15];
@@ -123,11 +153,18 @@ export class UnitView {
     if (shape === 'octa') return polygonPoints(8, 20, Math.PI / 8);
     if (shape === 'kite') return kitePoints();
     if (shape === 'hourglass') return hourglassPoints();
+    if (shape === 'crescent') return crescentPoints();
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 
   update(unit: Unit, castRemain: number, castSlot = -1, castSkillName = ''): void {
     this.unit = unit;
+    const nextMorphed = !this.previewMode && unit.alive && unit.statuses.some((s) => s.remain > 0 && s.category === 'morph');
+    if (nextMorphed !== this.morphed) {
+      this.morphed = nextMorphed;
+      this.drawBody(nextMorphed);
+      if (nextMorphed) this.spawnRing(PALETTE.gold);
+    }
     if (unit.alive) {
       this.container.visible = true;
       this.container.alpha = 1;

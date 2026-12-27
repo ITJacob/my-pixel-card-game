@@ -10,7 +10,7 @@ import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf } from './geometry.js';
 import { activeTaunter, choose, intentFor, nearestEnemy, primaryCastTarget, targetLost, totalShield, unitById } from './policy.js';
 import { lcg } from './rng.js';
-import { getStacks, queueStatusTrigger } from './statuses.js';
+import { effectiveRange, getStacks, queueStatusTrigger } from './statuses.js';
 import { statusById } from './content/index.js';
 import type {
   Battle, BattleSetup, BattleSummary, Cell, Choice, Intent, SubPhase, Team, TeamMetrics, Unit, UnitSetup,
@@ -145,7 +145,7 @@ function pickDest(battle: Battle, unit: Unit, target: Unit, occupied: Set<number
       if (key !== cellKey(unit.col, unit.row) && occupied.has(key)) continue;
       if (unit.line === 1 && !ownHalf(unit.team, row)) continue;
       const cell = { col, row };
-      if (hexDist(cell, target) > unit.def.range) continue;
+      if (hexDist(cell, target) > effectiveRange(unit)) continue;
       const score = hexDist(cell, unit) * 1000 + lrow(unit.team, row) * 10 + lcol(unit.team, col);
       if (score < bestScore) {
         bestScore = score;

@@ -4,7 +4,7 @@ import {
 } from './constants.js';
 import { assertBand, BAND_NAMES, describeBranch, predicateText, policyBandValue } from './describe.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, toCube } from './geometry.js';
-import { getStacks, hasAnyStatus } from './statuses.js';
+import { effectiveRange, getStacks, hasAnyStatus } from './statuses.js';
 import { unitHasBuff, unitHasDebuff } from './targeting.js';
 import { effectiveSkillForBranch, resolveBatch, selectVictims } from './targeting.js';
 import type {
@@ -194,7 +194,7 @@ function matchesZone(zone: Battle['zones'][number], unit: Unit, when?: Predicate
 
 export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
   always: () => true,
-  always_in_range: ({ unit, target }) => Boolean(targetSelectable(target) && hexDist(unit, target) <= unit.def.range),
+  always_in_range: ({ unit, target }) => Boolean(targetSelectable(target) && hexDist(unit, target) <= effectiveRange(unit)),
   night_shadow: ({ battle }) => battle.subPhase === 'evening' || battle.subPhase === 'midnight',
   peril: ({ battle, unit }) => unit.hpSnapshot * 100 < 50 * unit.maxHp || enemyCharging(battle, unit),
   all_of: ({ battle, unit, target, when, trace }) => (when?.conditions ?? []).every((item) => evalPredicate(battle, unit, target, item, trace)),
@@ -220,7 +220,7 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
     return target.hpSnapshot * 100 < pct * target.maxHp;
   },
   enemy_charging: ({ battle, unit }) => enemyCharging(battle, unit),
-  in_range: ({ unit, target }) => Boolean(targetSelectable(target) && hexDist(unit, target) <= unit.def.range),
+  in_range: ({ unit, target }) => Boolean(targetSelectable(target) && hexDist(unit, target) <= effectiveRange(unit)),
   distance_band: ({ unit, target, when }) => Boolean(targetSelectable(target)
     && hexDist(unit, target) >= (when?.min ?? DISTANCE_BAND[0])
     && hexDist(unit, target) <= (when?.max ?? DISTANCE_BAND[1])),
@@ -358,10 +358,10 @@ function validSkillAnchor(battle: Battle, unit: Unit, skill: SkillDef, sticky: U
       ? farthestEnemy(battle, unit)
       : (isSelectableBy(battle, unit.team, sticky) ? sticky : nearestEnemy(battle, unit));
     if (!anchor) return null;
-    if (!skill.ignoreRange && hexDist(unit, anchor) > unit.def.range) return null;
+    if (!skill.ignoreRange && hexDist(unit, anchor) > effectiveRange(unit)) return null;
     return anchor;
   }
-  if (!isSelectableBy(battle, unit.team, sticky) || hexDist(unit, sticky) > unit.def.range) return null;
+  if (!isSelectableBy(battle, unit.team, sticky) || hexDist(unit, sticky) > effectiveRange(unit)) return null;
   const victims = selectVictims(battle, unit, sticky, batch);
   if (!victims.length && !skill.effects.some((effect) => effect.onSelf || effect.onLowestAlly)) return null;
   return sticky;
@@ -376,7 +376,7 @@ export function choose(battle: Battle, unit: Unit, consumedSinks?: Set<string>):
   if (unit.statuses.some((st) => st.remain > 0 && st.category === 'stun')) return null;
   const disarmed = unit.statuses.some((st) => st.remain > 0 && st.category === 'disarm');
   const target = unitById(battle, unit.targetId);
-  const inBasicRange = Boolean(isSelectableBy(battle, unit.team, target) && hexDist(unit, target) <= unit.def.range);
+  const inBasicRange = Boolean(isSelectableBy(battle, unit.team, target) && hexDist(unit, target) <= effectiveRange(unit));
   const choices: Choice[] = [];
   if (inBasicRange && !disarmed) {
     choices.push({
