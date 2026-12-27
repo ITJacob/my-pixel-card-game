@@ -20,7 +20,7 @@ function dummy(id, col, row, hp = 500, atk = 0, line = 0, range = 1, rate = 0, t
   };
 }
 
-test('h13A full chain literals, describe text, silence badge, shop progression, visual profile, and catalog counts (64/33/24/31/26)', () => {
+test('h13A full chain literals, describe text, silence badge, shop progression, visual profile, and catalog counts (67/36/27/31/26)', () => {
   const hero = MVP_HEROES.h13A;
   assert.equal(hero.id, 'h13A');
   assert.equal(hero.name, '星轨庄家·定拍');
@@ -96,10 +96,10 @@ test('h13A full chain literals, describe text, silence badge, shop progression, 
 
   assert.deepEqual(unitVisualProfile('h13A', 0, 0), { color: 0x3e628f, shape: 'star' });
 
-  assert.equal(CODEX_CATALOG.length, 64);
-  assert.equal(PLAYABLE_CATALOG.length, 33);
+  assert.equal(CODEX_CATALOG.length, 67);
+  assert.equal(PLAYABLE_CATALOG.length, 36);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 24);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 27);
   assert.equal(STATUS_LIST.length, 26);
 
   const run = createRun(701);

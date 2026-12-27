@@ -1570,10 +1570,10 @@ export const LEGACY_SKILLS = [
     "target": {
       "side": "enemy",
       "pick": "nearest",
-      "limit": 3
+      "limit": 7
     },
     "shape": "line",
-    "length": 3,
+    "length": 7,
     "when": {
       "type": "facing_is"
     },
@@ -1823,7 +1823,7 @@ export const LEGACY_SKILLS = [
     "id": "sk_l1_surge",
     "displayName": "蓄势贯穿",
     "chainLevel": "L2",
-    "dmg": 32,
+    "dmg": 48,
     "cd": 12,
     "cost": 3,
     "castTime": 0,
@@ -1832,10 +1832,10 @@ export const LEGACY_SKILLS = [
     "target": {
       "side": "enemy",
       "pick": "nearest",
-      "limit": 2
+      "limit": 7
     },
     "shape": "line",
-    "length": 3,
+    "length": 7,
     "when": {
       "type": "meter_compare",
       "tier": "normal"
@@ -1843,7 +1843,7 @@ export const LEGACY_SKILLS = [
     "effects": [
       {
         "type": "damage",
-        "dmg": 32
+        "dmg": 48
       },
       {
         "type": "gauge_shift",

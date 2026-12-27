@@ -1,5 +1,5 @@
 import { COLS, ROWS } from './constants.js';
-import { cellKey, hexDist, lcol, lineCells, lrow, ringCells } from './geometry.js';
+import { cellKey, coneCells, hexDist, lcol, lineCells, lrow, ringCells } from './geometry.js';
 import type { BatchSpec, Battle, Effect, PolicyBranch, Shape, SkillDef, TargetSpec, Unit } from './types.js';
 
 export function effectiveSkillForBranch(skill: SkillDef, branch?: Pick<PolicyBranch, 'target' | 'shape' | 'radius' | 'length' | 'effects'>): SkillDef {
@@ -40,7 +40,7 @@ export function resolveBatch(skill: SkillDef | null): BatchSpec {
     shape,
     radius: shape === 'ring' ? (skill.radius ?? (aoe ? 1 : target.area?.n || 1)) : (skill.radius ?? 0),
     axis: skill.axis ?? null,
-    length: shape === 'line' ? (skill.length ?? 3) : (skill.length ?? 0),
+    length: (shape === 'line' || shape === 'cone') ? (skill.length ?? (shape === 'cone' ? 2 : 3)) : (skill.length ?? 0),
   };
 }
 
@@ -58,6 +58,9 @@ export function shapeKeys(unit: Unit, target: Unit, batch: BatchSpec): number[] 
     const center = batch.target.area?.center === 'self' ? unit : target;
     const radius = batch.radius && batch.radius > 0 ? batch.radius : (batch.target.area?.n || 1);
     return ringCells(center, radius).map((cell) => cellKey(cell.col, cell.row));
+  }
+  if (batch.shape === 'cone') {
+    return coneCells(unit, target, batch.length || 2).map((cell) => cellKey(cell.col, cell.row));
   }
   return lineCells(unit, target, batch.axis, batch.length || 3).map((cell) => cellKey(cell.col, cell.row));
 }
@@ -85,7 +88,11 @@ export function selectVictims(battle: Battle, unit: Unit, target: Unit, batch: B
 }
 
 const shapeWidth = (shape: Shape, batch: BatchSpec): number => (
-  shape === 'ring' ? 3 : shape === 'line' ? (batch.length || 3) : 1
+  shape === 'ring' || shape === 'cone'
+    ? 3
+    : shape === 'line'
+      ? Math.min(3, batch.length || 3)
+      : 1
 );
 
 export function narrowBatch(batch: BatchSpec, effect: Effect): BatchSpec {
@@ -105,7 +112,7 @@ export function narrowBatch(batch: BatchSpec, effect: Effect): BatchSpec {
     target,
     shape,
     radius: shape === 'ring' ? (batch.radius ?? 1) : 0,
-    length: shape === 'line' ? (batch.length ?? 3) : 0,
+    length: (shape === 'line' || shape === 'cone') ? (batch.length ?? (shape === 'cone' ? 2 : 3)) : 0,
   };
 }
 

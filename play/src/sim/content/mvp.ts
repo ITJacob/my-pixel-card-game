@@ -225,11 +225,11 @@ export const MVP_HERO_DATA = {
         "cd": 14,
         "cost": 3,
         "shape": "line",
-        "length": 3,
+        "length": 7,
         "target": {
           "side": "enemy",
           "pick": "stable",
-          "limit": 3
+          "limit": 7
         },
         "when": {
           "type": "in_zone"
@@ -1214,6 +1214,178 @@ export const MVP_HERO_DATA = {
             "bonusIfIsolated": 16,
             "bonusIfCategory": "disarm",
             "bonusDmg": 10
+          }
+        ]
+      }
+    ]
+  },
+  "h18A": {
+    "id": "h18A",
+    "faction": "派系·捌",
+    "name": "情报交易所·超载",
+    "line": 1,
+    "hp": 235,
+    "atk": 11,
+    "rate": 15,
+    "range": 3,
+    "talent": {
+      "id": "t18A",
+      "name": "充能中继",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 0,
+      "castTime": 0,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "self_energy_below",
+        "max": 8
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 12
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 0,
+          "energy": 3,
+          "onSelf": true
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 12,
+          "energy": 2,
+          "onLowestOtherAlly": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_18A",
+        "name": "冻流滞拍",
+        "chainLevel": "L2",
+        "prerequisite": "t18A",
+        "band": 2,
+        "cd": 11,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "enemy",
+          "pick": "nearest",
+          "limit": 2
+        },
+        "when": {
+          "type": "missing_category",
+          "category": "slow"
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 30
+          },
+          {
+            "type": "mark",
+            "category": "slow",
+            "ticks": 8
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": 3,
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_18A",
+        "name": "逆流抽薪",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_18A",
+        "band": 3,
+        "cd": 10,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "slow",
+              "minStacks": 1
+            },
+            {
+              "type": "meter_compare",
+              "tier": "common"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 24,
+            "bonusIfCategory": "slow",
+            "bonusDmg": 10
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": -3
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": 3,
+            "onSelf": true
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": 1,
+            "onLowestOtherAlly": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_18A",
+        "name": "全能超载",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_18A",
+        "band": 0,
+        "cd": 16,
+        "cost": 4,
+        "castTime": 0,
+        "shape": "cone",
+        "length": 2,
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "self_energy_at",
+          "min": 8
+        },
+        "spendAllEnergy": true,
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 30,
+            "perSpentEnergyDmg": 3
           }
         ]
       }

@@ -12,7 +12,7 @@ export function intentPreviewCells(battle: Battle, team: 0 | 1): Cell[] {
   for (const unit of battle.units) {
     if (!unit.alive || unit.team !== team || unit.intent.action !== 'skill') continue;
     const skill = unit.skills.find((item) => item?.id === unit.intent.skillId) ?? (unit.talent.id === unit.intent.skillId ? unit.talent : undefined);
-    if (!skill || (skill.shape !== 'ring' && skill.shape !== 'line')) continue;
+    if (!skill || (skill.shape !== 'ring' && skill.shape !== 'line' && skill.shape !== 'cone')) continue;
     const sticky = unitById(battle, unit.targetId) ?? unit;
     for (const key of shapeKeys(unit, sticky, resolveBatch(skill))) keys.add(key);
   }
@@ -20,7 +20,7 @@ export function intentPreviewCells(battle: Battle, team: 0 | 1): Cell[] {
     const unit = unitById(battle, cast.unitId);
     if (!unit?.alive || unit.team !== team) continue;
     const skill = cast.choice.skill;
-    if (!skill || (skill.shape !== 'ring' && skill.shape !== 'line')) continue;
+    if (!skill || (skill.shape !== 'ring' && skill.shape !== 'line' && skill.shape !== 'cone')) continue;
     const anchor = unitById(battle, cast.targetId) ?? unitById(battle, unit.targetId) ?? unit;
     for (const key of shapeKeys(unit, anchor, resolveBatch(skill))) keys.add(key);
   }

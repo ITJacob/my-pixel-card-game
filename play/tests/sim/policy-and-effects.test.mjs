@@ -217,6 +217,8 @@ test('MVP and effect.dmg skills discount per maxHits(batch) even on single targe
     effects: [{ type: 'damage', dmg: 18 }],
   });
   assert.equal(maxHits({ target: singleTargetSkill.target, shape: 'ring', radius: 1 }), 2);
+  assert.equal(maxHits({ target: { side: 'enemy', pick: 'stable', limit: 7 }, shape: 'line', length: 7 }), 3);
+  assert.equal(maxHits({ target: { side: 'enemy', pick: 'stable', limit: 2 }, shape: 'line', length: 2 }), 2);
   const setup = duelSetup(singleTargetSkill, instantSkill('single_victim', { effects: [] }));
   const battle = createBattle(108, setup);
   const attacker = battle.units[0];

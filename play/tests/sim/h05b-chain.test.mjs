@@ -66,6 +66,11 @@ test('h05B reworked literals restore pull on L2 and make L4 a snare-bonus ring f
   );
 
   for (const skill of [talent, l2, l3, l4]) assert.equal(skill.describe, describeSkill(skill));
+  assert.equal(l3.shape, 'line');
+  assert.equal(l3.length, 7);
+  assert.equal(l3.target.limit, 7);
+  assert.match(l3.describe, /7 格直线上所有敌人/);
+  assert.match(l3.describe, /22 点伤害/);
   assert.match(l2.describe, /拉拽 1 格/);
   assert.match(l2.describe, /不能自主移动/);
   assert.match(l4.describe, /22 点伤害/);
@@ -76,8 +81,8 @@ test('h05B reworked literals restore pull on L2 and make L4 a snare-bonus ring f
   assert.equal(predicateSummary(l2.when), '目标处于格域内 且 目标缺少「围困」');
   assert.doesNotMatch(predicateSummary(l2.when), /[A-Za-z]/);
 
-  assert.equal(CODEX_CATALOG.length, 64);
-  assert.equal(PLAYABLE_CATALOG.length, 33);
+  assert.equal(CODEX_CATALOG.length, 67);
+  assert.equal(PLAYABLE_CATALOG.length, 36);
   assert.equal(STATUS_LIST.length, 26);
   assert.ok(statusById('st_prey'));
   assert.equal(catalogPrice(PLAYABLE_CATALOG.find((entry) => entry.skill.id === l2.id)), 3);
@@ -122,6 +127,32 @@ test('L2 pulls target 1 hex closer, sets displacedTick, applies snare, and L4 de
   assert.equal(hp1PreL4 - e1.hp, 22, 'unsnared neighbor in ring takes 22 base');
   assert.equal(getStacks(e0, 'vulnerable'), 1, 'L4 marks hit enemies vulnerable');
   assert.equal(getStacks(e1, 'vulnerable'), 1, 'L4 marks neighbor vulnerable');
+});
+
+test('sk_l3_05B pierces enemies before, at, and behind in_zone target along 7-hex line for 22 dmg each', () => {
+  // Exact axial ray q = -1: (4,9) -> (3,7)[d=2] -> (2,5)[d=4] -> (1,3)[d=6]
+  const dummyHero = (id) => ({ ...hero, id, hp: 500, atk: 0, talent: passiveTalent(`${id}_t`) });
+  const battle = createBattle(24, {
+    teams: [
+      [{ hero, col: 4, row: 9, line: 1, talent, skills: [l2, l3, l4] }],
+      [
+        { hero: dummyHero('before'), col: 3, row: 5, line: 0, talent: passiveTalent('b_t'), skills: [] },
+        { hero: dummyHero('target'), col: 2, row: 5, line: 0, talent: passiveTalent('t_t'), skills: [] },
+        { hero: dummyHero('behind'), col: 1, row: 3, line: 1, talent: passiveTalent('bh_t'), skills: [] },
+      ],
+    ],
+  });
+  const [caster, before, target, behind] = battle.units;
+  battle.occ.delete(cellKey(before.col, before.row));
+  before.col = 3; before.row = 7;
+  battle.occ.add(cellKey(before.col, before.row));
+  battle.zones.push({ id: 'z_test', cells: new Set([cellKey(target.col, target.row)]), remain: 10, tick: -1, sourceTeam: 0, used: false });
+  caster.targetId = target.id;
+  assert.equal(evalWhen(battle, caster, l3.when), true);
+  castOn(battle, caster, l3, target, 1);
+  assert.equal(500 - before.hp, 22, 'enemy before target takes 22 dmg');
+  assert.equal(500 - target.hp, 22, 'target enemy takes 22 dmg');
+  assert.equal(500 - behind.hp, 22, 'enemy behind target takes 22 dmg');
 });
 
 test('snare locks self movement with moveDest null, keeps gauge and casting alive, allows external push, expires cleanly, caps at 1 stack', () => {
@@ -184,8 +215,14 @@ test('real h05B full rotation runs all 4 skills without basic attack starvation 
   assert.ok((l4Only.metrics[0].castsBySkill.sk_l4_05B ?? 0) >= 4);
 });
 
+function runWithOpening(heroId, startSeed = 99) {
+  let seed = startSeed;
+  while (!createRun(seed).opening.includes(heroId)) seed++;
+  return chooseOpeningHero(createRun(seed), heroId).state;
+}
+
 test('real shop chain visibility walks L2 -> L3 -> L4, supports retrain paths, and is exclusive to h05B', () => {
-  const state = chooseOpeningHero(createRun(99), 'h05B').state;
+  const state = runWithOpening('h05B', 99);
   const exclusiveIds = new Set(['sk_l2_05B', 'sk_l3_05B', 'sk_l4_05B']);
   const vis = (slots) => {
     const copy = structuredClone(state);

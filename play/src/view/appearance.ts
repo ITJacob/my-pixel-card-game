@@ -1,6 +1,6 @@
 import { FACTION_COLORS, HERO_COLORS } from './palette.js';
 
-export type UnitShapeKind = 'circle' | 'diamond' | 'hex' | 'pentagon' | 'square' | 'downTriangle' | 'shield' | 'star' | 'chevron';
+export type UnitShapeKind = 'circle' | 'diamond' | 'hex' | 'pentagon' | 'square' | 'downTriangle' | 'shield' | 'star' | 'chevron' | 'cross';
 
 const HERO_SHAPES: Record<string, UnitShapeKind> = {
   h04A: 'diamond',
@@ -11,6 +11,7 @@ const HERO_SHAPES: Record<string, UnitShapeKind> = {
   h22B: 'shield',
   h13A: 'star',
   h08A: 'chevron',
+  h18A: 'cross',
   h_breach: 'hex',
   em_scout: 'circle',
   em_archer: 'circle',

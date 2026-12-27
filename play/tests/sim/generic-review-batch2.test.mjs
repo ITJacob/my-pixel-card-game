@@ -22,9 +22,9 @@ function dummy(id, col, row, hp = 500, atk = 0, lineIdx = 0, skills = [null, nul
   };
 }
 
-test('L07/L08/L09 literals, describeSkill, standalone L2/L1 shop pricing and catalog counts (64/33/31/26)', () => {
-  assert.equal(CODEX_CATALOG.length, 64);
-  assert.equal(PLAYABLE_CATALOG.length, 33);
+test('L07/L08/L09 literals, describeSkill, standalone L2/L1 shop pricing and catalog counts (67/36/31/26)', () => {
+  assert.equal(CODEX_CATALOG.length, 67);
+  assert.equal(PLAYABLE_CATALOG.length, 36);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
   assert.equal(STATUS_LIST.length, 26);
 
@@ -59,9 +59,11 @@ test('L07/L08/L09 literals, describeSkill, standalone L2/L1 shop pricing and cat
   assert.equal(line.cd, 10);
   assert.equal(line.cost, 3);
   assert.equal(line.shape, 'line');
-  assert.equal(line.length, 3);
+  assert.equal(line.length, 7);
+  assert.equal(line.target.limit, 7);
   assert.equal(line.defaultPolicy, undefined);
   assert.equal(line.describe, describeSkill(line));
+  assert.match(line.describe, /7 格直线上所有敌人/);
   assert.match(line.describe, /15 点伤害/);
   assert.match(line.describe, /壁咚：追加 10 点撞伤/);
 
@@ -243,4 +245,36 @@ test('L09 sk_l1_line pierces collinear enemies for 15 dmg each, pushes 1 hex, se
   assert.equal(front.displacedTick, 1, 'displacedTick still recorded on blocked push');
   assert.ok(500 - front.hp >= 25, `front should take 15 + 10 wallSlam dmg (took ${500 - front.hp})`);
   assert.ok([blocker, side, side2].some((u) => 500 - u.hp >= 10), 'a blocking enemy should take at least 10 splash dmg');
+});
+
+test('L09 sk_l1_line on range-4 caster hits enemies before target (dist 2), at target (dist 4), and behind target (dist 6, 7) for 15 dmg each', () => {
+  // Exact axial ray q = -1: (4,9) -> (3,7)[d=2] -> (2,5)[d=4] -> (1,3)[d=6] -> (0,2)[d=7]
+  const casterDummy = dummy('caster', 4, 9, 500, 0, 1, [line, null, null, null]);
+  casterDummy.hero.range = 4;
+  const b = createBattle(303, {
+    teams: [
+      [casterDummy],
+      [
+        dummy('before', 3, 5, 500, 0, 0),
+        dummy('target', 2, 5, 500, 0, 0),
+        dummy('behind1', 1, 3, 500, 0, 1),
+        dummy('behind2', 0, 2, 500, 0, 1),
+      ],
+    ],
+  });
+  const [caster, before, target, behind1, behind2] = b.units;
+  b.occ.delete(before.row * 9 + before.col);
+  before.col = 3; before.row = 7;
+  b.occ.add(before.row * 9 + before.col);
+  caster.targetId = target.id;
+  for (const foe of [before, target, behind1, behind2]) {
+    foe.statuses.push({ id: 'legacy:snare', category: 'snare', remain: 5, stacks: 1 });
+  }
+  caster.energy = 10;
+  caster.gauge = GAUGE;
+  step(b);
+  assert.equal(500 - before.hp, 15, 'enemy before target (dist 2) takes 15 dmg');
+  assert.equal(500 - target.hp, 15, 'target enemy (dist 4) takes 15 dmg');
+  assert.equal(500 - behind1.hp, 15, 'enemy behind target (dist 6) takes 15 dmg');
+  assert.equal(500 - behind2.hp, 15, 'enemy behind target (dist 7) takes 15 dmg');
 });

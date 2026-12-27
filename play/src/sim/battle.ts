@@ -261,7 +261,8 @@ function advanceUnits(battle: Battle, order: Unit[]): void {
     const categories = new Set(unit.statuses.map((status) => status.category));
     battle.maxDistinctCategoriesOnUnit = Math.max(battle.maxDistinctCategoriesOnUnit, categories.size);
     if (categories.size >= 2) anyCoexist = true;
-    unit.gauge += unit.def.rate;
+    const slowed = unit.statuses.some((st) => st.remain > 0 && st.category === 'slow');
+    unit.gauge += slowed ? Math.max(1, Math.floor(unit.def.rate / 2)) : unit.def.rate;
     unit.energy = Math.min(ENERGY_MAX, unit.energy + 1);
     unit.talentCd = Math.max(0, unit.talentCd - 1);
     for (let slot = 0; slot < unit.cd.length; slot++) unit.cd[slot] = Math.max(0, unit.cd[slot] - 1);
@@ -407,7 +408,7 @@ function processCasts(battle: Battle): void {
       skillId: cast.choice.skill?.id ?? undefined,
       data: { slot: cast.choice.slot, band: cast.choice.band },
     });
-    resolveAction(battle, unit, cast.choice, target, true);
+    resolveAction(battle, unit, cast.choice, target, true, cast.spentEnergy);
   }
 }
 
@@ -507,10 +508,10 @@ export function step(battle: Battle): void {
         battle.wasted[unit.team]++;
         continue;
       }
-      payChoice(battle, unit, choice);
+      const spentEnergy = payChoice(battle, unit, choice);
       battle.casts.push({
         unitId: unit.id, choice, targetId: castTarget.id, remain: choice.skill.castTime ?? 0,
-        startedTick: battle.tick,
+        startedTick: battle.tick, spentEnergy,
       });
       unit.casting = choice.slot;
       battle.castStarted++;

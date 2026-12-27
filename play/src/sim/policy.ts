@@ -297,6 +297,8 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
   has_far_enemy: ({ battle, unit, when }) => battle.units.some((other) => (
     other.team !== unit.team && isSelectableBy(battle, unit.team, other) && hexDist(unit, other) >= (when?.min ?? 2)
   )),
+  self_energy_at: ({ unit, when }) => unit.energy >= (when?.min ?? 8),
+  self_energy_below: ({ unit, when }) => unit.energy < (when?.max ?? 8),
   chance: () => false,
 };
 

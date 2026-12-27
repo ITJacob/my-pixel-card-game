@@ -628,7 +628,7 @@ function effectTargets(battle: Battle, unit: Unit, sticky: Unit, effect: Effect,
   return selectVictims(battle, unit, sticky, narrowed);
 }
 
-export function payChoice(battle: Battle, unit: Unit, choice: Choice): void {
+export function payChoice(battle: Battle, unit: Unit, choice: Choice): number {
   for (const status of new Set(choice.statusRefs ?? [])) {
     if (status.remain > 0) {
       status.used = true;
@@ -642,7 +642,14 @@ export function payChoice(battle: Battle, unit: Unit, choice: Choice): void {
     zone.used = true;
   }
   if (choice.kind === 'skill' && choice.skill) {
-    unit.energy = Math.max(0, unit.energy - choice.skill.cost);
+    let spent = 0;
+    if (choice.skill.spendAllEnergy) {
+      spent = unit.energy;
+      unit.energy = 0;
+    } else {
+      spent = Math.min(unit.energy, choice.skill.cost);
+      unit.energy = Math.max(0, unit.energy - choice.skill.cost);
+    }
     if (choice.slot === TALENT_SLOT) {
       unit.talentCd = choice.skill.cd;
     } else if (choice.slot >= 0 && choice.slot < unit.cd.length) {
@@ -650,12 +657,14 @@ export function payChoice(battle: Battle, unit: Unit, choice: Choice): void {
       battle.slotCasts[choice.slot] = (battle.slotCasts[choice.slot] ?? 0) + 1;
     }
     battle.metrics[unit.team].castsBySkill[choice.skill.id] = (battle.metrics[unit.team].castsBySkill[choice.skill.id] ?? 0) + 1;
+    return spent;
   } else if (choice.kind === 'basic' && !battle.setup.noCdReset) {
     unit.talentCd = 0;
   }
+  return 0;
 }
 
-export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTarget?: Unit | null, paid = false): void {
+export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTarget?: Unit | null, paid = false, spentEnergyOverride?: number): void {
   const skill = choice.skill;
   const batch = resolveBatch(skill);
   const pickedEnemy = !castTarget && batch.target.side === 'enemy' && batch.target.pick === 'farthest'
@@ -664,7 +673,7 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
   const stickyEnemy = (castTarget && castTarget.team !== unit.team ? castTarget : null) ?? pickedEnemy ?? unitById(battle, unit.targetId);
   const target = castTarget ?? pickedEnemy ?? stickyEnemy ?? (batch.target.side === 'self' ? unit : null);
   if (!target?.alive) return;
-  if (!paid) payChoice(battle, unit, choice);
+  const spentEnergy = paid ? (spentEnergyOverride ?? skill?.cost ?? 0) : payChoice(battle, unit, choice);
   const effects = skill?.effects ?? [{ type: 'damage' as const }];
   const victims = skill ? selectVictims(battle, unit, target, batch) : [target];
   const prevPending = new Set(battle.pendingDeaths);
@@ -683,6 +692,7 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
       const missingHpBonus = effect.perMissingHpPct
         ? Math.round(Math.max(0, unit.maxHp - unit.hpSnapshot) * effect.perMissingHpPct / 100)
         : 0;
+      const spentBonus = effect.perSpentEnergyDmg ? spentEnergy * effect.perSpentEnergyDmg : 0;
       for (const victim of targets) {
         const categoryBonus = effect.bonusIfCategory && getStacks(victim, effect.bonusIfCategory) > 0 ? effect.bonusDmg ?? 0 : 0;
         const isolatedBonus = effect.bonusIfIsolated && !battle.units.some((other) => (
@@ -691,7 +701,7 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
           ? effect.bonusIfIsolated
           : 0;
         if (categoryBonus > 0) battle.metrics[unit.team].preyBonusHits++;
-        total += dealDamage(battle, unit, victim, per + stackBonus + shieldBonus + missingHpBonus + categoryBonus + isolatedBonus, false, false, false, Boolean(effect.pierceShield));
+        total += dealDamage(battle, unit, victim, per + stackBonus + shieldBonus + missingHpBonus + spentBonus + categoryBonus + isolatedBonus, false, false, false, Boolean(effect.pierceShield));
       }
     } else {
       for (const victim of targets) {

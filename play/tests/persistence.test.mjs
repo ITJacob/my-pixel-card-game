@@ -8,6 +8,7 @@ import {
 import {
   createRun, chooseOpeningHero, chooseEnemy, setHeroPosition, settleBattle, advanceAfterSettlement,
 } from '../.test-dist/run/index.js';
+import { MVP_HEROES } from '../.test-dist/sim/index.js';
 
 class MemoryStorage {
   constructor() {
@@ -158,9 +159,7 @@ test('run save validation checks team size, board cells, round range and history
 });
 
 function MVP_HEROES_TALENT(heroId) {
-  return {
-    h04A: 't04A', h05B: 't05B', h14A: 't14A', h15A: 't15A', h21A: 't21A', h22B: 't22B',
-  }[heroId] || 't04A';
+  return MVP_HEROES[heroId]?.talent.id ?? 't04A';
 }
 
 test('ended runs never stay in active save storage or enable continue', () => {

@@ -57,5 +57,23 @@ test('lineCells is mirror-symmetric across non-collinear even-step rays', () => 
         return `${back.col},${back.row}`;
       });
     assert.deepEqual(mirrored, forward, `ray (${from.col},${from.row})->(${to.col},${to.row}) must mirror symmetrically`);
+
+    const forward7 = lineCells(from, to, null, 7).map((cell) => `${cell.col},${cell.row}`);
+    const mirrored7 = lineCells(mirrorCell(from), mirrorCell(to), null, 7)
+      .map((cell) => {
+        const back = mirrorCell(cell);
+        return `${back.col},${back.row}`;
+      });
+    assert.deepEqual(mirrored7, forward7, `length-7 ray (${from.col},${from.row})->(${to.col},${to.row}) must mirror symmetrically`);
   }
+
+  // Verify length-7 ray includes cells before target (dist 1..3), target itself (dist 4), and behind target (dist 5..7)
+  const from = { col: 4, row: 9 };
+  const to = { col: 4, row: 5 };
+  const ray7 = lineCells(from, to, null, 7);
+  const dists = ray7.map((cell) => hexDist(from, cell));
+  assert.deepEqual(dists, [1, 2, 3, 4, 5, 6, 7], 'length-7 ray must step through every distance 1..7');
+  assert.ok(ray7.some((cell) => cell.col === to.col && cell.row === to.row), 'length-7 ray must include target cell');
+  assert.ok(ray7.some((cell) => hexDist(from, cell) < 4), 'length-7 ray must include cells before target');
+  assert.ok(ray7.some((cell) => hexDist(from, cell) > 4), 'length-7 ray must include cells behind target');
 });

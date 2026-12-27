@@ -21,9 +21,9 @@ function dummy(id, col, row, hp = 500, atk = 0, lineIdx = 0, skills = [null, nul
   };
 }
 
-test('L10/L11 v2/L12 literals, describeSkill, shop pricing (2/2/3), standalone L2 visibility, and catalog counts (64/33/31/26)', () => {
-  assert.equal(CODEX_CATALOG.length, 64);
-  assert.equal(PLAYABLE_CATALOG.length, 33);
+test('L10/L11 v2/L12 literals, describeSkill, shop pricing (2/2/3), standalone L2 visibility, and catalog counts (67/36/31/26)', () => {
+  assert.equal(CODEX_CATALOG.length, 67);
+  assert.equal(PLAYABLE_CATALOG.length, 36);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
   assert.equal(STATUS_LIST.length, 26);
 
@@ -58,10 +58,14 @@ test('L10/L11 v2/L12 literals, describeSkill, shop pricing (2/2/3), standalone L
   assert.equal(surge.band, 2);
   assert.equal(surge.cd, 12);
   assert.equal(surge.cost, 3);
-  assert.equal(surge.dmg, 32);
+  assert.equal(surge.dmg, 48);
+  assert.equal(surge.shape, 'line');
+  assert.equal(surge.length, 7);
+  assert.equal(surge.target.limit, 7);
   assert.equal(surge.defaultPolicy, undefined);
   assert.equal(surge.describe, describeSkill(surge));
   assert.match(surge.describe, /^生产档 · 当目标量表达到 40 点时：/);
+  assert.match(surge.describe, /7 格直线上所有敌人/);
   assert.match(surge.describe, /16 点伤害/);
   assert.match(surge.describe, /量表 -15/);
   assert.match(surge.describe, /血量比例最低的队友量表 \+18，能量 \+1/);
@@ -159,43 +163,51 @@ test('L11 v2 sk_l1_siege uses enemies_clustered: skips isolated foe, fires on 2 
   assert.equal(caster.cd[0], 11);
 });
 
-test('L12 sk_l1_surge skips below 40 gauge, pierces 2 collinear foes for 16 dmg/-15 gauge each, and feeds lowest HP ally +18 gauge/+1 energy', () => {
+test('L12 sk_l1_surge skips below 40 gauge, pierces enemies before/at/behind target along 7-hex line for 16 dmg/-15 gauge each, and feeds lowest HP ally +18 gauge/+1 energy', () => {
+  // Exact axial ray q = -1: (4,9) -> (3,7)[d=2] -> (2,5)[d=4] -> (1,3)[d=6]
   const b = createBattle(404, {
     teams: [
       [
-        dummy('caster', 4, 6, 500, 0, 0, [surge, null, null, null]),
-        dummy('ally', 4, 8, 200, 0, 1),
+        dummy('caster', 4, 9, 500, 0, 1, [surge, null, null, null], 0, 4),
+        dummy('ally', 4, 11, 200, 0, 1),
       ],
       [
-        dummy('e1', 4, 5, 500, 0, 0),
-        dummy('e2', 3, 4, 500, 0, 1),
+        dummy('before', 3, 5, 500, 0, 0),
+        dummy('target', 2, 5, 500, 0, 0),
+        dummy('behind', 1, 3, 500, 0, 1),
       ],
     ],
   });
   const caster = b.units[0];
   const ally = b.units[1];
-  const e1 = b.units[2];
-  const e2 = b.units[3];
+  const before = b.units[2];
+  const target = b.units[3];
+  const behind = b.units[4];
+  b.occ.delete(before.row * 9 + before.col);
+  before.col = 3; before.row = 7;
+  b.occ.add(before.row * 9 + before.col);
   ally.hp = ally.hpSnapshot = 80; // lowest HP% ally
   ally.gauge = 10;
   ally.energy = 2;
-  caster.targetId = e1.id;
+  caster.targetId = target.id;
   caster.energy = 10;
-  e1.statuses.push({ id: 'legacy:snare', category: 'snare', remain: 10, stacks: 1 });
-  e2.statuses.push({ id: 'legacy:snare', category: 'snare', remain: 10, stacks: 1 });
+  for (const foe of [before, target, behind]) {
+    foe.statuses.push({ id: 'legacy:snare', category: 'snare', remain: 10, stacks: 1 });
+  }
 
-  e1.gauge = 39;
+  target.gauge = 39;
   assert.equal(choose(b, caster)?.kind, 'basic', 'target gauge 39 < 40 must not trigger');
 
-  e1.gauge = 40;
-  e2.gauge = 40;
+  for (const foe of [before, target, behind]) foe.gauge = 40;
   assert.equal(choose(b, caster)?.skill?.id, 'sk_l1_surge');
   caster.gauge = GAUGE;
   step(b);
-  assert.equal(500 - e1.hp, 16);
-  assert.equal(500 - e2.hp, 16);
-  assert.equal(e1.gauge, 25);
-  assert.equal(e2.gauge, 25);
+  assert.equal(500 - before.hp, 16);
+  assert.equal(500 - target.hp, 16);
+  assert.equal(500 - behind.hp, 16);
+  assert.equal(before.gauge, 25);
+  assert.equal(target.gauge, 25);
+  assert.equal(behind.gauge, 25);
   assert.equal(ally.gauge, 28, 'lowest HP% ally receives +18 gauge');
   assert.ok(ally.energy >= 4, 'lowest HP% ally receives +1 energy (2 + 1 tick + 1 skill)');
   assert.equal(caster.cd[0], 12);

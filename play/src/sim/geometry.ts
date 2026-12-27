@@ -99,3 +99,24 @@ export function lineCells(from: Cell, to: Cell, axis?: CubeAxis | null, length =
   }
   return out.sort((x, y) => hexDist(from, x) - hexDist(from, y) || keyOf(x) - keyOf(y));
 }
+
+export function coneCells(from: Cell, to: Cell, length = 2): Cell[] {
+  const c = toCube(from);
+  const t = toCube(to);
+  const vq = t.q - c.q;
+  const vr = t.r - c.r;
+  const vs = t.s - c.s;
+  const maxDist = Math.max(0, length);
+  const out: Cell[] = [];
+  for (const cell of ringCells(to, maxDist)) {
+    const d = hexDist(to, cell);
+    if (d === 0) {
+      out.push(cell);
+      continue;
+    }
+    const p = toCube(cell);
+    const dot = (p.q - t.q) * vq + (p.r - t.r) * vr + (p.s - t.s) * vs;
+    if (dot > 0) out.push(cell);
+  }
+  return out.sort((a, b) => hexDist(to, a) - hexDist(to, b) || keyOf(a) - keyOf(b));
+}

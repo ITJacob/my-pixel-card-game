@@ -93,6 +93,7 @@ const HERO_SUMMARY = {
   h22B: '前排援护卖血反照链：天赋起手挂苦难反照；L2 代偿援护叠层并替血量最低的其他队友分担 50% 直接伤害（照常触发自身反甲）；L3 放血记账自扣 24 血（保底留 1 点）叠满反甲并重击推条；L4 本息反照在半血以下开启 6 拍锁血不死并按已损失生命 25% 反照清算。',
   h13A: '后排节拍穿盾连斩链：每次出手积累节拍；天赋第四响在 3 拍时无视护盾狙击并回能 +2、归零节拍；L2 快手加注加速推进节拍并自拉条 20；L3 封喉定音在 2 拍时精准点射并施加 6 拍沉默（打断吟唱、封技能与天赋）；L4 终局清台在 3 拍时轰出 44 点无视护盾重狙，击杀敌人立即重置冷却、返还 4 点能量并将节拍回填至 3 层。',
   h08A: '前排跃迁刺客链：天赋影步切入无视射程直跳最远敌人身旁并锁定；L2 匿影脱身进入 6 拍潜行（敌方单体索敌跳过自身并作废锁定自身的吟唱，仍受范围伤害）并自拉条 20；L3 卸刃断势施加 6 拍缴械（禁止普攻）并抽能 -2；L4 孤影绝杀在潜行或目标缴械时破隐背刺（孤立 +16、缴械 +10）并解除自身潜行。',
+  h18A: '中距能量打火机与扇面重炮链：天赋充能中继在能量低于 8 时 0 费自充 +3 并喂最低血队友 +12 条与 +2 能；L2 冻流滞拍双目标 8 拍迟缓（行动条增速减半）并自充 +3；L3 逆流抽薪抽敌 3 能反哺自身与队友并对迟缓目标追伤 +10；L4 全能超载耗尽全部能量轰出目标及身后 2 格扇面重炮（每实耗 1 能 +3 伤）。',
 };
 
 const FORBIDDEN_TERMS = [
@@ -150,6 +151,7 @@ function createBuilderHelpers(src) {
           effect.perSelfStack ? `自身每层${labels.categoryLabel(effect.perSelfStack.category)} +${effect.perSelfStack.bonus}` : '',
           effect.perSelfShieldPct ? `外加自身当前护盾 ${effect.perSelfShieldPct}%` : '',
           effect.perMissingHpPct ? `外加自身已损失生命 ${effect.perMissingHpPct}%` : '',
+          effect.perSpentEnergyDmg ? `每消耗 1 点能量再 +${effect.perSpentEnergyDmg}` : '',
         ].filter(Boolean);
         const dmgNoun = effect.pierceShield ? '无视护盾伤害' : '伤害';
         return { text: `每名命中目标受到 ${per} 点${dmgNoun}${extras.length ? `（${extras.join('；')}）` : ''}${scopeNote}`, step: `${effect.pierceShield ? '穿盾 ' : '伤害 '}${per}/人` };
@@ -171,7 +173,9 @@ function createBuilderHelpers(src) {
                 ? '（敌方单体索敌跳过自身并转火其他队友，仍受范围伤害）'
                 : effect.category === 'disarm'
                   ? '（禁止普攻，仍可移动与施放技能）'
-                  : effect.category === 'taunt'
+                  : effect.category === 'slow'
+                    ? '（每拍行动条增速减半，不封移动与出手）'
+                    : effect.category === 'taunt'
               ? '（打断吟唱，强制锁目标且只用普攻）'
               : effect.category === 'wound'
                 ? '（持有期间治疗量减半）'
@@ -483,9 +487,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 64, `skills=${payload.skills.length} (expected 64)`);
-  assert(payload.meta.shopSkillCount === 33 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 33 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 8, 'mvpHeroes must be 8');
+  assert(payload.skills.length === 67, `skills=${payload.skills.length} (expected 67)`);
+  assert(payload.meta.shopSkillCount === 36 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 36 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 9, 'mvpHeroes must be 9');
   assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -520,13 +524,13 @@ function runSelfChecks(payload, content) {
   const execute = skillById.get('sk_l1_execute');
   assert(execute && execute.inShop && execute.band === 3 && execute.chainTag === '链层 L1' && execute.price === 2 && execute.playerDesc.includes('26 点伤害') && execute.playerDesc.includes('重伤'), 'sk_l1_execute must be L1 wound finisher');
   const lineSkill = skillById.get('sk_l1_line');
-  assert(lineSkill && lineSkill.inShop && lineSkill.band === 3 && lineSkill.chainTag === '链层 L1' && lineSkill.price === 2 && lineSkill.playerDesc.includes('15 点伤害') && lineSkill.playerDesc.includes('壁咚'), 'sk_l1_line must be L1 line pierce with wallSlam');
+  assert(lineSkill && lineSkill.inShop && lineSkill.band === 3 && lineSkill.chainTag === '链层 L1' && lineSkill.price === 2 && lineSkill.playerDesc.includes('15 点伤害') && lineSkill.playerDesc.includes('7 格直线上所有敌人') && lineSkill.playerDesc.includes('壁咚'), 'sk_l1_line must be L1 full-line pierce with wallSlam');
   const reapSkill = skillById.get('sk_l1_reap');
   assert(reapSkill && reapSkill.inShop && reapSkill.band === 2 && reapSkill.chainTag === '链层 L1' && reapSkill.price === 2 && reapSkill.playerDesc.includes('近 8 拍内击杀过敌人') && reapSkill.playerDesc.includes('回复 16 点生命') && reapSkill.playerDesc.includes('量表 +25'), 'sk_l1_reap must be L1 on_kill snowball');
   const siegeSkill = skillById.get('sk_l1_siege');
   assert(siegeSkill && siegeSkill.inShop && siegeSkill.band === 3 && siegeSkill.chainTag === '链层 L1' && siegeSkill.price === 2 && siegeSkill.playerDesc.includes('18 点伤害') && siegeSkill.playerDesc.includes('围困') && siegeSkill.playerDesc.includes('量表 -15'), 'sk_l1_siege must be L1 cluster snare suppressor');
   const surgeSkill = skillById.get('sk_l1_surge');
-  assert(surgeSkill && surgeSkill.inShop && surgeSkill.band === 2 && surgeSkill.chainLevel === 'L2' && surgeSkill.chainTag === '链层 L2' && surgeSkill.price === 3 && surgeSkill.playerDesc.includes('16 点伤害') && surgeSkill.playerDesc.includes('量表 -15') && surgeSkill.playerDesc.includes('量表 +18'), 'sk_l1_surge must be standalone L2 tempo steal');
+  assert(surgeSkill && surgeSkill.inShop && surgeSkill.band === 2 && surgeSkill.chainLevel === 'L2' && surgeSkill.chainTag === '链层 L2' && surgeSkill.price === 3 && surgeSkill.playerDesc.includes('16 点伤害') && surgeSkill.playerDesc.includes('7 格直线上所有敌人') && surgeSkill.playerDesc.includes('量表 -15') && surgeSkill.playerDesc.includes('量表 +18'), 'sk_l1_surge must be standalone L2 full-line tempo steal');
   const phaseSkill = skillById.get('sk_l1_phase');
   assert(phaseSkill && phaseSkill.inShop && phaseSkill.band === 1 && phaseSkill.bandTag.includes('布设') && phaseSkill.chainTag === '链层 L1' && phaseSkill.price === 2 && phaseSkill.playerDesc.includes('12 点伤害') && phaseSkill.playerDesc.includes('地面格域') && phaseSkill.playerDesc.includes('24 点护盾'), 'sk_l1_phase must be L1 day shield + zone setup');
   const nightfallSkill = skillById.get('sk_l1_nightfall');
@@ -542,7 +546,7 @@ function runSelfChecks(payload, content) {
   const h05bL3 = skillById.get('sk_l3_05B');
   const h05bL4 = skillById.get('sk_l4_05B');
   assert(h05bL2 && h05bL2.inShop && h05bL2.price === 3 && h05bL2.playerDesc.includes('不能自主移动') && h05bL2.playerDesc.includes('拉拽'), 'sk_l2_05B pull + snare note missing');
-  assert(h05bL3 && h05bL3.inShop && h05bL3.price === 5 && h05bL3.playerDesc.includes('22 点伤害'), 'sk_l3_05B per-target damage 22 expected');
+  assert(h05bL3 && h05bL3.inShop && h05bL3.price === 5 && h05bL3.playerDesc.includes('22 点伤害') && h05bL3.playerDesc.includes('7 格直线上所有敌人'), 'sk_l3_05B per-target damage 22 full-line expected');
   assert(h05bL4 && h05bL4.inShop && h05bL4.price === 8 && h05bL4.playerDesc.includes('易伤') && h05bL4.playerDesc.includes('围困'), 'sk_l4_05B ring snare bonus + vulnerable expected');
   const h14aL2 = skillById.get('sk_l2_14A');
   const h14aL3 = skillById.get('sk_l3_14A');
@@ -580,6 +584,12 @@ function runSelfChecks(payload, content) {
   assert(h08aL2 && h08aL2.inShop && h08aL2.price === 3 && h08aL2.chainLevel === 'L2' && h08aL2.playerDesc.includes('潜行') && h08aL2.playerDesc.includes('量表 +20'), 'sk_l2_08A stealth boost in shop at 3 expected');
   assert(h08aL3 && h08aL3.inShop && h08aL3.price === 5 && h08aL3.chainLevel === 'L3' && h08aL3.playerDesc.includes('缴械') && h08aL3.playerDesc.includes('能量 -2'), 'sk_l3_08A disarm energy drain in shop at 5 expected');
   assert(h08aL4 && h08aL4.inShop && h08aL4.price === 8 && h08aL4.chainLevel === 'L4' && h08aL4.playerDesc.includes('无其他友军') && h08aL4.playerDesc.includes('解除自身'), 'sk_l4_08A isolated backstab in shop at 8 expected');
+  const h18aL2 = skillById.get('sk_l2_18A');
+  const h18aL3 = skillById.get('sk_l3_18A');
+  const h18aL4 = skillById.get('sk_l4_18A');
+  assert(h18aL2 && h18aL2.inShop && h18aL2.price === 3 && h18aL2.chainLevel === 'L2' && h18aL2.playerDesc.includes('迟缓') && h18aL2.playerDesc.includes('能量 +3'), 'sk_l2_18A slow + energy in shop at 3 expected');
+  assert(h18aL3 && h18aL3.inShop && h18aL3.price === 5 && h18aL3.chainLevel === 'L3' && h18aL3.playerDesc.includes('迟缓') && h18aL3.playerDesc.includes('能量 -3'), 'sk_l3_18A energy siphon in shop at 5 expected');
+  assert(h18aL4 && h18aL4.inShop && h18aL4.price === 8 && h18aL4.chainLevel === 'L4' && h18aL4.playerDesc.includes('扇面') && h18aL4.playerDesc.includes('耗尽自身全部能量'), 'sk_l4_18A cone overload in shop at 8 expected');
   assert(statusById.get('st_prey') && statusById.get('st_prey').producedBy === '当前无直接产出', 'st_prey should have no direct producer after H02 v2');
 
   for (const s of payload.skills) {

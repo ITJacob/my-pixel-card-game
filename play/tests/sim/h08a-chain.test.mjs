@@ -20,7 +20,7 @@ function dummy(id, col, row, hp = 500, atk = 0, line = 0, range = 1, rate = 0, t
   };
 }
 
-test('h08A full chain literals, describe text, stealth/disarm badges, visual profile, shop progression, and catalog counts (64/33/24/31/26)', () => {
+test('h08A full chain literals, describe text, stealth/disarm badges, visual profile, shop progression, and catalog counts (67/36/27/31/26)', () => {
   const hero = MVP_HEROES.h08A;
   assert.equal(hero.id, 'h08A');
   assert.equal(hero.name, '命运掮客·切影');
@@ -88,10 +88,10 @@ test('h08A full chain literals, describe text, stealth/disarm badges, visual pro
 
   assert.deepEqual(unitVisualProfile('h08A', 0, 0), { color: 0x465266, shape: 'chevron' });
 
-  assert.equal(CODEX_CATALOG.length, 64);
-  assert.equal(PLAYABLE_CATALOG.length, 33);
+  assert.equal(CODEX_CATALOG.length, 67);
+  assert.equal(PLAYABLE_CATALOG.length, 36);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 24);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 27);
   assert.equal(STATUS_LIST.length, 26);
 
   const run = createRun(808);

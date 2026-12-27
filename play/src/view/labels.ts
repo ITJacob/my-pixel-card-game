@@ -26,6 +26,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   silence: '沉默',
   untargetable: '潜行',
   disarm: '缴械',
+  slow: '迟缓',
   taunt: '嘲讽',
   wound: '重伤',
   cover: '援护',
@@ -93,6 +94,7 @@ const CATEGORY_HINTS: Record<string, string> = {
   silence: '沉默：打断吟唱，不能施放主动技能与天赋，仍可移动与普攻',
   untargetable: '潜行：敌方单体索敌跳过自身并转火其他队友（仍受范围伤害）',
   disarm: '缴械：禁止普攻（也无法靠普攻重置天赋冷却），仍可移动与施放技能',
+  slow: '迟缓：每拍行动条增速减半（向下取整），仍可移动与出手',
   taunt: '嘲讽：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻',
   wound: '重伤：持有期间受到的所有回血效果治疗量减半',
   cover: '援护：所受直接伤害的 50% 转由存活的守护者代为承受',
@@ -113,6 +115,7 @@ const SHAPE_LABELS: Record<string, string> = {
   single: '单体',
   ring: '环形范围',
   line: '直线范围',
+  cone: '扇面范围',
 };
 
 const STRING_WHEN_LABELS: Record<string, string> = {
@@ -141,6 +144,8 @@ const STRING_WHEN_LABELS: Record<string, string> = {
   cadence_at: '自身节拍达到阈值',
   cadence_below: '自身节拍低于阈值',
   has_far_enemy: '存在远处敌人',
+  self_energy_at: '自身能量达到阈值',
+  self_energy_below: '自身能量低于阈值',
   chance: '概率条件恒不触发',
 };
 
@@ -183,6 +188,8 @@ const REASON_LABELS: Record<string, string> = {
   cadence_at: '自身节拍达标',
   cadence_below: '自身节拍未满',
   has_far_enemy: '存在远处敌人',
+  self_energy_at: '自身能量达标',
+  self_energy_below: '自身能量低于阈值',
 };
 
 export function bandLabel(skill: SkillDef): string {
@@ -259,6 +266,7 @@ export function targetText(target?: TargetSpec | null, shape?: string, radius?: 
   if (areaN > 0 && areaN < 99) scope = `${target.area?.center === 'self' ? '自身' : '目标'}周围 ${areaN} 格内的`;
   else if (shape === 'ring') scope = `目标周围 ${radius && radius > 0 ? radius : 1} 环内的`;
   else if (shape === 'line') scope = '共线方向上的';
+  else if (shape === 'cone') scope = `目标及身后 ${radius && radius > 0 ? radius : 2} 格扇面内的`;
   return `${scope}${pickLabel(target.pick)}${sideLabel(target.side)} ${countText}`;
 }
 
@@ -290,6 +298,8 @@ export function predicateSummary(when: SkillDef['when']): string {
     case 'cadence_at': return `自身节拍达到 ${when.min ?? 3} 层`;
     case 'cadence_below': return `自身节拍低于 ${when.max ?? 2} 层`;
     case 'has_far_enemy': return `存在相隔至少 ${when.min ?? 2} 格的敌人`;
+    case 'self_energy_at': return `自身能量达到 ${when.min ?? 8} 点`;
+    case 'self_energy_below': return `自身能量低于 ${when.max ?? 8} 点`;
     case 'phase_is': {
       const raw = when.phase ?? when.value;
       if (raw === 'dawn') return '当前是黎明';
@@ -353,6 +363,7 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       if (effect.perSelfStack) extras.push(`自身每层「${categoryLabel(effect.perSelfStack.category)}」额外 +${effect.perSelfStack.bonus}`);
       if (effect.perSelfShieldPct) extras.push(`外加自身当前护盾 ${effect.perSelfShieldPct}% 的伤害`);
       if (effect.perMissingHpPct) extras.push(`外加自身已损失生命 ${effect.perMissingHpPct}% 的伤害`);
+      if (effect.perSpentEnergyDmg) extras.push(`每消耗 1 点能量额外 +${effect.perSpentEnergyDmg}`);
       if (extras.length) text += `（${extras.join('；')}）`;
       break;
     }
@@ -378,7 +389,9 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
               ? '（敌方单体索敌跳过自身并转火其他队友，仍受范围伤害）'
               : effect.category === 'disarm'
                 ? '（禁止普攻，仍可移动与施放技能）'
-                : effect.category === 'taunt'
+                : effect.category === 'slow'
+                  ? '（每拍行动条增速减半，不封移动与出手）'
+                  : effect.category === 'taunt'
             ? '（打断吟唱，强制锁目标且只用普攻）'
             : effect.category === 'wound'
               ? '（治疗量减半）'
