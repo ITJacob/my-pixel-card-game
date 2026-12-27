@@ -22,9 +22,9 @@ function dummy(id, col, row, hp = 500, atk = 0, lineIdx = 0, skills = [null, nul
   };
 }
 
-test('L07/L08/L09 literals, describeSkill, standalone L2/L1 shop pricing and catalog counts (58/27/31/26)', () => {
-  assert.equal(CODEX_CATALOG.length, 58);
-  assert.equal(PLAYABLE_CATALOG.length, 27);
+test('L07/L08/L09 literals, describeSkill, standalone L2/L1 shop pricing and catalog counts (61/30/31/26)', () => {
+  assert.equal(CODEX_CATALOG.length, 61);
+  assert.equal(PLAYABLE_CATALOG.length, 30);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
   assert.equal(STATUS_LIST.length, 26);
 

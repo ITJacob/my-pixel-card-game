@@ -20,9 +20,9 @@ function dummyHero(id = 'legacy_dummy') {
   return { ...hero, id, hp: 200000, atk: 0, talent: t, chain: [] };
 }
 
-test('L01/L02/L03 + legacy sk_f* cleanup + H02..H06 batches: catalog shopPool split is 27 in shop and 31 outside while codex stays 58', () => {
-  assert.equal(CODEX_CATALOG.length, 58);
-  assert.equal(PLAYABLE_CATALOG.length, 27);
+test('L01/L02/L03 + legacy sk_f* cleanup + H02..H07 batches: catalog shopPool split is 30 in shop and 31 outside while codex stays 61', () => {
+  assert.equal(CODEX_CATALOG.length, 61);
+  assert.equal(PLAYABLE_CATALOG.length, 30);
   assert.equal(CODEX_CATALOG.filter((entry) => !entry.shopPool).length, 31);
   assert.equal(SHOP_EXCLUDED_SKILL_IDS.size, 25);
   assert.ok(SHOP_EXCLUDED_SKILL_IDS.has('sk_f04_courier') && SHOP_EXCLUDED_SKILL_IDS.has('sk_f09_bank'));

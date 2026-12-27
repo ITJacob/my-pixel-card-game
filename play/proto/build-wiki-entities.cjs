@@ -56,6 +56,7 @@ function loadRuntimeSources() {
 const EFFECT_CN = {
   damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态挂载',
   gauge_shift: '量表', heal: '治疗', shield: '护盾', reflect_dmg: '反震', detonate_category: '类别引爆',
+  spread_status: '传染', amplify_stacks: '催化', self_damage: '自损', cadence_shift: '节拍',
 };
 
 const STACK_POLICY_CN = {
@@ -90,6 +91,7 @@ const HERO_SUMMARY = {
   h15A: '前排护盾嘲讽坦：天赋扎根并套 18 点护盾；L2 根墙引火震伤 2 格内至多 3 敌并施加 8 拍嘲讽（打断吟唱、强制锁目标且只用普攻）+ 套 28 点厚盾；L3 棘根震地 1 格贴身群伤 22（目标带嘲讽 +10）；L4 磐石盾撞在自身护盾至少 20 点时轰出 20 + 当前护盾 100% 重击并眩晕 4 拍。',
   h21A: '中距毒燃传染链：污水每 4 拍按层持续腐蚀扣血；天赋点火并附 8 拍重伤（治疗量减半）；L2 腐水漫溢叠层并将污水与重伤传染给周围 1 格内至多 2 名其他敌人；L3 催化发酵令污水层数翻倍（封顶 5 层）并刷新时长；L4 仓爆清算在目标至少 3 层污水时环形引爆清仓。',
   h22B: '前排援护卖血反照链：天赋起手挂苦难反照；L2 代偿援护叠层并替血量最低的其他队友分担 50% 直接伤害（照常触发自身反甲）；L3 放血记账自扣 24 血（保底留 1 点）叠满反甲并重击推条；L4 本息反照在半血以下开启 6 拍锁血不死并按已损失生命 25% 反照清算。',
+  h13A: '后排节拍穿盾连斩链：每次出手积累节拍；天赋第四响在 3 拍时无视护盾狙击并回能 +2、归零节拍；L2 快手加注加速推进节拍并自拉条 20；L3 封喉定音在 2 拍时精准点射并施加 6 拍沉默（打断吟唱、封技能与天赋）；L4 终局清台在 3 拍时轰出 44 点无视护盾重狙，击杀敌人立即重置冷却、返还 4 点能量并将节拍回填至 3 层。',
 };
 
 const FORBIDDEN_TERMS = [
@@ -147,7 +149,8 @@ function createBuilderHelpers(src) {
           effect.perSelfShieldPct ? `外加自身当前护盾 ${effect.perSelfShieldPct}%` : '',
           effect.perMissingHpPct ? `外加自身已损失生命 ${effect.perMissingHpPct}%` : '',
         ].filter(Boolean);
-        return { text: `每名命中目标受到 ${per} 点伤害${extras.length ? `（${extras.join('；')}）` : ''}${scopeNote}`, step: `伤害 ${per}/人` };
+        const dmgNoun = effect.pierceShield ? '无视护盾伤害' : '伤害';
+        return { text: `每名命中目标受到 ${per} 点${dmgNoun}${extras.length ? `（${extras.join('；')}）` : ''}${scopeNote}`, step: `${effect.pierceShield ? '穿盾 ' : '伤害 '}${per}/人` };
       }
       case 'displace':
         if (effect.dir === 'swap') return { text: `与目标交换位置${scopeNote}`, step: '换位' };
@@ -160,7 +163,9 @@ function createBuilderHelpers(src) {
           ? '（持有期间不能自主移动）'
           : effect.category === 'stun'
             ? '（不能移动也不能出手）'
-            : effect.category === 'taunt'
+            : effect.category === 'silence'
+              ? '（打断吟唱，不能施放技能与天赋，仍可移动与普攻）'
+              : effect.category === 'taunt'
               ? '（打断吟唱，强制锁目标且只用普攻）'
               : effect.category === 'wound'
                 ? '（持有期间治疗量减半）'
@@ -176,10 +181,15 @@ function createBuilderHelpers(src) {
       case 'hex_zone':
         return { text: `写入持续 ${effect.ticks ?? 1} 拍的格域${scopeNote}`, step: `格域 ${effect.ticks ?? 1}拍` };
       case 'gauge_shift': {
-        const parts = [`量表 ${signed(effect.gauge)}`];
+        const parts = [];
+        if ((effect.gauge ?? 0) !== 0 || (!effect.energy && !effect.cd)) parts.push(`量表 ${signed(effect.gauge)}`);
         if (effect.energy) parts.push(`能量 ${signed(effect.energy)}`);
         if (effect.cd) parts.push(`冷却 ${signed(effect.cd)}`);
-        return { text: `${parts.join('，')}${scopeNote}`, step: `量表 ${signed(effect.gauge)}` };
+        return { text: `${parts.join('，')}${scopeNote}`, step: parts[0] };
+      }
+      case 'cadence_shift': {
+        const amt = effect.amount ?? 0;
+        return { text: `节拍 ${signed(amt)}${scopeNote}`, step: `节拍 ${signed(amt)}` };
       }
       case 'heal':
         return { text: `回复生命 ${effect.amount ?? 0}${scopeNote}`, step: `治疗 ${effect.amount ?? 0}` };
@@ -465,9 +475,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 58, `skills=${payload.skills.length} (expected 58)`);
-  assert(payload.meta.shopSkillCount === 27 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 27 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 6, 'mvpHeroes must be 6');
+  assert(payload.skills.length === 61, `skills=${payload.skills.length} (expected 61)`);
+  assert(payload.meta.shopSkillCount === 30 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 30 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 7, 'mvpHeroes must be 7');
   assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -550,6 +560,12 @@ function runSelfChecks(payload, content) {
   assert(h22bL2 && h22bL2.inShop && h22bL2.price === 3 && h22bL2.chainLevel === 'L2' && h22bL2.playerDesc.includes('援护'), 'sk_l2_22B cover in shop at 3 expected');
   assert(h22bL3 && h22bL3.inShop && h22bL3.price === 5 && h22bL3.chainLevel === 'L3' && h22bL3.playerDesc.includes('扣除 24 点生命'), 'sk_l3_22B self_damage in shop at 5 expected');
   assert(h22bL4 && h22bL4.inShop && h22bL4.price === 8 && h22bL4.chainLevel === 'L4' && h22bL4.playerDesc.includes('锁血不死'), 'sk_l4_22B undying in shop at 8 expected');
+  const h13aL2 = skillById.get('sk_l2_13A');
+  const h13aL3 = skillById.get('sk_l3_13A');
+  const h13aL4 = skillById.get('sk_l4_13A');
+  assert(h13aL2 && h13aL2.inShop && h13aL2.price === 3 && h13aL2.chainLevel === 'L2' && h13aL2.playerDesc.includes('节拍 +1') && h13aL2.playerDesc.includes('量表 +20'), 'sk_l2_13A cadence boost in shop at 3 expected');
+  assert(h13aL3 && h13aL3.inShop && h13aL3.price === 5 && h13aL3.chainLevel === 'L3' && h13aL3.playerDesc.includes('沉默') && h13aL3.playerDesc.includes('22 点伤害'), 'sk_l3_13A silence sniper in shop at 5 expected');
+  assert(h13aL4 && h13aL4.inShop && h13aL4.price === 8 && h13aL4.chainLevel === 'L4' && h13aL4.playerDesc.includes('无视护盾') && h13aL4.playerDesc.includes('重置本技能冷却'), 'sk_l4_13A pierceShield onKillReset in shop at 8 expected');
   assert(statusById.get('st_prey') && statusById.get('st_prey').producedBy === '当前无直接产出', 'st_prey should have no direct producer after H02 v2');
 
   for (const s of payload.skills) {

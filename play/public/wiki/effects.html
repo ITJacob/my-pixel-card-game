@@ -77,7 +77,7 @@
 
       <section aria-labelledby="closed-set">
         <h2 id="closed-set">先定性：什么是闭集</h2>
-        <p>效果是「行为命中后写入什么」的封闭枚举，不是数值加成表。封闭的意义：新技能只能换<strong>机制动词</strong>，不能靠抬倍率造差异。下列 10 个效果类型（含护盾与壁咚碰撞）已在正式客户端 <span class="mono">play/src/sim/effects.ts</span> 实装。<cite class="source">play/src/sim/types.ts · effects.ts</cite></p>
+        <p>效果是「行为命中后写入什么」的封闭枚举，不是数值加成表。封闭的意义：新技能只能换<strong>机制动词</strong>，不能靠抬倍率造差异。下列 11 个核心效果类型（含护盾、节拍推进与壁咚碰撞）已在正式客户端 <span class="mono">play/src/sim/effects.ts</span> 实装。<cite class="source">play/src/sim/types.ts · effects.ts</cite></p>
       </section>
 
       <section aria-labelledby="five-types">
@@ -92,7 +92,7 @@
                 <th scope="row"><span id="damage">damage</span> 伤害 <span class="tag tag--accent">直接伤害</span></th>
                 <td>目标 HP 与伤害统计</td>
                 <td>技能结算期扣 HP；失活在 tick 边界统一落账</td>
-                <td>按目标与形状命中；每目标按 <span class="mono">round(dmg / min(byShape, limit))</span> 折价，支持 <span class="mono">bonusIfCategory</span> / <span class="mono">perSelfStack</span> / <span class="mono">perSelfShieldPct</span>（按自身当前护盾百分比额外追加伤害），受绝对护壁阻挡时免疫并记格挡</td>
+                <td>按目标与形状命中；每目标按 <span class="mono">round(dmg / min(byShape, limit))</span> 折价，支持 <span class="mono">bonusIfCategory</span> / <span class="mono">perSelfStack</span> / <span class="mono">perSelfShieldPct</span>（按自身当前护盾百分比额外追加伤害）/ <span class="mono">perMissingHpPct</span> / <span class="mono">pierceShield</span>（无视护盾直扣生命），受绝对护壁阻挡时免疫并记格挡</td>
               </tr>
               <tr>
                 <th scope="row"><span id="displace">displace</span> 位移</th>
@@ -123,6 +123,12 @@
                 <td>量表（并可指定能量 / 冷却修正）</td>
                 <td>tick 边界写入</td>
                 <td>己方或敌方单体；不写 HP、不改承伤；支持成员指定作用对象</td>
+              </tr>
+              <tr>
+                <th scope="row"><span id="cadence-shift">cadence_shift</span> 节拍推进</th>
+                <td>单位节拍层数（<span class="mono">cadence</span>）</td>
+                <td>tick 边界写入</td>
+                <td>搭配每次出手的自动 +1 节拍与 <span class="mono">resetCadence</span> / <span class="mono">onKillReset</span> 组成节拍节奏循环</td>
               </tr>
               <tr>
                 <th scope="row"><span id="heal">heal</span> 治疗 <span class="tag tag--accent">HP 恢复</span></th>

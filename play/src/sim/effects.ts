@@ -39,12 +39,13 @@ function applyResolvedDamage(
   amount: number,
   isReflect: boolean,
   isDot: boolean,
+  pierceShield = false,
 ): number {
   if (!target.alive) return 0;
   const passiveDmg = isReflect || isDot;
   let hpDamage = amount;
   let absorbed = 0;
-  if (hpDamage > 0 && target.shields.length > 0) {
+  if (!pierceShield && hpDamage > 0 && target.shields.length > 0) {
     for (const sh of target.shields) {
       if (hpDamage <= 0) break;
       if (sh.remain <= 0 || sh.amount <= 0) continue;
@@ -88,6 +89,7 @@ export function dealDamage(
   isReflect = false,
   isDot = false,
   isDerived = false,
+  pierceShield = false,
 ): number {
   if (!victim.alive) return 0;
   const passiveDmg = isReflect || isDot;
@@ -105,17 +107,17 @@ export function dealDamage(
     if (guardian?.alive && guardian !== victim && guardian.team === victim.team) {
       const redirected = Math.floor(applied / 2);
       if (redirected > 0) {
-        const selfTaken = applyResolvedDamage(battle, attacker, victim, applied - redirected, false, false);
+        const selfTaken = applyResolvedDamage(battle, attacker, victim, applied - redirected, false, false, pierceShield);
         emit(battle, {
           type: 'DamageRedirected', unitId: victim.id, targetId: guardian.id, team: victim.team, value: redirected,
           data: { attackerId: attacker.id },
         });
-        const guardTaken = applyResolvedDamage(battle, attacker, guardian, redirected, false, false);
+        const guardTaken = applyResolvedDamage(battle, attacker, guardian, redirected, false, false, pierceShield);
         return selfTaken + guardTaken;
       }
     }
   }
-  return applyResolvedDamage(battle, attacker, victim, applied, isReflect, isDot);
+  return applyResolvedDamage(battle, attacker, victim, applied, isReflect, isDot, pierceShield);
 }
 
 type DisplacePlan =
@@ -318,6 +320,8 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
       interruptUnitCasts(battle, target, '被嘲讽打断');
     } else if (effect.category === 'stun') {
       interruptUnitCasts(battle, target, '被眩晕打断');
+    } else if (effect.category === 'silence') {
+      interruptUnitCasts(battle, target, '被沉默打断');
     }
   } else if (effect.type === 'mount_status') {
     mountStatus(battle, target, effect.statusId ?? '', { sourceId: caster.id });
@@ -326,6 +330,13 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
     emit(battle, {
       type: 'GaugeShifted', unitId: target.id, team: target.team, value,
       data: { energy: effect.energy ?? 0, cd: effect.cd ?? 0 },
+    });
+  } else if (effect.type === 'cadence_shift') {
+    const delta = effect.amount ?? 0;
+    target.cadence = Math.max(0, target.cadence + delta);
+    emit(battle, {
+      type: 'CadenceShifted', unitId: target.id, team: target.team, value: target.cadence,
+      data: { delta },
     });
   } else if (effect.type === 'heal') {
     if (isDying(battle, target)) return;
@@ -417,10 +428,38 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
   }
 }
 
+export function flushKillResets(battle: Battle): void {
+  const resets = battle.pendingKillResets.splice(0);
+  for (const item of resets) {
+    const unit = unitById(battle, item.unitId);
+    if (!unit || isDying(battle, unit)) continue;
+    if (item.reset.resetCd) {
+      if (item.slot === TALENT_SLOT) unit.talentCd = 0;
+      else if (item.slot >= 0 && item.slot < unit.cd.length) unit.cd[item.slot] = 0;
+    }
+    if (item.reset.refundEnergy) {
+      unit.energy = Math.min(ENERGY_MAX, unit.energy + item.reset.refundEnergy);
+    }
+    if (item.reset.setCadence !== undefined) {
+      unit.cadence = Math.max(0, item.reset.setCadence);
+    }
+    emit(battle, {
+      type: 'SkillReset', unitId: unit.id, team: unit.team, skillId: item.skillId,
+      data: {
+        slot: item.slot,
+        resetCd: Boolean(item.reset.resetCd),
+        refundEnergy: item.reset.refundEnergy ?? 0,
+        cadence: unit.cadence,
+      },
+    });
+  }
+}
+
 export function flushEffects(battle: Battle): void {
   const pendings = battle.pendingEffects.splice(0);
   const plans = planDisplacements(battle, pendings);
   for (let i = 0; i < pendings.length; i++) applyNonDamage(battle, pendings[i], plans[i]);
+  flushKillResets(battle);
 }
 
 function immediateEffect(battle: Battle, pending: PendingEffect): void {
@@ -572,6 +611,8 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
   if (!paid) payChoice(battle, unit, choice);
   const effects = skill?.effects ?? [{ type: 'damage' as const }];
   const victims = skill ? selectVictims(battle, unit, target, batch) : [target];
+  const prevPending = new Set(battle.pendingDeaths);
+  const prevDead = new Set(battle.units.filter((u) => !u.alive).map((u) => u.id));
   const queuedEffects: PendingEffect[] = [];
   let total = 0;
   for (const effect of effects) {
@@ -589,7 +630,7 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
       for (const victim of targets) {
         const categoryBonus = effect.bonusIfCategory && getStacks(victim, effect.bonusIfCategory) > 0 ? effect.bonusDmg ?? 0 : 0;
         if (categoryBonus > 0) battle.metrics[unit.team].preyBonusHits++;
-        total += dealDamage(battle, unit, victim, per + stackBonus + shieldBonus + missingHpBonus + categoryBonus);
+        total += dealDamage(battle, unit, victim, per + stackBonus + shieldBonus + missingHpBonus + categoryBonus, false, false, false, Boolean(effect.pierceShield));
       }
     } else {
       for (const victim of targets) {
@@ -600,6 +641,20 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
           queuedEffects.push(pending);
         }
       }
+    }
+  }
+  if (skill?.resetCadence) unit.cadence = 0;
+  else unit.cadence += 1;
+  if (skill?.onKillReset) {
+    const scoredKill = battle.units.some((u) => (
+      u.team !== unit.team && (
+        (!prevPending.has(u.id) && battle.pendingDeaths.includes(u.id) && battle.deathAttackers.get(u.id) === unit.id)
+        || (battle.killMode === 'immediate' && !prevDead.has(u.id) && !u.alive)
+      )
+    ));
+    if (scoredKill) {
+      battle.pendingKillResets.push({ unitId: unit.id, skillId: skill.id, slot: choice.slot, reset: skill.onKillReset });
+      if (battle.immediateEffects) flushKillResets(battle);
     }
   }
   if (battle.firstHit[unit.team] === null && total > 0) battle.firstHit[unit.team] = battle.tick;

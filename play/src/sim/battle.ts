@@ -60,7 +60,7 @@ function createUnit(source: UnitSetup, team: Team, idx: number): Unit {
     id: `${team}-${source.hero.id}-${idx}`,
     team, idx, def: source.hero, col: source.col, row: source.row, line: source.line,
     hp: source.hero.hp, maxHp: source.hero.hp, hpSnapshot: source.hero.hp, shieldSnapshot: 0,
-    gauge: 0, energy: ENERGY_START,
+    gauge: 0, energy: ENERGY_START, cadence: 0,
     talent, talentCd: 0, talentPolicy: source.talentPolicy ?? null,
     cd: [0, 0, 0, 0], skills,
     policies: Array.from({ length: 4 }, (_, slot) => source.policies?.[slot] ?? null),
@@ -90,7 +90,7 @@ export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
     occ: new Set(units.map((unit) => cellKey(unit.col, unit.row))), zones: [], log: [], ended: null,
     flip: setup.flip ?? false, killMode: setup.killMode ?? 'deferred',
     immediateEffects: setup.immediateEffects ?? false,
-    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], casts: [],
+    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], casts: [],
     consumedSinks: new Set(), deathAttackers: new Map(),
     ward: setup.enemyWard ? {
       active: true, breachCategory: setup.enemyWard.breachCategory, brokenTick: null, blockedHits: 0,
@@ -361,15 +361,17 @@ function voidInvalidCasts(battle: Battle): void {
     touched.add(cast.unitId);
     const taunted = Boolean(unit && activeTaunter(battle, unit));
     const stunned = Boolean(unit && unit.statuses.some((st) => st.remain > 0 && st.category === 'stun'));
+    const silenced = Boolean(unit && unit.statuses.some((st) => st.remain > 0 && st.category === 'silence'));
     const invalid = !unit?.alive || unit.hp <= 0 || isPendingDeath(battle, unit.id)
       || taunted
       || stunned
+      || silenced
       || !target || targetLost(battle, unit, target) || target.hp <= 0 || isPendingDeath(battle, target.id);
     if (invalid) {
       battle.castVoid++;
       emit(battle, {
         type: 'CastVoided', unitId: cast.unitId, targetId: cast.targetId, team: unit?.team,
-        skillId: cast.choice.skill?.id ?? undefined, reason: taunted ? '被嘲讽打断' : stunned ? '被眩晕打断' : '施法者或目标已失效',
+        skillId: cast.choice.skill?.id ?? undefined, reason: taunted ? '被嘲讽打断' : stunned ? '被眩晕打断' : silenced ? '被沉默打断' : '施法者或目标已失效',
         data: { slot: cast.choice.slot },
       });
       continue;
@@ -550,7 +552,7 @@ export function getSnapshot(battle: Battle) {
     })),
     units: battle.units.map((unit) => ({
       id: unit.id, team: unit.team, idx: unit.idx, col: unit.col, row: unit.row, line: unit.line,
-      hp: unit.hp, maxHp: unit.maxHp, hpSnapshot: unit.hpSnapshot, gauge: unit.gauge, energy: unit.energy,
+      hp: unit.hp, maxHp: unit.maxHp, hpSnapshot: unit.hpSnapshot, gauge: unit.gauge, energy: unit.energy, cadence: unit.cadence,
       talentId: unit.talent.id, talentCd: unit.talentCd, talentPolicy: unit.talentPolicy,
       cd: [...unit.cd], skills: unit.skills.map((skill) => skill?.id ?? null), policies: [...unit.policies],
       targetId: unit.targetId, alive: unit.alive, statuses: unit.statuses,

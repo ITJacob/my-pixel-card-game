@@ -35,7 +35,7 @@ export interface BatchSpec {
 
 export type EffectType = 'damage' | 'displace' | 'hex_zone' | 'mark' | 'mount_status'
   | 'gauge_shift' | 'heal' | 'reflect_dmg' | 'detonate_category' | 'shield'
-  | 'spread_status' | 'amplify_stacks' | 'self_damage';
+  | 'spread_status' | 'amplify_stacks' | 'self_damage' | 'cadence_shift';
 
 export type ShapeSpec = Omit<BatchSpec, 'target'>;
 
@@ -71,6 +71,7 @@ export interface Effect {
   multiplier?: number;
   onLowestOtherAlly?: boolean;
   perMissingHpPct?: number;
+  pierceShield?: boolean;
 }
 
 export type SubPhase = 'dawn' | 'morning' | 'noon' | 'dusk' | 'evening' | 'midnight';
@@ -83,7 +84,7 @@ export type PredicateType =
   | 'on_kill' | 'dead_count' | 'has_status' | 'has_mark' | 'has_category' | 'missing_category'
   | 'category_below' | 'category_eq' | 'self_has_category' | 'self_category_below' | 'self_category_eq'
   | 'self_hp_below' | 'ally_hp_below' | 'has_ally_category' | 'ally_missing_category'
-  | 'self_has_shield' | 'chance';
+  | 'self_has_shield' | 'cadence_at' | 'cadence_below' | 'chance';
 
 interface PredicateFields {
   window?: number;
@@ -148,6 +149,8 @@ export interface SkillDef {
   chainLevel?: 'L0' | 'L1' | 'L2' | 'L3' | 'L4';
   fx?: string;
   presentation?: { fx?: string };
+  resetCadence?: boolean;
+  onKillReset?: { resetCd?: boolean; refundEnergy?: number; setCadence?: number };
 }
 
 export interface StatusDef {
@@ -261,6 +264,7 @@ export interface Unit {
   shieldSnapshot: number;
   gauge: number;
   energy: number;
+  cadence: number;
   talent: SkillDef;
   talentCd: number;
   talentPolicy: string | null;
@@ -299,6 +303,13 @@ export interface PendingTrigger {
   attackerId: string | null;
   statusId: string;
   stacks: number;
+}
+
+export interface PendingKillReset {
+  unitId: string;
+  skillId: string;
+  slot: number;
+  reset: NonNullable<SkillDef['onKillReset']>;
 }
 
 export interface WardState {
@@ -363,6 +374,7 @@ export interface Battle {
   pendingDeaths: string[];
   pendingEffects: PendingEffect[];
   pendingTriggers: PendingTrigger[];
+  pendingKillResets: PendingKillReset[];
   casts: CastInstance[];
   consumedSinks: Set<string>;
   deathAttackers: Map<string, string>;

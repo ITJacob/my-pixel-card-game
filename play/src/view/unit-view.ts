@@ -14,6 +14,16 @@ function polygonPoints(sides: number, radius: number, rotation = -Math.PI / 2): 
   return points;
 }
 
+function starPoints(spikes = 5, outerR = 23, innerR = 11, rotation = -Math.PI / 2): number[] {
+  const points: number[] = [];
+  for (let i = 0; i < spikes * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const angle = rotation + (Math.PI * i) / spikes;
+    points.push(Math.cos(angle) * r, Math.sin(angle) * r - 2);
+  }
+  return points;
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -41,6 +51,7 @@ export class UnitView {
     else if (shape === 'hex') this.body.poly(polygonPoints(6, 20)).fill(color);
     else if (shape === 'pentagon') this.body.poly(polygonPoints(5, 21)).fill(color);
     else if (shape === 'downTriangle') this.body.poly(polygonPoints(3, 23, Math.PI / 2)).fill(color);
+    else if (shape === 'star') this.body.poly(starPoints(5, 23, 11)).fill(color);
     else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
     this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
 
@@ -81,6 +92,7 @@ export class UnitView {
     if (shape === 'hex') return polygonPoints(6, 20);
     if (shape === 'pentagon') return polygonPoints(5, 21);
     if (shape === 'downTriangle') return polygonPoints(3, 23, Math.PI / 2);
+    if (shape === 'star') return starPoints(5, 23, 11);
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 
@@ -134,7 +146,8 @@ export class UnitView {
     this.statusText.text = entries.slice(0, 3).map(([category, info]) => `${categoryLabel(category)}×${info.stacks}·${info.remain}拍`).join(' ') + (entries.length > 3 ? '…' : '');
     this.hpText.text = shieldTotal > 0 ? `${Math.ceil(unit.hp)}+${Math.ceil(shieldTotal)}` : `${Math.ceil(unit.hp)}`;
     const cds = [unit.talentCd, ...unit.cd].filter((value) => value > 0).slice(0, 2);
-    this.resourceText.text = `能 ${unit.energy} · 冷 ${cds.length ? cds.join('/') : '就绪'}`;
+    const cadenceNote = unit.talent.id === 't13A' || unit.cadence > 0 ? ` · 拍${unit.cadence}` : '';
+    this.resourceText.text = `能 ${unit.energy} · 冷 ${cds.length ? cds.join('/') : '就绪'}${cadenceNote}`;
   }
 
   private spawnRing(color: number): void {

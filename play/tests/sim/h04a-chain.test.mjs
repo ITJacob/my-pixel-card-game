@@ -70,8 +70,8 @@ test('h04A single-chain literals include wallSlam on talent and ring waybill spr
   const entry3 = PLAYABLE_CATALOG.find((entry) => entry.skill.id === 'sk_l3_04A');
   assert.ok(entry3 && entry3.chainLevel === 'L3' && entry3.chainRoot === 't04A');
   assert.equal(catalogPrice(entry3), 5);
-  assert.equal(PLAYABLE_CATALOG.length, 27);
-  assert.equal(CODEX_CATALOG.length, 58);
+  assert.equal(PLAYABLE_CATALOG.length, 30);
+  assert.equal(CODEX_CATALOG.length, 61);
 });
 
 test('talent push wallSlam triggers on wall or blocking enemy, sets displacedTick, stuns target and splashes waybill onto blocker', () => {
@@ -221,8 +221,14 @@ test('waybill mark is pure signal with max 1 stack and no autonomous damage', ()
   assert.equal(enemy.hp, hpStart);
 });
 
+function runWithOpening(heroId, startSeed = 99) {
+  let seed = startSeed;
+  while (!createRun(seed).opening.includes(heroId)) seed++;
+  return chooseOpeningHero(createRun(seed), heroId).state;
+}
+
 test('real shop chain visibility walks L2 -> L3 -> L4, refills lower tiers on retrain, and is exclusive to h04A', () => {
-  let state = chooseOpeningHero(createRun(99), 'h04A').state;
+  let state = runWithOpening('h04A', 99);
   state.roster.h05B = { ...structuredClone(state.roster.h04A), heroId: 'h05B', slots: [null, null, null, null] };
   const exclusiveIds = new Set(['sk_l2_04A', 'sk_l3_04A', 'sk_l4_04A']);
   const vis = (slots) => {
@@ -242,7 +248,7 @@ test('real shop chain visibility walks L2 -> L3 -> L4, refills lower tiers on re
 });
 
 test('same hero can never be bought twice in Run and hero offers never repeat owned heroes', () => {
-  let state = chooseOpeningHero(createRun(99), 'h04A').state;
+  let state = runWithOpening('h04A', 99);
   state.mode = 'preparation';
   state.gold = 1000;
   const forged = { ...state, shop: [...state.shop, { id: 'dup-h04A', kind: 'hero', heroId: 'h04A', price: 30 }] };

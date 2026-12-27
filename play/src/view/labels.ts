@@ -13,7 +13,7 @@ export const BAND_NAMES = ['反制', '布设', '生产', '兑现', '基础'];
 const EFFECT_NAMES: Record<string, string> = {
   damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态',
   gauge_shift: '量表', heal: '治疗', shield: '护盾', reflect_dmg: '反震', detonate_category: '引爆',
-  spread_status: '传染', amplify_stacks: '催化', self_damage: '自损',
+  spread_status: '传染', amplify_stacks: '催化', self_damage: '自损', cadence_shift: '节拍',
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -23,6 +23,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   snare: '围困',
   vulnerable: '易伤',
   stun: '眩晕',
+  silence: '沉默',
   taunt: '嘲讽',
   wound: '重伤',
   cover: '援护',
@@ -87,6 +88,7 @@ const CATEGORY_HINTS: Record<string, string> = {
   breach: '破壁类别，用于破除绝对护壁',
   snare: '围困定身：持有期间不能自主移动（外力推拉仍生效）',
   stun: '眩晕：持有期间不能自主移动，也不能普攻或施放技能',
+  silence: '沉默：打断吟唱，不能施放主动技能与天赋，仍可移动与普攻',
   taunt: '嘲讽：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻',
   wound: '重伤：持有期间受到的所有回血效果治疗量减半',
   cover: '援护：所受直接伤害的 50% 转由存活的守护者代为承受',
@@ -132,6 +134,8 @@ const STRING_WHEN_LABELS: Record<string, string> = {
   not_in_zone: '目标不在格域内',
   target_selectable: '目标可被选取',
   self_has_shield: '自身拥有足够护盾',
+  cadence_at: '自身节拍达到阈值',
+  cadence_below: '自身节拍低于阈值',
   chance: '概率条件恒不触发',
 };
 
@@ -171,6 +175,8 @@ const REASON_LABELS: Record<string, string> = {
   in_zone: '目标处于格域',
   not_in_zone: '目标不在格域内',
   self_has_shield: '自身护盾达标',
+  cadence_at: '自身节拍达标',
+  cadence_below: '自身节拍未满',
 };
 
 export function bandLabel(skill: SkillDef): string {
@@ -274,6 +280,8 @@ export function predicateSummary(when: SkillDef['when']): string {
     case 'has_ally_category': return `有友方带有「${cat}」`;
     case 'ally_missing_category': return `有友方缺少「${cat}」`;
     case 'self_has_shield': return (when.min ?? 1) > 1 ? `自身护盾至少 ${when.min} 点` : '自身拥有护盾';
+    case 'cadence_at': return `自身节拍达到 ${when.min ?? 3} 层`;
+    case 'cadence_below': return `自身节拍低于 ${when.max ?? 2} 层`;
     case 'phase_is': {
       const raw = when.phase ?? when.value;
       if (raw === 'dawn') return '当前是黎明';
@@ -330,7 +338,7 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
     case 'damage': {
       const raw = effect.dmg ?? skill?.dmg;
       const per = skill && raw !== undefined ? (raw <= 0 ? 0 : Math.max(1, Math.round(raw / maxHits(resolveBatch(skill))))) : raw;
-      text = per === undefined ? '基础攻击伤害' : `每名命中目标受到 ${per} 点伤害`;
+      text = per === undefined ? `基础${effect.pierceShield ? '无视护盾' : '攻击'}伤害` : `每名命中目标受到 ${per} 点${effect.pierceShield ? '无视护盾' : ''}伤害`;
       const extras: string[] = [];
       if (effect.bonusIfCategory) extras.push(`目标带「${categoryLabel(effect.bonusIfCategory)}」时额外 +${effect.bonusDmg ?? 0}`);
       if (effect.perSelfStack) extras.push(`自身每层「${categoryLabel(effect.perSelfStack.category)}」额外 +${effect.perSelfStack.bonus}`);
@@ -355,7 +363,9 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
         ? '（持有期间不能自主移动）'
         : effect.category === 'stun'
           ? '（不能移动也不能出手）'
-          : effect.category === 'taunt'
+          : effect.category === 'silence'
+            ? '（打断吟唱，不能施放技能与天赋，仍可移动与普攻）'
+            : effect.category === 'taunt'
             ? '（打断吟唱，强制锁目标且只用普攻）'
             : effect.category === 'wound'
               ? '（治疗量减半）'
@@ -370,9 +380,19 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
     case 'hex_zone':
       text = `在${(effect.radius ?? 0) >= 1 ? '目标周围 1 环' : '目标格'}铺出格域（持续 ${effect.ticks ?? 1} 拍）`;
       break;
-    case 'gauge_shift':
-      text = `量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`;
+    case 'gauge_shift': {
+      const parts: string[] = [];
+      if ((effect.gauge ?? 0) !== 0 || (!effect.energy && !effect.cd)) parts.push(`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`);
+      if (effect.energy) parts.push(`能量 ${effect.energy > 0 ? '+' : ''}${effect.energy}`);
+      if (effect.cd) parts.push(`冷却 ${effect.cd > 0 ? '+' : ''}${effect.cd}`);
+      text = parts.join('，');
       break;
+    }
+    case 'cadence_shift': {
+      const amt = effect.amount ?? 0;
+      text = `节拍 ${amt >= 0 ? '+' : ''}${amt}`;
+      break;
+    }
     case 'heal':
       text = `治疗 ${effect.amount ?? effect.dmg ?? 0}`;
       break;

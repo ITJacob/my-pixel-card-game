@@ -63,8 +63,8 @@ test('h14A reworked literals: independent dawn, energy talent, heal+shield L2, 3
   assert.match(l4.describe, /白天/);
   assert.match(l4.describe, /护盾/);
 
-  assert.equal(CODEX_CATALOG.length, 58);
-  assert.equal(PLAYABLE_CATALOG.length, 27);
+  assert.equal(CODEX_CATALOG.length, 61);
+  assert.equal(PLAYABLE_CATALOG.length, 30);
   assert.equal(STATUS_LIST.length, 26);
   for (const [skill, root, level, price] of [
     [l2, 't14A', 'L2', 3], [l3, 't14A', 'L3', 5], [l4, 't14A', 'L4', 8],
@@ -223,8 +223,14 @@ test('talent grants +1 energy alongside dawn potion and gauge +8', () => {
   assert.equal(mate.energy, 4);
 });
 
+function runWithOpening(heroId, startSeed = 99) {
+  let seed = startSeed;
+  while (!createRun(seed).opening.includes(heroId)) seed++;
+  return chooseOpeningHero(createRun(seed), heroId).state;
+}
+
 test('real shop chain visibility walks L2 -> L3 -> L4 and real refresh+buy climbs the chain', () => {
-  const state = chooseOpeningHero(createRun(99), 'h14A').state;
+  const state = runWithOpening('h14A', 99);
   const exclusiveIds = new Set(['sk_l2_14A', 'sk_l3_14A', 'sk_l4_14A']);
   const vis = (slots) => {
     const copy = structuredClone(state);
@@ -236,7 +242,7 @@ test('real shop chain visibility walks L2 -> L3 -> L4 and real refresh+buy climb
   assert.deepEqual(vis([l2.id, l3.id, null, null]), ['sk_l4_14A']);
   assert.deepEqual(vis([l2.id, l3.id, l4.id, null]), []);
 
-  let shopState = { ...chooseOpeningHero(createRun(777), 'h14A').state, mode: 'preparation', gold: 1000 };
+  let shopState = { ...runWithOpening('h14A', 777), mode: 'preparation', gold: 1000 };
   const want = [l2.id, l3.id, l4.id];
   const expectedPaid = [3, 5, 8];
   for (let k = 0; k < 3; k++) {

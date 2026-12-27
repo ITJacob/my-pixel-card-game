@@ -907,10 +907,156 @@ export const MVP_HERO_DATA = {
             "ticks": 6,
             "onSelf": true
           },
+        {
+          "type": "damage",
+          "dmg": 16,
+          "perMissingHpPct": 25
+        }
+      ]
+    }
+  ]
+  },
+  "h13A": {
+    "id": "h13A",
+    "faction": "派系·陆",
+    "name": "星轨庄家·定拍",
+    "line": 1,
+    "hp": 210,
+    "atk": 14,
+    "rate": 16,
+    "range": 4,
+    "talent": {
+      "id": "t13A",
+      "name": "第四响",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 2,
+      "cd": 0,
+      "cost": 2,
+      "castTime": 0,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "cadence_at",
+        "min": 3
+      },
+      "resetCadence": true,
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 24,
+          "pierceShield": true
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 0,
+          "energy": 2,
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_13A",
+        "name": "快手加注",
+        "chainLevel": "L2",
+        "prerequisite": "t13A",
+        "band": 1,
+        "cd": 10,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "cadence_below",
+          "max": 2
+        },
+        "effects": [
           {
             "type": "damage",
-            "dmg": 16,
-            "perMissingHpPct": 25
+            "dmg": 14
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 20,
+            "onSelf": true
+          },
+          {
+            "type": "cadence_shift",
+            "amount": 1,
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_13A",
+        "name": "封喉定音",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_13A",
+        "band": 3,
+        "cd": 12,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "cadence_at",
+          "min": 2
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 22
+          },
+          {
+            "type": "mark",
+            "category": "silence",
+            "ticks": 6
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_13A",
+        "name": "终局清台",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_13A",
+        "band": 0,
+        "cd": 16,
+        "cost": 4,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "cadence_at",
+          "min": 3
+        },
+        "resetCadence": true,
+        "onKillReset": {
+          "resetCd": true,
+          "refundEnergy": 4,
+          "setCadence": 3
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 44,
+            "pierceShield": true
           }
         ]
       }

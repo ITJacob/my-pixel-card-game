@@ -274,6 +274,8 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
   ally_missing_category: ({ battle, unit, when }) => battle.units.some((ally) => ally.alive && ally.team === unit.team
     && getStacks(ally, when?.category ?? '') === 0),
   self_has_shield: ({ unit, when }) => unit.shieldSnapshot >= (when?.min ?? 1),
+  cadence_at: ({ unit, when }) => unit.cadence >= (when?.min ?? 3),
+  cadence_below: ({ unit, when }) => unit.cadence < (when?.max ?? 2),
   chance: () => false,
 };
 
@@ -334,6 +336,10 @@ export function choose(battle: Battle, unit: Unit, consumedSinks?: Set<string>):
   if (activeTaunter(battle, unit)) {
     const basic = choices[0];
     return basic ? { ...basic, reason: `${BAND_NAMES[4]}档·被嘲讽强制普攻` } : null;
+  }
+  if (unit.statuses.some((st) => st.remain > 0 && st.category === 'silence')) {
+    const basic = choices[0];
+    return basic ? { ...basic, reason: `${BAND_NAMES[4]}档·被沉默仅可普攻` } : null;
   }
   const skillSlots: Array<{ skill: SkillDef | null; slot: number; cd: number; pick: string | null }> = [
     { skill: unit.talent, slot: TALENT_SLOT, cd: unit.talentCd, pick: unit.talentPolicy ?? null },

@@ -19,7 +19,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   lease: '借约', debt: '债约', ban: '禁令', hack: '扭曲', appraise: '估价', oath: '誓约',
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
   snare: '围困', vulnerable: '易伤', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
-  cover: '援护', undying: '锁血不死',
+  cover: '援护', undying: '锁血不死', silence: '沉默',
 };
 
 const STATUS_NAMES: Record<string, string> = {
@@ -48,6 +48,8 @@ const STRING_TEXT: Record<string, string> = {
   phase_is: '当前是白昼',
   in_zone: '目标在格域内',
   not_in_zone: '目标不在格域内',
+  cadence_at: '自身节拍达到阈值',
+  cadence_below: '自身节拍低于阈值',
 };
 
 const ALL_STATUS_DEFS: StatusDef[] = [
@@ -189,6 +191,8 @@ export function predicateText(when: Predicate | string | undefined): string {
     case 'has_ally_category': return `有队友带「${cat}」`;
     case 'ally_missing_category': return `有队友缺「${cat}」`;
     case 'self_has_shield': return (when.min ?? 1) > 1 ? `自身护盾至少达到 ${when.min} 点` : '自身拥有护盾';
+    case 'cadence_at': return `自身节拍达到 ${when.min ?? 3} 层`;
+    case 'cadence_below': return `自身节拍低于 ${when.max ?? 2} 层`;
     case 'chance': return '已停用';
     default: return STRING_TEXT[when.type] ?? '满足条件';
   }
@@ -333,6 +337,13 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
         full: `「眩晕」持续 ${t} 拍、最多 1 层：挂上时打断目标正在进行的吟唱，持有期间不能自主移动，也不能普攻或施放技能（外力推/拉/换位照常生效），到期恢复。`,
       };
     }
+    if (category === 'silence') {
+      return {
+        key: `cat:${category}`, name: '沉默', kind: 'mark', role: 'apply',
+        inline: '打断吟唱，不能施放技能与天赋，仍可移动与普攻',
+        full: `「沉默」持续 ${t} 拍、最多 1 层：挂上时打断目标正在进行的吟唱，持有期间不能施放主动技能与天赋，仍可正常移动与普攻，到期恢复。`,
+      };
+    }
     if (category === 'vulnerable') {
       return {
         key: `cat:${category}`, name: '易伤', kind: 'mark', role: 'apply',
@@ -388,7 +399,9 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
     ? `「围困」的效果：持有期间不能自主移动，仍可原地出手。`
     : category === 'stun'
       ? `「眩晕」的效果：打断吟唱，持有期间不能自主移动，也不能普攻或施放技能。`
-      : category === 'vulnerable'
+      : category === 'silence'
+        ? `「沉默」的效果：打断吟唱，持有期间不能施放主动技能与天赋，仍可正常移动与普攻。`
+        : category === 'vulnerable'
         ? `「易伤」的效果：持有期间受到的非反伤伤害提高 25%。`
         : category === 'taunt'
           ? `「嘲讽」的效果：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻。`
@@ -500,7 +513,8 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
         effect.perSelfShieldPct ? `外加自身当前护盾 ${effect.perSelfShieldPct}% 的伤害` : '',
         effect.perMissingHpPct ? `外加自身已损失生命 ${effect.perMissingHpPct}% 的伤害` : '',
       ].filter(Boolean);
-      return join(`造成 ${per} 点伤害${extras.length ? `（${extras.join('，')}）` : ''}`);
+      const dmgNoun = effect.pierceShield ? '无视护盾伤害' : '伤害';
+      return join(`造成 ${per} 点${dmgNoun}${extras.length ? `（${extras.join('，')}）` : ''}`);
     }
     case 'displace': {
       if (effect.dir === 'swap') return join('交换位置');
@@ -517,7 +531,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     case 'mark': {
       const related = relatedInfoForSkill({ ...skill, effects: [effect] })[0];
       if (related) {
-        if (related.name === '围困' || related.name === '眩晕' || related.name === '嘲讽' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死') {
+        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '嘲讽' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死') {
           return join(`施加「${related.name}」${effect.ticks ?? 1} 拍（${related.inline}）`);
         }
         if (effect.category && templateForMarkCategory(effect.category)?.effects.length) {
@@ -529,10 +543,15 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     }
     case 'hex_zone': return join(`铺出持续 ${effect.ticks ?? 1} 拍的地面格域`);
     case 'gauge_shift': {
-      const parts = [`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`];
+      const parts: string[] = [];
+      if ((effect.gauge ?? 0) !== 0 || (!effect.energy && !effect.cd)) parts.push(`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`);
       if (effect.energy) parts.push(`能量 ${effect.energy > 0 ? '+' : ''}${effect.energy}`);
       if (effect.cd) parts.push(`冷却 ${effect.cd > 0 ? '+' : ''}${effect.cd}`);
       return join(parts.join('，'));
+    }
+    case 'cadence_shift': {
+      const amt = effect.amount ?? 0;
+      return join(`节拍 ${amt >= 0 ? '+' : ''}${amt}`);
     }
     case 'heal': return join(`回复 ${effect.amount ?? 0} 点生命`);
     case 'self_damage': return `自身扣除 ${effect.amount ?? 0} 点生命（保底留 1 点）`;
@@ -567,10 +586,15 @@ function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<ty
   }
   if (effect.onSelf) {
     if (effect.type === 'gauge_shift') {
-      const parts = [`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`];
+      const parts: string[] = [];
+      if ((effect.gauge ?? 0) !== 0 || (!effect.energy && !effect.cd)) parts.push(`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`);
       if (effect.energy) parts.push(`能量 ${effect.energy > 0 ? '+' : ''}${effect.energy}`);
       if (effect.cd) parts.push(`冷却 ${effect.cd > 0 ? '+' : ''}${effect.cd}`);
       return { subj: '自身', verb: parts.join('，') };
+    }
+    if (effect.type === 'cadence_shift') {
+      const amt = effect.amount ?? 0;
+      return { subj: '自身', verb: `节拍 ${amt >= 0 ? '+' : ''}${amt}` };
     }
     if (effect.type === 'heal') return { subj: '', verb: `自身回复 ${effect.amount ?? 0} 点生命` };
     if (effect.type === 'shield') return { subj: '', verb: `自身获得 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）` };
@@ -586,7 +610,8 @@ function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<ty
   if (effect.onLowestAlly) {
     const lowestScope = '血量比例最低的队友';
     if (effect.type === 'gauge_shift') {
-      const parts = [`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`];
+      const parts: string[] = [];
+      if ((effect.gauge ?? 0) !== 0 || (!effect.energy && !effect.cd)) parts.push(`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`);
       if (effect.energy) parts.push(`能量 ${effect.energy > 0 ? '+' : ''}${effect.energy}`);
       if (effect.cd) parts.push(`冷却 ${effect.cd > 0 ? '+' : ''}${effect.cd}`);
       return { subj: `给${lowestScope}`, verb: parts.join('，') };
@@ -596,7 +621,8 @@ function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<ty
     return { subj: `给${lowestScope}`, verb: effectNumberText(effect, skill, batch).replace(/^作用于生命比例最低的队友，/, '') };
   }
   if (effect.type === 'gauge_shift' && !effect.target && !effect.shape) {
-    const parts = [`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`];
+    const parts: string[] = [];
+    if ((effect.gauge ?? 0) !== 0 || (!effect.energy && !effect.cd)) parts.push(`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`);
     if (effect.energy) parts.push(`能量 ${effect.energy > 0 ? '+' : ''}${effect.energy}`);
     if (effect.cd) parts.push(`冷却 ${effect.cd > 0 ? '+' : ''}${effect.cd}`);
     return { subj: giveWord === '给' ? `给${scope}` : `对${scope}`, verb: parts.join('，') };
@@ -616,7 +642,7 @@ function bareEffectVerb(effect: Effect, skill: SkillDef, batch: ReturnType<typeo
   for (const p of prefixes) if (full.startsWith(p)) return full.slice(p.length);
   const idx = full.indexOf('造成 ');
   if (idx >= 0 && effect.type === 'damage') return full.slice(idx);
-  const m = full.match(/^(?:对|给)[^，；]*?(造成|回复|提供|挂上|施加|铺出|引爆|令其|交换位置|击退|拉拽|量表|反震)/);
+  const m = full.match(/^(?:对|给)[^，；]*?(造成|回复|提供|挂上|施加|铺出|引爆|令其|交换位置|击退|拉拽|量表|节拍|反震)/);
   if (m && m.index === 0) return full.slice(m[0].length - m[1].length);
   return full;
 }
@@ -637,7 +663,20 @@ export function describeBranch(branch: Pick<PolicyBranch, 'when' | 'band' | 'tar
       segments.push({ subj, text: sentence, count: 1 });
     }
   }
-  const body = segments.map((item) => item.text).join('；') || '无附加效果';
+  let body = segments.map((item) => item.text).join('；') || '无附加效果';
+  if (effSkill.resetCadence) body += '（释放后清空节拍）';
+  if (effSkill.onKillReset) {
+    const resetParts: string[] = [];
+    if (effSkill.onKillReset.resetCd) resetParts.push('重置本技能冷却');
+    if (effSkill.onKillReset.refundEnergy) resetParts.push(`返还 ${effSkill.onKillReset.refundEnergy} 点能量`);
+    if (effSkill.onKillReset.setCadence !== undefined) resetParts.push(`将节拍回填至 ${effSkill.onKillReset.setCadence} 层`);
+    if (resetParts.length) {
+      const joined = resetParts.length === 1
+        ? resetParts[0]
+        : `${resetParts.slice(0, -1).join('、')}并${resetParts[resetParts.length - 1]}`;
+      body += `；若本次击杀敌人，立即${joined}`;
+    }
+  }
   const cast = (effSkill.castTime ?? 0) > 0 ? `，吟唱 ${effSkill.castTime} 拍` : '';
   const bandText = `${BAND_NAMES[assertBand(branch.band)]}档`;
   const condText = predicateText(branch.when).replace(/%$/, '% ').replace(/≥ (\d+)$/, '≥ $1 ');
