@@ -94,6 +94,7 @@ const HERO_SUMMARY = {
   h13A: '后排节拍穿盾连斩链：每次出手积累节拍；天赋第四响在 3 拍时无视护盾狙击并回能 +2、归零节拍；L2 快手加注加速推进节拍并自拉条 20；L3 封喉定音在 2 拍时精准点射并施加 6 拍沉默（打断吟唱、封技能与天赋）；L4 终局清台在 3 拍时轰出 44 点无视护盾重狙，击杀敌人立即重置冷却、返还 4 点能量并将节拍回填至 3 层。',
   h08A: '前排跃迁刺客链：天赋影步切入无视射程直跳最远敌人身旁并锁定；L2 匿影脱身进入 6 拍潜行（敌方单体索敌跳过自身并作废锁定自身的吟唱，仍受范围伤害）并自拉条 20；L3 卸刃断势施加 6 拍缴械（禁止普攻）并抽能 -2；L4 孤影绝杀在潜行或目标缴械时破隐背刺（孤立 +16、缴械 +10）并解除自身潜行。',
   h18A: '中距能量打火机与扇面重炮链：天赋充能中继在能量低于 8 时 0 费自充 +3 并喂最低血队友 +12 条与 +2 能；L2 冻流滞拍双目标 8 拍迟缓（行动条增速减半）并自充 +3；L3 逆流抽薪抽敌 3 能反哺自身与队友并对迟缓目标追伤 +10；L4 全能超载耗尽全部能量轰出目标及身后 2 格扇面重炮（每实耗 1 能 +3 伤）。',
+  h07A: '前排 2 格净化驱散斗士链：天赋律纹探针挂 8 拍虚弱（造成伤害降低 25%）并自回 1 能；L2 越权清洗优先净化带负面队友至多 2 个负面（先清重伤再回血 14/个）并套 24 盾推条 15；L3 逆向拆解先剥离目标护盾与正面增益至多 2 项再结算重击（每拆 1 项 +10 伤并窃 16 盾给自己）；L4 法条覆写环形群拆 1 项并施加 5 拍沉默打断吟唱。',
 };
 
 const FORBIDDEN_TERMS = [
@@ -175,7 +176,9 @@ function createBuilderHelpers(src) {
                   ? '（禁止普攻，仍可移动与施放技能）'
                   : effect.category === 'slow'
                     ? '（每拍行动条增速减半，不封移动与出手）'
-                    : effect.category === 'taunt'
+                    : effect.category === 'weaken'
+                      ? '（造成的非反伤伤害降低 25%）'
+                      : effect.category === 'taunt'
               ? '（打断吟唱，强制锁目标且只用普攻）'
               : effect.category === 'wound'
                 ? '（持有期间治疗量减半）'
@@ -231,6 +234,24 @@ function createBuilderHelpers(src) {
           step: `催化 ×${mult}`,
         };
       }
+      case 'cleanse':
+        return {
+          text: `净化目标至多 ${effect.count ?? 1} 个负面状态${effect.healPerCleanse ? `（每净化 1 个额外回复 ${effect.healPerCleanse} 点生命）` : ''}${scopeNote}`,
+          step: `净化 ${effect.count ?? 1}项`,
+        };
+      case 'strip': {
+        const raw = effect.baseDmg ?? 0;
+        const per = raw <= 0 ? 0 : Math.max(1, Math.round(raw / Math.max(1, targeting.maxHits(batch))));
+        const extras = [
+          effect.bonusIfCategory ? `目标带${labels.categoryLabel(effect.bonusIfCategory)}时再 +${effect.bonusDmg ?? 0}` : '',
+          effect.perStripDmg ? `每剥离 1 项再 +${effect.perStripDmg}` : '',
+          effect.selfShieldPerStrip ? `每剥离 1 项自身获 ${effect.selfShieldPerStrip} 盾` : '',
+        ].filter(Boolean);
+        return {
+          text: `剥离${effect.stripShield ? '护盾与' : ''}正面增益共至多 ${effect.count ?? 1} 项${per > 0 ? `并造成 ${per} 点伤害` : ''}${extras.length ? `（${extras.join('；')}）` : ''}${scopeNote}`,
+          step: `驱散 ${effect.count ?? 1}项`,
+        };
+      }
       default:
         return { text: '执行封闭效果', step: '效果' };
     }
@@ -242,9 +263,10 @@ function createBuilderHelpers(src) {
     const playerDesc = describe.describeSkill(skill);
     const allEffects = [...skill.effects, ...(skill.branches ?? []).flatMap((b) => b.effects ?? [])];
     const firstDamage = allEffects.find((effect) => effect.type === 'damage');
+    const firstStrip = allEffects.find((effect) => effect.type === 'strip' && (effect.baseDmg ?? 0) > 0);
     const detonate = allEffects.find((effect) => effect.type === 'detonate_category');
     const firstShield = allEffects.find((effect) => effect.type === 'shield');
-    const rawDamage = firstDamage ? (firstDamage.dmg ?? skill.dmg ?? 0) : null;
+    const rawDamage = firstDamage ? (firstDamage.dmg ?? skill.dmg ?? 0) : (firstStrip ? firstStrip.baseDmg : null);
     const perHitDamage = rawDamage === null || rawDamage <= 0
       ? 0
       : Math.max(1, Math.round(rawDamage / Math.max(1, targeting.maxHits(batch))));
@@ -487,9 +509,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 67, `skills=${payload.skills.length} (expected 67)`);
-  assert(payload.meta.shopSkillCount === 36 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 36 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 9, 'mvpHeroes must be 9');
+  assert(payload.skills.length === 70, `skills=${payload.skills.length} (expected 70)`);
+  assert(payload.meta.shopSkillCount === 39 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 39 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 10, 'mvpHeroes must be 10');
   assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -590,6 +612,12 @@ function runSelfChecks(payload, content) {
   assert(h18aL2 && h18aL2.inShop && h18aL2.price === 3 && h18aL2.chainLevel === 'L2' && h18aL2.playerDesc.includes('迟缓') && h18aL2.playerDesc.includes('能量 +3'), 'sk_l2_18A slow + energy in shop at 3 expected');
   assert(h18aL3 && h18aL3.inShop && h18aL3.price === 5 && h18aL3.chainLevel === 'L3' && h18aL3.playerDesc.includes('迟缓') && h18aL3.playerDesc.includes('能量 -3'), 'sk_l3_18A energy siphon in shop at 5 expected');
   assert(h18aL4 && h18aL4.inShop && h18aL4.price === 8 && h18aL4.chainLevel === 'L4' && h18aL4.playerDesc.includes('扇面') && h18aL4.playerDesc.includes('耗尽自身全部能量'), 'sk_l4_18A cone overload in shop at 8 expected');
+  const h07aL2 = skillById.get('sk_l2_07A');
+  const h07aL3 = skillById.get('sk_l3_07A');
+  const h07aL4 = skillById.get('sk_l4_07A');
+  assert(h07aL2 && h07aL2.inShop && h07aL2.price === 3 && h07aL2.chainLevel === 'L2' && h07aL2.playerDesc.includes('净化') && h07aL2.playerDesc.includes('护盾'), 'sk_l2_07A cleanse + shield in shop at 3 expected');
+  assert(h07aL3 && h07aL3.inShop && h07aL3.price === 5 && h07aL3.chainLevel === 'L3' && h07aL3.playerDesc.includes('剥离') && h07aL3.playerDesc.includes('26 点伤害'), 'sk_l3_07A strip + steal shield in shop at 5 expected');
+  assert(h07aL4 && h07aL4.inShop && h07aL4.price === 8 && h07aL4.chainLevel === 'L4' && h07aL4.playerDesc.includes('剥离') && h07aL4.playerDesc.includes('沉默'), 'sk_l4_07A ring strip + silence in shop at 8 expected');
   assert(statusById.get('st_prey') && statusById.get('st_prey').producedBy === '当前无直接产出', 'st_prey should have no direct producer after H02 v2');
 
   for (const s of payload.skills) {

@@ -5,6 +5,7 @@ import {
 import { assertBand, BAND_NAMES, describeBranch, predicateText, policyBandValue } from './describe.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, toCube } from './geometry.js';
 import { getStacks, hasAnyStatus } from './statuses.js';
+import { unitHasBuff, unitHasDebuff } from './targeting.js';
 import { effectiveSkillForBranch, resolveBatch, selectVictims } from './targeting.js';
 import type {
   Band, Battle, Choice, Intent, PolicyBranch, PolicyId, Predicate, SkillDef, Team, Unit,
@@ -299,6 +300,8 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
   )),
   self_energy_at: ({ unit, when }) => unit.energy >= (when?.min ?? 8),
   self_energy_below: ({ unit, when }) => unit.energy < (when?.max ?? 8),
+  ally_has_debuff: ({ battle, unit }) => battle.units.some((ally) => ally.alive && ally.team === unit.team && unitHasDebuff(ally)),
+  target_has_buff: ({ target }) => Boolean(targetSelectable(target) && target && unitHasBuff(target, true)),
   chance: () => false,
 };
 

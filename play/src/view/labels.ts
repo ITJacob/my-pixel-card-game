@@ -14,6 +14,7 @@ const EFFECT_NAMES: Record<string, string> = {
   damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态',
   gauge_shift: '量表', heal: '治疗', shield: '护盾', reflect_dmg: '反震', detonate_category: '引爆',
   spread_status: '传染', amplify_stacks: '催化', self_damage: '自损', cadence_shift: '节拍', leap: '跃迁',
+  cleanse: '净化', strip: '驱散',
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -22,6 +23,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   prey: '猎物',
   snare: '围困',
   vulnerable: '易伤',
+  weaken: '虚弱',
   stun: '眩晕',
   silence: '沉默',
   untargetable: '潜行',
@@ -100,6 +102,7 @@ const CATEGORY_HINTS: Record<string, string> = {
   cover: '援护：所受直接伤害的 50% 转由存活的守护者代为承受',
   undying: '锁血不死：持有期间生命最低锁在 1 点、不会阵亡',
   vulnerable: '易伤：持有期间受到的非反伤伤害提高 25%',
+  weaken: '虚弱：持有期间造成的非反伤伤害降低 25%',
 };
 
 const TRIGGER_LABELS: Record<string, string> = {
@@ -146,6 +149,8 @@ const STRING_WHEN_LABELS: Record<string, string> = {
   has_far_enemy: '存在远处敌人',
   self_energy_at: '自身能量达到阈值',
   self_energy_below: '自身能量低于阈值',
+  ally_has_debuff: '有友方带负面状态',
+  target_has_buff: '目标带护盾或正面增益',
   chance: '概率条件恒不触发',
 };
 
@@ -190,6 +195,8 @@ const REASON_LABELS: Record<string, string> = {
   has_far_enemy: '存在远处敌人',
   self_energy_at: '自身能量达标',
   self_energy_below: '自身能量低于阈值',
+  ally_has_debuff: '有友方带负面状态',
+  target_has_buff: '目标带护盾或正面增益',
 };
 
 export function bandLabel(skill: SkillDef): string {
@@ -253,6 +260,7 @@ export function pickLabel(pick: string | undefined): string {
   if (pick === 'farthest') return '最远的 ';
   if (pick === 'lowest_hp_percent') return '血量比例最低的 ';
   if (pick === 'highest_hp_percent') return '血量比例最高的 ';
+  if (pick === 'debuffed_first') return '优先带负面的低血量 ';
   return '';
 }
 
@@ -300,6 +308,8 @@ export function predicateSummary(when: SkillDef['when']): string {
     case 'has_far_enemy': return `存在相隔至少 ${when.min ?? 2} 格的敌人`;
     case 'self_energy_at': return `自身能量达到 ${when.min ?? 8} 点`;
     case 'self_energy_below': return `自身能量低于 ${when.max ?? 8} 点`;
+    case 'ally_has_debuff': return '有友方带负面状态';
+    case 'target_has_buff': return '目标带护盾或正面增益';
     case 'phase_is': {
       const raw = when.phase ?? when.value;
       if (raw === 'dawn') return '当前是黎明';
@@ -391,7 +401,9 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
                 ? '（禁止普攻，仍可移动与施放技能）'
                 : effect.category === 'slow'
                   ? '（每拍行动条增速减半，不封移动与出手）'
-                  : effect.category === 'taunt'
+                  : effect.category === 'weaken'
+                    ? '（造成的非反伤伤害降低 25%）'
+                    : effect.category === 'taunt'
             ? '（打断吟唱，强制锁目标且只用普攻）'
             : effect.category === 'wound'
               ? '（治疗量减半）'
@@ -448,6 +460,12 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       text = `令「${categoryLabel(effect.category)}」层数${mult === 2 ? '翻倍' : `乘以 ${mult}`}并刷新持续时间`;
       break;
     }
+    case 'cleanse':
+      text = `净化至多 ${effect.count ?? 1} 个负面状态${effect.healPerCleanse ? `（每净化 1 个回 ${effect.healPerCleanse} 血）` : ''}`;
+      break;
+    case 'strip':
+      text = `剥离${effect.stripShield ? '护盾与' : ''}正面增益至多 ${effect.count ?? 1} 项${effect.baseDmg ? `并造成 ${effect.baseDmg} 伤` : ''}`;
+      break;
     default:
       text = EFFECT_NAMES[effect.type] ?? '技能效果';
   }

@@ -4,7 +4,7 @@ import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf, ringCells } from './geometry.js';
 import { farthestEnemy, unitById } from './policy.js';
 import { getStacks, mountLegacyMark, mountStatus } from './statuses.js';
-import { maxHits, narrowBatch, resolveBatch, selectVictims } from './targeting.js';
+import { BUFF_PRIORITY, BUFF_SET, DEBUFF_PRIORITY, DEBUFF_SET, maxHits, narrowBatch, resolveBatch, selectVictims } from './targeting.js';
 import type {
   BatchSpec, Battle, Cell, Choice, Effect, PendingEffect, PendingTrigger, Unit,
 } from './types.js';
@@ -95,7 +95,8 @@ export function dealDamage(
   const passiveDmg = isReflect || isDot;
   const hellMult = battle.hell ? HELL_DAMAGE_MULT : 1;
   const vulnMult = !passiveDmg && getStacks(victim, 'vulnerable') > 0 ? 1.25 : 1;
-  const applied = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult)) : damage;
+  const weakMult = !passiveDmg && getStacks(attacker, 'weaken') > 0 ? 0.75 : 1;
+  const applied = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult * weakMult)) : damage;
   if (battle.ward?.active && victim.team === 1) {
     battle.ward.blockedHits++;
     emit(battle, { type: 'WardBlocked', unitId: attacker.id, targetId: victim.id, team: attacker.team, value: applied });
@@ -446,6 +447,89 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
     }
   } else if (effect.type === 'reflect_dmg') {
     dealDamage(battle, caster, target, effect.amount ?? effect.dmg ?? 0, true);
+  } else if (effect.type === 'cleanse') {
+    if (isDying(battle, target)) return;
+    const maxCleanse = Math.max(1, effect.count ?? 1);
+    let cleansed = 0;
+    const categories: string[] = [];
+    while (cleansed < maxCleanse) {
+      let bestCat: string | null = null;
+      let bestIdx = Infinity;
+      for (const st of target.statuses) {
+        if (st.remain <= 0 || !DEBUFF_SET.has(st.category)) continue;
+        const idx = DEBUFF_PRIORITY.indexOf(st.category as typeof DEBUFF_PRIORITY[number]);
+        if (idx >= 0 && idx < bestIdx) {
+          bestIdx = idx;
+          bestCat = st.category;
+        }
+      }
+      if (!bestCat) break;
+      target.statuses = target.statuses.filter((st) => st.category !== bestCat);
+      cleansed++;
+      categories.push(bestCat);
+    }
+    if (cleansed > 0) {
+      emit(battle, {
+        type: 'StatusCleansed', unitId: caster.id, targetId: target.id, team: caster.team, value: cleansed,
+        data: { categories },
+      });
+      if (effect.healPerCleanse) {
+        const rawHeal = cleansed * effect.healPerCleanse;
+        const effectiveHeal = getStacks(target, 'wound') > 0 ? Math.floor(rawHeal / 2) : rawHeal;
+        const gain = Math.min(target.maxHp - target.hp, effectiveHeal);
+        target.hp += gain;
+        battle.metrics[caster.team].healing += gain;
+        emit(battle, { type: 'HealApplied', unitId: caster.id, targetId: target.id, team: caster.team, value: gain });
+        if (pending.actionEvent) pending.actionEvent.value = (pending.actionEvent.value ?? 0) + gain;
+      }
+    }
+  } else if (effect.type === 'strip') {
+    if (isDying(battle, target)) return;
+    const maxStrip = Math.max(1, effect.count ?? 1);
+    let stripped = 0;
+    const categories: string[] = [];
+    if (effect.stripShield && stripped < maxStrip && target.shields.some((s) => s.remain > 0 && s.amount > 0)) {
+      target.shields = [];
+      stripped++;
+      categories.push('shield');
+    }
+    while (stripped < maxStrip) {
+      let bestCat: string | null = null;
+      let bestIdx = Infinity;
+      for (const st of target.statuses) {
+        if (st.remain <= 0 || !BUFF_SET.has(st.category)) continue;
+        const idx = BUFF_PRIORITY.indexOf(st.category as typeof BUFF_PRIORITY[number]);
+        if (idx >= 0 && idx < bestIdx) {
+          bestIdx = idx;
+          bestCat = st.category;
+        }
+      }
+      if (!bestCat) break;
+      target.statuses = target.statuses.filter((st) => st.category !== bestCat);
+      stripped++;
+      categories.push(bestCat);
+    }
+    if (stripped > 0) {
+      emit(battle, {
+        type: 'StatusStripped', unitId: caster.id, targetId: target.id, team: caster.team, value: stripped,
+        data: { categories },
+      });
+    }
+    if (effect.selfShieldPerStrip && stripped > 0 && caster.alive && !isDying(battle, caster)) {
+      battle.pendingStripShields.push({
+        unitId: caster.id,
+        amount: effect.selfShieldPerStrip * stripped,
+        ticks: Math.max(1, effect.shieldTicks ?? 8),
+      });
+    }
+    const rawBase = effect.baseDmg ?? 0;
+    const perBase = rawBase <= 0 ? 0 : Math.max(1, Math.round(rawBase / Math.max(1, pending.batchMaxHits ?? 1)));
+    const bonus = effect.bonusIfCategory && getStacks(target, effect.bonusIfCategory) > 0 ? (effect.bonusDmg ?? 0) : 0;
+    const totalDmg = perBase + bonus + stripped * (effect.perStripDmg ?? 0);
+    if (totalDmg > 0) {
+      const dealt = dealDamage(battle, caster, target, totalDmg);
+      if (pending.actionEvent) pending.actionEvent.value = (pending.actionEvent.value ?? 0) + dealt;
+    }
   } else if (effect.type === 'detonate_category') {
     if (isDying(battle, target)) return;
     const stacks = getStacks(target, effect.category ?? '');
@@ -507,10 +591,24 @@ export function flushClearStatuses(battle: Battle): void {
   }
 }
 
+export function flushStripShields(battle: Battle): void {
+  const items = battle.pendingStripShields.splice(0);
+  for (const item of items) {
+    const unit = unitById(battle, item.unitId);
+    if (!unit?.alive || isDying(battle, unit) || item.amount <= 0) continue;
+    unit.shields.push({ amount: item.amount, remain: item.ticks });
+    emit(battle, {
+      type: 'ShieldApplied', unitId: unit.id, targetId: unit.id, team: unit.team, value: item.amount,
+      data: { ticks: item.ticks },
+    });
+  }
+}
+
 export function flushEffects(battle: Battle): void {
   const pendings = battle.pendingEffects.splice(0);
   const plans = planDisplacements(battle, pendings);
   for (let i = 0; i < pendings.length; i++) applyNonDamage(battle, pendings[i], plans[i]);
+  flushStripShields(battle);
   flushClearStatuses(battle);
   flushKillResets(battle);
 }
@@ -705,9 +803,16 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
       }
     } else {
       for (const victim of targets) {
-        const pending: PendingEffect = { unitId: unit.id, targetId: victim.id, effect };
-        if (battle.immediateEffects) immediateEffect(battle, pending);
-        else {
+        const pending: PendingEffect = {
+          unitId: unit.id,
+          targetId: victim.id,
+          effect,
+          ...(effect.type === 'strip' ? { batchMaxHits: maxHits(batch) } : {}),
+        };
+        if (battle.immediateEffects) {
+          immediateEffect(battle, pending);
+          if (battle.pendingStripShields.length) flushStripShields(battle);
+        } else {
           battle.pendingEffects.push(pending);
           queuedEffects.push(pending);
         }

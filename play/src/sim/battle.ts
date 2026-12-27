@@ -90,7 +90,7 @@ export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
     occ: new Set(units.map((unit) => cellKey(unit.col, unit.row))), zones: [], log: [], ended: null,
     flip: setup.flip ?? false, killMode: setup.killMode ?? 'deferred',
     immediateEffects: setup.immediateEffects ?? false,
-    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], casts: [],
+    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], pendingStripShields: [], casts: [],
     consumedSinks: new Set(), deathAttackers: new Map(),
     ward: setup.enemyWard ? {
       active: true, breachCategory: setup.enemyWard.breachCategory, brokenTick: null, blockedHits: 0,

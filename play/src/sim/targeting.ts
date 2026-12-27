@@ -2,6 +2,28 @@ import { COLS, ROWS } from './constants.js';
 import { cellKey, coneCells, hexDist, lcol, lineCells, lrow, ringCells } from './geometry.js';
 import type { BatchSpec, Battle, Effect, PolicyBranch, Shape, SkillDef, TargetSpec, Unit } from './types.js';
 
+export const DEBUFF_PRIORITY = [
+  'stun', 'taunt', 'silence', 'disarm', 'snare', 'wound', 'vulnerable', 'weaken', 'slow', 'sewage', 'waybill',
+] as const;
+
+export const BUFF_PRIORITY = [
+  'undying', 'cover', 'untargetable', 'affliction', 'root', 'dawn',
+] as const;
+
+export const DEBUFF_SET = new Set<string>(DEBUFF_PRIORITY);
+export const BUFF_SET = new Set<string>(BUFF_PRIORITY);
+
+export function unitHasDebuff(unit: Unit): boolean {
+  return unit.statuses.some((status) => status.remain > 0 && DEBUFF_SET.has(status.category));
+}
+
+export function unitHasBuff(unit: Unit, useSnapshot = false): boolean {
+  const hasShield = useSnapshot
+    ? unit.shieldSnapshot > 0
+    : unit.shields.some((sh) => sh.remain > 0 && sh.amount > 0);
+  return hasShield || unit.statuses.some((status) => status.remain > 0 && BUFF_SET.has(status.category));
+}
+
 export function effectiveSkillForBranch(skill: SkillDef, branch?: Pick<PolicyBranch, 'target' | 'shape' | 'radius' | 'length' | 'effects'>): SkillDef {
   if (!branch) return skill;
   if (!branch.target && !branch.shape && branch.radius === undefined && branch.length === undefined && !branch.effects) {
@@ -81,19 +103,23 @@ export function selectVictims(battle: Battle, unit: Unit, target: Unit, batch: B
     else if (pick === 'farthest') result = hexDist(b, unit) - hexDist(a, unit);
     else if (pick === 'lowest_hp_percent') result = a.hpSnapshot * b.maxHp - b.hpSnapshot * a.maxHp;
     else if (pick === 'highest_hp_percent') result = b.hpSnapshot * a.maxHp - a.hpSnapshot * b.maxHp;
+    else if (pick === 'debuffed_first') {
+      result = (unitHasDebuff(b) ? 1 : 0) - (unitHasDebuff(a) ? 1 : 0)
+        || a.hpSnapshot * b.maxHp - b.hpSnapshot * a.maxHp;
+    }
     return result || lrow(unit.team, a.row) - lrow(unit.team, b.row)
       || lcol(unit.team, a.col) - lcol(unit.team, b.col) || a.idx - b.idx;
   });
   return candidates.slice(0, Math.max(1, batch.target.limit || 1));
 }
 
-const shapeWidth = (shape: Shape, batch: BatchSpec): number => (
-  shape === 'ring' || shape === 'cone'
+function shapeWidth(shape: Shape, batch: BatchSpec): number {
+  return shape === 'ring' || shape === 'cone'
     ? 3
     : shape === 'line'
       ? Math.min(3, batch.length || 3)
-      : 1
-);
+      : 1;
+}
 
 export function narrowBatch(batch: BatchSpec, effect: Effect): BatchSpec {
   if (!effect.target && !effect.shape) return batch;

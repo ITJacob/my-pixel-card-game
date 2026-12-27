@@ -1390,6 +1390,185 @@ export const MVP_HERO_DATA = {
         ]
       }
     ]
+  },
+  "h07A": {
+    "id": "h07A",
+    "faction": "派系·叁",
+    "name": "秩序黑客·篡律",
+    "line": 0,
+    "hp": 270,
+    "atk": 12,
+    "rate": 15,
+    "range": 2,
+    "talent": {
+      "id": "t07A",
+      "name": "律纹探针",
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "missing_category",
+        "category": "weaken"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 18
+        },
+        {
+          "type": "mark",
+          "category": "weaken",
+          "ticks": 8
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 0,
+          "energy": 1,
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_07A",
+        "name": "越权清洗",
+        "chainLevel": "L2",
+        "prerequisite": "t07A",
+        "band": 2,
+        "cd": 10,
+        "cost": 2,
+        "shape": "single",
+        "target": {
+          "side": "ally",
+          "area": {
+            "center": "self",
+            "n": 99
+          },
+          "pick": "debuffed_first",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "ally_has_debuff"
+            },
+            {
+              "type": "ally_hp_below",
+              "pct": 75
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "cleanse",
+            "count": 2,
+            "healPerCleanse": 14
+          },
+          {
+            "type": "shield",
+            "amount": 24,
+            "ticks": 8
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 15
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_07A",
+        "name": "逆向拆解",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_07A",
+        "band": 3,
+        "cd": 11,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "target_has_buff"
+            },
+            {
+              "type": "has_category",
+              "category": "weaken"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "strip",
+            "count": 2,
+            "stripShield": true,
+            "baseDmg": 26,
+            "bonusIfCategory": "weaken",
+            "bonusDmg": 8,
+            "perStripDmg": 10,
+            "selfShieldPerStrip": 16,
+            "shieldTicks": 8
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_07A",
+        "name": "法条覆写",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_07A",
+        "band": 0,
+        "cd": 15,
+        "cost": 4,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "enemy",
+          "area": {
+            "center": "target",
+            "n": 1
+          },
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "enemy_charging"
+            },
+            {
+              "type": "has_category",
+              "category": "weaken"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "strip",
+            "count": 1,
+            "stripShield": true,
+            "baseDmg": 72,
+            "perStripDmg": 10
+          },
+          {
+            "type": "mark",
+            "category": "silence",
+            "ticks": 5
+          }
+        ]
+      }
+    ]
   }
 } as const;
 export const MVP_STATUS_DATA = {

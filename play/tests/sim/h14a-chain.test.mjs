@@ -63,8 +63,8 @@ test('h14A reworked literals: independent dawn, energy talent, heal+shield L2, 3
   assert.match(l4.describe, /白天/);
   assert.match(l4.describe, /护盾/);
 
-  assert.equal(CODEX_CATALOG.length, 67);
-  assert.equal(PLAYABLE_CATALOG.length, 36);
+  assert.equal(CODEX_CATALOG.length, 70);
+  assert.equal(PLAYABLE_CATALOG.length, 39);
   assert.equal(STATUS_LIST.length, 26);
   for (const [skill, root, level, price] of [
     [l2, 't14A', 'L2', 3], [l3, 't14A', 'L3', 5], [l4, 't14A', 'L4', 8],

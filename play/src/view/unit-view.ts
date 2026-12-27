@@ -62,6 +62,7 @@ export class UnitView {
     else if (shape === 'star') this.body.poly(starPoints(5, 23, 11)).fill(color);
     else if (shape === 'chevron') this.body.poly(chevronPoints()).fill(color);
     else if (shape === 'cross') this.body.poly(crossPoints()).fill(color);
+    else if (shape === 'octa') this.body.poly(polygonPoints(8, 20, Math.PI / 8)).fill(color);
     else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
     this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
 
@@ -105,6 +106,7 @@ export class UnitView {
     if (shape === 'star') return starPoints(5, 23, 11);
     if (shape === 'chevron') return chevronPoints();
     if (shape === 'cross') return crossPoints();
+    if (shape === 'octa') return polygonPoints(8, 20, Math.PI / 8);
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 

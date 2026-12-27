@@ -122,7 +122,7 @@ test('storage failures never throw to callers', () => {
 test('run save validation checks team size, board cells, round range and history shape', () => {
   const base = { ...startedRun(31), mode: 'preparation' };
   const withSecond = structuredClone(base);
-  const secondId = Object.keys(withSecond.roster).concat('h04A').find((id) => !withSecond.roster[id]) || 'h04A';
+  const secondId = ['h04A', 'h05B'].find((id) => !withSecond.roster[id]);
   withSecond.roster[secondId] = {
     heroId: secondId, col: 2, row: 7, line: 0,
     slots: [null, null, null, null],

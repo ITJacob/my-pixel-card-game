@@ -160,6 +160,18 @@
                 <td>tick 边界队列统一结算</td>
                 <td>伤害 = 基础值 + 层数 × 每层值；击杀进入边界失活流程，不再在结算期立即清状态</td>
               </tr>
+              <tr>
+                <th scope="row"><span id="cleanse">cleanse</span> 净化</th>
+                <td>移除友方至多 N 个负面状态/标记，可选按净化数额外回血</td>
+                <td>tick 边界队列统一结算</td>
+                <td>按硬控优先顺序净化；先净化后回血（同时净掉重伤时本次回血吃满全额）</td>
+              </tr>
+              <tr>
+                <th scope="row"><span id="strip">strip</span> 驱散</th>
+                <td>剥离敌方护盾与正面增益共至多 N 项并可附带伤害与窃盾</td>
+                <td>tick 边界结算（窃盾延迟至二段队列发放）</td>
+                <td>基础伤害按形状折价，每剥离 1 项可追加伤害；先拆后打，窃盾二段发放严守镜像对称</td>
+              </tr>
             </tbody>
           </table>
         </div>

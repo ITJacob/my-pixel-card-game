@@ -18,7 +18,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   affliction: '苦难', breach: '破壁', ledger: '挂账', vigil: '值守', quarry: '围猎',
   lease: '借约', debt: '债约', ban: '禁令', hack: '扭曲', appraise: '估价', oath: '誓约',
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
-  snare: '围困', vulnerable: '易伤', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
+  snare: '围困', vulnerable: '易伤', weaken: '虚弱', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
   cover: '援护', undying: '锁血不死', silence: '沉默', untargetable: '潜行', disarm: '缴械', slow: '迟缓',
 };
 
@@ -53,6 +53,8 @@ const STRING_TEXT: Record<string, string> = {
   has_far_enemy: '存在远处敌人',
   self_energy_at: '自身能量达到阈值',
   self_energy_below: '自身能量低于阈值',
+  ally_has_debuff: '有队友带负面状态',
+  target_has_buff: '目标带护盾或正面增益',
 };
 
 const ALL_STATUS_DEFS: StatusDef[] = [
@@ -199,6 +201,8 @@ export function predicateText(when: Predicate | string | undefined): string {
     case 'has_far_enemy': return `存在相隔至少 ${when.min ?? 2} 格的敌人`;
     case 'self_energy_at': return `自身能量达到 ${when.min ?? 8} 点`;
     case 'self_energy_below': return `自身能量低于 ${when.max ?? 8} 点`;
+    case 'ally_has_debuff': return '有队友带负面状态';
+    case 'target_has_buff': return '目标带护盾或正面增益';
     case 'chance': return '已停用';
     default: return STRING_TEXT[when.type] ?? '满足条件';
   }
@@ -217,7 +221,7 @@ function scopeText(target?: TargetSpec, shape?: string, limitFallback = 1, lengt
   const lineLen = length || 3;
   const fullLine = shape === 'line' && limit >= lineLen;
   const count = fullLine ? '所有' : (limit > 1 ? `至多 ${limit} 名` : '');
-  const pick = fullLine ? '' : (target?.pick === 'nearest' ? '最近的' : target?.pick === 'farthest' ? '最远的' : target?.pick === 'lowest_hp_percent' ? '血量比例最低的' : target?.pick === 'highest_hp_percent' ? '血量比例最高的' : '');
+  const pick = fullLine ? '' : (target?.pick === 'nearest' ? '最近的' : target?.pick === 'farthest' ? '最远的' : target?.pick === 'lowest_hp_percent' ? '血量比例最低的' : target?.pick === 'highest_hp_percent' ? '血量比例最高的' : target?.pick === 'debuffed_first' ? '优先带负面的低血量' : '');
   const area = target?.area && target.area.n > 0 && target.area.n < 99
     ? `${target.area.center === 'self' ? '自身' : '目标'}周围 ${target.area.n} 格内` : '';
   const shapeText = shape === 'ring' ? '环形范围内'
@@ -383,6 +387,13 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
         full: `「易伤」持续 ${t} 拍、最多 1 层：持有期间受到的非反伤伤害提高 25%（四舍五入取整），供全队集火放大伤害。`,
       };
     }
+    if (category === 'weaken') {
+      return {
+        key: `cat:${category}`, name: '虚弱', kind: 'mark', role: 'apply',
+        inline: '造成的非反伤伤害降低 25%',
+        full: `「虚弱」持续 ${t} 拍、最多 1 层：持有期间造成的非反伤伤害降低 25%（四舍五入取整，保底 1 点），到期恢复。`,
+      };
+    }
     if (category === 'taunt') {
       return {
         key: `cat:${category}`, name: '嘲讽', kind: 'mark', role: 'apply',
@@ -441,6 +452,8 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
               ? `「迟缓」的效果：持有期间每拍行动条增速减半（向下取整），仍可正常移动与出手。`
               : category === 'vulnerable'
         ? `「易伤」的效果：持有期间受到的非反伤伤害提高 25%。`
+        : category === 'weaken'
+          ? `「虚弱」的效果：持有期间造成的非反伤伤害降低 25%。`
         : category === 'taunt'
           ? `「嘲讽」的效果：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻。`
           : category === 'wound'
@@ -572,7 +585,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     case 'mark': {
       const related = relatedInfoForSkill({ ...skill, effects: [effect] })[0];
       if (related) {
-        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '潜行' || related.name === '缴械' || related.name === '迟缓' || related.name === '嘲讽' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死') {
+        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '潜行' || related.name === '缴械' || related.name === '迟缓' || related.name === '虚弱' || related.name === '嘲讽' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死') {
           return join(`施加「${related.name}」${effect.ticks ?? 1} 拍（${related.inline}）`);
         }
         if (effect.category && templateForMarkCategory(effect.category)?.effects.length) {
@@ -599,6 +612,18 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     case 'shield': return join(`提供 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）`);
     case 'reflect_dmg': return join(`反震 ${effect.amount ?? effect.dmg ?? 0} 点伤害`);
     case 'detonate_category': return join(`引爆${catName(effect.category)}标记（基础 ${effect.baseDmg ?? 0} + 每层 ${effect.perStackDmg ?? 0} 点伤害）`);
+    case 'cleanse': return join(`净化至多 ${effect.count ?? 1} 个负面状态${effect.healPerCleanse ? `（每净化 1 个额外回复 ${effect.healPerCleanse} 点生命）` : ''}`);
+    case 'strip': {
+      const raw = effect.baseDmg ?? 0;
+      const per = raw <= 0 ? 0 : Math.max(1, Math.round(raw / maxHits(batch)));
+      const extras = [
+        effect.bonusIfCategory ? `目标带「${catName(effect.bonusIfCategory)}」再 +${effect.bonusDmg ?? 0}` : '',
+        effect.perStripDmg
+          ? `每剥离 1 项再 +${effect.perStripDmg}${effect.selfShieldPerStrip ? `并使自身获得 ${effect.selfShieldPerStrip} 点护盾（持续 ${effect.shieldTicks ?? 8} 拍）` : ''}`
+          : (effect.selfShieldPerStrip ? `每剥离 1 项使自身获得 ${effect.selfShieldPerStrip} 点护盾（持续 ${effect.shieldTicks ?? 8} 拍）` : ''),
+      ].filter(Boolean);
+      return join(`剥离${effect.stripShield ? '护盾与' : ''}正面增益共至多 ${effect.count ?? 1} 项${per > 0 ? `并造成 ${per} 点伤害` : ''}${extras.length ? `（${extras.join('，')}）` : ''}`);
+    }
     case 'spread_status': {
       const cats = (effect.categories?.length ? effect.categories : (effect.category ? [effect.category] : []))
         .map((c) => `「${catName(c)}」`).join('');
@@ -620,7 +645,7 @@ function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<ty
   const narrowed = narrowBatch(batch, effect);
   const scope = scopeText(narrowed.target, narrowed.shape, narrowed.target.limit, narrowed.length);
   const side = narrowed.target?.side ?? batch.target?.side;
-  const healish = effect.type === 'heal' || effect.type === 'shield' || (effect.type === 'gauge_shift' && (effect.gauge ?? 0) >= 0) || effect.type === 'mount_status';
+  const healish = effect.type === 'heal' || effect.type === 'shield' || effect.type === 'cleanse' || (effect.type === 'gauge_shift' && (effect.gauge ?? 0) >= 0) || effect.type === 'mount_status';
   const giveWord = side === 'enemy' && !effect.onLowestAlly ? '对' : healish ? '给' : '对';
   if (effect.type === 'self_damage') {
     return { subj: '', verb: `自身扣除 ${effect.amount ?? 0} 点生命（保底留 1 点）` };
@@ -683,7 +708,7 @@ function bareEffectVerb(effect: Effect, skill: SkillDef, batch: ReturnType<typeo
   for (const p of prefixes) if (full.startsWith(p)) return full.slice(p.length);
   const idx = full.indexOf('造成 ');
   if (idx >= 0 && effect.type === 'damage') return full.slice(idx);
-  const m = full.match(/^(?:对|给)[^，；]*?(造成|回复|提供|挂上|施加|铺出|引爆|令其|交换位置|击退|拉拽|跃迁|量表|节拍|反震)/);
+  const m = full.match(/^(?:对|给)[^，；]*?(造成|回复|提供|挂上|施加|铺出|引爆|令其|交换位置|击退|拉拽|跃迁|量表|节拍|反震|净化|剥离)/);
   if (m && m.index === 0) return full.slice(m[0].length - m[1].length);
   return full;
 }

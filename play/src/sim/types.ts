@@ -4,7 +4,7 @@ export type Line = 0 | 1;
 export type Shape = 'single' | 'ring' | 'line' | 'cone';
 export type CubeAxis = 'q' | 'r' | 's';
 export type TargetSide = 'enemy' | 'ally' | 'self';
-export type TargetPick = 'stable' | 'nearest' | 'farthest' | 'lowest_hp_percent' | 'highest_hp_percent';
+export type TargetPick = 'stable' | 'nearest' | 'farthest' | 'lowest_hp_percent' | 'highest_hp_percent' | 'debuffed_first';
 export type StackPolicy = 'refresh' | 'independent';
 export type StatusTrigger = 'on_applied' | 'on_opportunity' | 'on_damaged' | 'on_tick' | 'on_expire' | 'on_kill';
 export type Rarity = 'T1' | 'T2' | 'T3' | 'T4' | 'T5';
@@ -35,7 +35,8 @@ export interface BatchSpec {
 
 export type EffectType = 'damage' | 'displace' | 'hex_zone' | 'mark' | 'mount_status'
   | 'gauge_shift' | 'heal' | 'reflect_dmg' | 'detonate_category' | 'shield'
-  | 'spread_status' | 'amplify_stacks' | 'self_damage' | 'cadence_shift' | 'leap';
+  | 'spread_status' | 'amplify_stacks' | 'self_damage' | 'cadence_shift' | 'leap'
+  | 'cleanse' | 'strip';
 
 export type ShapeSpec = Omit<BatchSpec, 'target'>;
 
@@ -74,6 +75,12 @@ export interface Effect {
   pierceShield?: boolean;
   bonusIfIsolated?: number;
   perSpentEnergyDmg?: number;
+  count?: number;
+  healPerCleanse?: number;
+  stripShield?: boolean;
+  perStripDmg?: number;
+  selfShieldPerStrip?: number;
+  shieldTicks?: number;
 }
 
 export type SubPhase = 'dawn' | 'morning' | 'noon' | 'dusk' | 'evening' | 'midnight';
@@ -87,7 +94,7 @@ export type PredicateType =
   | 'category_below' | 'category_eq' | 'self_has_category' | 'self_category_below' | 'self_category_eq'
   | 'self_hp_below' | 'ally_hp_below' | 'has_ally_category' | 'ally_missing_category'
   | 'self_has_shield' | 'cadence_at' | 'cadence_below' | 'has_far_enemy'
-  | 'self_energy_at' | 'self_energy_below' | 'chance';
+  | 'self_energy_at' | 'self_energy_below' | 'ally_has_debuff' | 'target_has_buff' | 'chance';
 
 interface PredicateFields {
   window?: number;
@@ -302,6 +309,7 @@ export interface PendingEffect {
   targetId: string;
   effect: Effect;
   actionEvent?: BattleEvent;
+  batchMaxHits?: number;
 }
 
 export interface PendingTrigger {
@@ -322,6 +330,12 @@ export interface PendingKillReset {
 export interface PendingClearStatus {
   unitId: string;
   category: string;
+}
+
+export interface PendingStripShield {
+  unitId: string;
+  amount: number;
+  ticks: number;
 }
 
 export interface WardState {
@@ -388,6 +402,7 @@ export interface Battle {
   pendingTriggers: PendingTrigger[];
   pendingKillResets: PendingKillReset[];
   pendingClearStatuses: PendingClearStatus[];
+  pendingStripShields: PendingStripShield[];
   casts: CastInstance[];
   consumedSinks: Set<string>;
   deathAttackers: Map<string, string>;
