@@ -18,6 +18,23 @@ export function hexToPixel(cell: Cell): { x: number; y: number } {
   };
 }
 
+export function cellAtPoint(point: { x: number; y: number }, maxDistance = HEX_SIZE + 1): Cell | null {
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
+  let best: Cell | null = null;
+  let bestDistanceSq = Number.POSITIVE_INFINITY;
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      const center = hexToPixel({ col, row });
+      const distanceSq = (center.x - point.x) ** 2 + (center.y - point.y) ** 2;
+      if (distanceSq < bestDistanceSq) {
+        bestDistanceSq = distanceSq;
+        best = { col, row };
+      }
+    }
+  }
+  return bestDistanceSq <= maxDistance * maxDistance ? best : null;
+}
+
 export function hexPoints(x: number, y: number, size = HEX_SIZE - 2): number[] {
   const points: number[] = [];
   for (let index = 0; index < 6; index++) {

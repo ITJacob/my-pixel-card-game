@@ -35,6 +35,7 @@ function crossPoints(): number[] {
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
+  private readonly selectionRing = new Graphics();
   private readonly body = new Graphics();
   private readonly bars = new Graphics();
   private readonly label: Text;
@@ -48,10 +49,13 @@ export class UnitView {
   private currentX = 0;
   private currentY = 0;
   private baseScale = 1;
+  private previewMode = false;
 
   constructor(private unit: Unit) {
     const { color, shape } = unitVisualProfile(unit.def.id, unit.team, unit.idx);
     this.ring.visible = false;
+    this.selectionRing.circle(0, 1, 29).fill({ color: PALETTE.gold, alpha: 0.16 }).stroke({ color: PALETTE.gold, width: 3 });
+    this.selectionRing.visible = false;
     this.body.ellipse(0, 16, 22, 8).fill({ color: PALETTE.ink, alpha: 0.18 });
     if (shape === 'circle') this.body.circle(0, -2, 19).fill(color);
     else if (shape === 'square') this.body.roundRect(-17, -19, 34, 34, 4).fill(color);
@@ -93,7 +97,7 @@ export class UnitView {
     this.statusText = new Text({ text: '', style: { fill: PALETTE.night, fontSize: 8, fontFamily: 'sans-serif' } });
     this.statusText.anchor.set(0.5);
     this.statusText.y = 49;
-    this.container.addChild(this.ring, this.body, this.bars, this.label, this.hpText, this.castText, this.resourceText, this.statusText);
+    this.container.addChild(this.ring, this.selectionRing, this.body, this.bars, this.label, this.hpText, this.castText, this.resourceText, this.statusText);
   }
 
   private shapeOutline(shape: ShapeKind): number[] {
@@ -124,6 +128,15 @@ export class UnitView {
       this.spawnRing(PALETTE.ink);
     }
     this.bars.clear();
+    if (this.previewMode) {
+      this.castText.text = '';
+      this.resourceText.text = '';
+      this.statusText.text = '';
+      this.bars.roundRect(-25, -37, 50, 5, 2).fill(PALETTE.paperDark);
+      this.bars.roundRect(-25, -37, 50 * Math.max(0, unit.hp / unit.maxHp), 5, 2).fill(unit.team === 0 ? PALETTE.ally : PALETTE.enemy);
+      this.hpText.text = `${Math.ceil(unit.hp)}`;
+      return;
+    }
     if (!unit.alive) {
       this.castText.text = '';
       this.hpText.text = '';
@@ -210,6 +223,14 @@ export class UnitView {
       this.container.alpha = 1;
       this.container.visible = true;
     }
+  }
+
+  setPreviewMode(preview: boolean): void {
+    this.previewMode = preview;
+  }
+
+  setSelected(selected: boolean): void {
+    this.selectionRing.visible = selected;
   }
 
   setVisual(x: number, y: number): void {

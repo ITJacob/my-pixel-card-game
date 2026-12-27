@@ -2,13 +2,13 @@ import { Application, Container, Graphics, Text } from 'pixi.js';
 import { closeGameDialog, confirmDialog } from '../ui/dialog.js';
 import { TICK_MS } from '../sim/constants.js';
 import { skillById } from '../sim/content/index.js';
-import type { Battle, BattleEvent } from '../sim/types.js';
+import type { Battle, BattleEvent, Cell, Unit } from '../sim/types.js';
 import {
   clampCamera, fitCamera, fitScale, panCamera, zoomCamera,
   type CameraTransform, type Insets, type Point, type Size,
 } from './camera.js';
 import { HexBoard } from './board.js';
-import { boardBounds, hexToPixel } from './coordinates.js';
+import { boardBounds, cellAtPoint, hexToPixel } from './coordinates.js';
 import { BattleHud } from './hud.js';
 import { PathMotion } from './motion.js';
 import { PALETTE } from './palette.js';
@@ -17,9 +17,22 @@ import { ReportPanel } from './report-panel.js';
 import { consumeTickEvents } from './trajectory.js';
 import { UnitView } from './unit-view.js';
 
+export interface BoardHighlight {
+  cell: Cell;
+  color: number;
+  alpha?: number;
+}
+
+export interface BattleViewOptions {
+  showReportPanel?: boolean;
+  getExtraInsets?: () => Partial<Insets>;
+  onBoardTap?: (cell: Cell, unit: Unit | null) => void;
+}
+
 export class BattleView {
   private readonly app = new Application();
   private readonly world = new Container();
+  private readonly unitLayer = new Container();
   private readonly fxLayer = new Container();
   private readonly board = new HexBoard();
   private readonly floats: Array<{ text: Text; life: number; maxLife: number }> = [];
@@ -28,39 +41,51 @@ export class BattleView {
   private readonly views = new Map<string, UnitView>();
   private readonly motions = new Map<string, PathMotion>();
   private readonly bounds = boardBounds();
-  private readonly playback: BattlePlayback;
+  private playback: BattlePlayback | null = null;
   private readonly hud: BattleHud;
   private readonly pointers = new Map<number, Point>();
+  private readonly pointerTravel = new Map<number, number>();
+  private multiTouchGesture = false;
   private readonly listenerAbort = new AbortController();
   private resizeObserver: ResizeObserver | null = null;
   private view: Size = { width: 1, height: 1 };
-  private insets: Insets = { top: 12, right: 10, bottom: 54, left: 10 };
+  private insets: Insets = { top: 56, right: 10, bottom: 54, left: 10 };
   private camera: CameraTransform = { scale: 1, x: 0, y: 0 };
   private userMovedCamera = false;
   private initialized = false;
+  private destroyed = false;
   private lastLogLength = 0;
   private lastVisualPhase = '';
   private finished = false;
   private abandoned = false;
+  private suspended = false;
+  private resumeAfterSuspend = false;
+  private mode: 'idle' | 'preview' | 'battle' | 'finished' = 'idle';
+  private battle: Battle | null = null;
+  private displayedUnits: Unit[] = [];
+  private onEnd: ((battle: Battle, abandoned: boolean) => void) | null = null;
 
   constructor(
     private readonly host: HTMLElement,
-    readonly battle: Battle,
-    private readonly onEnd: (battle: Battle) => void,
+    private readonly options: BattleViewOptions = {},
   ) {
     this.hud = new BattleHud({
       speed: () => {
+        if (!this.playback || !this.battle) return;
         const speed = this.playback.speed === 1 ? 2 : this.playback.speed === 2 ? 4 : 1;
         this.playback.setSpeed(speed);
         this.hud.update(this.battle, speed, this.playback.paused);
       },
       pause: () => {
+        if (!this.playback || !this.battle) return;
         this.playback.togglePause();
         this.hud.update(this.battle, this.playback.speed, this.playback.paused);
       },
-      skip: () => this.playback.skip(),
+      skip: () => {
+        if (this.mode === 'battle' && !this.finished) this.playback?.skip();
+      },
       surrender: () => {
-        if (this.abandoned || this.finished) return;
+        if (this.mode !== 'battle' || this.abandoned || this.finished || !this.playback) return;
         void confirmDialog({
           title: '弃局投降？',
           message: '将放弃继续观战，按当前战局推进至真实结果结算。',
@@ -68,19 +93,20 @@ export class BattleView {
           cancelText: '继续战斗',
           danger: true,
         }).then((ok) => {
-          if (!ok || this.abandoned || this.finished) return;
+          if (!ok || this.abandoned || this.finished || this.mode !== 'battle') return;
           this.abandoned = true;
-          this.playback.skip();
+          this.playback?.skip();
         });
       },
       zoomIn: () => this.zoomBy(1.35),
       zoomOut: () => this.zoomBy(1 / 1.35),
       resetView: () => this.resetView(),
     });
-    this.playback = new BattlePlayback(battle, () => this.sync(), (dtMs) => this.stepMotion(dtMs), () => this.finish());
+    this.hud.setVisible(false);
   }
 
   async init(): Promise<void> {
+    if (this.destroyed) return;
     this.host.classList.add('battle-view');
     await this.app.init({
       resizeTo: this.host,
@@ -89,45 +115,133 @@ export class BattleView {
       autoDensity: true,
       resolution: Math.min(2, window.devicePixelRatio || 1),
     });
+    if (this.destroyed) {
+      this.app.destroy(true, { children: true });
+      return;
+    }
     this.initialized = true;
-    this.app.canvas.setAttribute('aria-label', '对战格盘：单指或鼠标拖拽平移，双指捏合或滚轮缩放');
+    this.app.canvas.setAttribute('aria-label', '对战格盘：单指或鼠标拖拽平移，双指捏合或滚轮缩放，整备时可点格选子换位');
     this.host.append(this.app.canvas, this.hud.element, this.hud.cameraElement);
     this.world.sortableChildren = true;
+    this.unitLayer.zIndex = 10;
+    this.unitLayer.sortableChildren = true;
     this.fxLayer.zIndex = 100000;
-    this.world.addChild(this.board.container, this.fxLayer);
+    this.board.container.zIndex = 0;
+    this.world.addChild(this.board.container, this.unitLayer, this.fxLayer);
     this.app.stage.addChild(this.world);
-    for (const unit of this.battle.units) {
-      const view = new UnitView(unit);
-      this.views.set(unit.id, view);
-      this.world.addChild(view.container);
-      const point = hexToPixel(unit);
-      this.motions.set(unit.id, new PathMotion(point));
-      view.setVisual(point.x, point.y);
-    }
-    this.lastLogLength = this.battle.log.length;
     this.bindCameraInput();
     this.resizeObserver = new ResizeObserver(() => this.refreshViewport());
     this.resizeObserver.observe(this.host);
     this.resizeObserver.observe(this.hud.element);
     this.refreshViewport();
+    if (this.battle) this.board.update(this.battle);
+  }
+
+  showPreview(units: Unit[], options: { highlights?: BoardHighlight[]; selectedUnitId?: string | null } = {}): void {
+    if (this.destroyed) return;
+    this.stopPlayback();
+    this.mode = 'preview';
+    this.battle = null;
+    this.onEnd = null;
+    this.finished = false;
+    this.abandoned = false;
+    this.hud.setVisible(false);
+    this.reportPanel?.destroy();
+    this.reportPanel = null;
+    this.clearUnitViews();
+    this.clearTransientFx();
+    this.board.clear();
+    this.board.showStaticHighlights(options.highlights ?? []);
+    if (this.initialized) this.app.renderer.background.color = PALETTE.paper;
+
+    this.displayedUnits = units;
+    for (const unit of units) {
+      const view = new UnitView(unit);
+      view.setPreviewMode(true);
+      view.update(unit, 0, -1, '');
+      view.setSelected(unit.team === 0 && unit.def.id === options.selectedUnitId);
+      this.views.set(unit.id, view);
+      this.unitLayer.addChild(view.container);
+      const point = hexToPixel(unit);
+      this.motions.set(unit.id, new PathMotion(point));
+      view.setVisual(point.x, point.y);
+    }
+    this.userMovedCamera = false;
+    this.refreshViewport();
+  }
+
+  startBattle(battle: Battle, onEnd: (battle: Battle, abandoned: boolean) => void): void {
+    if (this.destroyed || !this.initialized) throw new Error('战场尚未初始化');
+    this.stopPlayback();
+    this.mode = 'battle';
+    this.battle = battle;
+    this.onEnd = onEnd;
+    this.finished = false;
+    this.abandoned = false;
+    this.suspended = false;
+    this.reportPanel?.destroy();
+    this.reportPanel = null;
+    this.clearUnitViews();
+    this.clearTransientFx();
+    this.board.clear();
+    this.hud.setVisible(true);
+    this.displayedUnits = battle.units;
+    this.lastLogLength = battle.log.length;
+    this.lastVisualPhase = '';
+
+    for (const unit of battle.units) {
+      const view = new UnitView(unit);
+      this.views.set(unit.id, view);
+      this.unitLayer.addChild(view.container);
+      const point = hexToPixel(unit);
+      this.motions.set(unit.id, new PathMotion(point));
+      view.setVisual(point.x, point.y);
+    }
+    this.userMovedCamera = false;
+    this.refreshViewport();
     this.sync();
+    this.playback = new BattlePlayback(battle, () => this.sync(), (dtMs) => this.stepMotion(dtMs), () => this.finish());
     this.playback.start();
+  }
+
+  setSuspended(suspended: boolean): void {
+    if (!this.playback || this.mode !== 'battle') return;
+    if (suspended) {
+      if (this.suspended) return;
+      this.suspended = true;
+      this.resumeAfterSuspend = !this.playback.paused;
+      this.playback.setPaused(true);
+    } else {
+      if (!this.suspended) return;
+      this.suspended = false;
+      if (this.resumeAfterSuspend) this.playback.setPaused(false);
+    }
+    if (this.battle) this.hud.update(this.battle, this.playback.speed, this.playback.paused);
+  }
+
+  private stopPlayback(): void {
+    this.playback?.destroy();
+    this.playback = null;
+  }
+
+  private clearUnitViews(): void {
+    for (const view of this.views.values()) view.destroy();
+    this.views.clear();
+    this.motions.clear();
+    this.unitLayer.removeChildren();
+    this.displayedUnits = [];
   }
 
   private measureInsets(): Insets {
     const hostRect = this.host.getBoundingClientRect();
-    const hudRect = this.hud.element.getBoundingClientRect();
-    let bottom = 54;
-    const settlement = this.host.querySelector('.settlement-bar');
-    if (settlement) {
-      const rect = settlement.getBoundingClientRect();
-      bottom = Math.max(bottom, hostRect.bottom - rect.top + 6);
-    }
+    const hudRect = this.hud.element.hidden ? null : this.hud.element.getBoundingClientRect();
+    const extra = this.options.getExtraInsets?.() ?? {};
+    const hudTop = hudRect && hudRect.height > 0 ? hudRect.bottom - hostRect.top + 8 : 12;
     return {
-      top: hudRect.height > 0 ? Math.max(10, hudRect.bottom - hostRect.top + 6) : 10,
-      right: 10,
-      bottom,
-      left: 10,
+      top: Math.max(12, hudTop, extra.top ?? 0),
+      right: Math.max(8, extra.right ?? 8),
+      bottom: Math.max(18, extra.bottom ?? 18),
+      left: Math.max(8, extra.left ?? 8),
     };
   }
 
@@ -138,8 +252,8 @@ export class BattleView {
     };
   }
 
-  private refreshViewport(): void {
-    if (!this.initialized) return;
+  refreshViewport(): void {
+    if (!this.initialized || this.destroyed) return;
     const width = this.host.clientWidth;
     const height = this.host.clientHeight;
     if (width <= 0 || height <= 0) return;
@@ -166,12 +280,11 @@ export class BattleView {
 
   private resetView(): void {
     this.userMovedCamera = false;
-    this.insets = this.measureInsets();
-    this.camera = fitCamera(this.view, this.bounds, this.insets);
-    this.applyCamera();
+    this.refreshViewport();
   }
 
   private zoomBy(factor: number, anchor: Point = this.availableCenter()): void {
+    this.insets = this.measureInsets();
     this.camera = zoomCamera(this.camera, factor, anchor, this.view, this.bounds, this.insets);
     this.userMovedCamera = true;
     this.applyCamera();
@@ -184,6 +297,17 @@ export class BattleView {
     return { x: (event.clientX - rect.left) * scaleX, y: (event.clientY - rect.top) * scaleY };
   }
 
+  private worldPoint(point: Point): Point {
+    return {
+      x: (point.x - this.camera.x) / this.camera.scale,
+      y: (point.y - this.camera.y) / this.camera.scale,
+    };
+  }
+
+  private unitAtCell(cell: Cell): Unit | null {
+    return this.displayedUnits.find((unit) => unit.alive && unit.col === cell.col && unit.row === cell.row) ?? null;
+  }
+
   private pinchMidpoint(): Point {
     const points = [...this.pointers.values()];
     if (points.length < 2) return this.availableCenter();
@@ -193,15 +317,22 @@ export class BattleView {
   private pinchDistance(): number {
     const points = [...this.pointers.values()];
     if (points.length < 2) return 0;
-    return Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y);
+    return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
   }
 
   private bindCameraInput(): void {
     const canvas = this.app.canvas;
     const signal = this.listenerAbort.signal;
     canvas.addEventListener('pointerdown', (event) => {
+      if (this.pointers.size === 0) {
+        this.pointerTravel.clear();
+        this.multiTouchGesture = false;
+      } else {
+        this.multiTouchGesture = true;
+      }
       try { canvas.setPointerCapture(event.pointerId); } catch {}
       this.pointers.set(event.pointerId, this.localPoint(event));
+      this.pointerTravel.set(event.pointerId, 0);
     }, { signal });
     canvas.addEventListener('pointermove', (event) => {
       const previous = this.pointers.get(event.pointerId);
@@ -210,6 +341,8 @@ export class BattleView {
       const prevDist = this.pinchDistance();
       const next = this.localPoint(event);
       this.pointers.set(event.pointerId, next);
+      this.pointerTravel.set(event.pointerId, (this.pointerTravel.get(event.pointerId) ?? 0) + Math.hypot(next.x - previous.x, next.y - previous.y));
+      this.insets = this.measureInsets();
       if (this.pointers.size === 1) {
         const dx = next.x - previous.x;
         const dy = next.y - previous.y;
@@ -227,13 +360,19 @@ export class BattleView {
       this.userMovedCamera = true;
       this.applyCamera();
     }, { signal });
-    const release = (event: PointerEvent) => {
+    const release = (event: PointerEvent, allowTap: boolean) => {
+      const wasSingle = this.pointers.size === 1 && !this.multiTouchGesture;
+      const travel = this.pointerTravel.get(event.pointerId) ?? Number.POSITIVE_INFINITY;
       this.pointers.delete(event.pointerId);
+      this.pointerTravel.delete(event.pointerId);
       try { canvas.releasePointerCapture(event.pointerId); } catch {}
+      if (!allowTap || !wasSingle || travel > 10 || this.mode !== 'preview' || !this.options.onBoardTap) return;
+      const cell = cellAtPoint(this.worldPoint(this.localPoint(event)));
+      if (cell) this.options.onBoardTap(cell, this.unitAtCell(cell));
     };
-    canvas.addEventListener('pointerup', release, { signal });
-    canvas.addEventListener('pointercancel', release, { signal });
-    canvas.addEventListener('lostpointercapture', release, { signal });
+    canvas.addEventListener('pointerup', (event) => release(event, true), { signal });
+    canvas.addEventListener('pointercancel', (event) => release(event, false), { signal });
+    canvas.addEventListener('lostpointercapture', (event) => release(event, false), { signal });
     canvas.addEventListener('wheel', (event) => {
       event.preventDefault();
       const factor = Math.min(2, Math.max(0.5, Math.exp(-event.deltaY * 0.0015)));
@@ -242,10 +381,11 @@ export class BattleView {
   }
 
   private sync(): void {
+    if (!this.battle) return;
     const events = this.battle.log.slice(this.lastLogLength);
     this.lastLogLength = this.battle.log.length;
     const { paths, displaced } = consumeTickEvents(events);
-    const budget = TICK_MS / this.playback.speed;
+    const budget = TICK_MS / (this.playback?.speed ?? 1);
     for (const unit of this.battle.units) {
       const view = this.views.get(unit.id);
       if (!view) continue;
@@ -260,7 +400,7 @@ export class BattleView {
       view.update(unit, casts[0]?.remain ?? 0, casts[0]?.choice.slot ?? -1, castSkill ? (castSkill.name ?? castSkill.displayName ?? '') : '');
     }
     for (const event of events) this.consumeVisualEvent(event);
-    const visualPhaseKey = `${this.battle.phase}:${this.battle.hell ? 1 : 0}`;
+    const visualPhaseKey = `${this.battle.phase}:${this.battle.hell ? 1 : 0}:${this.battle.subPhase}`;
     if (visualPhaseKey !== this.lastVisualPhase) {
       this.lastVisualPhase = visualPhaseKey;
       const skyBySubPhase = {
@@ -276,7 +416,7 @@ export class BattleView {
         : (skyBySubPhase[this.battle.subPhase] ?? PALETTE.paper);
     }
     this.board.update(this.battle);
-    this.hud.update(this.battle, this.playback.speed, this.playback.paused);
+    this.hud.update(this.battle, this.playback?.speed ?? 1, this.playback?.paused ?? false);
   }
 
   private consumeVisualEvent(event: BattleEvent): void {
@@ -398,10 +538,11 @@ export class BattleView {
   }
 
   private finish(): void {
-    if (this.finished) return;
+    if (this.finished || this.mode !== 'battle' || !this.battle) return;
     this.finished = true;
+    this.mode = 'finished';
     closeGameDialog(false);
-    this.playback.destroy();
+    this.stopPlayback();
     this.sync();
     for (const unit of this.battle.units) {
       const point = hexToPixel(unit);
@@ -411,21 +552,29 @@ export class BattleView {
       view?.clearFx(true);
     }
     this.clearTransientFx();
-    this.reportPanel?.destroy();
-    this.reportPanel = new ReportPanel(this.battle, this.abandoned);
-    this.host.append(this.reportPanel.element);
-    this.onEnd(this.battle);
-    this.insets = this.measureInsets();
-    this.camera = clampCamera(this.camera, this.view, this.bounds, this.insets);
-    this.applyCamera();
+    this.hud.setVisible(false);
+    if (this.options.showReportPanel !== false) {
+      this.reportPanel = new ReportPanel(this.battle, this.abandoned);
+      this.host.append(this.reportPanel.element);
+    }
+    const onEnd = this.onEnd;
+    this.onEnd = null;
+    onEnd?.(this.battle, this.abandoned);
+    if (this.mode === 'finished') {
+      this.userMovedCamera = false;
+      this.refreshViewport();
+    }
   }
 
   destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.stopPlayback();
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     this.listenerAbort.abort();
     this.pointers.clear();
-    this.playback.destroy();
+    this.pointerTravel.clear();
     this.reportPanel?.destroy();
     this.reportPanel = null;
     this.clearTransientFx();

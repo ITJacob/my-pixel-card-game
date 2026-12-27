@@ -58,6 +58,22 @@ export class HexBoard {
     this.highlights = new Map(cells.map((cell) => [cellKey(cell.col, cell.row), color]));
   }
 
+  clear(): void {
+    this.highlights.clear();
+    this.overlay.clear();
+    this.zoneLabels.removeChildren();
+  }
+
+  showStaticHighlights(items: Array<{ cell: Cell; color: number; alpha?: number }>): void {
+    this.overlay.clear();
+    for (const item of items) {
+      const point = hexToPixel(item.cell);
+      const alpha = item.alpha ?? 0.2;
+      this.overlay.poly(hexPoints(point.x, point.y)).fill({ color: item.color, alpha });
+      this.overlay.poly(hexPoints(point.x, point.y, 25)).stroke({ color: item.color, alpha: Math.min(0.85, alpha + 0.25), width: 1.6 });
+    }
+  }
+
   update(battle: Battle): void {
     this.overlay.clear();
     const allyPreview = intentPreviewCells(battle, 0);

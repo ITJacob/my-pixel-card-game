@@ -43,8 +43,12 @@ export function buyHero(source: RunState, offerId: string): CommandResult {
   return { ok: true, state };
 }
 
+function canArrangeFormation(state: RunState): boolean {
+  return state.mode === 'preparation' || state.mode === 'choose_enemy';
+}
+
 export function setHeroActive(source: RunState, heroId: string, active: boolean): CommandResult {
-  if (source.mode !== 'preparation') return { ok: false, state: source, reason: '当前不在整备期' };
+  if (!canArrangeFormation(source)) return { ok: false, state: source, reason: '当前不在整备期' };
   if (!source.roster[heroId]) return { ok: false, state: source, reason: '英雄不在名册' };
   const state = structuredClone(source);
   const index = state.team.indexOf(heroId);
@@ -64,7 +68,7 @@ export function setHeroActive(source: RunState, heroId: string, active: boolean)
 }
 
 export function setHeroPosition(source: RunState, heroId: string, col: number, row: number): CommandResult {
-  if (source.mode !== 'preparation') return { ok: false, state: source, reason: '当前不在整备期' };
+  if (!canArrangeFormation(source)) return { ok: false, state: source, reason: '当前不在整备期' };
   if (!source.team.includes(heroId)) return { ok: false, state: source, reason: '英雄未出战' };
   if (!Number.isInteger(col) || !Number.isInteger(row) || col < 0 || col >= COLS || !ownHalf(0, row) || row >= ROWS) {
     return { ok: false, state: source, reason: '格位超出己方半区' };
@@ -79,7 +83,7 @@ export function setHeroPosition(source: RunState, heroId: string, col: number, r
 }
 
 export function swapHeroPositions(source: RunState, firstHeroId: string, secondHeroId: string): CommandResult {
-  if (source.mode !== 'preparation') return { ok: false, state: source, reason: '当前不在整备期' };
+  if (!canArrangeFormation(source)) return { ok: false, state: source, reason: '当前不在整备期' };
   if (firstHeroId === secondHeroId || !source.team.includes(firstHeroId) || !source.team.includes(secondHeroId)) {
     return { ok: false, state: source, reason: '只能选择两名已出战英雄换位' };
   }

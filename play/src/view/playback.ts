@@ -47,6 +47,10 @@ export class BattlePlayback {
     this.paused = !this.paused;
   }
 
+  setPaused(paused: boolean): void {
+    this.paused = paused;
+  }
+
   skip(): void {
     cancelAnimationFrame(this.frame);
     runToEnd(this.battle);

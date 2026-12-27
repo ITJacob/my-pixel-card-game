@@ -76,6 +76,13 @@ function deepFreeze<T>(value: T): T {
   return Object.freeze(value);
 }
 
+export function createPreviewUnits(teams: [UnitSetup[], UnitSetup[]]): Unit[] {
+  return [
+    ...teams[0].map((unit, idx) => createUnit(unit, 0, idx)),
+    ...teams[1].map((unit, idx) => createUnit(unit, 1, idx)),
+  ];
+}
+
 export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
   validateSetup(sourceSetup);
   const setup = deepFreeze(structuredClone(sourceSetup));

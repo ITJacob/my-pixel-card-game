@@ -51,6 +51,11 @@ export class BattleHud {
     this.cameraElement.className = 'battle-camera-controls';
   }
 
+  setVisible(visible: boolean): void {
+    this.element.hidden = !visible;
+    this.cameraElement.hidden = !visible;
+  }
+
   update(battle: Battle, speed: number, paused: boolean): void {
     this.speedButton.textContent = `${speed}×`;
     this.pauseButton.textContent = paused ? '继续' : '暂停';
