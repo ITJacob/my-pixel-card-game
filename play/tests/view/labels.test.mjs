@@ -112,10 +112,10 @@ test('HUD/战报 reason 标签对所有策略与实战日志原因均输出中�
   }
 });
 
-test('扩展后的状态图鉴（27 项）与格域图鉴（5 类）覆盖全部增益/控制/减益/格域且无英文 key 或禁词', () => {
+test('扩展后的状态图鉴（28 项）与格域图鉴（5 类）覆盖全部增益/控制/减益/格域且无英文 key 或禁词', () => {
   assert.equal(AUTONOMOUS_STATUS_CODEX_LIST.length, 6);
-  assert.equal(RULE_STATUS_CODEX_LIST.length, 21);
-  assert.equal(STATUS_CODEX_LIST.length, 27);
+  assert.equal(RULE_STATUS_CODEX_LIST.length, 22);
+  assert.equal(STATUS_CODEX_LIST.length, 28);
   assert.equal(ZONE_CODEX_LIST.length, 5);
 
   const coveredCategories = new Set(STATUS_CODEX_LIST.map((entry) => entry.category));
@@ -146,9 +146,12 @@ test('扩展后的状态图鉴（27 项）与格域图鉴（5 类）覆盖全部
   }
   const hunt = ZONE_CODEX_LIST.find((z) => z.kind === 'hunt');
   const beacon = ZONE_CODEX_LIST.find((z) => z.kind === 'beacon');
+  const wall = ZONE_CODEX_LIST.find((z) => z.kind === 'wall');
   assert.equal(hunt.implemented, true);
   assert.equal(beacon.implemented, true);
+  assert.equal(wall.implemented, true);
   assert.ok(hunt.producedBy.length >= 1 && hunt.readBy.length >= 1);
   assert.ok(beacon.producedBy.length >= 1 && beacon.readBy.length >= 1);
-  assert.equal(ZONE_CODEX_LIST.filter((z) => !z.implemented).length, 3);
+  assert.ok(wall.producedBy.length >= 1 && wall.readBy.length >= 1);
+  assert.equal(ZONE_CODEX_LIST.filter((z) => !z.implemented).length, 2);
 });

@@ -59,6 +59,13 @@ function gearPoints(): number[] {
   return points;
 }
 
+function bastionPoints(): number[] {
+  return [
+    -19, -20, -11, -20, -11, -13, -5, -13, -5, -20, 5, -20, 5, -13, 11, -13, 11, -20, 19, -20,
+    21, 14, -21, 14,
+  ];
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -137,6 +144,7 @@ export class UnitView {
       else if (shape === 'hourglass') this.body.poly(hourglassPoints()).fill(color);
       else if (shape === 'crescent') this.body.poly(crescentPoints()).fill(color);
       else if (shape === 'gear') this.body.poly(gearPoints()).fill(color);
+      else if (shape === 'bastion') this.body.poly(bastionPoints()).fill(color);
       else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
       this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
       this.body.scale.set(this.unit.isSummon ? 0.78 : 1);
@@ -167,6 +175,7 @@ export class UnitView {
     if (shape === 'hourglass') return hourglassPoints();
     if (shape === 'crescent') return crescentPoints();
     if (shape === 'gear') return gearPoints();
+    if (shape === 'bastion') return bastionPoints();
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 

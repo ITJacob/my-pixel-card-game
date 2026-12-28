@@ -2,7 +2,7 @@ import { statusById, summonById } from './content/index.js';
 import { COLS, ENERGY_MAX, ENERGY_START, GAUGE, HELL_DAMAGE_MULT, TALENT_SLOT } from './constants.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf, ringCells } from './geometry.js';
-import { farthestEnemy, nearestEnemy, unitById } from './policy.js';
+import { activeWallKeys, farthestEnemy, nearestEnemy, unitById } from './policy.js';
 import { MORPH_BLOCK, effectiveAtk, getStacks, mountLegacyMark, mountStatus } from './statuses.js';
 import { BUFF_PRIORITY, BUFF_SET, DEBUFF_PRIORITY, DEBUFF_SET, maxHits, narrowBatch, resolveBatch, selectVictims } from './targeting.js';
 import type {
@@ -106,8 +106,9 @@ export function dealDamage(
   const vulnMult = !passiveDmg && getStacks(victim, 'vulnerable') > 0 ? 1.25 : 1;
   const weakMult = !passiveDmg && getStacks(attacker, 'weaken') > 0 ? 0.75 : 1;
   const empowerMult = !passiveDmg && getStacks(attacker, 'empower') > 0 ? 1.25 : 1;
+  const guardMult = !passiveDmg && getStacks(victim, 'guard') > 0 ? 0.75 : 1;
   const brittleBonus = !passiveDmg && getStacks(victim, 'brittle') > 0 ? 4 : 0;
-  const scaled = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult * weakMult * empowerMult)) + brittleBonus : damage;
+  const scaled = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult * weakMult * empowerMult * guardMult)) + brittleBonus : damage;
   const morphBlock = !passiveDmg && getStacks(victim, 'morph') > 0 ? MORPH_BLOCK : 0;
   const applied = scaled > 0 ? Math.max(1, scaled - morphBlock) : scaled;
   if (battle.ward?.active && victim.team === 1) {
@@ -156,7 +157,8 @@ function stepDisplaceOptions(target: Unit, cursor: Cell, casterPos: Cell, occ: S
 }
 
 function planDisplacements(battle: Battle, pendings: PendingEffect[]): DisplacePlan[] {
-  const snapshotOcc = new Set(battle.occ);
+  const wallKeys = activeWallKeys(battle);
+  const snapshotOcc = new Set([...battle.occ, ...wallKeys]);
   const snapshotPositions = new Map<string, Cell>(battle.units.map((unit) => [unit.id, { col: unit.col, row: unit.row }]));
   return pendings.map((pending) => {
     if (pending.effect.type !== 'displace' && pending.effect.type !== 'leap') return null;
@@ -219,11 +221,13 @@ function commitDisplace(battle: Battle, pending: PendingEffect, plan: DisplacePl
   const target = unitById(battle, pending.targetId);
   if (!caster?.alive || !target?.alive || !plan) return;
   if (plan.kind === 'leap') {
+    const wallKeys = activeWallKeys(battle);
     caster.targetId = target.id;
-    let dest = plan.dest && !battle.occ.has(cellKey(plan.dest.col, plan.dest.row)) ? plan.dest : null;
+    let dest = plan.dest && !battle.occ.has(cellKey(plan.dest.col, plan.dest.row)) && !wallKeys.has(cellKey(plan.dest.col, plan.dest.row)) ? plan.dest : null;
     if (!dest) {
       dest = neighbors(target.col, target.row)
         .filter((cell) => !battle.occ.has(cellKey(cell.col, cell.row))
+          && !wallKeys.has(cellKey(cell.col, cell.row))
           && !(caster.line === 1 && !ownHalf(caster.team, cell.row)))
         .sort((a, b) => hexDist(a, caster) - hexDist(b, caster)
           || lrow(caster.team, a.row) - lrow(caster.team, b.row)
@@ -269,8 +273,9 @@ function commitDisplace(battle: Battle, pending: PendingEffect, plan: DisplacePl
   const direction = pending.effect.dir === 'pull' ? 'pull' : 'push';
   if (plan.path.length > 0) {
     const destination = plan.path[plan.path.length - 1];
+    const wallKeys = activeWallKeys(battle);
     const key = cellKey(destination.col, destination.row);
-    if (!battle.occ.has(key)) {
+    if (!battle.occ.has(key) && !wallKeys.has(key)) {
       const from = { col: target.col, row: target.row };
       battle.occ.delete(cellKey(target.col, target.row));
       target.col = destination.col;
@@ -377,15 +382,29 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
   if (effect.type === 'displace' || effect.type === 'leap') {
     commitDisplace(battle, pending, plan);
   } else if (effect.type === 'hex_zone') {
-    const radius = Math.max(0, effect.radius ?? 0);
     const kind = effect.zoneKind ?? 'hunt';
-    const cells = new Set(ringCells(target, radius).map((cell) => cellKey(cell.col, cell.row)));
-    battle.zones.push({ cells, remain: effect.ticks ?? 1, team: caster.team, kind, tick: battle.tick, used: false });
-    emit(battle, {
-      type: 'ZoneCreated', unitId: caster.id, team: caster.team,
-      cells: [...cells].map((key) => ({ col: key % COLS, row: Math.floor(key / COLS) })),
-      data: { remain: effect.ticks ?? 1, kind },
-    });
+    if (effect.placement === 'behind_target') {
+      const dist = hexDist(caster, target);
+      const behind = neighbors(target.col, target.row)
+        .filter((cell) => hexDist(caster, cell) > dist && !battle.occ.has(cellKey(cell.col, cell.row)));
+      if (!behind.length) return;
+      const cells = new Set(behind.map((cell) => cellKey(cell.col, cell.row)));
+      battle.zones.push({ cells, remain: effect.ticks ?? 1, team: caster.team, kind, tick: battle.tick, used: false });
+      emit(battle, {
+        type: 'ZoneCreated', unitId: caster.id, team: caster.team,
+        cells: behind.map((cell) => ({ ...cell })),
+        data: { remain: effect.ticks ?? 1, kind, placement: 'behind_target' },
+      });
+    } else {
+      const radius = Math.max(0, effect.radius ?? 0);
+      const cells = new Set(ringCells(target, radius).map((cell) => cellKey(cell.col, cell.row)));
+      battle.zones.push({ cells, remain: effect.ticks ?? 1, team: caster.team, kind, tick: battle.tick, used: false });
+      emit(battle, {
+        type: 'ZoneCreated', unitId: caster.id, team: caster.team,
+        cells: [...cells].map((key) => ({ col: key % COLS, row: Math.floor(key / COLS) })),
+        data: { remain: effect.ticks ?? 1, kind },
+      });
+    }
   } else if (effect.type === 'mark') {
     const markCategory = effect.category ?? 'mark';
     if (consumeImmuneIfDebuff(battle, caster, target, markCategory)) return;
@@ -593,8 +612,9 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
     const active = battle.units.filter((u) => u.alive && !isDying(battle, u) && u.summonerId === caster.id);
     if (active.length >= (effect.maxActive ?? 2)) return;
     const anchor = unitById(battle, caster.targetId) ?? nearestEnemy(battle, caster) ?? caster;
+    const wallKeys = activeWallKeys(battle);
     const findOpen = (radius: number) => ringCells(caster, radius)
-      .filter((cell) => !battle.occ.has(cellKey(cell.col, cell.row)))
+      .filter((cell) => !battle.occ.has(cellKey(cell.col, cell.row)) && !wallKeys.has(cellKey(cell.col, cell.row)))
       .sort((a, b) => hexDist(a, anchor) - hexDist(b, anchor)
         || lrow(caster.team, a.row) - lrow(caster.team, b.row)
         || lcol(caster.team, a.col) - lcol(caster.team, b.col));

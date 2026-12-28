@@ -9,6 +9,7 @@ export const PALETTE = {
   heal: 0x6f9e58,
   night: 0x4e5278,
   white: 0xfffaf0,
+  wall: 0x5c5850,
 };
 
 export const MORPH_COLOR = 0xb84a32;
@@ -30,6 +31,7 @@ export const HERO_COLORS: Record<string, number> = {
   h03A: 0x324663,
   h10A: 0x4d6b7a,
   h16A: 0x7d6b4e,
+  h12A: 0x5c6e78,
   sm_automaton: 0x9c8259,
   h_breach: 0xd49a37,
   em_scout: 0xb87654,

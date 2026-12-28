@@ -101,6 +101,7 @@ const HERO_SUMMARY = {
   h03A: '前排昼夜双形态守夜判官（全池首位 2 拍公开吟唱大招）：天赋晨昏叩钟白天自套免控护膜、黑夜冻停行动条；L2 定更护幕给血量最低至多 2 友套免控护膜与强击（造伤 +25%）；L3 停摆敲击白天需自身带护膜或强击、黑夜解禁重击并凝滞 5 拍；L4 子夜终钟公开吟唱 2 拍敲响 1 环至多 3 敌重伤并群体凝滞。',
   h10A: '前排双形态变身斗士（全池首位真形态切换与固定格挡）：常态 3 格中距弦月形态；天赋典躯借形变身 18 拍（不可驱散），切为 1 格近战、攻击 +7、受直接伤害固定减 3，到期归契 10 拍并回能 +2；L2 两面典契兽态环扫套盾 / 人态易伤自拉条；L3 重债冲撞兽态击退壁咚 / 人态虚弱抽能；L4 兽债终算变身态 2 格扇面重砸并群体眩晕 4 拍。',
   h16A: '后排限量召唤师（全池首位真实可动召唤单位）：天赋装配下线维持至多 2 台前排近战「发条工偶」（持续 26 拍，本体阵亡同步消散，不触发敌方击杀刷新）；L2 超频供能为全部工偶挂新正面增益「迅捷」（行动条增速 +50%）并套 22 盾，顺带给最危队友加速；L3 同步齐射按存活工偶数追伤并挂新减益「碎甲」（每次受直接伤害固定 +4）；L4 过载爆破在满 2 台时引爆最早工偶 1 格环爆 34 伤挂重伤并回能 +2。',
+  h12A: '前排工事重装（全池首位真阻挡地形筑墙手）：天赋立壁封线打 14 伤并在目标身后空位筑起持续 12 拍的阻挡地形墙（敌我不分阻挡走位与位移，撞墙触发壁咚）；L2 固壁御阵为自身与最危队友挂新正面增益「坚壁」（受到的非反伤直伤降低 25%，连穿盾直伤也减免）并拉条 +15、回能 +1；L3 压壁重撞击退 2 格将敌人推撞石墙触发重壁咚 +16 与 4 拍眩晕；L4 断壁贯杀沿 7 格同轴直线穿墙贯通轰击全员并群体击退壁咚。',
 };
 
 const FORBIDDEN_TERMS = [
@@ -193,6 +194,8 @@ function createBuilderHelpers(src) {
                           ? '（每拍行动条增速 +50%）'
                           : effect.category === 'brittle'
                             ? '（受直接伤害额外 +4）'
+                            : effect.category === 'guard'
+                              ? '（受到的非反伤直伤降低 25%）'
                         : effect.category === 'morph_rest'
                           ? '（不可驱散，期间无法再次变身）'
                         : effect.category === 'empower'
@@ -216,6 +219,9 @@ function createBuilderHelpers(src) {
         return { text: `附加「${labels.statusName(effect.statusId)}」${scopeNote}`, step: labels.statusName(effect.statusId) };
       case 'hex_zone': {
         const zName = effect.zoneKind === 'beacon' ? '日耀格域' : effect.zoneKind === 'hazard' ? '灼蚀格域' : effect.zoneKind === 'sanctuary' ? '庇护格域' : effect.zoneKind === 'wall' ? '阻挡地形' : '猎场格域';
+        if (effect.placement === 'behind_target') {
+          return { text: `在目标身后空位筑起持续 ${effect.ticks ?? 1} 拍的${zName}（阻挡移动与位移，撞墙触发壁咚）`, step: `筑${zName} ${effect.ticks ?? 1}拍` };
+        }
         return { text: `写入持续 ${effect.ticks ?? 1} 拍的${zName}${scopeNote}`, step: `${zName} ${effect.ticks ?? 1}拍` };
       }
       case 'gauge_shift': {
@@ -575,9 +581,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 82, `skills=${payload.skills.length} (expected 82)`);
-  assert(payload.meta.shopSkillCount === 51 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 51 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 14, 'mvpHeroes must be 14');
+  assert(payload.skills.length === 85, `skills=${payload.skills.length} (expected 85)`);
+  assert(payload.meta.shopSkillCount === 54 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 54 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 15, 'mvpHeroes must be 15');
   assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -590,9 +596,9 @@ function runSelfChecks(payload, content) {
   }
   assert(payload.statuses.length === 6, 'statuses must be 6 active autonomous StatusDefs');
   assert(payload.statuses.filter((s) => s.mvpImplemented).length === 6, '6 active MVP statuses expected');
-  assert(payload.ruleStatuses.length === 21, `ruleStatuses=${payload.ruleStatuses.length} (expected 21)`);
+  assert(payload.ruleStatuses.length === 22, `ruleStatuses=${payload.ruleStatuses.length} (expected 22)`);
   assert(payload.zones.length === 5, `zones=${payload.zones.length} (expected 5)`);
-  assert(payload.zones.filter((z) => z.implemented).length === 2, '2 implemented zones expected');
+  assert(payload.zones.filter((z) => z.implemented).length === 3, '3 implemented zones expected');
   for (const rs of payload.ruleStatuses) {
     assert(rs.name && rs.summary && rs.detail && rs.groupLabel, `invalid ruleStatus ${rs.id}`);
     for (const bad of FORBIDDEN_TERMS) {
@@ -723,6 +729,12 @@ function runSelfChecks(payload, content) {
   assert(h16aL2 && h16aL2.inShop && h16aL2.price === 3 && h16aL2.chainLevel === 'L2' && h16aL2.playerDesc.includes('迅捷') && h16aL2.playerDesc.includes('护盾'), 'sk_l2_16A haste + shield in shop at 3 expected');
   assert(h16aL3 && h16aL3.inShop && h16aL3.price === 5 && h16aL3.chainLevel === 'L3' && h16aL3.playerDesc.includes('碎甲') && h16aL3.playerDesc.includes('存活召唤物'), 'sk_l3_16A brittle + summon scaling in shop at 5 expected');
   assert(h16aL4 && h16aL4.inShop && h16aL4.price === 8 && h16aL4.chainLevel === 'L4' && h16aL4.playerDesc.includes('引爆') && h16aL4.playerDesc.includes('重伤'), 'sk_l4_16A detonate summon wound in shop at 8 expected');
+  const h12aL2 = skillById.get('sk_l2_12A');
+  const h12aL3 = skillById.get('sk_l3_12A');
+  const h12aL4 = skillById.get('sk_l4_12A');
+  assert(h12aL2 && h12aL2.inShop && h12aL2.price === 3 && h12aL2.chainLevel === 'L2' && h12aL2.playerDesc.includes('坚壁') && h12aL2.playerDesc.includes('阻挡地形'), 'sk_l2_12A guard + wall check in shop at 3 expected');
+  assert(h12aL3 && h12aL3.inShop && h12aL3.price === 5 && h12aL3.chainLevel === 'L3' && h12aL3.playerDesc.includes('击退 2 格') && h12aL3.playerDesc.includes('眩晕'), 'sk_l3_12A push 2 wall slam stun in shop at 5 expected');
+  assert(h12aL4 && h12aL4.inShop && h12aL4.price === 8 && h12aL4.chainLevel === 'L4' && h12aL4.playerDesc.includes('7 格直线上所有敌人') && h12aL4.playerDesc.includes('眩晕'), 'sk_l4_12A full-line wall slam in shop at 8 expected');
 
   for (const s of payload.skills) {
     assert(s.playerDesc && s.playerDesc.length <= 280, `playerDesc length ${s.id}: ${s.playerDesc.length}`);

@@ -78,11 +78,11 @@ test('h10A full chain literals, describe text, morph badges, visual profile, sho
 
   assert.deepEqual(unitVisualProfile('h10A', 0, 0), { color: 0x4d6b7a, shape: 'crescent' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 14);
-  assert.equal(CODEX_CATALOG.length, 82);
-  assert.equal(PLAYABLE_CATALOG.length, 51);
+  assert.equal(Object.keys(MVP_HEROES).length, 15);
+  assert.equal(CODEX_CATALOG.length, 85);
+  assert.equal(PLAYABLE_CATALOG.length, 54);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 42);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 45);
   assert.equal(STATUS_LIST.length, 6);
   assert.ok(STATUS_LIST.some((s) => s.id === 'st_morph' && s.duration === 18 && s.trigger === 'on_expire'));
 

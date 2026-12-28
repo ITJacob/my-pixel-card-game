@@ -182,6 +182,15 @@ const readStatus = (trace: EvalTrace, holder: Unit | null, category?: string): b
   return true;
 };
 
+export function activeWallKeys(battle: Battle): Set<number> {
+  const keys = new Set<number>();
+  for (const zone of battle.zones) {
+    if (zone.kind !== 'wall' || zone.remain <= 0 || zone.tick >= battle.tick) continue;
+    for (const key of zone.cells) keys.add(key);
+  }
+  return keys;
+}
+
 function matchesZone(zone: Battle['zones'][number], unit: Unit, when?: Predicate): boolean {
   const side = when?.zoneSide ?? 'ally';
   if (side === 'ally' && zone.team !== unit.team) return false;
@@ -255,6 +264,24 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
     && !battle.zones.some((item) => item.remain > 0 && item.tick < battle.tick
       && matchesZone(item, unit, when)
       && item.cells.has(cellKey(target.col, target.row)))),
+  has_zone: ({ battle, unit, target, when, trace }) => {
+    const nearTarget = Boolean(when?.nearTarget);
+    if (nearTarget && !targetSelectable(target)) return false;
+    const targetAreaKeys = nearTarget && target
+      ? new Set([cellKey(target.col, target.row), ...neighbors(target.col, target.row).map((cell) => cellKey(cell.col, cell.row))])
+      : null;
+    const zone = battle.zones.find((item) => {
+      if (item.remain <= 0 || item.tick >= battle.tick || !matchesZone(item, unit, when)) return false;
+      if (!targetAreaKeys) return true;
+      for (const key of targetAreaKeys) {
+        if (item.cells.has(key)) return true;
+      }
+      return false;
+    });
+    if (!zone) return false;
+    trace.zones.add(zone);
+    return true;
+  },
   target_displaced: ({ battle, target, when }) => Boolean(targetSelectable(target)
     && target.displacedTick >= 0 && battle.tick - target.displacedTick <= (when?.window ?? DISPLACE_WINDOW)),
   target_not_displaced: ({ battle, target, when }) => Boolean(targetSelectable(target)

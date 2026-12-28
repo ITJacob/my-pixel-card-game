@@ -96,6 +96,17 @@ const RULE_STATUS_TEMPLATES: readonly RuleStatusTemplate[] = [
     detail: '通用输出增益：强化自身普攻与主动技能造成的非反伤直接伤害（+25%），对反伤与持续毒伤不生效；可被驱散类技能剥离。',
   },
   {
+    id: 'rule_guard',
+    category: 'guard',
+    name: '坚壁',
+    group: 'buff',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被驱散',
+    summary: '持有期间受到的非反伤直接伤害降低 25%（连无视护盾伤害也照常减免）。',
+    detail: '通用百分比减伤增益：削弱自身承受的普攻、技能与无视护盾直接伤害（-25%，四舍五入保底 1 点），与护盾和固定格挡互补；不减持续毒伤与反伤，可被驱散。',
+  },
+  {
     id: 'rule_haste',
     category: 'haste',
     name: '迅捷',
@@ -351,11 +362,11 @@ const ZONE_TEMPLATES: readonly ZoneTemplate[] = [
   {
     kind: 'wall',
     name: '阻挡地形',
-    implemented: false,
+    implemented: true,
     boardLabel: '阻挡',
-    signalMatchText: '不计入缺省信号（需指定类型）',
-    summary: '引擎预留的临时障碍地形类型，当前技能池暂未投放产出技能。',
-    detail: '已预留类型标识与棋盘标注名称，未来可用于临时改变走位路线、制造壁咚撞墙点或分割阵型。写入时仍与其他格域类别区分，不会意外抹除既有信号格域。',
+    signalMatchText: '实体地形（阻挡双方走位与位移，撞墙触发壁咚）',
+    summary: '在目标身后空位筑起的实体石墙，阻挡敌我移动与推拉位移，撞墙触发壁咚。',
+    detail: '由「立壁封线」在目标身后最多 3 个空位筑起，写入当拍落账、下一拍起生效并在棋盘显示厚重石墙与「阻挡 剩余拍数」。石墙敌我不分地阻挡自主移动与推拉位移；任何击退技能将敌人撞上石墙均会触发壁咚撞伤与眩晕（跃迁技能可越墙但不能落在墙格内），不覆写既有信号格域。',
   },
 ];
 
@@ -393,7 +404,7 @@ function collectPredicateUsage(
   if (when.type === 'self_has_shield') {
     pushUnique(catReads, 'shield', skillLabel);
   }
-  if (when.type === 'in_zone' || when.type === 'not_in_zone') {
+  if (when.type === 'in_zone' || when.type === 'not_in_zone' || when.type === 'has_zone') {
     const raw = when.zoneKind;
     if (Array.isArray(raw)) {
       for (const kind of raw) pushUnique(zoneReads, kind as ZoneKind, skillLabel);

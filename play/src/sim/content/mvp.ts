@@ -2469,6 +2469,206 @@ export const MVP_HERO_DATA = {
         ]
       }
     ]
+  },
+  "h12A": {
+    "id": "h12A",
+    "faction": "派系·伍",
+    "name": "完美工厂·筑壁",
+    "line": 0,
+    "hp": 310,
+    "atk": 11,
+    "rate": 14,
+    "range": 1,
+    "talent": {
+      "id": "t12A",
+      "name": "立壁封线",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "castTime": 0,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "not",
+        "condition": {
+          "type": "has_zone",
+          "zoneKind": "wall",
+          "zoneSide": "ally",
+          "nearTarget": true
+        }
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 14
+        },
+        {
+          "type": "hex_zone",
+          "zoneKind": "wall",
+          "placement": "behind_target",
+          "ticks": 12
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_12A",
+        "name": "固壁御阵",
+        "chainLevel": "L2",
+        "prerequisite": "t12A",
+        "band": 2,
+        "cd": 10,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "self",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_zone",
+              "zoneKind": "wall",
+              "zoneSide": "ally"
+            },
+            {
+              "type": "self_hp_below",
+              "pct": 75
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "mark",
+            "category": "guard",
+            "ticks": 8,
+            "onSelf": true
+          },
+          {
+            "type": "mark",
+            "category": "guard",
+            "ticks": 8,
+            "onLowestOtherAlly": true
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 15,
+            "energy": 1,
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_12A",
+        "name": "压壁重撞",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_12A",
+        "band": 3,
+        "cd": 9,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_zone",
+              "zoneKind": "wall",
+              "zoneSide": "any",
+              "nearTarget": true
+            },
+            {
+              "type": "target_displaced",
+              "window": 5
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 22
+          },
+          {
+            "type": "displace",
+            "dir": "push",
+            "n": 2,
+            "wallSlam": {
+              "dmg": 16,
+              "stunTicks": 4
+            }
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_12A",
+        "name": "断壁贯杀",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_12A",
+        "band": 0,
+        "cd": 18,
+        "cost": 4,
+        "castTime": 0,
+        "shape": "line",
+        "length": 7,
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 7
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "all_of",
+              "conditions": [
+                {
+                  "type": "has_zone",
+                  "zoneKind": "wall",
+                  "zoneSide": "ally"
+                },
+                {
+                  "type": "self_has_category",
+                  "category": "guard"
+                }
+              ]
+            },
+            {
+              "type": "enemy_charging"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 84,
+            "bonusIfCategory": "stun",
+            "bonusDmg": 12
+          },
+          {
+            "type": "displace",
+            "dir": "push",
+            "n": 1,
+            "wallSlam": {
+              "dmg": 12,
+              "stunTicks": 3
+            }
+          }
+        ]
+      }
+    ]
   }
 } as const;
 export const SUMMON_DATA = {

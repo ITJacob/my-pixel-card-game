@@ -87,15 +87,28 @@ export class HexBoard {
     const allyPreview = intentPreviewCells(battle, 0);
     this.setHighlights(allyPreview, PALETTE.ally);
     const cells = new Map(this.highlights);
+    const wallCells = new Set<number>();
     for (const cell of intentPreviewCells(battle, 1)) cells.set(cellKey(cell.col, cell.row), PALETTE.enemy);
     for (const zone of battle.zones) {
-      for (const key of zone.cells) cells.set(key, zone.team === 0 ? PALETTE.ally : PALETTE.enemy);
+      if (zone.kind === 'wall') {
+        for (const key of zone.cells) wallCells.add(key);
+      } else {
+        for (const key of zone.cells) cells.set(key, zone.team === 0 ? PALETTE.ally : PALETTE.enemy);
+      }
     }
     for (const [key, color] of cells) {
       const cell = { col: key % COLS, row: Math.floor(key / COLS) };
       const point = hexToPixel(cell);
       this.overlay.poly(hexPoints(point.x, point.y)).fill({ color, alpha: 0.2 });
       this.overlay.poly(hexPoints(point.x, point.y, 24)).stroke({ color, alpha: 0.45, width: 1.2 });
+    }
+    for (const key of wallCells) {
+      const cell = { col: key % COLS, row: Math.floor(key / COLS) };
+      const point = hexToPixel(cell);
+      this.overlay.poly(hexPoints(point.x, point.y, 25)).fill({ color: PALETTE.wall, alpha: 0.58 });
+      this.overlay.poly(hexPoints(point.x, point.y, 25)).stroke({ color: PALETTE.ink, alpha: 0.88, width: 2.4 });
+      this.overlay.moveTo(point.x - 12, point.y - 6).lineTo(point.x + 12, point.y - 6).stroke({ color: PALETTE.ink, alpha: 0.45, width: 1.6 });
+      this.overlay.moveTo(point.x - 12, point.y + 6).lineTo(point.x + 12, point.y + 6).stroke({ color: PALETTE.ink, alpha: 0.45, width: 1.6 });
     }
     for (const unit of battle.units) {
       if (!unit.alive || !unit.intent.moveDest) continue;

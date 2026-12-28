@@ -32,6 +32,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   conduit: '导雷',
   immune: '免控护膜',
   empower: '强击',
+  guard: '坚壁',
   freeze_gauge: '凝滞',
   morph: '巨兽变身',
   morph_rest: '归契',
@@ -93,6 +94,7 @@ const CATEGORY_HINTS: Record<string, string> = {
   morph_rest: '归契休整（不可驱散）：变身结束后持续 10 拍，期间无法再次变身',
   haste: '迅捷：每拍行动条增速 +50%（向上取整，与迟缓互抵，可被驱散）',
   brittle: '碎甲：每次受到非反伤直接伤害额外 +4 点（可被净化与免控护膜抵挡）',
+  guard: '坚壁：受到的非反伤直接伤害降低 25%（含无视护盾直伤，可被驱散）',
   taunt: '嘲讽：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻',
   wound: '重伤：持有期间受到的所有回血效果治疗量减半',
   cover: '援护：所受直接伤害的 50% 转由存活的守护者代为承受',
@@ -139,6 +141,7 @@ const STRING_WHEN_LABELS: Record<string, string> = {
   phase_is: '白昼相位',
   in_zone: '目标处于己方格域内',
   not_in_zone: '目标不在己方格域内',
+  has_zone: '场上存在格域',
   target_selectable: '目标可被选取',
   self_has_shield: '自身拥有足够护盾',
   cadence_at: '自身节拍达到阈值',
@@ -189,6 +192,7 @@ const REASON_LABELS: Record<string, string> = {
   phase_is: '白昼相位',
   in_zone: '目标处于己方格域',
   not_in_zone: '目标不在己方格域内',
+  has_zone: '场上存在格域',
   self_has_shield: '自身护盾达标',
   cadence_at: '自身节拍达标',
   cadence_below: '自身节拍未满',
@@ -291,7 +295,20 @@ export function predicateSummary(when: SkillDef['when']): string {
     case 'always_in_range': return '恒真';
     case 'all_of': return (when.conditions ?? []).map(predicateSummary).filter(Boolean).join(' 且 ');
     case 'any_of': return (when.conditions ?? []).map(predicateSummary).filter(Boolean).join(' 或 ');
-    case 'not': return `非（${predicateSummary(when.condition ?? { type: 'always' })}）`;
+    case 'not': {
+      if (when.condition?.type === 'has_zone') {
+        const inner = when.condition;
+        const sideText = inner.zoneSide === 'enemy' ? '敌方' : inner.zoneSide === 'any' ? '' : '己方';
+        const kindText = inner.zoneKind === 'beacon' ? '日耀格域' : inner.zoneKind === 'hazard' ? '灼蚀格域' : inner.zoneKind === 'sanctuary' ? '庇护格域' : inner.zoneKind === 'wall' ? '阻挡地形' : inner.zoneKind === 'hunt' ? '猎场格域' : '格域';
+        return inner.nearTarget ? `目标周围 1 格内没有${sideText}${kindText}` : `场上不存在${sideText}${kindText}`;
+      }
+      return `非（${predicateSummary(when.condition ?? { type: 'always' })}）`;
+    }
+    case 'has_zone': {
+      const sideText = when.zoneSide === 'enemy' ? '敌方' : when.zoneSide === 'any' ? '' : '己方';
+      const kindText = when.zoneKind === 'beacon' ? '日耀格域' : when.zoneKind === 'hazard' ? '灼蚀格域' : when.zoneKind === 'sanctuary' ? '庇护格域' : when.zoneKind === 'wall' ? '阻挡地形' : when.zoneKind === 'hunt' ? '猎场格域' : '格域';
+      return when.nearTarget ? `目标周围 1 格内存在${sideText}${kindText}` : `场上存在${sideText}${kindText}`;
+    }
     case 'target_displaced': return `目标近 ${when.window ?? DISPLACE_WINDOW} 拍被位移`;
     case 'target_not_displaced': return `目标近 ${when.window ?? DISPLACE_WINDOW} 拍未被位移`;
     case 'distance_band': return `与目标格距 ${when.min ?? 0}–${when.max ?? '∞'}`;
@@ -426,13 +443,19 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
                     ? '（每拍行动条增速 +50%）'
                     : effect.category === 'brittle'
                       ? '（每次受到非反伤直接伤害额外 +4 点）'
-                      : '';
+                      : effect.category === 'guard'
+                        ? '（受到的非反伤直接伤害降低 25%）'
+                        : '';
       text = `施加「${categoryLabel(effect.category ?? 'mark')}」标记（持续 ${effect.ticks ?? 1} 拍）${note}`;
       break;
     }
     case 'hex_zone': {
       const zName = effect.zoneKind === 'beacon' ? '日耀格域' : effect.zoneKind === 'hazard' ? '灼蚀格域' : effect.zoneKind === 'sanctuary' ? '庇护格域' : effect.zoneKind === 'wall' ? '阻挡地形' : '猎场格域';
-      text = `在${(effect.radius ?? 0) >= 1 ? '目标周围 1 环' : '目标格'}铺出${zName}（持续 ${effect.ticks ?? 1} 拍）`;
+      if (effect.placement === 'behind_target') {
+        text = `在目标身后空位筑起${zName}（持续 ${effect.ticks ?? 1} 拍，阻挡移动与位移）`;
+      } else {
+        text = `在${(effect.radius ?? 0) >= 1 ? '目标周围 1 环' : '目标格'}铺出${zName}（持续 ${effect.ticks ?? 1} 拍）`;
+      }
       break;
     }
     case 'gauge_shift': {

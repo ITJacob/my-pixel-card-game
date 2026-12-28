@@ -20,7 +20,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
   snare: '围困', vulnerable: '易伤', weaken: '虚弱', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
   cover: '援护', undying: '锁血不死', silence: '沉默', untargetable: '潜行', disarm: '缴械', slow: '迟缓', conduit: '导雷',
-  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲',
+  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲', guard: '坚壁',
 };
 
 export const ZONE_KIND_NAMES: Record<string, string> = {
@@ -57,6 +57,7 @@ const STRING_TEXT: Record<string, string> = {
   phase_is: '当前是白昼',
   in_zone: '目标在己方格域内',
   not_in_zone: '目标不在己方格域内',
+  has_zone: '场上存在格域',
   cadence_at: '自身节拍达到阈值',
   cadence_below: '自身节拍低于阈值',
   has_far_enemy: '存在远处敌人',
@@ -172,7 +173,15 @@ export function predicateText(when: Predicate | string | undefined): string {
     case 'always': return '随时可放';
     case 'all_of': return (when.conditions ?? []).map(predicateText).join('，且') || '随时可放';
     case 'any_of': return (when.conditions ?? []).map(predicateText).join('，或') || '不满足';
-    case 'not': return `并非「${predicateText(when.condition ?? { type: 'always' })}」`;
+    case 'not': {
+      if (when.condition?.type === 'has_zone') {
+        const inner = when.condition;
+        const sideText = inner.zoneSide === 'enemy' ? '敌方' : inner.zoneSide === 'any' ? '' : '己方';
+        const kindText = typeof inner.zoneKind === 'string' ? (ZONE_KIND_NAMES[inner.zoneKind] ?? '格域') : '格域';
+        return inner.nearTarget ? `目标周围 1 格内没有${sideText}${kindText}` : `场上不存在${sideText}${kindText}`;
+      }
+      return `并非「${predicateText(when.condition ?? { type: 'always' })}」`;
+    }
     case 'phase_is': {
       const raw = when.phase ?? when.value;
       if (raw === 'dawn') return '当前是黎明';
@@ -227,6 +236,11 @@ export function predicateText(when: Predicate | string | undefined): string {
       const sideText = when.zoneSide === 'enemy' ? '敌方' : when.zoneSide === 'any' ? '' : '己方';
       const kindText = typeof when.zoneKind === 'string' ? (ZONE_KIND_NAMES[when.zoneKind] ?? '格域') : '格域';
       return `目标不在${sideText}${kindText}内`;
+    }
+    case 'has_zone': {
+      const sideText = when.zoneSide === 'enemy' ? '敌方' : when.zoneSide === 'any' ? '' : '己方';
+      const kindText = typeof when.zoneKind === 'string' ? (ZONE_KIND_NAMES[when.zoneKind] ?? '格域') : '格域';
+      return when.nearTarget ? `目标周围 1 格内存在${sideText}${kindText}` : `场上存在${sideText}${kindText}`;
     }
     case 'chance': return '已停用';
     default: return STRING_TEXT[when.type] ?? '满足条件';
@@ -436,6 +450,13 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
         full: `「迅捷」持续 ${t} 拍、最多 1 层：持有期间每拍行动条增速 +50%（向上取整；与迟缓共存时互抵），属正面增益可被驱散。`,
       };
     }
+    if (category === 'guard') {
+      return {
+        key: `cat:${category}`, name: '坚壁', kind: 'mark', role: 'apply',
+        inline: '受到的非反伤直接伤害降低 25%',
+        full: `「坚壁」持续 ${t} 拍、最多 1 层：持有期间受到的非反伤直接伤害降低 25%（含无视护盾直伤，四舍五入保底 1 点），属正面增益可被驱散。`,
+      };
+    }
     if (category === 'brittle') {
       return {
         key: `cat:${category}`, name: '碎甲', kind: 'mark', role: 'apply',
@@ -553,6 +574,8 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
                           ? `「迅捷」的效果：持有期间每拍行动条增速 +50%（向上取整；与迟缓共存时互抵）。`
                           : category === 'brittle'
                             ? `「碎甲」的效果：持有期间每次受到非反伤直接伤害额外 +4 点。`
+                            : category === 'guard'
+                              ? `「坚壁」的效果：持有期间受到的非反伤直接伤害降低 25%（含无视护盾直伤，可被驱散）。`
                 : def && hasRealTriggerEffects(def)
           ? `「${name}」本身效果：${statusExplainFull(def)}`
           : `「${name}」本身说明：${pureMarkUseNote(category, def).detail}。`;
@@ -621,8 +644,10 @@ export function relatedInfoForSkill(skill: SkillDef): RelatedStatusInfo[] {
       const zName = ZONE_KIND_NAMES[zKind] ?? '猎场格域';
       pushApply(`zone:${zKind}`, {
         key: `zone:${zKind}`, name: zName, kind: 'zone', role: 'zone',
-        inline: `持续 ${effect.ticks ?? 1} 拍的己方${zName}`,
-        full: `「${zName}」：在目标周围地面铺出持续 ${effect.ticks ?? 1} 拍的己方区域，本身不自动掉血；站在区域内的单位会被己方「格域内」类条件识别（与敌方及其他类型格域叠格互不覆盖）。`,
+        inline: zKind === 'wall' ? `持续 ${effect.ticks ?? 1} 拍的${zName}（阻挡移动与位移）` : `持续 ${effect.ticks ?? 1} 拍的己方${zName}`,
+        full: zKind === 'wall'
+          ? `「${zName}」：在目标身后空位筑起持续 ${effect.ticks ?? 1} 拍的实体石墙，阻挡敌我双方自主移动与位移，被击退撞上墙体时触发壁咚撞伤与眩晕（跃迁可越墙但不能落墙）。`
+          : `「${zName}」：在目标周围地面铺出持续 ${effect.ticks ?? 1} 拍的己方区域，本身不自动掉血；站在区域内的单位会被己方「格域内」类条件识别（与敌方及其他类型格域叠格互不覆盖）。`,
       });
     }
   }
@@ -693,7 +718,13 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
       }
       return join(`施加${catName(effect.category)}标记 ${effect.ticks ?? 1} 拍`);
     }
-    case 'hex_zone': return join(`铺出持续 ${effect.ticks ?? 1} 拍的${ZONE_KIND_NAMES[effect.zoneKind ?? 'hunt'] ?? '猎场格域'}`);
+    case 'hex_zone': {
+      const zName = ZONE_KIND_NAMES[effect.zoneKind ?? 'hunt'] ?? '猎场格域';
+      if (effect.placement === 'behind_target') {
+        return `在目标身后空位筑起持续 ${effect.ticks ?? 1} 拍的${zName}（阻挡移动与位移，撞墙可触发壁咚）`;
+      }
+      return join(`铺出持续 ${effect.ticks ?? 1} 拍的${zName}`);
+    }
     case 'gauge_shift': {
       const parts: string[] = [];
       if ((effect.gauge ?? 0) !== 0 || (!effect.energy && !effect.cd)) parts.push(`量表 ${(effect.gauge ?? 0) >= 0 ? '+' : ''}${effect.gauge ?? 0}`);

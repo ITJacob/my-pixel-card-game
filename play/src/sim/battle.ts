@@ -8,7 +8,7 @@ import {
 } from './effects.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf } from './geometry.js';
-import { activeTaunter, choose, intentFor, nearestEnemy, primaryCastTarget, targetLost, totalShield, unitById } from './policy.js';
+import { activeTaunter, activeWallKeys, choose, intentFor, nearestEnemy, primaryCastTarget, targetLost, totalShield, unitById } from './policy.js';
 import { lcg } from './rng.js';
 import { effectiveRange, getStacks, queueStatusTrigger } from './statuses.js';
 import { statusById } from './content/index.js';
@@ -188,7 +188,8 @@ function moveAll(battle: Battle, first: Team): void {
       unit.targetId = target?.id ?? null;
     }
   }
-  const occupied = new Set(battle.occ);
+  const wallKeys = activeWallKeys(battle);
+  const occupied = new Set([...battle.occ, ...wallKeys]);
   const moves = new Map<string, Cell>();
   for (const unit of battle.units) {
     unit.moveDest = null;
@@ -216,7 +217,7 @@ function moveAll(battle: Battle, first: Team): void {
       const next = unit ? moves.get(unit.id) : null;
       if (!unit?.alive || !next) continue;
       const key = cellKey(next.col, next.row);
-      if (battle.occ.has(key)) continue;
+      if (battle.occ.has(key) || wallKeys.has(key)) continue;
       const from = { col: unit.col, row: unit.row };
       battle.occ.delete(cellKey(unit.col, unit.row));
       unit.col = next.col;
