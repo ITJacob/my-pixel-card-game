@@ -37,7 +37,7 @@ export interface BatchSpec {
 export type EffectType = 'damage' | 'displace' | 'hex_zone' | 'mark' | 'mount_status'
   | 'gauge_shift' | 'heal' | 'reflect_dmg' | 'detonate_category' | 'shield'
   | 'spread_status' | 'amplify_stacks' | 'self_damage' | 'cadence_shift' | 'leap'
-  | 'cleanse' | 'strip';
+  | 'cleanse' | 'strip' | 'summon' | 'detonate_summon';
 
 export type ShapeSpec = Omit<BatchSpec, 'target'>;
 
@@ -85,6 +85,13 @@ export interface Effect {
   perHopBonus?: number;
   zoneKind?: ZoneKind;
   skipSelfSlot?: boolean;
+  summonId?: string;
+  maxActive?: number;
+  duration?: number;
+  onOwnSummons?: boolean;
+  perSelfSummonDmg?: number;
+  markCategory?: string;
+  markTicks?: number;
 }
 
 export type SubPhase = 'dawn' | 'morning' | 'noon' | 'dusk' | 'evening' | 'midnight';
@@ -98,7 +105,8 @@ export type PredicateType =
   | 'category_below' | 'category_eq' | 'self_has_category' | 'self_category_below' | 'self_category_eq'
   | 'self_hp_below' | 'ally_hp_below' | 'has_ally_category' | 'ally_missing_category'
   | 'self_has_shield' | 'cadence_at' | 'cadence_below' | 'has_far_enemy'
-  | 'self_energy_at' | 'self_energy_below' | 'ally_has_debuff' | 'target_has_buff' | 'adjacent_ally_count' | 'chance';
+  | 'self_energy_at' | 'self_energy_below' | 'ally_has_debuff' | 'target_has_buff' | 'adjacent_ally_count'
+  | 'self_summon_below' | 'self_summon_at' | 'chance';
 
 interface PredicateFields {
   window?: number;
@@ -270,6 +278,17 @@ export interface Choice {
   zoneRefs?: ZoneInstance[];
 }
 
+export interface SummonDef {
+  id: string;
+  name: string;
+  line: Line;
+  hp: number;
+  atk: number;
+  rate: number;
+  range: number;
+  duration: number;
+}
+
 export interface Unit {
   id: string;
   team: Team;
@@ -300,6 +319,9 @@ export interface Unit {
   casting: number;
   intent: Intent;
   moveDest: Cell | null;
+  isSummon?: boolean;
+  summonerId?: string;
+  summonRemain?: number;
 }
 
 export interface CastInstance {

@@ -619,3 +619,11 @@ figcaption{margin-top:var(--sp-2);font-size:14px;line-height:1.6;color:var(--ink
 .codex-enemy-card--boss { border-color:#7a4b12; background:#fff8ea; }
 .codex-chip--tier-elite { background:#efd0be; border-color:#8f493d; }
 .codex-chip--tier-boss { background:#f2cf8d; border-color:#7a4b12; }
+.codex-chip--buff { background:#d4e8d4; border-color:#4c7a57; color:#204d2c; }
+.codex-chip--control { background:#dce3f2; border-color:#4e638c; color:#233860; }
+.codex-chip--debuff { background:#f3d2ca; border-color:#9e4f42; color:#6e261b; }
+.codex-chip--special { background:#e8def0; border-color:#6b4e86; color:#492a63; }
+.codex-chip--zone-live { background:#d4e8d4; border-color:#4c7a57; color:#204d2c; }
+.codex-chip--zone-reserved { background:#e6dfd2; border-color:#8d8575; color:#5b5447; }
+.codex-card--reserved { border-style:dashed; background:#f7f1e6; }
+#codex-rule-statuses-controls { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:var(--sp-3) 0; }

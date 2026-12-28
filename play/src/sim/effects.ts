@@ -1,8 +1,8 @@
-import { statusById } from './content/index.js';
-import { COLS, ENERGY_MAX, GAUGE, HELL_DAMAGE_MULT, TALENT_SLOT } from './constants.js';
+import { statusById, summonById } from './content/index.js';
+import { COLS, ENERGY_MAX, ENERGY_START, GAUGE, HELL_DAMAGE_MULT, TALENT_SLOT } from './constants.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf, ringCells } from './geometry.js';
-import { farthestEnemy, unitById } from './policy.js';
+import { farthestEnemy, nearestEnemy, unitById } from './policy.js';
 import { MORPH_BLOCK, effectiveAtk, getStacks, mountLegacyMark, mountStatus } from './statuses.js';
 import { BUFF_PRIORITY, BUFF_SET, DEBUFF_PRIORITY, DEBUFF_SET, maxHits, narrowBatch, resolveBatch, selectVictims } from './targeting.js';
 import type {
@@ -23,12 +23,21 @@ function queueDeath(battle: Battle, attacker: Unit | null, victim: Unit): void {
     battle.pendingDeaths.push(victim.id);
     if (attacker) battle.deathAttackers.set(victim.id, attacker.id);
   }
-  if (attacker) attacker.lastKillTick = battle.tick;
+  if (attacker && !victim.isSummon) attacker.lastKillTick = battle.tick;
   if (battle.killMode === 'immediate') {
     victim.hp = 0;
     victim.alive = false;
     battle.occ.delete(cellKey(victim.col, victim.row));
     emit(battle, { type: 'UnitDown', unitId: victim.id, team: victim.team });
+    if (!victim.isSummon) {
+      for (const s of battle.units) {
+        if (!s.alive || s.summonerId !== victim.id) continue;
+        s.hp = 0;
+        s.alive = false;
+        battle.occ.delete(cellKey(s.col, s.row));
+        emit(battle, { type: 'UnitDown', unitId: s.id, team: s.team, reason: '召唤师阵亡' });
+      }
+    }
   }
 }
 
@@ -97,7 +106,8 @@ export function dealDamage(
   const vulnMult = !passiveDmg && getStacks(victim, 'vulnerable') > 0 ? 1.25 : 1;
   const weakMult = !passiveDmg && getStacks(attacker, 'weaken') > 0 ? 0.75 : 1;
   const empowerMult = !passiveDmg && getStacks(attacker, 'empower') > 0 ? 1.25 : 1;
-  const scaled = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult * weakMult * empowerMult)) : damage;
+  const brittleBonus = !passiveDmg && getStacks(victim, 'brittle') > 0 ? 4 : 0;
+  const scaled = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult * weakMult * empowerMult)) + brittleBonus : damage;
   const morphBlock = !passiveDmg && getStacks(victim, 'morph') > 0 ? MORPH_BLOCK : 0;
   const applied = scaled > 0 ? Math.max(1, scaled - morphBlock) : scaled;
   if (battle.ward?.active && victim.team === 1) {
@@ -576,6 +586,122 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
     });
     const dealt = dealDamage(battle, caster, target, damage);
     if (pending.actionEvent) pending.actionEvent.value = (pending.actionEvent.value ?? 0) + dealt;
+  } else if (effect.type === 'summon') {
+    if (!caster.alive || isDying(battle, caster)) return;
+    const def = summonById(effect.summonId ?? '');
+    if (!def) return;
+    const active = battle.units.filter((u) => u.alive && !isDying(battle, u) && u.summonerId === caster.id);
+    if (active.length >= (effect.maxActive ?? 2)) return;
+    const anchor = unitById(battle, caster.targetId) ?? nearestEnemy(battle, caster) ?? caster;
+    const findOpen = (radius: number) => ringCells(caster, radius)
+      .filter((cell) => !battle.occ.has(cellKey(cell.col, cell.row)))
+      .sort((a, b) => hexDist(a, anchor) - hexDist(b, anchor)
+        || lrow(caster.team, a.row) - lrow(caster.team, b.row)
+        || lcol(caster.team, a.col) - lcol(caster.team, b.col));
+    const chosen = findOpen(1)[0] ?? findOpen(2)[0];
+    if (!chosen) return;
+    const nextIdx = Math.max(-1, ...battle.units.filter((u) => u.team === caster.team).map((u) => u.idx)) + 1;
+    const duration = effect.duration ?? def.duration;
+    const summonHero = {
+      id: def.id,
+      name: def.name,
+      hp: def.hp,
+      atk: def.atk,
+      rate: def.rate,
+      range: def.range,
+      line: def.line,
+      talent: {
+        id: `t_${def.id}`,
+        name: '基础工偶',
+        chainLevel: 'L0' as const,
+        prerequisite: null,
+        band: 4 as const,
+        cd: 99,
+        cost: 99,
+        shape: 'single' as const,
+        target: { side: 'enemy' as const, pick: 'stable' as const, limit: 1 },
+        when: { type: 'always' as const },
+        effects: [],
+      },
+    };
+    const summoned: Unit = {
+      id: `${caster.team}-${def.id}-${nextIdx}`,
+      team: caster.team,
+      idx: nextIdx,
+      def: summonHero,
+      col: chosen.col,
+      row: chosen.row,
+      line: def.line,
+      hp: def.hp,
+      maxHp: def.hp,
+      hpSnapshot: def.hp,
+      shieldSnapshot: 0,
+      gauge: 0,
+      energy: ENERGY_START,
+      cadence: 0,
+      talent: summonHero.talent,
+      talentCd: 99,
+      talentPolicy: null,
+      cd: [0, 0, 0, 0],
+      skills: [null, null, null, null],
+      policies: [null, null, null, null],
+      targetId: null,
+      alive: true,
+      lastKillTick: 0,
+      displacedTick: -1,
+      statuses: [],
+      shields: [],
+      casting: -1,
+      moveDest: null,
+      intent: { action: 'wait', skillId: null, band: 4, reason: '等待指令', targetId: null, moveDest: null, slot: -1, castTime: 0 },
+      isSummon: true,
+      summonerId: caster.id,
+      summonRemain: duration,
+    };
+    battle.units.push(summoned);
+    battle.occ.add(cellKey(chosen.col, chosen.row));
+    emit(battle, {
+      type: 'UnitSummoned', unitId: caster.id, targetId: summoned.id, team: caster.team, to: chosen, value: duration,
+      data: { summonId: def.id, name: def.name },
+    });
+  } else if (effect.type === 'detonate_summon') {
+    if (!caster.alive) return;
+    const summons = battle.units
+      .filter((u) => u.alive && u.summonerId === caster.id)
+      .sort((a, b) => (a.summonRemain ?? 999) - (b.summonRemain ?? 999) || a.idx - b.idx);
+    if (!summons.length) return;
+    const baseRadius = Math.max(1, effect.radius ?? 1);
+    const limit = Math.max(1, effect.limit ?? 3);
+    const enemiesInRange = (center: Unit, r: number) => battle.units
+      .filter((u) => u.alive && u.team !== caster.team && hexDist(u, center) <= r)
+      .sort((a, b) => hexDist(a, center) - hexDist(b, center)
+        || lrow(caster.team, a.row) - lrow(caster.team, b.row)
+        || lcol(caster.team, a.col) - lcol(caster.team, b.col)
+        || a.idx - b.idx);
+    let chosen = summons.find((s) => enemiesInRange(s, baseRadius).length > 0);
+    let useRadius = baseRadius;
+    if (!chosen) {
+      chosen = summons[0];
+      useRadius = baseRadius + 1;
+    }
+    const targets = enemiesInRange(chosen, useRadius).slice(0, limit);
+    let totalDealt = 0;
+    for (const enemy of targets) {
+      totalDealt += dealDamage(battle, caster, enemy, effect.dmg ?? 34);
+      if (effect.markCategory && !consumeImmuneIfDebuff(battle, caster, enemy, effect.markCategory)) {
+        mountLegacyMark(battle, enemy, effect.markCategory, effect.markTicks ?? 6, caster.id);
+      }
+    }
+    if (pending.actionEvent) pending.actionEvent.value = (pending.actionEvent.value ?? 0) + totalDealt;
+    chosen.hp = 0;
+    chosen.alive = false;
+    battle.occ.delete(cellKey(chosen.col, chosen.row));
+    emit(battle, {
+      type: 'SummonDetonated', unitId: caster.id, targetId: chosen.id, team: caster.team,
+      from: { col: chosen.col, row: chosen.row }, value: totalDealt,
+      data: { radius: useRadius, hitCount: targets.length },
+    });
+    emit(battle, { type: 'UnitDown', unitId: chosen.id, team: chosen.team, reason: '过载自爆' });
   }
 }
 
@@ -767,9 +893,15 @@ function effectTargets(battle: Battle, unit: Unit, sticky: Unit, effect: Effect,
       shape: 'single', target: { side: 'ally', area: { center: 'self', n: 99 }, pick: 'lowest_hp_percent', limit: 1 },
     });
   }
+  if (effect.onOwnSummons) {
+    return battle.units
+      .filter((other) => other.alive && other.summonerId === unit.id)
+      .sort((a, b) => a.idx - b.idx);
+  }
+  if (effect.type === 'summon' || effect.type === 'detonate_summon') return [unit];
   if (effect.onLowestOtherAlly) {
     const others = battle.units
-      .filter((other) => other.alive && other.team === unit.team && other !== unit)
+      .filter((other) => other.alive && !other.isSummon && other.team === unit.team && other !== unit)
       .sort((a, b) => a.hpSnapshot * b.maxHp - b.hpSnapshot * a.maxHp
         || lrow(unit.team, a.row) - lrow(unit.team, b.row)
         || lcol(unit.team, a.col) - lcol(unit.team, b.col)
@@ -852,6 +984,9 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
         ? Math.round(Math.max(0, unit.maxHp - unit.hpSnapshot) * effect.perMissingHpPct / 100)
         : 0;
       const spentBonus = effect.perSpentEnergyDmg ? spentEnergy * effect.perSpentEnergyDmg : 0;
+      const summonBonus = effect.perSelfSummonDmg
+        ? battle.units.filter((u) => u.alive && u.summonerId === unit.id).length * effect.perSelfSummonDmg
+        : 0;
       for (let vi = 0; vi < targets.length; vi++) {
         const victim = targets[vi];
         const categoryBonus = effect.bonusIfCategory && getStacks(victim, effect.bonusIfCategory) > 0 ? effect.bonusDmg ?? 0 : 0;
@@ -862,7 +997,7 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
           ? effect.bonusIfIsolated
           : 0;
         if (categoryBonus > 0) battle.metrics[unit.team].preyBonusHits++;
-        total += dealDamage(battle, unit, victim, per + stackBonus + shieldBonus + missingHpBonus + spentBonus + categoryBonus + hopBonus + isolatedBonus, false, false, false, Boolean(effect.pierceShield));
+        total += dealDamage(battle, unit, victim, per + stackBonus + shieldBonus + missingHpBonus + spentBonus + summonBonus + categoryBonus + hopBonus + isolatedBonus, false, false, false, Boolean(effect.pierceShield));
       }
     } else {
       for (const victim of targets) {
@@ -892,7 +1027,7 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
   }
   if (skill?.onKillReset) {
     const scoredKill = battle.units.some((u) => (
-      u.team !== unit.team && (
+      u.team !== unit.team && !u.isSummon && (
         (!prevPending.has(u.id) && battle.pendingDeaths.includes(u.id) && battle.deathAttackers.get(u.id) === unit.id)
         || (battle.killMode === 'immediate' && !prevDead.has(u.id) && !u.alive)
       )

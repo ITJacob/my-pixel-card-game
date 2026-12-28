@@ -118,7 +118,12 @@ export class HexBoard {
       const anchorKey = keys[Math.floor(keys.length / 2)] ?? 0;
       const point = hexToPixel({ col: anchorKey % COLS, row: Math.floor(anchorKey / COLS) });
       label.position.set(point.x, point.y);
-      const kindLabel = zone.kind === 'beacon' ? '日耀' : zone.kind === 'hunt' ? '猎场' : '域';
+      const kindLabel = zone.kind === 'beacon' ? '日耀'
+        : zone.kind === 'hunt' ? '猎场'
+          : zone.kind === 'hazard' ? '灼蚀'
+            : zone.kind === 'sanctuary' ? '庇护'
+              : zone.kind === 'wall' ? '阻挡'
+                : '域';
       label.text = `${kindLabel} ${zone.remain}拍`;
       label.visible = true;
       this.zoneLabels.addChild(label);

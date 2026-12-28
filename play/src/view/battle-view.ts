@@ -499,8 +499,17 @@ export class BattleView {
     const { paths, displaced } = consumeTickEvents(events);
     const budget = TICK_MS / (this.playback?.speed ?? 1);
     for (const unit of this.battle.units) {
-      const view = this.views.get(unit.id);
-      if (!view) continue;
+      let view = this.views.get(unit.id);
+      if (!view) {
+        if (!unit.alive) continue;
+        view = new UnitView(unit);
+        this.views.set(unit.id, view);
+        this.unitLayer.addChild(view.container);
+        const point = hexToPixel(unit);
+        this.motions.set(unit.id, new PathMotion(point));
+        view.setVisual(point.x, point.y);
+        view.flashDisplace('pull');
+      }
       const path = paths.get(unit.id);
       if (path && path.length > 1) {
         this.motions.get(unit.id)?.enqueue(path.slice(1).map(hexToPixel), budget);
@@ -555,6 +564,12 @@ export class BattleView {
     } else if (event.type === 'HealApplied' && (event.value ?? 0) > 0) {
       const view = event.targetId ? this.views.get(event.targetId) : undefined;
       if (view) this.spawnFloat(view.x, view.y - 30, `+${event.value}`, PALETTE.heal);
+    } else if (event.type === 'UnitSummoned' && event.to) {
+      const pt = hexToPixel(event.to);
+      this.spawnFloat(pt.x, pt.y - 36, '装配!', PALETTE.gold);
+    } else if (event.type === 'SummonDetonated' && event.from) {
+      const pt = hexToPixel(event.from);
+      this.spawnFloat(pt.x, pt.y - 44, '过载爆破!', PALETTE.enemy);
     } else if (event.type === 'CastCompleted' || event.type === 'CastVoided') {
       const view = event.unitId ? this.views.get(event.unitId) : undefined;
       if (view) {

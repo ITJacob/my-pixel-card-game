@@ -261,7 +261,7 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
     && (target.displacedTick < 0 || battle.tick - target.displacedTick > (when?.window ?? DISPLACE_WINDOW))),
   target_selectable: ({ target }) => targetSelectable(target),
   on_kill: ({ battle, unit, when }) => unit.lastKillTick > 0 && battle.tick - unit.lastKillTick <= (when?.window ?? EVENT_WINDOW),
-  dead_count: ({ battle, unit }) => battle.units.some((other) => !other.alive && other.team === unit.team),
+  dead_count: ({ battle, unit }) => battle.units.some((other) => !other.alive && !other.isSummon && other.team === unit.team),
   has_status: ({ target, when, trace }) => readStatus(trace, target, when?.category),
   has_mark: ({ target, trace }) => readStatus(trace, target),
   has_category: ({ target, when, trace }) => {
@@ -308,6 +308,8 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
   self_has_shield: ({ unit, when }) => unit.shieldSnapshot >= (when?.min ?? 1),
   cadence_at: ({ unit, when }) => unit.cadence >= (when?.min ?? 3),
   cadence_below: ({ unit, when }) => unit.cadence < (when?.max ?? 2),
+  self_summon_below: ({ battle, unit, when }) => battle.units.filter((u) => u.alive && u.summonerId === unit.id).length < (when?.max ?? 2),
+  self_summon_at: ({ battle, unit, when }) => battle.units.filter((u) => u.alive && u.summonerId === unit.id).length >= (when?.min ?? 1),
   has_far_enemy: ({ battle, unit, when }) => battle.units.some((other) => (
     other.team !== unit.team && isSelectableBy(battle, unit.team, other) && hexDist(unit, other) >= (when?.min ?? 2)
   )),

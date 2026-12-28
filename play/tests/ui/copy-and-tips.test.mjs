@@ -71,7 +71,7 @@ test('UI replaces native selects with custom pickers, embeds status chips and us
   for (const stale of ['shop-odds-line', 'shop-quota-line', 'shop-active-only-hint', 'rosterSummaryStrip', 'formationSwapMode', 'swap-mode-btn', 'intel-modal-backdrop']) {
     assert.ok(!source.includes(stale), `stale verbose block should be removed: ${stale}`);
   }
-  for (const synced of ['./icons.js', 'unitStatsBar', 'skillMetaBar', 'codexEnemyTier']) {
+  for (const synced of ['./icons.js', 'unitStatsBar', 'skillMetaBar', 'codexEnemyTier', 'codexStatusGroup', 'STATUS_CODEX_LIST', 'ZONE_CODEX_LIST', 'codex-status-btn', "id: 'zones'"]) {
     assert.ok(source.includes(synced), `app.ts should wire synced icon/inline-enemy/codex feature: ${synced}`);
   }
   const wikiCodex = readFileSync('../wiki/codex.js', 'utf8');
@@ -79,13 +79,15 @@ test('UI replaces native selects with custom pickers, embeds status chips and us
   assert.ok(!wikiCodexCode.includes("createElement('select')"), 'wiki/codex.js must not create native <select>');
   assert.ok(!/<select[\s>]/i.test(wikiCodexCode), 'wiki/codex.js must not render <select markup');
   assert.ok(wikiCodex.includes('initEnemies'), 'wiki/codex.js should define initEnemies');
+  assert.ok(wikiCodex.includes('initRuleStatuses'), 'wiki/codex.js should define initRuleStatuses');
+  assert.ok(wikiCodex.includes('initZones'), 'wiki/codex.js should define initZones');
   const tipsSource = readFileSync('src/ui/tips.ts', 'utf8');
   assert.ok(tipsSource.includes('document.body.append(popoverEl)'));
   assert.ok(tipsSource.includes("event.key === 'Escape'"));
   const css = readFileSync('src/styles.css', 'utf8');
   for (const cls of [
-    '.tip-popover', '.slot-pick-btn', '.tip-chip', '.codex-tier-group[hidden]',
-    '.sidebar-panel-body', '.sidebar-enemy-switcher', '.encounter-picker',
+    '.tip-popover', '.slot-pick-btn', '.tip-chip', '.codex-tier-group[hidden]', '.codex-status-group[hidden]',
+    '.codex-zone-card', '.sidebar-panel-body', '.sidebar-enemy-switcher', '.encounter-picker',
     '.game-detail-modal', '.enemy-unit-chips',
   ]) {
     assert.ok(css.includes(cls), `styles.css should define ${cls}`);

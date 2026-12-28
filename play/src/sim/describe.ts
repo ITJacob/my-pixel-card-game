@@ -20,7 +20,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
   snare: '围困', vulnerable: '易伤', weaken: '虚弱', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
   cover: '援护', undying: '锁血不死', silence: '沉默', untargetable: '潜行', disarm: '缴械', slow: '迟缓', conduit: '导雷',
-  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契',
+  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲',
 };
 
 export const ZONE_KIND_NAMES: Record<string, string> = {
@@ -65,6 +65,8 @@ const STRING_TEXT: Record<string, string> = {
   ally_has_debuff: '有队友带负面状态',
   target_has_buff: '目标带护盾或正面增益',
   adjacent_ally_count: '自身周围 1 格内有队友',
+  self_summon_below: '自身存活召唤物不足上限',
+  self_summon_at: '自身存活召唤物达标',
 };
 
 const ALL_STATUS_DEFS: StatusDef[] = [
@@ -214,6 +216,8 @@ export function predicateText(when: Predicate | string | undefined): string {
     case 'ally_has_debuff': return '有队友带负面状态';
     case 'target_has_buff': return '目标带护盾或正面增益';
     case 'adjacent_ally_count': return `自身周围 1 格内至少有 ${when.min ?? 1} 名队友`;
+    case 'self_summon_below': return `自身存活召唤物少于 ${when.max ?? 2} 台`;
+    case 'self_summon_at': return `自身存活召唤物不少于 ${when.min ?? 1} 台`;
     case 'in_zone': {
       const sideText = when.zoneSide === 'enemy' ? '敌方' : when.zoneSide === 'any' ? '' : '己方';
       const kindText = typeof when.zoneKind === 'string' ? (ZONE_KIND_NAMES[when.zoneKind] ?? '格域') : '格域';
@@ -425,6 +429,20 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
         full: `「易伤」持续 ${t} 拍、最多 1 层：持有期间受到的非反伤伤害提高 25%（四舍五入取整），供全队集火放大伤害。`,
       };
     }
+    if (category === 'haste') {
+      return {
+        key: `cat:${category}`, name: '迅捷', kind: 'mark', role: 'apply',
+        inline: '每拍行动条增速 +50%',
+        full: `「迅捷」持续 ${t} 拍、最多 1 层：持有期间每拍行动条增速 +50%（向上取整；与迟缓共存时互抵），属正面增益可被驱散。`,
+      };
+    }
+    if (category === 'brittle') {
+      return {
+        key: `cat:${category}`, name: '碎甲', kind: 'mark', role: 'apply',
+        inline: '每次受到非反伤直接伤害额外 +4 点',
+        full: `「碎甲」持续 ${t} 拍、最多 1 层：持有期间每次受到非反伤直接伤害额外 +4 点（专配多段与多召唤物高频围殴），可被净化或免控护膜抵挡。`,
+      };
+    }
     if (category === 'weaken') {
       return {
         key: `cat:${category}`, name: '虚弱', kind: 'mark', role: 'apply',
@@ -531,6 +549,10 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
                       ? `「凝滞」的效果：持有期间每拍行动条停止增长（能量、冷却与移动不受影响）。`
                       : category === 'morph_rest'
                         ? `「归契」为不可驱散的变身休整标记，持有期间无法再次变身，到期自动解除。`
+                        : category === 'haste'
+                          ? `「迅捷」的效果：持有期间每拍行动条增速 +50%（向上取整；与迟缓共存时互抵）。`
+                          : category === 'brittle'
+                            ? `「碎甲」的效果：持有期间每次受到非反伤直接伤害额外 +4 点。`
                 : def && hasRealTriggerEffects(def)
           ? `「${name}」本身效果：${statusExplainFull(def)}`
           : `「${name}」本身说明：${pureMarkUseNote(category, def).detail}。`;
@@ -582,6 +604,9 @@ export function relatedInfoForSkill(skill: SkillDef): RelatedStatusInfo[] {
         const markItem = categoryRelatedItem(effect.wallSlam.markCategory, 'apply', effect.wallSlam.markTicks);
         pushApply(markItem.key, markItem);
       }
+    } else if (effect.type === 'detonate_summon' && effect.markCategory) {
+      const markItem = categoryRelatedItem(effect.markCategory, 'apply', effect.markTicks);
+      pushApply(markItem.key, markItem);
     } else if (effect.type === 'spread_status') {
       const cats = effect.categories?.length ? effect.categories : (effect.category ? [effect.category] : []);
       for (const cat of cats) {
@@ -637,6 +662,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
         effect.perSelfShieldPct ? `外加自身当前护盾 ${effect.perSelfShieldPct}% 的伤害` : '',
         effect.perMissingHpPct ? `外加自身已损失生命 ${effect.perMissingHpPct}% 的伤害` : '',
         effect.perSpentEnergyDmg ? `每消耗 1 点能量再 +${effect.perSpentEnergyDmg}` : '',
+        effect.perSelfSummonDmg ? `自身每有 1 台存活召唤物额外 +${effect.perSelfSummonDmg} 点` : '',
       ].filter(Boolean);
       const dmgNoun = effect.pierceShield ? '无视护盾伤害' : '伤害';
       return join(`造成 ${per} 点${dmgNoun}${extras.length ? `（${extras.join('，')}）` : ''}`);
@@ -657,7 +683,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     case 'mark': {
       const related = relatedInfoForSkill({ ...skill, effects: [effect] })[0];
       if (related) {
-        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '潜行' || related.name === '缴械' || related.name === '迟缓' || related.name === '导雷' || related.name === '虚弱' || related.name === '嘲讽' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死' || related.name === '免控护膜' || related.name === '强击' || related.name === '凝滞') {
+        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '潜行' || related.name === '缴械' || related.name === '迟缓' || related.name === '导雷' || related.name === '虚弱' || related.name === '嘲讽' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死' || related.name === '免控护膜' || related.name === '强击' || related.name === '凝滞' || related.name === '迅捷' || related.name === '碎甲') {
           return join(`施加「${related.name}」${effect.ticks ?? 1} 拍（${related.inline}）`);
         }
         if (effect.category && templateForMarkCategory(effect.category)?.effects.length) {
@@ -684,6 +710,8 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     case 'shield': return join(`提供 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）`);
     case 'reflect_dmg': return join(`反震 ${effect.amount ?? effect.dmg ?? 0} 点伤害`);
     case 'detonate_category': return join(`引爆${catName(effect.category)}标记（基础 ${effect.baseDmg ?? 0} + 每层 ${effect.perStackDmg ?? 0} 点伤害）`);
+    case 'summon': return `装配 1 台「发条工偶」（至多同时 ${effect.maxActive ?? 2} 台，持续 ${effect.duration ?? 26} 拍）`;
+    case 'detonate_summon': return `引爆最早的 1 台己方召唤物，对其周围 ${effect.radius ?? 1} 格内至多 ${effect.limit ?? 3} 名敌人造成 ${effect.dmg ?? 0} 点伤害${effect.markCategory ? `并施加「${catName(effect.markCategory)}」${effect.markTicks ?? 6} 拍` : ''}`;
     case 'cleanse': return join(`净化至多 ${effect.count ?? 1} 个负面状态${effect.healPerCleanse ? `（每净化 1 个额外回复 ${effect.healPerCleanse} 点生命）` : ''}`);
     case 'strip': {
       const raw = effect.baseDmg ?? 0;
@@ -737,6 +765,12 @@ function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<ty
     if (effect.type === 'heal') return { subj: '', verb: `自身回复 ${effect.amount ?? 0} 点生命` };
     if (effect.type === 'shield') return { subj: '', verb: `自身获得 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）` };
     if (effect.type === 'mount_status' || effect.type === 'mark') return { subj: '给自身', verb: bareEffectVerb(effect, skill, batch) };
+    return { subj: '', verb: effectNumberText(effect, skill, batch) };
+  }
+  if (effect.onOwnSummons) {
+    return { subj: '给自身全部存活召唤物', verb: bareEffectVerb(effect, skill, batch) };
+  }
+  if (effect.type === 'summon' || effect.type === 'detonate_summon') {
     return { subj: '', verb: effectNumberText(effect, skill, batch) };
   }
   if (effect.onLowestOtherAlly) {

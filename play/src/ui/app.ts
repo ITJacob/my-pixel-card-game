@@ -5,8 +5,12 @@ import {
 import { BattleView } from '../view/battle-view.js';
 import {
   bandLabel, categoryLabel, endReasonLabel, relatedStatuses, skillSummary,
-  statusFullText, statusName,
+  statusFullText,
 } from '../view/labels.js';
+import {
+  STATUS_CODEX_LIST, ZONE_CODEX_LIST,
+  type CodexStatusEntry, type CodexZoneEntry, type StatusCodexGroup,
+} from '../view/codex-meta.js';
 import {
   CODEX_CATALOG, HERO_OFFER_CHANCE_PERCENT, HERO_PRICES, MAX_TEAM, MIN_ROUND, PITY_K, PLAYABLE_CATALOG, QUOTAS, REFRESH_COST,
   advanceAfterSettlement, buyHero, buySkill, catalogPrice, chainDepthProgress, chooseEnemy, chooseOpeningHero, createRun,
@@ -15,7 +19,7 @@ import {
 } from '../run/index.js';
 import { describeSkill } from '../sim/describe.js';
 import type { CommandResult, EnemyIntel, RunState, ShopOffer } from '../run/types.js';
-import type { Battle, Cell, SkillDef, StatusDef, Unit } from '../sim/types.js';
+import type { Battle, Cell, SkillDef, Unit } from '../sim/types.js';
 import { installMode, onInstallAvailabilityChange, requestAppInstall, type AppInstallMode } from '../pwa.js';
 import { PALETTE } from '../view/palette.js';
 import { ReportPanel } from '../view/report-panel.js';
@@ -53,7 +57,7 @@ function button(text: string, action: () => void, disabled = false, className = 
 const WIKI_URL = './wiki/';
 
 type ScreenName = 'home' | 'opening' | 'choose-enemy' | 'battle' | 'preparation' | 'records' | 'codex' | 'run-end';
-type CodexTab = 'heroes' | 'enemies' | 'skills' | 'statuses';
+type CodexTab = 'heroes' | 'enemies' | 'skills' | 'statuses' | 'zones';
 
 const heroName = (id: string): string => anyUnitName(id);
 
@@ -104,10 +108,18 @@ function formatTime(ms: number): string {
 }
 
 function codexPageSize(tab: CodexTab, width: number, height: number): number {
-  const unit = tab === 'heroes' ? 200 : tab === 'enemies' ? 165 : tab === 'skills' ? 135 : 125;
+  const unit = tab === 'heroes' ? 200
+    : tab === 'enemies' ? 165
+      : tab === 'zones' ? 155
+        : tab === 'statuses' ? 138
+          : 135;
   const cols = width >= 1000 ? 3 : width >= 640 ? 2 : 1;
   const rows = Math.max(1, Math.floor((height - 235) / unit));
-  const max = tab === 'heroes' ? 6 : tab === 'enemies' ? 9 : tab === 'skills' ? 15 : 21;
+  const max = tab === 'heroes' ? 6
+    : tab === 'enemies' ? 9
+      : tab === 'skills' ? 15
+        : tab === 'zones' ? 6
+          : 12;
   return Math.min(max, Math.max(cols, rows * cols));
 }
 
@@ -145,6 +157,7 @@ export class App {
   private codexQuery = '';
   private codexLevel = '';
   private codexEnemyTier = '';
+  private codexStatusGroup: '' | StatusCodexGroup = '';
   private codexResultsEl: HTMLElement | null = null;
   private recordsPage = 1;
   private recordsContentEl: HTMLElement | null = null;
@@ -1890,6 +1903,7 @@ export class App {
     this.codexQuery = '';
     this.codexLevel = '';
     this.codexEnemyTier = '';
+    this.codexStatusGroup = '';
     this.clearView();
     this.screen = 'codex';
     const screen = node('main', 'screen codex-screen');
@@ -1901,7 +1915,8 @@ export class App {
       { id: 'heroes', label: `英雄 ${Object.keys(MVP_HEROES).length}` },
       { id: 'enemies', label: `敌方 ${ENEMY_UNIT_LIST.length}` },
       { id: 'skills', label: `技能 ${CODEX_CATALOG.length}` },
-      { id: 'statuses', label: `状态 ${STATUS_LIST.length}` },
+      { id: 'statuses', label: `状态 ${STATUS_CODEX_LIST.length}` },
+      { id: 'zones', label: `格域 ${ZONE_CODEX_LIST.length}` },
     ];
     for (const def of tabDefs) {
       const tabBtn = button(def.label, () => {
@@ -1911,6 +1926,7 @@ export class App {
         this.codexQuery = '';
         this.codexLevel = '';
         this.codexEnemyTier = '';
+        this.codexStatusGroup = '';
         const input = screen.querySelector<HTMLInputElement>('.codex-search');
         if (input) input.value = '';
         this.syncCodexToolbarState(screen);
@@ -1950,17 +1966,38 @@ export class App {
       btn.dataset.tier = value;
       tierGroup.append(btn);
     }
+    const statusGroup = node('div', 'codex-status-group');
+    statusGroup.setAttribute('role', 'group');
+    statusGroup.setAttribute('aria-label', '按状态分类筛选');
+    const statusOptions: Array<['' | StatusCodexGroup, string]> = [
+      ['', '全部'],
+      ['autonomous', '自治'],
+      ['buff', '增益'],
+      ['control', '控制'],
+      ['debuff', '减益'],
+      ['special', '特殊'],
+    ];
+    for (const [value, text] of statusOptions) {
+      const btn = button(text, () => {
+        this.codexStatusGroup = value;
+        this.codexPage = 1;
+        this.syncCodexToolbarState(screen);
+        this.renderCodexResults();
+      }, false, `codex-status-btn${this.codexStatusGroup === value ? ' active' : ''}`);
+      btn.dataset.statusGroup = value;
+      statusGroup.append(btn);
+    }
     const search = document.createElement('input');
     search.type = 'search';
     search.className = 'codex-search';
-    search.placeholder = '搜索名称 / 技能 / 状态';
+    search.placeholder = '搜索名称 / 技能 / 状态 / 格域';
     search.setAttribute('aria-label', '搜索图鉴');
     search.oninput = () => {
       this.codexQuery = search.value;
       this.codexPage = 1;
       this.renderCodexResults();
     };
-    filters.append(levelGroup, tierGroup, search);
+    filters.append(levelGroup, tierGroup, statusGroup, search);
     toolbar.append(filters);
     screen.append(toolbar);
 
@@ -1979,11 +2016,16 @@ export class App {
     if (levelGroup) levelGroup.hidden = this.codexTab !== 'skills';
     const tierGroup = screen.querySelector<HTMLElement>('.codex-tier-group');
     if (tierGroup) tierGroup.hidden = this.codexTab !== 'enemies';
+    const statusGroup = screen.querySelector<HTMLElement>('.codex-status-group');
+    if (statusGroup) statusGroup.hidden = this.codexTab !== 'statuses';
     screen.querySelectorAll<HTMLButtonElement>('.codex-level-btn').forEach((btn) => {
       btn.classList.toggle('active', (btn.dataset.level ?? '') === this.codexLevel);
     });
     screen.querySelectorAll<HTMLButtonElement>('.codex-tier-btn').forEach((btn) => {
       btn.classList.toggle('active', (btn.dataset.tier ?? '') === this.codexEnemyTier);
+    });
+    screen.querySelectorAll<HTMLButtonElement>('.codex-status-btn').forEach((btn) => {
+      btn.classList.toggle('active', (btn.dataset.statusGroup ?? '') === this.codexStatusGroup);
     });
   }
 
@@ -2068,11 +2110,21 @@ export class App {
         };
         return card;
       });
+    } else if (this.codexTab === 'statuses') {
+      const entries = STATUS_CODEX_LIST.filter((entry) => {
+        if (this.codexStatusGroup && entry.group !== this.codexStatusGroup) return false;
+        return matchText([
+          entry.name, entry.groupLabel, categoryLabel(entry.category), entry.dispelText,
+          entry.summary, entry.detail, entry.producedBy.join(' '), entry.readBy.join(' '),
+        ].join(' '));
+      });
+      cards = entries.map((entry) => this.statusCodexCard(entry));
     } else {
-      const statuses = STATUS_LIST.filter((status) => matchText([
-        statusName(status.id), categoryLabel(status.category), statusFullText(status), status.id, status.category,
+      const entries = ZONE_CODEX_LIST.filter((entry) => matchText([
+        entry.name, entry.statusLabel, entry.boardLabel, entry.signalMatchText,
+        entry.summary, entry.detail, entry.producedBy.join(' '), entry.readBy.join(' '),
       ].join(' ')));
-      cards = statuses.map((status) => this.statusCard(status));
+      cards = entries.map((entry) => this.zoneCodexCard(entry));
     }
 
     const totalPages = Math.max(1, Math.ceil(cards.length / pageSize));
@@ -2082,7 +2134,7 @@ export class App {
 
     const wrap = node('div', `codex-grid codex-grid-${this.codexTab}`);
     const pageCards = cards.slice(start, start + pageSize);
-    if (!pageCards.length) wrap.append(node('p', 'hint codex-empty', '没有匹配的条目，换个关键词或层级试试。'));
+    if (!pageCards.length) wrap.append(node('p', 'hint codex-empty', '没有匹配的条目，换个关键词或分类试试。'));
     for (const card of pageCards) wrap.append(card);
 
     const resultInner = node('div', 'codex-result-inner');
@@ -2094,22 +2146,81 @@ export class App {
     this.codexResultsEl.replaceChildren(resultInner);
   }
 
-  private statusCard(status: StatusDef): HTMLElement {
-    const card = node('article', 'codex-card codex-status-card clickable-card');
+  private statusCodexCard(entry: CodexStatusEntry): HTMLElement {
+    const card = node('article', `codex-card codex-status-card status-card-${entry.group} clickable-card`);
     card.setAttribute('role', 'button');
     card.tabIndex = 0;
     const head = node('div', 'codex-card-head');
-    head.append(node('h3', '', statusName(status.id)), node('span', 'status-category', categoryLabel(status.category)));
+    head.append(
+      node('h3', '', entry.name),
+      node('span', `status-category status-group-${entry.group}`, entry.groupLabel),
+    );
     card.append(head);
-    card.append(node('p', 'tag', `持续 ${status.duration} 拍 · 最多 ${status.maxStacks} 层`));
-    card.append(node('p', 'codex-effects', statusFullText(status)));
+    card.append(node('p', 'tag', `${entry.durationText} · ${entry.dispelText}`));
+    card.append(node('p', 'codex-effects', entry.summary));
+    const foot = node('p', 'codex-foot');
+    const sourceText = entry.producedBy.length ? `来源 ${entry.producedBy.length} 技` : '当前暂无直接来源';
+    foot.append(
+      node('span', '', entry.readBy.length ? `${sourceText} · 联动 ${entry.readBy.length} 技` : sourceText),
+      node('span', 'card-detail-hint', '点看详情'),
+    );
+    card.append(foot);
+
+    const openDetail = () => {
+      const autonomousDef = entry.isAutonomous ? STATUS_LIST.find((item) => item.id === entry.id) : undefined;
+      const content = node('div', 'modal-section');
+      content.append(node('p', 'modal-meta-line', `${entry.groupLabel} · ${entry.durationText} · ${entry.stackText}`));
+      content.append(node('p', 'modal-meta-line', `驱散 / 净化：${entry.dispelText}`));
+      content.append(node('p', 'modal-desc', autonomousDef ? statusFullText(autonomousDef) : entry.detail));
+      content.append(node('p', 'modal-meta-line', `产出技能：${entry.producedBy.length ? entry.producedBy.join('、') : '当前技能池暂无直接产出'}`));
+      if (entry.readBy.length) {
+        content.append(node('p', 'modal-meta-line', `联动 / 读取：${entry.readBy.join('、')}`));
+      }
+      showContentModal({
+        title: entry.name,
+        subtitle: `状态说明 · ${entry.groupLabel}`,
+        content,
+      });
+    };
+    card.onclick = openDetail;
+    card.onkeydown = (event) => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDetail(); }
+    };
+    return card;
+  }
+
+  private zoneCodexCard(entry: CodexZoneEntry): HTMLElement {
+    const card = node('article', `codex-card codex-zone-card${entry.implemented ? '' : ' is-reserved'} clickable-card`);
+    card.setAttribute('role', 'button');
+    card.tabIndex = 0;
+    const head = node('div', 'codex-card-head');
+    head.append(
+      node('h3', '', entry.name),
+      node('span', `status-category ${entry.implemented ? 'zone-implemented' : 'zone-reserved'}`, entry.statusLabel),
+    );
+    card.append(head);
+    card.append(node('p', 'tag', `棋盘标注「${entry.boardLabel}」 · ${entry.signalMatchText}`));
+    card.append(node('p', 'codex-effects', entry.summary));
+    const foot = node('p', 'codex-foot');
+    const sourceText = entry.producedBy.length ? `铺设 ${entry.producedBy.length} 技` : '暂无投放技能';
+    foot.append(
+      node('span', '', entry.readBy.length ? `${sourceText} · 联动 ${entry.readBy.length} 技` : sourceText),
+      node('span', 'card-detail-hint', '点看详情'),
+    );
+    card.append(foot);
+
     const openDetail = () => {
       const content = node('div', 'modal-section');
-      content.append(node('p', 'modal-meta-line', `类别：${categoryLabel(status.category)} · 持续 ${status.duration} 拍 · 最多 ${status.maxStacks} 层`));
-      content.append(node('p', 'modal-desc', statusFullText(status)));
+      content.append(node('p', 'modal-meta-line', `${entry.statusLabel} · 棋盘标注「${entry.boardLabel}」`));
+      content.append(node('p', 'modal-meta-line', `判定口径：${entry.signalMatchText}（阵营隔离，敌我及异类格域同格共存互不覆盖）`));
+      content.append(node('p', 'modal-desc', entry.detail));
+      content.append(node('p', 'modal-meta-line', `铺设技能：${entry.producedBy.length ? entry.producedBy.join('、') : '当前技能池暂未投放'}`));
+      if (entry.readBy.length) {
+        content.append(node('p', 'modal-meta-line', `联动 / 读取：${entry.readBy.join('、')}`));
+      }
       showContentModal({
-        title: statusName(status.id),
-        subtitle: `状态说明 · ${categoryLabel(status.category)}`,
+        title: entry.name,
+        subtitle: `格域说明 · ${entry.statusLabel}`,
         content,
       });
     };

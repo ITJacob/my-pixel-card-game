@@ -4,7 +4,7 @@ import {
   BASELINE_HEROES, BASELINE_TALENTS, BASELINE_SHOP_SKILLS, LEGACY_SKILLS,
   LEGACY_STATUSES, COUNTER_TALENT, COUNTER_WARD_TALENT,
 } from './legacy.js';
-import { MVP_HERO_DATA, MVP_STATUS_DATA, COUNTER_BREACH_DATA, NO_BREACH_CTRL_DATA } from './mvp.js';
+import { MVP_HERO_DATA, MVP_STATUS_DATA, SUMMON_DATA, COUNTER_BREACH_DATA, NO_BREACH_CTRL_DATA } from './mvp.js';
 import { ENEMY_UNITS, ENEMY_SKILLS, enemyUnitById, enemySkillById } from './enemies.js';
 
 export * from './enemies.js';
@@ -73,6 +73,14 @@ export const STATUS_LIST: StatusDef[] = [
   ...Object.values(MVP_STATUS_DATA).map((status) => structuredClone(status) as unknown as StatusDef),
 ];
 export const STATUS_BY_ID = new Map(STATUS_LIST.map((status) => [status.id, status]));
+
+export const SUMMON_DEFS = Object.fromEntries(
+  Object.entries(SUMMON_DATA).map(([id, def]) => [id, structuredClone(def)]),
+) as Record<string, (typeof SUMMON_DATA)[keyof typeof SUMMON_DATA]>;
+
+export function summonById(id: string) {
+  return SUMMON_DEFS[id];
+}
 
 export const ALL_SKILLS: SkillDef[] = [
   ...Object.values(BASE_TALENTS),

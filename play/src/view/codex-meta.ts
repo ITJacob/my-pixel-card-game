@@ -1,0 +1,606 @@
+import {
+  ALL_SKILLS, ENEMY_SKILL_LIST, MVP_HEROES, STATUS_LIST,
+} from '../sim/content/index.js';
+import { BUFF_SET, DEBUFF_SET } from '../sim/targeting.js';
+import type {
+  Effect, Predicate, SkillDef, StatusDef, ZoneKind,
+} from '../sim/types.js';
+import {
+  categoryLabel, stackPolicyLabel, statusFullText, statusName,
+} from './labels.js';
+
+export type StatusCodexGroup = 'autonomous' | 'buff' | 'control' | 'debuff' | 'special';
+
+export const STATUS_CODEX_GROUP_LABELS: Record<StatusCodexGroup, string> = {
+  autonomous: '自治状态',
+  buff: '正面增益',
+  control: '控制',
+  debuff: '减益',
+  special: '特殊标记',
+};
+
+export interface CodexStatusEntry {
+  id: string;
+  category: string;
+  name: string;
+  group: StatusCodexGroup;
+  groupLabel: string;
+  isAutonomous: boolean;
+  stackText: string;
+  durationText: string;
+  dispelText: string;
+  summary: string;
+  detail: string;
+  producedBy: string[];
+  readBy: string[];
+}
+
+export interface CodexZoneEntry {
+  kind: ZoneKind;
+  name: string;
+  implemented: boolean;
+  statusLabel: string;
+  boardLabel: string;
+  signalMatchText: string;
+  summary: string;
+  detail: string;
+  producedBy: string[];
+  readBy: string[];
+}
+
+interface RuleStatusTemplate {
+  id: string;
+  category: string;
+  name: string;
+  group: Exclude<StatusCodexGroup, 'autonomous'>;
+  stackText: string;
+  durationText: string;
+  dispelText: string;
+  summary: string;
+  detail: string;
+}
+
+const RULE_STATUS_TEMPLATES: readonly RuleStatusTemplate[] = [
+  // 正面增益（8 项）
+  {
+    id: 'rule_shield',
+    category: 'shield',
+    name: '护盾',
+    group: 'buff',
+    stackText: '可多段叠加',
+    durationText: '依技能设定（常为 6–8 拍）',
+    dispelText: '可被驱散',
+    summary: '受到非穿盾伤害时优先消耗护盾值，到期后未耗尽部分消散。',
+    detail: '临时生命缓冲层：受到伤害时先扣护盾再扣生命，无视护盾的攻击可直接穿透；多份护盾各自计时并按顺序吸收，可被驱散类技能剥离。',
+  },
+  {
+    id: 'rule_immune',
+    category: 'immune',
+    name: '免控护膜',
+    group: 'buff',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被驱散',
+    summary: '抵挡并消耗下 1 次来自敌方的控制或减益，同时可防打断吟唱。',
+    detail: '一次性防护增益：持有期间遭遇敌方施加的控制或减益时自动抵消并消耗本护膜，能保护正在吟唱的技能免遭控制打断；可被驱散类技能提前剥离。',
+  },
+  {
+    id: 'rule_empower',
+    category: 'empower',
+    name: '强击',
+    group: 'buff',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被驱散',
+    summary: '持有期间造成的非反伤直接伤害提高 25%。',
+    detail: '通用输出增益：强化自身普攻与主动技能造成的非反伤直接伤害（+25%），对反伤与持续毒伤不生效；可被驱散类技能剥离。',
+  },
+  {
+    id: 'rule_haste',
+    category: 'haste',
+    name: '迅捷',
+    group: 'buff',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被驱散',
+    summary: '每拍行动条增速提高 50%（向上取整），与迟缓互相抵消。',
+    detail: '节奏加速增益：每拍行动量表增长按 1.5 倍向上取整计算；若同时处于迟缓状态则两者效果互抵，可被驱散类技能剥离。',
+  },
+  {
+    id: 'rule_conduit',
+    category: 'conduit',
+    name: '导雷',
+    group: 'buff',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被驱散',
+    summary: '直接伤害命中时向周围 2 格内另 1 名敌人弹射 10 点导电伤害。',
+    detail: '附魔弹射增益：持有者每次造成直接伤害命中敌人时，向目标周围 2 格内的另 1 名敌人弹射 10 点导电伤害；若附近无其他敌人，则对主目标追加 6 点伤害。',
+  },
+  {
+    id: 'rule_cover',
+    category: 'cover',
+    name: '援护',
+    group: 'buff',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被驱散',
+    summary: '受到直接伤害的 50% 转由存活的援护者代为承受。',
+    detail: '分担承伤增益：持有者受到直接伤害时，其中一半伤害转移给存活的施加者，并可正常触发援护者自身的反震状态；援护者阵亡后分担失效。',
+  },
+  {
+    id: 'rule_undying',
+    category: 'undying',
+    name: '锁血不死',
+    group: 'buff',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被驱散',
+    summary: '持有期间生命值最低锁在 1 点，不会在持续期内阵亡。',
+    detail: '保命极限增益：持续期间任何伤害都不会令持有者生命降到 1 点以下，但仍可被驱散类技能剥离，到期后需及时回复或套盾防止收割。',
+  },
+  {
+    id: 'rule_untargetable',
+    category: 'untargetable',
+    name: '潜行',
+    group: 'buff',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被驱散',
+    summary: '敌方单体索敌跳过自身并转火队友，同时作废锁定自身的吟唱。',
+    detail: '规避索敌增益：只要己方仍有其他可被选中的队友，敌方单体索敌将跳过潜行者并令锁定自身的敌方吟唱失效；范围伤害仍会命中潜行者，可被驱散。',
+  },
+
+  // 控制（7 项）
+  {
+    id: 'rule_stun',
+    category: 'stun',
+    name: '眩晕',
+    group: 'control',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被净化 · 免控护膜可挡',
+    summary: '打断吟唱，持有期间不能自主移动、普攻或施放技能。',
+    detail: '强力硬控：施加瞬间打断目标正在进行的吟唱，持续期间完全封锁自主移动与一切出手（仍会被外力推拉位移）；可被净化清除或被免控护膜抵挡。',
+  },
+  {
+    id: 'rule_taunt',
+    category: 'taunt',
+    name: '嘲讽',
+    group: 'control',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被净化 · 免控护膜可挡',
+    summary: '打断吟唱，强制锁定嘲讽者为目标且持续期间只会使用普攻。',
+    detail: '仇恨控制：施加瞬间打断目标吟唱，迫使其在持续期内锁定存活的嘲讽者并封锁主动技能与天赋、仅能普攻；嘲讽者阵亡后提前失效，可被净化。',
+  },
+  {
+    id: 'rule_silence',
+    category: 'silence',
+    name: '沉默',
+    group: 'control',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被净化 · 免控护膜可挡',
+    summary: '打断吟唱，不能施放主动技能与天赋，仍可移动与普攻。',
+    detail: '法术封锁控制：施加瞬间打断目标吟唱，持有期间禁止施放主动技能与独立天赋，但不影响走位与普攻；可被净化清除或被免控护膜抵挡。',
+  },
+  {
+    id: 'rule_disarm',
+    category: 'disarm',
+    name: '缴械',
+    group: 'control',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被净化 · 免控护膜可挡',
+    summary: '禁止普攻（也无法靠普攻重置天赋冷却），仍可移动与施法。',
+    detail: '武器封锁控制：持有期间无法发动普通攻击，从而阻断依赖普攻触发的节奏与天赋冷却回复；移动与主动技能仍可正常使用，可被净化。',
+  },
+  {
+    id: 'rule_snare',
+    category: 'snare',
+    name: '围困',
+    group: 'control',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被净化 · 免控护膜可挡',
+    summary: '持有期间不能自主移动，仍可原地出手，外力推拉依然生效。',
+    detail: '定身控制：锁住目标自主走位能力，常与猎场格域、壁咚或追伤效果联动；不影响原地普攻与施法，也不会阻止击退或拉拽等强制位移。',
+  },
+  {
+    id: 'rule_freeze_gauge',
+    category: 'freeze_gauge',
+    name: '凝滞',
+    group: 'control',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被净化 · 免控护膜可挡',
+    summary: '持有期间每拍行动条停止增长，不封锁能量、冷却与移动。',
+    detail: '时序冻结控制：令目标行动量表在持续期内完全停表，推迟其下一次出手机会；能量自然恢复、技能冷却递减与走位不受影响，可被净化。',
+  },
+  {
+    id: 'rule_slow',
+    category: 'slow',
+    name: '迟缓',
+    group: 'control',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被净化 · 免控护膜可挡',
+    summary: '每拍行动条增速减半（向下取整），仍可正常移动与出手。',
+    detail: '节奏减速控制：每拍行动量表增长速度减半（向下取整），不封锁任何动作类型；若目标同时持有迅捷则两者效果互抵，可被净化清除。',
+  },
+
+  // 减益（4 项）
+  {
+    id: 'rule_vulnerable',
+    category: 'vulnerable',
+    name: '易伤',
+    group: 'debuff',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被净化 · 免控护膜可挡',
+    summary: '持有期间受到的非反伤伤害提高 25%。',
+    detail: '百分比增伤减益：放大目标承受的直接与技能伤害（反伤除外，提高 25%），适合配合多段或范围爆发收割；可被净化清除或被免控护膜抵挡。',
+  },
+  {
+    id: 'rule_brittle',
+    category: 'brittle',
+    name: '碎甲',
+    group: 'debuff',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被净化 · 免控护膜可挡',
+    summary: '每次受到非反伤直接伤害额外增加 4 点固定伤害。',
+    detail: '固定值破甲减益：每次承受非反伤直接伤害时固定额外 +4 点，对高频普攻与多单位围攻收益极高；可与巨兽变身的固定减 3 相互抵算，可被净化。',
+  },
+  {
+    id: 'rule_weaken',
+    category: 'weaken',
+    name: '虚弱',
+    group: 'debuff',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被净化 · 免控护膜可挡',
+    summary: '持有期间造成的非反伤伤害降低 25%。',
+    detail: '输出压制减益：削弱目标普攻与主动技能造成的非反伤伤害（降低 25%），常用于限制高威胁输出位或配合前排减伤换血；可被净化。',
+  },
+  {
+    id: 'rule_wound',
+    category: 'wound',
+    name: '重伤',
+    group: 'debuff',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被净化 · 免控护膜可挡',
+    summary: '持有期间受到的所有回血效果治疗量减半。',
+    detail: '禁疗压制减益：将目标承受的所有生命回复量减半，净化技能会优先清除重伤再结算自带回血，以最大化挽救残血队友；免控护膜可挡。',
+  },
+
+  // 特殊标记（2 项）
+  {
+    id: 'rule_waybill',
+    category: 'waybill',
+    name: '面单',
+    group: 'special',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '通常 6 拍',
+    dispelText: '可被净化 · 免控护膜可挡',
+    summary: '家族·肆共享引爆标记，贴上后可被「投递引爆」等结算技引爆造成高额伤害。',
+    detail: '联动引爆标记：由壁咚碰撞、单贴或群贴类技能施加到敌人身上；本身不扣血，但持有时可触发相关终结技的引爆伤害，可被净化清除。',
+  },
+  {
+    id: 'rule_morph_rest',
+    category: 'morph_rest',
+    name: '归契',
+    group: 'special',
+    stackText: '上限 1 层（不可叠层）',
+    durationText: '固定 10 拍',
+    dispelText: '不可净化 / 不可驱散',
+    summary: '巨兽变身到期后的休整限制，持续期间无法再次变身。',
+    detail: '形态冷却限制标记：当「巨兽变身」持续 18 拍到期退回常态时自动挂载 10 拍，并同步回复能量；期间无法再次触发变身，且不可被净化或驱散。',
+  },
+];
+
+interface ZoneTemplate {
+  kind: ZoneKind;
+  name: string;
+  implemented: boolean;
+  boardLabel: string;
+  signalMatchText: string;
+  summary: string;
+  detail: string;
+}
+
+const ZONE_TEMPLATES: readonly ZoneTemplate[] = [
+  {
+    kind: 'hunt',
+    name: '猎场格域',
+    implemented: true,
+    boardLabel: '猎场',
+    signalMatchText: '计入缺省己方格域判定',
+    summary: '标记己方狩猎区域，本身不扣血，供「目标在己方格域内」类技能联动触发。',
+    detail: '由「圈定猎场」及部分敌方陷阱/猎手技能铺设，落账后下一拍起生效并在棋盘显示「猎场 剩余拍数」。敌我阵营彼此隔离：己方条件仅识别己方格域，与敌方及其他类型格域同格共存、互不覆盖。',
+  },
+  {
+    kind: 'beacon',
+    name: '日耀格域',
+    implemented: true,
+    boardLabel: '日耀',
+    signalMatchText: '计入缺省己方格域判定',
+    summary: '标记己方日耀信号区域，本身不扣血，可与己方格域条件跨英雄协同触发。',
+    detail: '由通用布设技能「正午烙印」等铺设，落账后下一拍起生效并在棋盘显示「日耀 剩余拍数」。与猎场格域一样属于己方信号格域：条件不指定特定类型时同时识别猎场与日耀，且与敌方及其他类型格域同格共存、互不覆盖。',
+  },
+  {
+    kind: 'hazard',
+    name: '灼蚀格域',
+    implemented: false,
+    boardLabel: '灼蚀',
+    signalMatchText: '不计入缺省信号（需指定类型）',
+    summary: '引擎预留的持续险地类型，当前技能池暂未投放产出技能。',
+    detail: '已预留类型标识与棋盘标注名称，未来可用于持续灼烧或地形封锁机制。规则上仍遵守阵营隔离与同格共存原则，不会覆盖已有猎场或日耀格域；需在技能条件中显式指定类型才会识别。',
+  },
+  {
+    kind: 'sanctuary',
+    name: '庇护格域',
+    implemented: false,
+    boardLabel: '庇护',
+    signalMatchText: '不计入缺省信号（需指定类型）',
+    summary: '引擎预留的友方阵地类型，当前技能池暂未投放产出技能。',
+    detail: '已预留类型标识与棋盘标注名称，未来可用于驻留减伤、回血或护盾光环类机制。同样按阵营隔离、与敌我及其他类型格域同格共存而不互相覆盖，需条件显式指定类型才参与判定。',
+  },
+  {
+    kind: 'wall',
+    name: '阻挡地形',
+    implemented: false,
+    boardLabel: '阻挡',
+    signalMatchText: '不计入缺省信号（需指定类型）',
+    summary: '引擎预留的临时障碍地形类型，当前技能池暂未投放产出技能。',
+    detail: '已预留类型标识与棋盘标注名称，未来可用于临时改变走位路线、制造壁咚撞墙点或分割阵型。写入时仍与其他格域类别区分，不会意外抹除既有信号格域。',
+  },
+];
+
+function uniqueName(skill: SkillDef): string {
+  return skill.name ?? skill.displayName ?? '未命名技能';
+}
+
+function pushUnique(map: Map<string, string[]>, key: string, value: string): void {
+  if (!key || !value) return;
+  let list = map.get(key);
+  if (!list) {
+    list = [];
+    map.set(key, list);
+  }
+  if (!list.includes(value)) list.push(value);
+}
+
+function collectPredicateUsage(
+  when: Predicate | string | undefined,
+  skillLabel: string,
+  catReads: Map<string, string[]>,
+  zoneReads: Map<ZoneKind, string[]>,
+): void {
+  if (!when) return;
+  if (typeof when === 'string') {
+    if (when === 'in_zone' || when === 'not_in_zone') {
+      pushUnique(zoneReads, 'hunt', skillLabel);
+      pushUnique(zoneReads, 'beacon', skillLabel);
+    }
+    return;
+  }
+  if (when.category) {
+    pushUnique(catReads, when.category, skillLabel);
+  }
+  if (when.type === 'self_has_shield') {
+    pushUnique(catReads, 'shield', skillLabel);
+  }
+  if (when.type === 'in_zone' || when.type === 'not_in_zone') {
+    const raw = when.zoneKind;
+    if (Array.isArray(raw)) {
+      for (const kind of raw) pushUnique(zoneReads, kind as ZoneKind, skillLabel);
+    } else if (typeof raw === 'string' && raw) {
+      pushUnique(zoneReads, raw as ZoneKind, skillLabel);
+    } else {
+      pushUnique(zoneReads, 'hunt', skillLabel);
+      pushUnique(zoneReads, 'beacon', skillLabel);
+    }
+  }
+  if (when.conditions) {
+    for (const sub of when.conditions) collectPredicateUsage(sub, skillLabel, catReads, zoneReads);
+  }
+  if (when.condition) collectPredicateUsage(when.condition, skillLabel, catReads, zoneReads);
+}
+
+function collectEffectUsage(
+  effect: Effect,
+  skillLabel: string,
+  statusByIdMap: Map<string, StatusDef>,
+  statusWrites: Map<string, string[]>,
+  catWrites: Map<string, string[]>,
+  catReads: Map<string, string[]>,
+  zoneWrites: Map<ZoneKind, string[]>,
+): void {
+  switch (effect.type) {
+    case 'mount_status': {
+      if (!effect.statusId) break;
+      pushUnique(statusWrites, effect.statusId, skillLabel);
+      const def = statusByIdMap.get(effect.statusId);
+      if (def) {
+        pushUnique(catWrites, def.category, skillLabel);
+        for (const inner of def.effects ?? []) {
+          if (inner.type === 'mark' && inner.category) pushUnique(catWrites, inner.category, skillLabel);
+        }
+      }
+      break;
+    }
+    case 'mark':
+      if (effect.category) pushUnique(catWrites, effect.category, skillLabel);
+      break;
+    case 'shield':
+      pushUnique(catWrites, 'shield', skillLabel);
+      break;
+    case 'displace':
+      if (effect.wallSlam?.stunTicks) pushUnique(catWrites, 'stun', skillLabel);
+      if (effect.wallSlam?.markCategory) pushUnique(catWrites, effect.wallSlam.markCategory, skillLabel);
+      break;
+    case 'detonate_summon':
+      if (effect.markCategory) pushUnique(catWrites, effect.markCategory, skillLabel);
+      break;
+    case 'spread_status': {
+      const cats = effect.categories?.length ? effect.categories : (effect.category ? [effect.category] : []);
+      for (const cat of cats) {
+        pushUnique(catWrites, cat, skillLabel);
+        pushUnique(catReads, cat, skillLabel);
+      }
+      break;
+    }
+    case 'amplify_stacks':
+      if (effect.category) {
+        pushUnique(catWrites, effect.category, skillLabel);
+        pushUnique(catReads, effect.category, skillLabel);
+      }
+      break;
+    case 'detonate_category':
+      if (effect.category) pushUnique(catReads, effect.category, skillLabel);
+      break;
+    case 'hex_zone':
+      pushUnique(zoneWrites, effect.zoneKind ?? 'hunt', skillLabel);
+      break;
+    case 'strip':
+      if (effect.stripShield) pushUnique(catReads, 'shield', skillLabel);
+      break;
+    default:
+      break;
+  }
+  if (effect.bonusIfCategory) pushUnique(catReads, effect.bonusIfCategory, skillLabel);
+  if (effect.perSelfStack?.category) pushUnique(catReads, effect.perSelfStack.category, skillLabel);
+  if (effect.perSelfShieldPct) pushUnique(catReads, 'shield', skillLabel);
+}
+
+function buildUsageIndex(): {
+  statusWrites: Map<string, string[]>;
+  catWrites: Map<string, string[]>;
+  catReads: Map<string, string[]>;
+  zoneWrites: Map<ZoneKind, string[]>;
+  zoneReads: Map<ZoneKind, string[]>;
+} {
+  const statusByIdMap = new Map(STATUS_LIST.map((def) => [def.id, def]));
+  const statusWrites = new Map<string, string[]>();
+  const catWrites = new Map<string, string[]>();
+  const catReads = new Map<string, string[]>();
+  const zoneWrites = new Map<ZoneKind, string[]>();
+  const zoneReads = new Map<ZoneKind, string[]>();
+
+  const seenSkillIds = new Set<string>();
+  const allScanSkills: SkillDef[] = [];
+  for (const hero of Object.values(MVP_HEROES)) {
+    for (const sk of [hero.talent, ...(hero.chain ?? [])]) {
+      if (!seenSkillIds.has(sk.id)) {
+        seenSkillIds.add(sk.id);
+        allScanSkills.push(sk);
+      }
+    }
+  }
+  for (const sk of ALL_SKILLS) {
+    if (!seenSkillIds.has(sk.id)) {
+      seenSkillIds.add(sk.id);
+      allScanSkills.push(sk);
+    }
+  }
+  for (const sk of ENEMY_SKILL_LIST) {
+    if (!seenSkillIds.has(sk.id)) {
+      seenSkillIds.add(sk.id);
+      allScanSkills.push(sk);
+    }
+  }
+
+  for (const skill of allScanSkills) {
+    const label = uniqueName(skill);
+    collectPredicateUsage(skill.when, label, catReads, zoneReads);
+    for (const eff of skill.effects ?? []) {
+      collectEffectUsage(eff, label, statusByIdMap, statusWrites, catWrites, catReads, zoneWrites);
+    }
+    for (const branch of skill.branches ?? []) {
+      collectPredicateUsage(branch.when, label, catReads, zoneReads);
+      for (const eff of branch.effects ?? []) {
+        collectEffectUsage(eff, label, statusByIdMap, statusWrites, catWrites, catReads, zoneWrites);
+      }
+    }
+  }
+
+  return { statusWrites, catWrites, catReads, zoneWrites, zoneReads };
+}
+
+function dispelTextForCategory(category: string): string {
+  if (category === 'morph') return '不可净化 / 不可驱散';
+  if (BUFF_SET.has(category)) return '可被驱散';
+  if (DEBUFF_SET.has(category)) return '可被净化 · 免控护膜可挡';
+  return '不可净化 / 不可驱散';
+}
+
+function conciseAutonomousSummary(def: StatusDef): string {
+  switch (def.id) {
+    case 'st_dawn': return '每层独立倒计时，到期给持有者回复生命并推进量表。';
+    case 'st_root': return '每 4 拍按层为持有者回复生命。';
+    case 'st_sewage': return '每 4 拍按层腐蚀扣血，可传染、催化翻倍或引爆清仓。';
+    case 'st_affliction': return '受击时对攻击者反照伤害并压低量表。';
+    case 'st_morph': return '不可驱散：切为 1 格近战、攻击 +7、受直伤减 3，到期归契回能。';
+    case 'st_breach': return '破壁类别状态，用于击破绝对护壁类防护。';
+    default: return statusFullText(def);
+  }
+}
+
+const USAGE = buildUsageIndex();
+
+export const AUTONOMOUS_STATUS_CODEX_LIST: readonly CodexStatusEntry[] = STATUS_LIST.map((def) => ({
+  id: def.id,
+  category: def.category,
+  name: statusName(def.id),
+  group: 'autonomous',
+  groupLabel: STATUS_CODEX_GROUP_LABELS.autonomous,
+  isAutonomous: true,
+  stackText: `最多 ${def.maxStacks} 层（${stackPolicyLabel(def.stackPolicy)}）`,
+  durationText: `持续 ${def.duration} 拍`,
+  dispelText: dispelTextForCategory(def.category),
+  summary: conciseAutonomousSummary(def),
+  detail: statusFullText(def),
+  producedBy: [...(USAGE.statusWrites.get(def.id) ?? USAGE.catWrites.get(def.category) ?? [])],
+  readBy: [...(USAGE.catReads.get(def.category) ?? [])],
+}));
+
+export const RULE_STATUS_CODEX_LIST: readonly CodexStatusEntry[] = RULE_STATUS_TEMPLATES.map((tpl) => ({
+  id: tpl.id,
+  category: tpl.category,
+  name: tpl.name,
+  group: tpl.group,
+  groupLabel: STATUS_CODEX_GROUP_LABELS[tpl.group],
+  isAutonomous: false,
+  stackText: tpl.stackText,
+  durationText: tpl.durationText,
+  dispelText: tpl.dispelText,
+  summary: tpl.summary,
+  detail: tpl.detail,
+  producedBy: [...(USAGE.catWrites.get(tpl.category) ?? [])],
+  readBy: [...(USAGE.catReads.get(tpl.category) ?? [])],
+}));
+
+export const STATUS_CODEX_LIST: readonly CodexStatusEntry[] = [
+  ...AUTONOMOUS_STATUS_CODEX_LIST,
+  ...RULE_STATUS_CODEX_LIST,
+];
+
+export const ZONE_CODEX_LIST: readonly CodexZoneEntry[] = ZONE_TEMPLATES.map((tpl) => ({
+  kind: tpl.kind,
+  name: tpl.name,
+  implemented: tpl.implemented,
+  statusLabel: tpl.implemented ? '已实装' : '引擎预留',
+  boardLabel: tpl.boardLabel,
+  signalMatchText: tpl.signalMatchText,
+  summary: tpl.summary,
+  detail: tpl.detail,
+  producedBy: [...(USAGE.zoneWrites.get(tpl.kind) ?? [])],
+  readBy: [...(USAGE.zoneReads.get(tpl.kind) ?? [])],
+}));
+
+export function codexStatusCategoryLabel(entry: CodexStatusEntry): string {
+  return entry.isAutonomous ? categoryLabel(entry.category) : entry.groupLabel;
+}

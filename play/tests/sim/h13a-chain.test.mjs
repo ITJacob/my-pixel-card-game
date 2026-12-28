@@ -96,10 +96,10 @@ test('h13A full chain literals, describe text, silence badge, shop progression, 
 
   assert.deepEqual(unitVisualProfile('h13A', 0, 0), { color: 0x3e628f, shape: 'star' });
 
-  assert.equal(CODEX_CATALOG.length, 79);
-  assert.equal(PLAYABLE_CATALOG.length, 48);
+  assert.equal(CODEX_CATALOG.length, 82);
+  assert.equal(PLAYABLE_CATALOG.length, 51);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 39);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 42);
   assert.equal(STATUS_LIST.length, 6);
 
   const run = createRun(701);

@@ -3,11 +3,11 @@ import { cellKey, coneCells, hexDist, lcol, lineCells, lrow, ringCells } from '.
 import type { BatchSpec, Battle, Effect, PolicyBranch, Shape, SkillDef, TargetSpec, Unit } from './types.js';
 
 export const DEBUFF_PRIORITY = [
-  'stun', 'taunt', 'silence', 'disarm', 'snare', 'freeze_gauge', 'wound', 'vulnerable', 'weaken', 'slow', 'sewage', 'waybill',
+  'stun', 'taunt', 'silence', 'disarm', 'snare', 'freeze_gauge', 'wound', 'vulnerable', 'brittle', 'weaken', 'slow', 'sewage', 'waybill',
 ] as const;
 
 export const BUFF_PRIORITY = [
-  'undying', 'cover', 'untargetable', 'immune', 'empower', 'conduit', 'affliction', 'root', 'dawn',
+  'undying', 'cover', 'untargetable', 'immune', 'empower', 'haste', 'conduit', 'affliction', 'root', 'dawn',
 ] as const;
 
 export const DEBUFF_SET = new Set<string>(DEBUFF_PRIORITY);

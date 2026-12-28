@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>状态 · 玩家 Wiki v3</title>
-<meta name="description" content="状态是自治触发逻辑的持有者：九个字段定义持续、叠层与触发时点，效果只写命中什么；非伤害效果在 tick 边界落账、下一 tick 才进可见集。">
+<title>状态与格域 · 玩家 Wiki v3</title>
+<meta name="description" content="状态与格域总览：6 个自治状态定义、21 个规则增益/控制/减益与特殊标记、以及 5 类地面格域的敌我隔离与叠加规则。">
 <link rel="stylesheet" href="style.css">
 <script src="entities.js" defer></script>
 <script src="app.js" defer></script>
@@ -55,7 +55,7 @@
 </header>
 
 <main id="main" class="container container--wide">
-  <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span>随时查</span><span class="sep" aria-hidden="true">›</span><span aria-current="page">状态</span></nav>
+  <nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a><span class="sep" aria-hidden="true">›</span><span>随时查</span><span class="sep" aria-hidden="true">›</span><span aria-current="page">状态与格域</span></nav>
 
   <div class="doc-layout">
     <details class="toc" open>
@@ -66,7 +66,9 @@
           <li><a href="#fields">StatusDef 字段</a></li>
           <li><a href="#triggers">六个触发时点</a></li>
           <li><a href="#lifecycle">duration 与 stacks</a></li>
-          <li><a href="#status-codex">状态图鉴 · 26 个</a></li>
+          <li><a href="#status-codex">自治状态图鉴 · 6 个</a></li>
+          <li><a href="#rule-status-codex">规则状态图鉴 · 21 个</a></li>
+          <li><a href="#zone-codex">格域图鉴 · 5 类</a></li>
         </ol>
       </nav>
     </details>
@@ -125,18 +127,36 @@
       </section>
 
       <section aria-labelledby="status-codex">
-        <h2 id="status-codex">状态图鉴 · 6 个自治状态定义</h2>
-        <p>早期原型遗留的 20 个空壳状态定义与无产出「猎物」已清理，客户端 <span class="mono">STATUS_LIST</span> 当前保留 <strong>6 个活跃自治状态定义</strong>（均带独立计时、叠层策略或自治触发）：<strong>预服药</strong>（每层独立计时，到期给吃药者本人回血推量表）、<strong>根须</strong>（每 4 拍按层回血）、<strong>苦难反照</strong>（挨打时反伤扣攻击者量表）、<strong>污水</strong>（每 4 拍按层持续腐蚀扣血，可传染、催化翻倍或引爆）、<strong>巨兽变身</strong>（不可驱散，持续 18 拍射程切为 1 格近战、攻击 +7、受直接伤害固定减 3，到期退回常态并挂 10 拍「归契」休整且能量 +2）与<strong>破壁</strong>（击破敌方绝对护壁）。另有一层<strong>轻量功能标记</strong>（上限 1 层、由引擎直接判定规则）：<strong>「围困」</strong>（不能自主移动，可原地出手）、<strong>「眩晕」</strong>（打断吟唱，不能自主移动也不能出手）、<strong>「沉默」</strong>（打断吟唱，不能施放主动技能与天赋，仍可移动与普攻）、<strong>「潜行」</strong>（敌方单体索敌跳过自身并转火其他队友，仍受范围伤害）、<strong>「缴械」</strong>（禁止普攻，仍可移动与施放技能）、<strong>「迟缓」</strong>（每拍行动条增速减半）、<strong>「凝滞」</strong>（每拍行动条停止增长，不封能量冷却与移动）、<strong>「免控护膜」</strong>（抵挡下 1 次敌方负面控制或减益，防打断吟唱，可被驱散）、<strong>「强击」</strong>（造成的非反伤直接伤害提高 25%，可被驱散）、<strong>「导雷」</strong>（直接伤害命中时向 2 格内另 1 敌弹射 10 点导电伤害，无其他敌时追击 6 点，可被驱散）、<strong>「嘲讽」</strong>（打断吟唱，强制锁定嘲讽者且只用普攻）、<strong>「易伤」</strong>（受非反伤伤害提高 25%）、<strong>「虚弱」</strong>（造成非反伤伤害降低 25%）、<strong>「重伤」</strong>（回血治疗量减半）、<strong>「援护」</strong>（所受直接伤害的 50% 转由守护者承受）、<strong>「锁血不死」</strong>（生命最低锁在 1 点不阵亡）与<strong>「归契」</strong>（不可驱散，变身结束后的 10 拍休整标记，期间无法再次变身）。游戏端看技能时，卡面直接内嵌这些说明并提供悬浮详情。</p>
+        <h2 id="status-codex">自治状态图鉴 · 6 个定义</h2>
+        <p>早期原型遗留的 20 个空壳状态定义已清理，客户端 <span class="mono">STATUS_LIST</span> 当前保留 <strong>6 个活跃自治状态定义</strong>（均带独立计时、叠层策略或自治触发）。其余正面增益、控制、减益与特殊标记见下方 <a href="#rule-status-codex">规则状态图鉴</a>，地面格域见 <a href="#zone-codex">格域图鉴</a>。</p>
         <p class="scroll-hint status-scroll-hint">← 左右滑动查看完整表格</p>
-        <div class="table-scroll status-table-wrap" tabindex="0" role="region" aria-label="状态图鉴表，可横向滚动">
+        <div class="table-scroll status-table-wrap" tabindex="0" role="region" aria-label="自治状态图鉴表，可横向滚动">
           <table class="table--wide">
-            <caption>状态条目一览（5）</caption>
+            <caption>自治状态条目一览（6）</caption>
             <thead><tr><th scope="col">状态</th><th scope="col">类别</th><th scope="col">持续</th><th scope="col">叠层上限</th><th scope="col">叠层策略</th><th scope="col">触发时点</th><th scope="col">产出技能</th><th scope="col">状态</th><th scope="col">触发效果 / 机制说明</th></tr></thead>
             <tbody id="codex-statuses-body"></tbody>
           </table>
         </div>
         <div class="status-cards" id="codex-statuses-cards"></div>
         <p class="codex-status" id="codex-statuses-status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section aria-labelledby="rule-status-codex">
+        <h2 id="rule-status-codex">规则状态图鉴 · 21 个增益 / 控制 / 减益 / 特殊标记</h2>
+        <p>由战斗引擎直接结算规则的状态与标记（多数上限 1 层、刷新持续时间）。可按分类筛选或搜索名称与来源技能，正面增益通常<strong>可被驱散</strong>，控制与减益通常<strong>可被净化且免控护膜可挡</strong>，特殊标记「归契」不可清除。</p>
+        <div class="codex-controls" id="codex-rule-statuses-controls"></div>
+        <div class="codex-grid" id="codex-rule-statuses-cards"></div>
+        <p class="codex-status" id="codex-rule-statuses-status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section aria-labelledby="zone-codex">
+        <h2 id="zone-codex">格域图鉴 · 5 类地面格域</h2>
+        <aside class="note note--info">
+          <span class="note-icon" aria-hidden="true">i</span>
+          <div><strong>敌我隔离与异类叠格</strong>　所有格域按阵营独立判定：己方条件默认仅识别己方格域；敌我格域及不同类型的格域可在同一格共存、互不覆盖；写入当拍落账，下一拍起进入可见集与条件判定。</div>
+        </aside>
+        <div class="codex-grid" id="codex-zones-cards"></div>
+        <p class="codex-status" id="codex-zones-status" role="status" aria-live="polite"></p>
       </section>
 
       <section class="related" aria-labelledby="related-title">

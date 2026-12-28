@@ -2316,6 +2316,171 @@ export const MVP_HERO_DATA = {
         ]
       }
     ]
+  },
+  "h16A": {
+    "id": "h16A",
+    "faction": "派系·捌",
+    "name": "天灾流水线·机匠",
+    "line": 1,
+    "hp": 225,
+    "atk": 10,
+    "rate": 15,
+    "range": 3,
+    "talent": {
+      "id": "t16A",
+      "name": "装配下线",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "self_summon_below",
+        "max": 2
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 10
+        },
+        {
+          "type": "summon",
+          "summonId": "sm_automaton",
+          "maxActive": 2,
+          "duration": 26
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_16A",
+        "name": "超频供能",
+        "chainLevel": "L2",
+        "prerequisite": "t16A",
+        "band": 2,
+        "cd": 10,
+        "cost": 2,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "self_summon_at",
+          "min": 1
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 14
+          },
+          {
+            "type": "mark",
+            "category": "haste",
+            "ticks": 8,
+            "onOwnSummons": true
+          },
+          {
+            "type": "shield",
+            "amount": 22,
+            "ticks": 8,
+            "onOwnSummons": true
+          },
+          {
+            "type": "mark",
+            "category": "haste",
+            "ticks": 6,
+            "onLowestOtherAlly": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_16A",
+        "name": "同步齐射",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_16A",
+        "band": 3,
+        "cd": 9,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "self_summon_at",
+          "min": 1
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 16,
+            "perSelfSummonDmg": 8
+          },
+          {
+            "type": "mark",
+            "category": "brittle",
+            "ticks": 8
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_16A",
+        "name": "过载爆破",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_16A",
+        "band": 0,
+        "cd": 16,
+        "cost": 4,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "self_summon_at",
+          "min": 2
+        },
+        "effects": [
+          {
+            "type": "detonate_summon",
+            "dmg": 34,
+            "radius": 1,
+            "limit": 3,
+            "markCategory": "wound",
+            "markTicks": 6
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": 2,
+            "onSelf": true
+          }
+        ]
+      }
+    ]
+  }
+} as const;
+export const SUMMON_DATA = {
+  "sm_automaton": {
+    "id": "sm_automaton",
+    "name": "发条工偶",
+    "line": 0,
+    "hp": 115,
+    "atk": 11,
+    "rate": 15,
+    "range": 1,
+    "duration": 26
   }
 } as const;
 export const MVP_STATUS_DATA = {

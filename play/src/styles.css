@@ -648,9 +648,10 @@ h1, h2, h3, p { margin-top: 0; }
 .codex-tab { padding: .3rem .58rem; font-size: .82rem; font-weight: 600; }
 .codex-tab.active { background: #c6dbcc; }
 .codex-filters { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
-.codex-level-group, .codex-tier-group { display: inline-flex; gap: .22rem; flex-wrap: nowrap; flex: 0 0 auto; }
-.codex-level-group[hidden], .codex-tier-group[hidden] { display: none !important; }
-.codex-level-btn, .codex-tier-btn {
+.codex-level-group, .codex-tier-group, .codex-status-group { display: inline-flex; gap: .22rem; flex-wrap: nowrap; flex: 0 0 auto; }
+.codex-status-group { flex-wrap: wrap; max-width: 100%; }
+.codex-level-group[hidden], .codex-tier-group[hidden], .codex-status-group[hidden] { display: none !important; }
+.codex-level-btn, .codex-tier-btn, .codex-status-btn {
   padding: .24rem .46rem;
   font-size: .76rem;
   border: 2px solid #282720;
@@ -660,7 +661,7 @@ h1, h2, h3, p { margin-top: 0; }
   white-space: nowrap;
   flex: 0 0 auto;
 }
-.codex-level-btn.active, .codex-tier-btn.active { background: #c6dbcc; font-weight: 700; }
+.codex-level-btn.active, .codex-tier-btn.active, .codex-status-btn.active { background: #c6dbcc; font-weight: 700; }
 .codex-search { flex: 0 1 14rem; min-width: 7rem; width: 100%; font-size: .78rem; padding: .28rem .5rem; }
 
 .codex-results { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
@@ -703,7 +704,22 @@ h1, h2, h3, p { margin-top: 0; }
 }
 .codex-enemy-card.tier-elite { border-color: #8f493d; }
 .codex-enemy-card.tier-boss { border-color: #7a4b12; background: #fff7e6; }
-.codex-status-card .codex-effects { font-size: .76rem; line-height: 1.45; }
+.codex-status-card .codex-effects, .codex-zone-card .codex-effects {
+  font-size: .74rem;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.codex-zone-card.is-reserved { border-style: dashed; border-color: #766f61; background: #f6efe2; }
+.status-group-autonomous { background: #ead9b9; color: #4d3510; }
+.status-group-buff { background: #d4e8d4; color: #204d2c; }
+.status-group-control { background: #dce3f2; color: #233860; }
+.status-group-debuff { background: #f3d2ca; color: #6e261b; }
+.status-group-special { background: #e8def0; color: #492a63; }
+.zone-implemented { background: #d4e8d4; color: #204d2c; }
+.zone-reserved { background: #e6dfd2; color: #5b5447; }
 .codex-foot {
   margin-top: auto !important;
   display: flex;

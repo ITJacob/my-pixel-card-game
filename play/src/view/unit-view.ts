@@ -48,6 +48,17 @@ function beastPoints(): number[] {
   return starPoints(8, 25, 16, -Math.PI / 8);
 }
 
+function gearPoints(): number[] {
+  const points: number[] = [];
+  const teeth = 8;
+  for (let i = 0; i < teeth * 2; i++) {
+    const r = i % 2 === 0 ? 22 : 15;
+    const angle = -Math.PI / 2 + (Math.PI * i) / teeth;
+    points.push(Math.cos(angle) * r, Math.sin(angle) * r - 2);
+  }
+  return points;
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -125,9 +136,10 @@ export class UnitView {
       else if (shape === 'kite') this.body.poly(kitePoints()).fill(color);
       else if (shape === 'hourglass') this.body.poly(hourglassPoints()).fill(color);
       else if (shape === 'crescent') this.body.poly(crescentPoints()).fill(color);
+      else if (shape === 'gear') this.body.poly(gearPoints()).fill(color);
       else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
       this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
-      this.body.scale.set(1);
+      this.body.scale.set(this.unit.isSummon ? 0.78 : 1);
     }
 
     if (this.unit.def.line === 0) {
@@ -154,6 +166,7 @@ export class UnitView {
     if (shape === 'kite') return kitePoints();
     if (shape === 'hourglass') return hourglassPoints();
     if (shape === 'crescent') return crescentPoints();
+    if (shape === 'gear') return gearPoints();
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 

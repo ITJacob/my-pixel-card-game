@@ -22,10 +22,15 @@ test('committed Wiki snapshot matches source-backed entities and full package se
   const sandbox = { window: {} };
   new Function('window', entitiesText)(sandbox.window);
   const data = sandbox.window.WIKI_ENTITIES;
-  assert.equal(data.skills.length, 79);
-  assert.equal(data.meta.shopSkillCount, 48);
-  assert.equal(data.skills.filter((s) => s.isMvpChain && s.inShop).length, 39);
+  assert.equal(data.skills.length, 82);
+  assert.equal(data.meta.shopSkillCount, 51);
+  assert.equal(data.skills.filter((s) => s.isMvpChain && s.inShop).length, 42);
   assert.equal(data.statuses.length, 6);
+  assert.equal(data.ruleStatuses.length, 21);
+  assert.equal(data.zones.length, 5);
+  assert.equal(data.zones.filter((z) => z.implemented).length, 2);
+  assert.equal(data.meta.zoneCount, 5);
+  assert.equal(data.meta.totalStatusCodexCount, 27);
   assert.equal(data.enemies.length, 21);
   assert.ok(data.statuses.some((s) => s.id === 'st_breach'));
   const byId = new Map(data.skills.map((s) => [s.id, s]));

@@ -86,6 +86,8 @@ const SEARCH_INDEX = [
   { title: "StatusDef 字段", page: "statuses", anchor: "#fields", keywords: ["字段", "category", "duration", "maxStacks", "stackPolicy", "trigger"] },
   { title: "六个触发时点", page: "statuses", anchor: "#triggers", keywords: ["on_applied", "on_opportunity", "on_damaged", "on_tick", "on_expire", "on_kill"] },
   { title: "duration 与 stacks", page: "statuses", anchor: "#lifecycle", keywords: ["持续", "叠层", "生命周期", "tick 边界", "StatusYield", "√n"] },
+  { title: "规则状态图鉴", page: "statuses", anchor: "#rule-status-codex", keywords: ["规则状态", "正面增益", "控制", "减益", "特殊标记", "护盾", "迅捷", "碎甲", "免控护膜", "强击", "导雷", "凝滞"] },
+  { title: "格域图鉴", page: "statuses", anchor: "#zone-codex", keywords: ["格域图鉴", "猎场格域", "日耀格域", "灼蚀格域", "庇护格域", "阻挡地形", "敌我叠格", "阵营隔离"] },
 
   /* ---- glossary ---- */
   { title: "文档里的词，在这里说人话", page: "glossary", anchor: "#main", keywords: ["术语表", "通用语言", "速查", "00 §二"] },
@@ -144,7 +146,7 @@ const SEARCH_INDEX = [
     effects: '随时查', statuses: '随时查', glossary: '随时查'
   };
 
-  /* ---------- 实体索引：从 entities.js 动态并入（55 技能资产（47 在售）+ 6 MVP 英雄 + 21 敌方 + 26 状态 + 派系/家族） ---------- */
+  /* ---------- 实体索引：从 entities.js 动态并入（82 技能 / 14 英雄 / 21 敌方 / 27 状态 / 5 格域 + 派系/家族） ---------- */
   var ALL_INDEX = SEARCH_INDEX.slice();
   var E = window.WIKI_ENTITIES;
   if (E) {
@@ -160,6 +162,12 @@ const SEARCH_INDEX = [
     });
     (E.statuses || []).forEach(function (s) {
       ALL_INDEX.push({ title: s.name, page: 'statuses', anchor: '#status-codex', keywords: [s.category, s.producedBy, s.trigger, s.triggerLabel || ''] });
+    });
+    (E.ruleStatuses || []).forEach(function (s) {
+      ALL_INDEX.push({ title: s.name, page: 'statuses', anchor: '#rule-status-' + s.id, keywords: [s.groupLabel, s.dispelText, s.summary].concat(s.producedBy || []) });
+    });
+    (E.zones || []).forEach(function (z) {
+      ALL_INDEX.push({ title: z.name, page: 'statuses', anchor: '#zone-' + z.kind, keywords: [z.statusLabel, z.boardLabel, z.summary].concat(z.producedBy || []) });
     });
     (E.factions || []).forEach(function (f) {
       ALL_INDEX.push({ title: f.name, page: 'heroes', anchor: '#faction-codex', keywords: [f.thesis] });

@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MVP_HEROES, STATUS_LIST } from '../../.test-dist/sim/content/index.js';
+import { BUFF_SET, DEBUFF_SET } from '../../.test-dist/sim/targeting.js';
+import {
+  AUTONOMOUS_STATUS_CODEX_LIST, RULE_STATUS_CODEX_LIST, STATUS_CODEX_LIST, ZONE_CODEX_LIST,
+} from '../../.test-dist/view/codex-meta.js';
 import { PLAYABLE_CATALOG } from '../../.test-dist/run/index.js';
 import { createBattle, runToEnd } from '../../.test-dist/sim/battle.js';
 import { mvpSetup, F2, F7, MIX_A, MIX_B } from '../../.test-dist/sim/content/fixtures.js';
@@ -106,4 +110,45 @@ test('HUD/战报 reason 标签对所有策略与实战日志原因均输出中�
     assert.ok(label.length > 0, `reason 为空: ${reason}`);
     assert.doesNotMatch(label, /[A-Za-z]/, `reason 标签不应含英文: ${reason} -> ${label}`);
   }
+});
+
+test('扩展后的状态图鉴（27 项）与格域图鉴（5 类）覆盖全部增益/控制/减益/格域且无英文 key 或禁词', () => {
+  assert.equal(AUTONOMOUS_STATUS_CODEX_LIST.length, 6);
+  assert.equal(RULE_STATUS_CODEX_LIST.length, 21);
+  assert.equal(STATUS_CODEX_LIST.length, 27);
+  assert.equal(ZONE_CODEX_LIST.length, 5);
+
+  const coveredCategories = new Set(STATUS_CODEX_LIST.map((entry) => entry.category));
+  for (const status of STATUS_LIST) {
+    assert.ok(coveredCategories.has(status.category), `状态图鉴缺少自治状态类别: ${status.category}`);
+  }
+  for (const category of [...BUFF_SET, ...DEBUFF_SET, 'shield', 'morph_rest']) {
+    assert.ok(coveredCategories.has(category), `状态图鉴缺少规则状态类别: ${category}`);
+  }
+
+  for (const entry of STATUS_CODEX_LIST) {
+    assert.ok(entry.name && entry.summary && entry.detail && entry.dispelText);
+    for (const text of [entry.name, entry.groupLabel, entry.stackText, entry.durationText, entry.dispelText, entry.summary, entry.detail]) {
+      assert.doesNotMatch(text, RAW_KEYS_RE, `状态图鉴 ${entry.id} 泄漏英文 key: ${text}`);
+      assert.doesNotMatch(text, STATUS_TOKEN_RE, `状态图鉴 ${entry.id} 泄漏英文类别词: ${text}`);
+      assert.doesNotMatch(text, /影辉|间隔|1 环|六邻域/, `状态图鉴 ${entry.id} 含停用词: ${text}`);
+    }
+  }
+
+  const expectedZones = ['hunt', 'beacon', 'hazard', 'sanctuary', 'wall'];
+  assert.deepEqual(ZONE_CODEX_LIST.map((z) => z.kind), expectedZones);
+  for (const zone of ZONE_CODEX_LIST) {
+    assert.ok(zone.name && zone.boardLabel && zone.summary && zone.detail);
+    for (const text of [zone.name, zone.statusLabel, zone.boardLabel, zone.signalMatchText, zone.summary, zone.detail]) {
+      assert.doesNotMatch(text, RAW_KEYS_RE, `格域图鉴 ${zone.kind} 泄漏英文 key: ${text}`);
+      assert.doesNotMatch(text, /影辉|间隔|1 环|六邻域/, `格域图鉴 ${zone.kind} 含停用词: ${text}`);
+    }
+  }
+  const hunt = ZONE_CODEX_LIST.find((z) => z.kind === 'hunt');
+  const beacon = ZONE_CODEX_LIST.find((z) => z.kind === 'beacon');
+  assert.equal(hunt.implemented, true);
+  assert.equal(beacon.implemented, true);
+  assert.ok(hunt.producedBy.length >= 1 && hunt.readBy.length >= 1);
+  assert.ok(beacon.producedBy.length >= 1 && beacon.readBy.length >= 1);
+  assert.equal(ZONE_CODEX_LIST.filter((z) => !z.implemented).length, 3);
 });

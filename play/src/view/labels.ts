@@ -14,7 +14,7 @@ const EFFECT_NAMES: Record<string, string> = {
   damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态',
   gauge_shift: '量表', heal: '治疗', shield: '护盾', reflect_dmg: '反震', detonate_category: '引爆',
   spread_status: '传染', amplify_stacks: '催化', self_damage: '自损', cadence_shift: '节拍', leap: '跃迁',
-  cleanse: '净化', strip: '驱散',
+  cleanse: '净化', strip: '驱散', summon: '召唤', detonate_summon: '引爆召唤物',
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -35,6 +35,8 @@ export const CATEGORY_LABELS: Record<string, string> = {
   freeze_gauge: '凝滞',
   morph: '巨兽变身',
   morph_rest: '归契',
+  haste: '迅捷',
+  brittle: '碎甲',
   taunt: '嘲讽',
   wound: '重伤',
   cover: '援护',
@@ -89,6 +91,8 @@ const CATEGORY_HINTS: Record<string, string> = {
   freeze_gauge: '凝滞：持有期间每拍行动条停止增长（能量、冷却与移动不受影响）',
   morph: '巨兽变身（不可驱散）：射程切为 1 格近战、攻击 +7、受直接伤害固定减 3；18 拍到期退回常态并归契 10 拍、回能 +2',
   morph_rest: '归契休整（不可驱散）：变身结束后持续 10 拍，期间无法再次变身',
+  haste: '迅捷：每拍行动条增速 +50%（向上取整，与迟缓互抵，可被驱散）',
+  brittle: '碎甲：每次受到非反伤直接伤害额外 +4 点（可被净化与免控护膜抵挡）',
   taunt: '嘲讽：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻',
   wound: '重伤：持有期间受到的所有回血效果治疗量减半',
   cover: '援护：所受直接伤害的 50% 转由存活的守护者代为承受',
@@ -145,6 +149,8 @@ const STRING_WHEN_LABELS: Record<string, string> = {
   ally_has_debuff: '有友方带负面状态',
   target_has_buff: '目标带护盾或正面增益',
   adjacent_ally_count: '自身周围 1 格内有队友',
+  self_summon_below: '自身存活召唤物不足上限',
+  self_summon_at: '自身存活召唤物达标',
   chance: '概率条件恒不触发',
 };
 
@@ -192,6 +198,8 @@ const REASON_LABELS: Record<string, string> = {
   ally_has_debuff: '有友方带负面状态',
   target_has_buff: '目标带护盾或正面增益',
   adjacent_ally_count: '自身周围 1 格内有队友',
+  self_summon_below: '自身存活召唤物不足上限',
+  self_summon_at: '自身存活召唤物达标',
 };
 
 export function bandLabel(skill: SkillDef): string {
@@ -307,6 +315,8 @@ export function predicateSummary(when: SkillDef['when']): string {
     case 'ally_has_debuff': return '有友方带负面状态';
     case 'target_has_buff': return '目标带护盾或正面增益';
     case 'adjacent_ally_count': return `自身周围 1 格内至少有 ${when.min ?? 1} 名队友`;
+    case 'self_summon_below': return `自身存活召唤物少于 ${when.max ?? 2} 台`;
+    case 'self_summon_at': return `自身存活召唤物不少于 ${when.min ?? 1} 台`;
     case 'phase_is': {
       const raw = when.phase ?? when.value;
       if (raw === 'dawn') return '当前是黎明';
@@ -352,6 +362,7 @@ function effectScopeSuffix(effect: Effect): string {
   if (effect.onSelf) return '（作用于自身）';
   if (effect.onAttacker) return '（作用于攻击者）';
   if (effect.onLowestAlly) return '（作用于己方血量最低者）';
+  if (effect.onOwnSummons) return '（作用于自身全部存活召唤物）';
   if (effect.onLowestOtherAlly) return '（作用于血量比例最低的其他队友）';
   if (effect.target || effect.shape) return `（命中改为${targetText(effect.target, effect.shape)}）`;
   return '';
@@ -371,6 +382,7 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       if (effect.perSelfShieldPct) extras.push(`外加自身当前护盾 ${effect.perSelfShieldPct}% 的伤害`);
       if (effect.perMissingHpPct) extras.push(`外加自身已损失生命 ${effect.perMissingHpPct}% 的伤害`);
       if (effect.perSpentEnergyDmg) extras.push(`每消耗 1 点能量额外 +${effect.perSpentEnergyDmg}`);
+      if (effect.perSelfSummonDmg) extras.push(`自身每有 1 台存活召唤物额外 +${effect.perSelfSummonDmg}`);
       if (extras.length) text += `（${extras.join('；')}）`;
       break;
     }
@@ -410,7 +422,11 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
                 ? '（所受直接伤害的 50% 转由守护者代为承受）'
                 : effect.category === 'undying'
                   ? '（生命最低锁在 1 点、不会阵亡）'
-                  : '';
+                  : effect.category === 'haste'
+                    ? '（每拍行动条增速 +50%）'
+                    : effect.category === 'brittle'
+                      ? '（每次受到非反伤直接伤害额外 +4 点）'
+                      : '';
       text = `施加「${categoryLabel(effect.category ?? 'mark')}」标记（持续 ${effect.ticks ?? 1} 拍）${note}`;
       break;
     }
@@ -449,6 +465,12 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       break;
     case 'detonate_category':
       text = `引爆「${categoryLabel(effect.category)}」（基础 ${effect.baseDmg ?? 0} + 每层 ${effect.perStackDmg ?? 0} 伤害）`;
+      break;
+    case 'summon':
+      text = `装配 1 台「发条工偶」（至多同时 ${effect.maxActive ?? 2} 台，持续 ${effect.duration ?? 26} 拍）`;
+      break;
+    case 'detonate_summon':
+      text = `引爆最早的 1 台己方召唤物，对其周围 ${effect.radius ?? 1} 格内至多 ${effect.limit ?? 3} 名敌人造成 ${effect.dmg ?? 0} 点伤害${effect.markCategory ? `并施加「${categoryLabel(effect.markCategory)}」${effect.markTicks ?? 6} 拍` : ''}`;
       break;
     case 'spread_status': {
       const cats = (effect.categories?.length ? effect.categories : (effect.category ? [effect.category] : []))

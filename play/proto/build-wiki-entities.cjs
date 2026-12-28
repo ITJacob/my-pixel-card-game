@@ -39,13 +39,14 @@ function loadRuntimeSources() {
     const content = require(path.join(PLAY_ROOT, 'src/sim/content/index.ts'));
     const mvpRaw = require(path.join(PLAY_ROOT, 'src/sim/content/mvp.ts'));
     const labels = require(path.join(PLAY_ROOT, 'src/view/labels.ts'));
+    const codexMeta = require(path.join(PLAY_ROOT, 'src/view/codex-meta.ts'));
     const policy = require(path.join(PLAY_ROOT, 'src/sim/policy.ts'));
     const describe = require(path.join(PLAY_ROOT, 'src/sim/describe.ts'));
     const statuses = require(path.join(PLAY_ROOT, 'src/sim/statuses.ts'));
     const targeting = require(path.join(PLAY_ROOT, 'src/sim/targeting.ts'));
     const runCatalog = require(path.join(PLAY_ROOT, 'src/run/catalog.ts'));
     const runConfig = require(path.join(PLAY_ROOT, 'src/run/config.ts'));
-    return { content, mvpRaw, labels, policy, describe, statuses, targeting, runCatalog, runConfig };
+    return { content, mvpRaw, labels, codexMeta, policy, describe, statuses, targeting, runCatalog, runConfig };
   } finally {
     if (oldTsLoader) require.extensions['.ts'] = oldTsLoader;
     else delete require.extensions['.ts'];
@@ -57,6 +58,7 @@ const EFFECT_CN = {
   damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态挂载',
   gauge_shift: '量表', heal: '治疗', shield: '护盾', reflect_dmg: '反震', detonate_category: '类别引爆',
   spread_status: '传染', amplify_stacks: '催化', self_damage: '自损', cadence_shift: '节拍', leap: '跃迁',
+  cleanse: '净化', strip: '驱散', summon: '召唤', detonate_summon: '引爆召唤物',
 };
 
 const STACK_POLICY_CN = {
@@ -98,6 +100,7 @@ const HERO_SUMMARY = {
   h11A: '后排链式弹射法师链：天赋电弧试探 2 格链弹 2 敌挂 6 拍易伤；L2 拓扑共振在邻格有队友或自身残血时给身旁至多 3 名友方附魔「导雷」（命中弹射 10 导电伤，无其他敌追击 6 点）并缩短其他技能冷却 3 拍；L3 连锁传导链弹 3 敌兑现易伤追伤并挂 6 拍迟缓；L4 超导清算链弹至多 4 敌、每多一跳再 +6（18→24→30→36）并击退全员量表 12。',
   h03A: '前排昼夜双形态守夜判官（全池首位 2 拍公开吟唱大招）：天赋晨昏叩钟白天自套免控护膜、黑夜冻停行动条；L2 定更护幕给血量最低至多 2 友套免控护膜与强击（造伤 +25%）；L3 停摆敲击白天需自身带护膜或强击、黑夜解禁重击并凝滞 5 拍；L4 子夜终钟公开吟唱 2 拍敲响 1 环至多 3 敌重伤并群体凝滞。',
   h10A: '前排双形态变身斗士（全池首位真形态切换与固定格挡）：常态 3 格中距弦月形态；天赋典躯借形变身 18 拍（不可驱散），切为 1 格近战、攻击 +7、受直接伤害固定减 3，到期归契 10 拍并回能 +2；L2 两面典契兽态环扫套盾 / 人态易伤自拉条；L3 重债冲撞兽态击退壁咚 / 人态虚弱抽能；L4 兽债终算变身态 2 格扇面重砸并群体眩晕 4 拍。',
+  h16A: '后排限量召唤师（全池首位真实可动召唤单位）：天赋装配下线维持至多 2 台前排近战「发条工偶」（持续 26 拍，本体阵亡同步消散，不触发敌方击杀刷新）；L2 超频供能为全部工偶挂新正面增益「迅捷」（行动条增速 +50%）并套 22 盾，顺带给最危队友加速；L3 同步齐射按存活工偶数追伤并挂新减益「碎甲」（每次受直接伤害固定 +4）；L4 过载爆破在满 2 台时引爆最早工偶 1 格环爆 34 伤挂重伤并回能 +2。',
 };
 
 const FORBIDDEN_TERMS = [
@@ -143,7 +146,8 @@ function createBuilderHelpers(src) {
     const scopeNote = effect.onSelf ? '（作用于自身）'
       : effect.onAttacker ? '（作用于攻击者）'
         : effect.onLowestAlly ? '（作用于血量最低的友方）'
-          : effect.onLowestOtherAlly ? '（作用于血量最低的其他队友）'
+          : effect.onOwnSummons ? '（作用于自身全部存活召唤物）'
+            : effect.onLowestOtherAlly ? '（作用于血量最低的其他队友）'
             : effect.target || effect.shape ? `（改作用于${labels.sideLabel(effect.target?.side)}目标）` : '';
     switch (effect.type) {
       case 'damage': {
@@ -156,6 +160,7 @@ function createBuilderHelpers(src) {
           effect.perSelfShieldPct ? `外加自身当前护盾 ${effect.perSelfShieldPct}%` : '',
           effect.perMissingHpPct ? `外加自身已损失生命 ${effect.perMissingHpPct}%` : '',
           effect.perSpentEnergyDmg ? `每消耗 1 点能量再 +${effect.perSpentEnergyDmg}` : '',
+          effect.perSelfSummonDmg ? `自身每有 1 台存活召唤物额外 +${effect.perSelfSummonDmg}` : '',
           effect.perHopBonus ? `每多弹跳 1 次再 +${effect.perHopBonus}` : '',
         ].filter(Boolean);
         const dmgNoun = effect.pierceShield ? '无视护盾伤害' : '伤害';
@@ -184,6 +189,10 @@ function createBuilderHelpers(src) {
                       ? '（命中弹射 10 点导电伤害，无其他敌追击 6 点）'
                       : effect.category === 'immune'
                         ? '（抵挡下 1 次敌方控制或减益）'
+                        : effect.category === 'haste'
+                          ? '（每拍行动条增速 +50%）'
+                          : effect.category === 'brittle'
+                            ? '（受直接伤害额外 +4）'
                         : effect.category === 'morph_rest'
                           ? '（不可驱散，期间无法再次变身）'
                         : effect.category === 'empower'
@@ -234,6 +243,13 @@ function createBuilderHelpers(src) {
         return {
           text: `引爆「${labels.categoryLabel(effect.category)}」层数（基础 ${effect.baseDmg ?? 0} + 每层 ${effect.perStackDmg ?? 0} 点伤害）${scopeNote}`,
           step: `引爆 ${effect.baseDmg ?? 0}`,
+        };
+      case 'summon':
+        return { text: `装配 1 台「发条工偶」（至多同时 ${effect.maxActive ?? 2} 台，持续 ${effect.duration ?? 26} 拍）`, step: '召唤工偶' };
+      case 'detonate_summon':
+        return {
+          text: `引爆最早的 1 台己方召唤物，对其周围 ${effect.radius ?? 1} 格内至多 ${effect.limit ?? 3} 名敌人造成 ${effect.dmg ?? 0} 点伤害${effect.markCategory ? `并施加「${labels.categoryLabel(effect.markCategory)}」${effect.markTicks ?? 6} 拍` : ''}`,
+          step: `过载爆破 ${effect.dmg ?? 0}`,
         };
       case 'spread_status': {
         const cats = (effect.categories?.length ? effect.categories : (effect.category ? [effect.category] : []))
@@ -316,7 +332,7 @@ function skillFactionFamily(skill, chainLevel, mvpOwnerBySkillId) {
 
 function buildEntitiesPayload() {
   const src = loadRuntimeSources();
-  const { content, mvpRaw, labels, policy, describe, statuses: statusRuntime, runCatalog, runConfig } = src;
+  const { content, mvpRaw, labels, codexMeta, policy, describe, statuses: statusRuntime, runCatalog, runConfig } = src;
   const { buildSkillCopy, compactEffect } = createBuilderHelpers(src);
   const { factions, families } = parseDoc08();
 
@@ -490,6 +506,34 @@ function buildEntitiesPayload() {
     };
   });
 
+  const ruleStatuses = (codexMeta.RULE_STATUS_CODEX_LIST || []).map((entry) => ({
+    id: entry.id,
+    category: entry.category,
+    name: entry.name,
+    group: entry.group,
+    groupLabel: entry.groupLabel,
+    stackText: entry.stackText,
+    durationText: entry.durationText,
+    dispelText: entry.dispelText,
+    summary: entry.summary,
+    detail: entry.detail,
+    producedBy: entry.producedBy,
+    readBy: entry.readBy,
+  }));
+
+  const zones = (codexMeta.ZONE_CODEX_LIST || []).map((entry) => ({
+    kind: entry.kind,
+    name: entry.name,
+    implemented: entry.implemented,
+    statusLabel: entry.statusLabel,
+    boardLabel: entry.boardLabel,
+    signalMatchText: entry.signalMatchText,
+    summary: entry.summary,
+    detail: entry.detail,
+    producedBy: entry.producedBy,
+    readBy: entry.readBy,
+  }));
+
   const shopSkillCount = skills.filter((skill) => skill.inShop).length;
   const payload = {
     meta: {
@@ -506,6 +550,10 @@ function buildEntitiesPayload() {
       statusCount: statuses.length,
       mvpStatusCount: statuses.filter((status) => status.mvpImplemented).length,
       legacyStatusCount: statuses.filter((status) => !status.mvpImplemented).length,
+      ruleStatusCount: ruleStatuses.length,
+      totalStatusCodexCount: statuses.length + ruleStatuses.length,
+      zoneCount: zones.length,
+      implementedZoneCount: zones.filter((zone) => zone.implemented).length,
       factionCount: factions.length,
       familyCount: families.length,
       source: 'play/src/sim/content',
@@ -515,6 +563,8 @@ function buildEntitiesPayload() {
     skills,
     baselineSkills,
     statuses,
+    ruleStatuses,
+    zones,
     factions,
     families,
   };
@@ -525,9 +575,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 79, `skills=${payload.skills.length} (expected 79)`);
-  assert(payload.meta.shopSkillCount === 48 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 48 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 13, 'mvpHeroes must be 13');
+  assert(payload.skills.length === 82, `skills=${payload.skills.length} (expected 82)`);
+  assert(payload.meta.shopSkillCount === 51 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 51 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 14, 'mvpHeroes must be 14');
   assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -540,6 +590,21 @@ function runSelfChecks(payload, content) {
   }
   assert(payload.statuses.length === 6, 'statuses must be 6 active autonomous StatusDefs');
   assert(payload.statuses.filter((s) => s.mvpImplemented).length === 6, '6 active MVP statuses expected');
+  assert(payload.ruleStatuses.length === 21, `ruleStatuses=${payload.ruleStatuses.length} (expected 21)`);
+  assert(payload.zones.length === 5, `zones=${payload.zones.length} (expected 5)`);
+  assert(payload.zones.filter((z) => z.implemented).length === 2, '2 implemented zones expected');
+  for (const rs of payload.ruleStatuses) {
+    assert(rs.name && rs.summary && rs.detail && rs.groupLabel, `invalid ruleStatus ${rs.id}`);
+    for (const bad of FORBIDDEN_TERMS) {
+      assert(!rs.summary.includes(bad) && !rs.detail.includes(bad), `forbidden term "${bad}" in ruleStatus ${rs.id}`);
+    }
+  }
+  for (const z of payload.zones) {
+    assert(z.name && z.summary && z.detail && z.boardLabel, `invalid zone ${z.kind}`);
+    for (const bad of FORBIDDEN_TERMS) {
+      assert(!z.summary.includes(bad) && !z.detail.includes(bad), `forbidden term "${bad}" in zone ${z.kind}`);
+    }
+  }
   assert(payload.factions.length === 9 && payload.families.length === 22, '9 factions and 22 families expected');
 
   const statusById = new Map(payload.statuses.map((s) => [s.id, s]));
@@ -652,6 +717,12 @@ function runSelfChecks(payload, content) {
   assert(h10aL2 && h10aL2.inShop && h10aL2.price === 3 && h10aL2.chainLevel === 'L2' && h10aL2.playerDesc.includes('巨兽变身') && h10aL2.playerDesc.includes('护盾') && h10aL2.playerDesc.includes('易伤'), 'sk_l2_10A morph sweep/vulnerable in shop at 3 expected');
   assert(h10aL3 && h10aL3.inShop && h10aL3.price === 5 && h10aL3.chainLevel === 'L3' && h10aL3.playerDesc.includes('壁咚') && h10aL3.playerDesc.includes('虚弱') && h10aL3.playerDesc.includes('能量 -2'), 'sk_l3_10A morph ram/tax in shop at 5 expected');
   assert(h10aL4 && h10aL4.inShop && h10aL4.price === 8 && h10aL4.chainLevel === 'L4' && h10aL4.playerDesc.includes('扇面') && h10aL4.playerDesc.includes('眩晕'), 'sk_l4_10A morph cone stun in shop at 8 expected');
+  const h16aL2 = skillById.get('sk_l2_16A');
+  const h16aL3 = skillById.get('sk_l3_16A');
+  const h16aL4 = skillById.get('sk_l4_16A');
+  assert(h16aL2 && h16aL2.inShop && h16aL2.price === 3 && h16aL2.chainLevel === 'L2' && h16aL2.playerDesc.includes('迅捷') && h16aL2.playerDesc.includes('护盾'), 'sk_l2_16A haste + shield in shop at 3 expected');
+  assert(h16aL3 && h16aL3.inShop && h16aL3.price === 5 && h16aL3.chainLevel === 'L3' && h16aL3.playerDesc.includes('碎甲') && h16aL3.playerDesc.includes('存活召唤物'), 'sk_l3_16A brittle + summon scaling in shop at 5 expected');
+  assert(h16aL4 && h16aL4.inShop && h16aL4.price === 8 && h16aL4.chainLevel === 'L4' && h16aL4.playerDesc.includes('引爆') && h16aL4.playerDesc.includes('重伤'), 'sk_l4_16A detonate summon wound in shop at 8 expected');
 
   for (const s of payload.skills) {
     assert(s.playerDesc && s.playerDesc.length <= 280, `playerDesc length ${s.id}: ${s.playerDesc.length}`);

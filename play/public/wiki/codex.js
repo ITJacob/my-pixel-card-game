@@ -397,6 +397,46 @@
     host.appendChild(grid);
   }
 
+  function ruleStatusCard(s) {
+    var art = el('article', 'codex-card codex-card--flat codex-rule-status-card');
+    art.id = 'rule-status-' + s.id;
+    var head = el('div', 'codex-card__head');
+    head.appendChild(el('h3', 'codex-card__title', s.name));
+    var meta = el('div', 'codex-card__meta');
+    meta.appendChild(el('span', 'codex-chip codex-chip--' + s.group, s.groupLabel));
+    meta.appendChild(el('span', 'codex-chip', s.dispelText));
+    head.appendChild(meta);
+    art.appendChild(head);
+    art.appendChild(el('p', 'codex-card__signal', s.durationText + ' · ' + s.stackText));
+    art.appendChild(el('p', 'codex-card__kv', s.detail));
+    var srcText = (s.producedBy && s.producedBy.length) ? s.producedBy.join('、') : '当前技能池暂无直接产出';
+    art.appendChild(el('p', 'codex-card__signal', '来源：' + srcText));
+    if (s.readBy && s.readBy.length) {
+      art.appendChild(el('p', 'codex-card__signal', '联动：' + s.readBy.join('、')));
+    }
+    return art;
+  }
+
+  function zoneCard(z) {
+    var art = el('article', 'codex-card codex-card--flat codex-zone-card' + (z.implemented ? '' : ' codex-card--reserved'));
+    art.id = 'zone-' + z.kind;
+    var head = el('div', 'codex-card__head');
+    head.appendChild(el('h3', 'codex-card__title', z.name));
+    var meta = el('div', 'codex-card__meta');
+    meta.appendChild(el('span', 'codex-chip ' + (z.implemented ? 'codex-chip--zone-live' : 'codex-chip--zone-reserved'), z.statusLabel));
+    meta.appendChild(el('span', 'codex-chip', '标注「' + z.boardLabel + '」'));
+    head.appendChild(meta);
+    art.appendChild(head);
+    art.appendChild(el('p', 'codex-card__signal', z.signalMatchText));
+    art.appendChild(el('p', 'codex-card__kv', z.detail));
+    var srcText = (z.producedBy && z.producedBy.length) ? z.producedBy.join('、') : '当前技能池暂未投放';
+    art.appendChild(el('p', 'codex-card__signal', '铺设：' + srcText));
+    if (z.readBy && z.readBy.length) {
+      art.appendChild(el('p', 'codex-card__signal', '联动：' + z.readBy.join('、')));
+    }
+    return art;
+  }
+
   function initStatuses() {
     var tbody = document.getElementById('codex-statuses-body');
     var cards = document.getElementById('codex-statuses-cards');
@@ -406,6 +446,68 @@
     var status = document.getElementById('codex-statuses-status');
     var mvpCnt = DATA.statuses.filter(function (s) { return s.mvpImplemented; }).length;
     if (status) status.textContent = '共 ' + DATA.statuses.length + ' 个定义（MVP 已接入 ' + mvpCnt + ' 个）';
+  }
+
+  function initRuleStatuses() {
+    var host = document.getElementById('codex-rule-statuses-cards');
+    if (!host || !DATA.ruleStatuses) return;
+    var controls = document.getElementById('codex-rule-statuses-controls');
+    var status = document.getElementById('codex-rule-statuses-status');
+    var group = '';
+    var q = '';
+    var pillRow = el('div', 'wiki-pill-row');
+    pillRow.setAttribute('role', 'group');
+    pillRow.setAttribute('aria-label', '规则状态分类筛选');
+    var items = [
+      ['', '全部 ' + DATA.ruleStatuses.length],
+      ['buff', '正面增益 ' + DATA.ruleStatuses.filter(function (s) { return s.group === 'buff'; }).length],
+      ['control', '控制 ' + DATA.ruleStatuses.filter(function (s) { return s.group === 'control'; }).length],
+      ['debuff', '减益 ' + DATA.ruleStatuses.filter(function (s) { return s.group === 'debuff'; }).length],
+      ['special', '特殊标记 ' + DATA.ruleStatuses.filter(function (s) { return s.group === 'special'; }).length],
+    ];
+    function syncPills() {
+      pillRow.textContent = '';
+      items.forEach(function (pair) {
+        pillRow.appendChild(pillButton(pair[1], group === pair[0], function () {
+          group = pair[0];
+          syncPills();
+          apply();
+        }));
+      });
+    }
+    syncPills();
+
+    var search = el('input');
+    search.type = 'search';
+    search.className = 'wiki-search-input';
+    search.placeholder = '搜状态名 / 规则 / 来源技能';
+    search.setAttribute('aria-label', '筛选规则状态');
+    if (controls) controls.append(pillRow, search);
+
+    function apply() {
+      var needle = q.trim().toLowerCase();
+      var rows = DATA.ruleStatuses.filter(function (s) {
+        if (group && s.group !== group) return false;
+        if (!needle) return true;
+        var text = [s.name, s.groupLabel, s.dispelText, s.summary, s.detail, (s.producedBy || []).join(' '), (s.readBy || []).join(' ')].join(' ');
+        return text.toLowerCase().indexOf(needle) !== -1;
+      });
+      host.textContent = '';
+      rows.forEach(function (s) { host.appendChild(ruleStatusCard(s)); });
+      if (status) status.textContent = '共 ' + rows.length + ' 项';
+    }
+
+    search.addEventListener('input', function () { q = search.value || ''; apply(); });
+    apply();
+  }
+
+  function initZones() {
+    var host = document.getElementById('codex-zones-cards');
+    if (!host || !DATA.zones) return;
+    DATA.zones.forEach(function (z) { host.appendChild(zoneCard(z)); });
+    var status = document.getElementById('codex-zones-status');
+    var liveCnt = DATA.zones.filter(function (z) { return z.implemented; }).length;
+    if (status) status.textContent = '共 ' + DATA.zones.length + ' 类格域（已实装 ' + liveCnt + ' 类，引擎预留 ' + (DATA.zones.length - liveCnt) + ' 类）';
   }
 
   function initLore() {
@@ -419,5 +521,7 @@
   initEnemies();
   initMvpHeroes();
   initStatuses();
+  initRuleStatuses();
+  initZones();
   initLore();
 })();

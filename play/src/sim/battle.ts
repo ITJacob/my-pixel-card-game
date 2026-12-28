@@ -270,7 +270,12 @@ function advanceUnits(battle: Battle, order: Unit[]): void {
     if (categories.size >= 2) anyCoexist = true;
     const frozen = unit.statuses.some((st) => st.remain > 0 && st.category === 'freeze_gauge');
     const slowed = unit.statuses.some((st) => st.remain > 0 && st.category === 'slow');
-    unit.gauge += frozen ? 0 : slowed ? Math.max(1, Math.floor(unit.def.rate / 2)) : unit.def.rate;
+    const hasted = unit.statuses.some((st) => st.remain > 0 && st.category === 'haste');
+    const gain = frozen ? 0
+      : (slowed && !hasted) ? Math.max(1, Math.floor(unit.def.rate / 2))
+        : (hasted && !slowed) ? Math.ceil(unit.def.rate * 1.5)
+          : unit.def.rate;
+    unit.gauge += gain;
     unit.energy = Math.min(ENERGY_MAX, unit.energy + 1);
     unit.talentCd = Math.max(0, unit.talentCd - 1);
     for (let slot = 0; slot < unit.cd.length; slot++) unit.cd[slot] = Math.max(0, unit.cd[slot] - 1);
@@ -288,6 +293,16 @@ function processStatusBoundary(battle: Battle, order: Unit[]): void {
 
   for (const unit of order) {
     if (!unit.alive) continue;
+    if (unit.isSummon && unit.summonRemain !== undefined) {
+      unit.summonRemain--;
+      if (unit.summonRemain <= 0) {
+        unit.hp = 0;
+        unit.alive = false;
+        battle.occ.delete(cellKey(unit.col, unit.row));
+        emit(battle, { type: 'UnitDown', unitId: unit.id, team: unit.team, reason: '召唤到期' });
+        continue;
+      }
+    }
     if (unit.shields.length > 0) {
       for (const sh of unit.shields) sh.remain--;
       unit.shields = unit.shields.filter((sh) => sh.remain > 0 && sh.amount > 0);
@@ -345,6 +360,16 @@ function processDeaths(battle: Battle): number {
     battle.occ.delete(cellKey(unit.col, unit.row));
     count++;
     emit(battle, { type: 'UnitDown', unitId: unit.id, team: unit.team });
+    if (!unit.isSummon) {
+      for (const s of battle.units) {
+        if (!s.alive || s.summonerId !== unit.id) continue;
+        s.hp = 0;
+        s.alive = false;
+        battle.occ.delete(cellKey(s.col, s.row));
+        emit(battle, { type: 'UnitDown', unitId: s.id, team: s.team, reason: '召唤师阵亡' });
+      }
+    }
+    if (unit.isSummon) continue;
     const killer = unitById(battle, attackerId);
     if (!killer?.alive || killer.hp <= 0) continue;
     for (const status of [...killer.statuses]) {
@@ -432,8 +457,8 @@ function settleBoundary(battle: Battle): void {
 }
 
 function checkEnd(battle: Battle): void {
-  const alive0 = battle.units.filter((unit) => unit.team === 0 && unit.alive);
-  const alive1 = battle.units.filter((unit) => unit.team === 1 && unit.alive);
+  const alive0 = battle.units.filter((unit) => unit.team === 0 && unit.alive && !unit.isSummon);
+  const alive1 = battle.units.filter((unit) => unit.team === 1 && unit.alive && !unit.isSummon);
   if (!alive0.length || !alive1.length) {
     battle.ended = {
       winner: !alive0.length && !alive1.length ? 2 : alive0.length ? 0 : 1,
@@ -572,6 +597,7 @@ export function getSnapshot(battle: Battle) {
       shields: unit.shields.map((sh) => ({ ...sh })),
       displacedTick: unit.displacedTick,
       lastKillTick: unit.lastKillTick, casting: unit.casting, intent: unit.intent, moveDest: unit.moveDest,
+      ...(unit.isSummon ? { isSummon: true, summonerId: unit.summonerId, summonRemain: unit.summonRemain } : {}),
     })),
     casts: battle.casts.map((cast) => ({
       unitId: cast.unitId, targetId: cast.targetId, remain: cast.remain, startedTick: cast.startedTick,

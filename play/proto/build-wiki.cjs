@@ -121,9 +121,11 @@ function verifyWikiPackage(dir) {
   const sandbox = { window: {} };
   vm.runInNewContext(fs.readFileSync(path.join(dir, 'entities.js'), 'utf8'), sandbox, { filename: 'entities.js' });
   const entities = sandbox.window.WIKI_ENTITIES;
-  assert(entities && entities.skills.length === 79 && entities.statuses.length === 6 && entities.mvpHeroes.length === 13 && entities.enemies.length === 21,
+  assert(entities && entities.skills.length === 82 && entities.statuses.length === 6
+    && entities.ruleStatuses.length === 21 && entities.zones.length === 5
+    && entities.mvpHeroes.length === 14 && entities.enemies.length === 21,
     'generated entities parse/count check failed');
-  assert(entities.meta.shopSkillCount === 48 && entities.statuses.some((s) => s.id === 'st_breach' && s.duration === 10), 'shop/st_breach check');
+  assert(entities.meta.shopSkillCount === 51 && entities.statuses.some((s) => s.id === 'st_breach' && s.duration === 10), 'shop/st_breach check');
 
   return { files: actualFiles.length, pages: HTML_PAGES.length, staticIndexCount };
 }
@@ -182,5 +184,5 @@ if (require.main === module) {
   const outDir = outIndex >= 0 && args[outIndex + 1] ? args[outIndex + 1] : undefined;
   const result = buildWiki({ outDir });
   console.log(`[wiki] 整目录替换完成：${result.outDir}（${result.verification.files} 个文件，${result.verification.pages} 页）`);
-  console.log(`[wiki] 自检通过：静态搜索索引 ${result.verification.staticIndexCount} 条 0 断链；技能 ${result.meta.skillCount}（商店 ${result.meta.shopSkillCount}）/ 状态 ${result.meta.statusCount}（MVP ${result.meta.mvpStatusCount}）/ 英雄 ${result.meta.mvpHeroCount} / 敌方 ${result.meta.enemyCount}`);
+  console.log(`[wiki] 自检通过：静态搜索索引 ${result.verification.staticIndexCount} 条 0 断链；技能 ${result.meta.skillCount}（商店 ${result.meta.shopSkillCount}）/ 状态 ${result.meta.totalStatusCodexCount}（自治 ${result.meta.statusCount} + 规则 ${result.meta.ruleStatusCount}）/ 格域 ${result.meta.zoneCount}（已实装 ${result.meta.implementedZoneCount}）/ 英雄 ${result.meta.mvpHeroCount} / 敌方 ${result.meta.enemyCount}`);
 }
