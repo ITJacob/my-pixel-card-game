@@ -332,6 +332,13 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
   },
   ally_missing_category: ({ battle, unit, when }) => battle.units.some((ally) => ally.alive && ally.team === unit.team
     && getStacks(ally, when?.category ?? '') === 0),
+  enemy_has_category: ({ battle, unit, when, trace }) => {
+    const minStacks = when?.minStacks ?? 1;
+    const enemies = battle.units.filter((other) => other.alive && other.team !== unit.team
+      && getStacks(other, when?.category ?? '') >= minStacks);
+    for (const enemy of enemies) readStatus(trace, enemy, when?.category);
+    return enemies.length > 0;
+  },
   self_has_shield: ({ unit, when }) => unit.shieldSnapshot >= (when?.min ?? 1),
   cadence_at: ({ unit, when }) => unit.cadence >= (when?.min ?? 3),
   cadence_below: ({ unit, when }) => unit.cadence < (when?.max ?? 2),
@@ -402,7 +409,7 @@ export function primaryCastTarget(battle: Battle, unit: Unit, choice: Choice): U
 }
 
 export function choose(battle: Battle, unit: Unit, consumedSinks?: Set<string>): Choice | null {
-  if (unit.statuses.some((st) => st.remain > 0 && st.category === 'stun')) return null;
+  if (unit.statuses.some((st) => st.remain > 0 && (st.category === 'stun' || st.category === 'sleep'))) return null;
   const disarmed = unit.statuses.some((st) => st.remain > 0 && st.category === 'disarm');
   const target = unitById(battle, unit.targetId);
   const inBasicRange = Boolean(isSelectableBy(battle, unit.team, target) && hexDist(unit, target) <= effectiveRange(unit));

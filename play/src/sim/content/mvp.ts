@@ -2669,6 +2669,192 @@ export const MVP_HERO_DATA = {
         ]
       }
     ]
+  },
+  "h06A": {
+    "id": "h06A",
+    "faction": "派系·叁",
+    "name": "秩序法庭·判眠",
+    "line": 1,
+    "hp": 220,
+    "atk": 11,
+    "rate": 15,
+    "range": 4,
+    "talent": {
+      "id": "t06A",
+      "name": "休庭令",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 11,
+      "cost": 2,
+      "castTime": 0,
+      "ignoreRange": true,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "farthest",
+        "limit": 1
+      },
+      "when": {
+        "type": "not",
+        "condition": {
+          "type": "enemy_has_category",
+          "category": "sleep"
+        }
+      },
+      "effects": [
+        {
+          "type": "mark",
+          "category": "sleep",
+          "ticks": 8
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 0,
+          "energy": 1,
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_06A",
+        "name": "法庭速记",
+        "chainLevel": "L2",
+        "prerequisite": "t06A",
+        "band": 2,
+        "cd": 10,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "self",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "enemy_has_category",
+              "category": "sleep"
+            },
+            {
+              "type": "self_hp_below",
+              "pct": 75
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "mark",
+            "category": "empower",
+            "ticks": 8,
+            "onSelf": true
+          },
+          {
+            "type": "mark",
+            "category": "empower",
+            "ticks": 8,
+            "onLowestOtherAlly": true
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "cd": -2,
+            "onSelf": true,
+            "skipSelfSlot": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_06A",
+        "name": "禁声传票",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_06A",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "all_of",
+          "conditions": [
+            {
+              "type": "missing_category",
+              "category": "sleep"
+            },
+            {
+              "type": "missing_category",
+              "category": "silence"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 24
+          },
+          {
+            "type": "mark",
+            "category": "silence",
+            "ticks": 6
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": -2
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_06A",
+        "name": "终审落槌",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_06A",
+        "band": 0,
+        "cd": 18,
+        "cost": 4,
+        "castTime": 0,
+        "ignoreRange": true,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "farthest",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "enemy_has_category",
+              "category": "sleep"
+            },
+            {
+              "type": "enemy_charging"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 32,
+            "pierceShield": true,
+            "bonusIfCategory": "sleep",
+            "bonusDmg": 12
+          },
+          {
+            "type": "mark",
+            "category": "stun",
+            "ticks": 4
+          }
+        ]
+      }
+    ]
   }
 } as const;
 export const SUMMON_DATA = {

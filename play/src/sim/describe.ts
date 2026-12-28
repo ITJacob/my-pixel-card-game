@@ -20,7 +20,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
   snare: '围困', vulnerable: '易伤', weaken: '虚弱', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
   cover: '援护', undying: '锁血不死', silence: '沉默', untargetable: '潜行', disarm: '缴械', slow: '迟缓', conduit: '导雷',
-  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲', guard: '坚壁',
+  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲', guard: '坚壁', sleep: '沉睡',
 };
 
 export const ZONE_KIND_NAMES: Record<string, string> = {
@@ -58,6 +58,7 @@ const STRING_TEXT: Record<string, string> = {
   in_zone: '目标在己方格域内',
   not_in_zone: '目标不在己方格域内',
   has_zone: '场上存在格域',
+  enemy_has_category: '敌方场上有单位带标记',
   cadence_at: '自身节拍达到阈值',
   cadence_below: '自身节拍低于阈值',
   has_far_enemy: '存在远处敌人',
@@ -113,7 +114,7 @@ function categoryUsage(category: string): CategoryUsage {
     };
     const scanWhen = (when: Predicate | string | undefined, readCats: Set<string>): void => {
       if (!when || typeof when === 'string') return;
-      if (when.category && ['has_category', 'missing_category', 'category_below', 'category_eq', 'self_has_category', 'self_category_below', 'self_category_eq', 'has_ally_category', 'ally_missing_category'].includes(when.type)) {
+      if (when.category && ['has_category', 'missing_category', 'category_below', 'category_eq', 'self_has_category', 'self_category_below', 'self_category_eq', 'has_ally_category', 'ally_missing_category', 'enemy_has_category'].includes(when.type)) {
         readCats.add(when.category);
       }
       for (const sub of when.conditions ?? []) scanWhen(sub, readCats);
@@ -180,6 +181,9 @@ export function predicateText(when: Predicate | string | undefined): string {
         const kindText = typeof inner.zoneKind === 'string' ? (ZONE_KIND_NAMES[inner.zoneKind] ?? '格域') : '格域';
         return inner.nearTarget ? `目标周围 1 格内没有${sideText}${kindText}` : `场上不存在${sideText}${kindText}`;
       }
+      if (when.condition?.type === 'enemy_has_category') {
+        return `敌方场上没有单位带有「${catName(when.condition.category)}」`;
+      }
       return `并非「${predicateText(when.condition ?? { type: 'always' })}」`;
     }
     case 'phase_is': {
@@ -216,6 +220,7 @@ export function predicateText(when: Predicate | string | undefined): string {
     case 'self_category_eq': return `自身「${cat}」正好 ${when.stacks ?? 0} 层`;
     case 'has_ally_category': return `有队友带「${cat}」`;
     case 'ally_missing_category': return `有队友缺「${cat}」`;
+    case 'enemy_has_category': return `敌方场上有单位带「${cat}」`;
     case 'self_has_shield': return (when.min ?? 1) > 1 ? `自身护盾至少达到 ${when.min} 点` : '自身拥有护盾';
     case 'cadence_at': return `自身节拍达到 ${when.min ?? 3} 层`;
     case 'cadence_below': return `自身节拍低于 ${when.max ?? 2} 层`;
@@ -457,6 +462,13 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
         full: `「坚壁」持续 ${t} 拍、最多 1 层：持有期间受到的非反伤直接伤害降低 25%（含无视护盾直伤，四舍五入保底 1 点），属正面增益可被驱散。`,
       };
     }
+    if (category === 'sleep') {
+      return {
+        key: `cat:${category}`, name: '沉睡', kind: 'mark', role: 'apply',
+        inline: '打断吟唱，禁移禁攻，受直接伤害惊醒并额外 +12 伤害',
+        full: `「沉睡」持续 ${t} 拍、最多 1 层：挂上时打断吟唱，持续期间不能自主移动、普攻或施法；受到任何非反伤非持续直接伤害立即惊醒并令该次伤害额外 +12 点（毒伤与反伤不惊醒），可被净化与免控护膜抵挡。`,
+      };
+    }
     if (category === 'brittle') {
       return {
         key: `cat:${category}`, name: '碎甲', kind: 'mark', role: 'apply',
@@ -576,6 +588,8 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
                             ? `「碎甲」的效果：持有期间每次受到非反伤直接伤害额外 +4 点。`
                             : category === 'guard'
                               ? `「坚壁」的效果：持有期间受到的非反伤直接伤害降低 25%（含无视护盾直伤，可被驱散）。`
+                              : category === 'sleep'
+                                ? `「沉睡」的效果：打断吟唱，禁移禁攻，受到非反伤非持续直接伤害立即惊醒并额外 +12 点伤害（毒伤与反伤不惊醒）。`
                 : def && hasRealTriggerEffects(def)
           ? `「${name}」本身效果：${statusExplainFull(def)}`
           : `「${name}」本身说明：${pureMarkUseNote(category, def).detail}。`;

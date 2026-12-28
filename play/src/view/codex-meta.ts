@@ -175,6 +175,17 @@ const RULE_STATUS_TEMPLATES: readonly RuleStatusTemplate[] = [
     detail: '强力硬控：施加瞬间打断目标正在进行的吟唱，持续期间完全封锁自主移动与一切出手（仍会被外力推拉位移）；可被净化清除或被免控护膜抵挡。',
   },
   {
+    id: 'rule_sleep',
+    category: 'sleep',
+    name: '沉睡',
+    group: 'control',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被净化 · 免控护膜可挡',
+    summary: '打断吟唱，禁移禁攻；受非反伤非持续直接伤害立即惊醒并额外 +12 伤害。',
+    detail: '特殊软硬控：施加瞬间打断吟唱，持续期内禁止自主移动、普攻与施法（仍可被外力推拉）；一旦受到非反伤非持续直接伤害便立刻惊醒并附加 12 点额外伤害，持续毒伤与反伤不会打醒；可被净化或被免控护膜抵挡。',
+  },
+  {
     id: 'rule_taunt',
     category: 'taunt',
     name: '嘲讽',

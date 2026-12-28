@@ -66,6 +66,12 @@ function bastionPoints(): number[] {
   ];
 }
 
+function scalesPoints(): number[] {
+  return [
+    0, -21, 19, -11, 12, 4, 5, -7, 4, 10, 13, 16, -13, 16, -4, 10, -5, -7, -12, 4, -19, -11,
+  ];
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -145,6 +151,7 @@ export class UnitView {
       else if (shape === 'crescent') this.body.poly(crescentPoints()).fill(color);
       else if (shape === 'gear') this.body.poly(gearPoints()).fill(color);
       else if (shape === 'bastion') this.body.poly(bastionPoints()).fill(color);
+      else if (shape === 'scales') this.body.poly(scalesPoints()).fill(color);
       else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
       this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
       this.body.scale.set(this.unit.isSummon ? 0.78 : 1);
@@ -176,6 +183,7 @@ export class UnitView {
     if (shape === 'crescent') return crescentPoints();
     if (shape === 'gear') return gearPoints();
     if (shape === 'bastion') return bastionPoints();
+    if (shape === 'scales') return scalesPoints();
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 

@@ -33,6 +33,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   immune: '免控护膜',
   empower: '强击',
   guard: '坚壁',
+  sleep: '沉睡',
   freeze_gauge: '凝滞',
   morph: '巨兽变身',
   morph_rest: '归契',
@@ -95,6 +96,7 @@ const CATEGORY_HINTS: Record<string, string> = {
   haste: '迅捷：每拍行动条增速 +50%（向上取整，与迟缓互抵，可被驱散）',
   brittle: '碎甲：每次受到非反伤直接伤害额外 +4 点（可被净化与免控护膜抵挡）',
   guard: '坚壁：受到的非反伤直接伤害降低 25%（含无视护盾直伤，可被驱散）',
+  sleep: '沉睡：打断吟唱，禁移禁攻，受非反伤非持续直接伤害立即惊醒并额外 +12 点伤害（毒伤与反伤不惊醒）',
   taunt: '嘲讽：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻',
   wound: '重伤：持有期间受到的所有回血效果治疗量减半',
   cover: '援护：所受直接伤害的 50% 转由存活的守护者代为承受',
@@ -142,6 +144,7 @@ const STRING_WHEN_LABELS: Record<string, string> = {
   in_zone: '目标处于己方格域内',
   not_in_zone: '目标不在己方格域内',
   has_zone: '场上存在格域',
+  enemy_has_category: '敌方场上有单位带标记',
   target_selectable: '目标可被选取',
   self_has_shield: '自身拥有足够护盾',
   cadence_at: '自身节拍达到阈值',
@@ -193,6 +196,7 @@ const REASON_LABELS: Record<string, string> = {
   in_zone: '目标处于己方格域',
   not_in_zone: '目标不在己方格域内',
   has_zone: '场上存在格域',
+  enemy_has_category: '敌方场上有单位带标记',
   self_has_shield: '自身护盾达标',
   cadence_at: '自身节拍达标',
   cadence_below: '自身节拍未满',
@@ -302,6 +306,9 @@ export function predicateSummary(when: SkillDef['when']): string {
         const kindText = inner.zoneKind === 'beacon' ? '日耀格域' : inner.zoneKind === 'hazard' ? '灼蚀格域' : inner.zoneKind === 'sanctuary' ? '庇护格域' : inner.zoneKind === 'wall' ? '阻挡地形' : inner.zoneKind === 'hunt' ? '猎场格域' : '格域';
         return inner.nearTarget ? `目标周围 1 格内没有${sideText}${kindText}` : `场上不存在${sideText}${kindText}`;
       }
+      if (when.condition?.type === 'enemy_has_category') {
+        return `敌方场上没有单位带有「${categoryLabel(when.condition.category)}」`;
+      }
       return `非（${predicateSummary(when.condition ?? { type: 'always' })}）`;
     }
     case 'has_zone': {
@@ -309,6 +316,7 @@ export function predicateSummary(when: SkillDef['when']): string {
       const kindText = when.zoneKind === 'beacon' ? '日耀格域' : when.zoneKind === 'hazard' ? '灼蚀格域' : when.zoneKind === 'sanctuary' ? '庇护格域' : when.zoneKind === 'wall' ? '阻挡地形' : when.zoneKind === 'hunt' ? '猎场格域' : '格域';
       return when.nearTarget ? `目标周围 1 格内存在${sideText}${kindText}` : `场上存在${sideText}${kindText}`;
     }
+    case 'enemy_has_category': return `敌方场上有单位带有「${categoryLabel(when.category)}」`;
     case 'target_displaced': return `目标近 ${when.window ?? DISPLACE_WINDOW} 拍被位移`;
     case 'target_not_displaced': return `目标近 ${when.window ?? DISPLACE_WINDOW} 拍未被位移`;
     case 'distance_band': return `与目标格距 ${when.min ?? 0}–${when.max ?? '∞'}`;
@@ -445,7 +453,9 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
                       ? '（每次受到非反伤直接伤害额外 +4 点）'
                       : effect.category === 'guard'
                         ? '（受到的非反伤直接伤害降低 25%）'
-                        : '';
+                        : effect.category === 'sleep'
+                          ? '（打断吟唱，禁移禁攻，受直接伤害惊醒并额外 +12 伤害）'
+                          : '';
       text = `施加「${categoryLabel(effect.category ?? 'mark')}」标记（持续 ${effect.ticks ?? 1} 拍）${note}`;
       break;
     }

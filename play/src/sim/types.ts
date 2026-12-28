@@ -104,7 +104,7 @@ export type PredicateType =
   | 'target_displaced' | 'target_not_displaced' | 'target_selectable'
   | 'on_kill' | 'dead_count' | 'has_status' | 'has_mark' | 'has_category' | 'missing_category'
   | 'category_below' | 'category_eq' | 'self_has_category' | 'self_category_below' | 'self_category_eq'
-  | 'self_hp_below' | 'ally_hp_below' | 'has_ally_category' | 'ally_missing_category'
+  | 'self_hp_below' | 'ally_hp_below' | 'has_ally_category' | 'ally_missing_category' | 'enemy_has_category'
   | 'self_has_shield' | 'cadence_at' | 'cadence_below' | 'has_far_enemy'
   | 'self_energy_at' | 'self_energy_below' | 'ally_has_debuff' | 'target_has_buff' | 'adjacent_ally_count'
   | 'self_summon_below' | 'self_summon_at' | 'chance';
@@ -442,6 +442,7 @@ export interface Battle {
   pendingStripShields: PendingStripShield[];
   pendingConduits: PendingConduit[];
   conduitFiredThisTick: Set<string>;
+  wokenThisTick: Set<string>;
   casts: CastInstance[];
   consumedSinks: Set<string>;
   deathAttackers: Map<string, string>;

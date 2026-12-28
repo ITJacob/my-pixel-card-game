@@ -146,7 +146,7 @@ const SEARCH_INDEX = [
     effects: '随时查', statuses: '随时查', glossary: '随时查'
   };
 
-  /* ---------- 实体索引：从 entities.js 动态并入（85 技能 / 15 英雄 / 21 敌方 / 28 状态 / 5 格域 + 派系/家族） ---------- */
+  /* ---------- 实体索引：从 entities.js 动态并入（88 技能 / 16 英雄 / 21 敌方 / 29 状态 / 5 格域 + 派系/家族） ---------- */
   var ALL_INDEX = SEARCH_INDEX.slice();
   var E = window.WIKI_ENTITIES;
   if (E) {

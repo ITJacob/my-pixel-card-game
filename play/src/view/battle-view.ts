@@ -570,6 +570,9 @@ export class BattleView {
     } else if (event.type === 'SummonDetonated' && event.from) {
       const pt = hexToPixel(event.from);
       this.spawnFloat(pt.x, pt.y - 44, '过载爆破!', PALETTE.enemy);
+    } else if (event.type === 'SleepWoken' && event.unitId) {
+      const view = this.views.get(event.unitId);
+      if (view) this.spawnFloat(view.x, view.y - 44, '惊醒!', PALETTE.gold);
     } else if (event.type === 'CastCompleted' || event.type === 'CastVoided') {
       const view = event.unitId ? this.views.get(event.unitId) : undefined;
       if (view) {

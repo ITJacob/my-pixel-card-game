@@ -9,6 +9,8 @@ import type {
   BatchSpec, Battle, Cell, Choice, Effect, PendingEffect, PendingTrigger, Unit,
 } from './types.js';
 
+export const SLEEP_WAKE_BONUS = 12;
+
 export function isPendingDeath(battle: Battle, unitId: string): boolean {
   return battle.pendingDeaths.includes(unitId);
 }
@@ -108,7 +110,10 @@ export function dealDamage(
   const empowerMult = !passiveDmg && getStacks(attacker, 'empower') > 0 ? 1.25 : 1;
   const guardMult = !passiveDmg && getStacks(victim, 'guard') > 0 ? 0.75 : 1;
   const brittleBonus = !passiveDmg && getStacks(victim, 'brittle') > 0 ? 4 : 0;
-  const scaled = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult * weakMult * empowerMult * guardMult)) + brittleBonus : damage;
+  const wakeSleep = !passiveDmg && damage > 0 && getStacks(victim, 'sleep') > 0 && !battle.wokenThisTick.has(victim.id);
+  const wakeBonus = wakeSleep ? SLEEP_WAKE_BONUS : 0;
+  if (wakeSleep) battle.wokenThisTick.add(victim.id);
+  const scaled = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult * weakMult * empowerMult * guardMult)) + brittleBonus + wakeBonus : damage;
   const morphBlock = !passiveDmg && getStacks(victim, 'morph') > 0 ? MORPH_BLOCK : 0;
   const applied = scaled > 0 ? Math.max(1, scaled - morphBlock) : scaled;
   if (battle.ward?.active && victim.team === 1) {
@@ -414,6 +419,8 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
       interruptUnitCasts(battle, target, '被嘲讽打断');
     } else if (markCategory === 'stun') {
       interruptUnitCasts(battle, target, '被眩晕打断');
+    } else if (markCategory === 'sleep') {
+      interruptUnitCasts(battle, target, '被沉睡打断');
     } else if (markCategory === 'silence') {
       interruptUnitCasts(battle, target, '被沉默打断');
     }
@@ -810,11 +817,27 @@ export function flushConduits(battle: Battle): void {
   }
 }
 
+function flushWoken(battle: Battle): void {
+  if (battle.wokenThisTick.size === 0) return;
+  for (const unitId of battle.wokenThisTick) {
+    const unit = unitById(battle, unitId);
+    if (!unit) continue;
+    const before = unit.statuses.length;
+    unit.statuses = unit.statuses.filter((st) => !(st.remain > 0 && st.category === 'sleep'));
+    if (unit.statuses.length < before) {
+      emit(battle, { type: 'SleepWoken', unitId: unit.id, team: unit.team });
+    }
+  }
+  battle.wokenThisTick.clear();
+}
+
 export function flushEffects(battle: Battle): void {
+  flushWoken(battle);
   const pendings = battle.pendingEffects.splice(0);
   const plans = planDisplacements(battle, pendings);
   for (let i = 0; i < pendings.length; i++) applyNonDamage(battle, pendings[i], plans[i]);
   flushConduits(battle);
+  flushWoken(battle);
   flushStripShields(battle);
   flushClearStatuses(battle);
   flushKillResets(battle);

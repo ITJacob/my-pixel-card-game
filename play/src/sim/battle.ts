@@ -97,7 +97,7 @@ export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
     occ: new Set(units.map((unit) => cellKey(unit.col, unit.row))), zones: [], log: [], ended: null,
     flip: setup.flip ?? false, killMode: setup.killMode ?? 'deferred',
     immediateEffects: setup.immediateEffects ?? false,
-    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], pendingStripShields: [], pendingConduits: [], conduitFiredThisTick: new Set(), casts: [],
+    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], pendingStripShields: [], pendingConduits: [], conduitFiredThisTick: new Set(), wokenThisTick: new Set(), casts: [],
     consumedSinks: new Set(), deathAttackers: new Map(),
     ward: setup.enemyWard ? {
       active: true, breachCategory: setup.enemyWard.breachCategory, brokenTick: null, blockedHits: 0,
@@ -194,7 +194,7 @@ function moveAll(battle: Battle, first: Team): void {
   for (const unit of battle.units) {
     unit.moveDest = null;
     if (!unit.alive) continue;
-    if (unit.statuses.some((st) => st.remain > 0 && (st.category === 'snare' || st.category === 'stun'))) continue;
+    if (unit.statuses.some((st) => st.remain > 0 && (st.category === 'snare' || st.category === 'stun' || st.category === 'sleep'))) continue;
     const target = unitById(battle, unit.targetId);
     if (!target) continue;
     const dest = pickDest(battle, unit, target, occupied);
@@ -481,6 +481,7 @@ function checkEnd(battle: Battle): void {
 export function step(battle: Battle): void {
   if (battle.ended) return;
   battle.conduitFiredThisTick.clear();
+  battle.wokenThisTick.clear();
   advanceClock(battle);
   const first = firstTeam(battle.tick, battle.flip);
   const order = ordered(battle, first);

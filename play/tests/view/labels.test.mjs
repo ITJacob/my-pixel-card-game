@@ -112,10 +112,10 @@ test('HUD/战报 reason 标签对所有策略与实战日志原因均输出中�
   }
 });
 
-test('扩展后的状态图鉴（28 项）与格域图鉴（5 类）覆盖全部增益/控制/减益/格域且无英文 key 或禁词', () => {
+test('扩展后的状态图鉴（29 项）与格域图鉴（5 类）覆盖全部增益/控制/减益/格域且无英文 key 或禁词', () => {
   assert.equal(AUTONOMOUS_STATUS_CODEX_LIST.length, 6);
-  assert.equal(RULE_STATUS_CODEX_LIST.length, 22);
-  assert.equal(STATUS_CODEX_LIST.length, 28);
+  assert.equal(RULE_STATUS_CODEX_LIST.length, 23);
+  assert.equal(STATUS_CODEX_LIST.length, 29);
   assert.equal(ZONE_CODEX_LIST.length, 5);
 
   const coveredCategories = new Set(STATUS_CODEX_LIST.map((entry) => entry.category));
