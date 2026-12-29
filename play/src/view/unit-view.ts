@@ -78,6 +78,12 @@ function stagePoints(): number[] {
   ];
 }
 
+function lanternPoints(): number[] {
+  return [
+    -7, -21, 7, -21, 10, -14, 17, -3, 12, 11, 8, 17, -8, 17, -12, 11, -17, -3, -10, -14,
+  ];
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -159,6 +165,7 @@ export class UnitView {
       else if (shape === 'bastion') this.body.poly(bastionPoints()).fill(color);
       else if (shape === 'scales') this.body.poly(scalesPoints()).fill(color);
       else if (shape === 'stage') this.body.poly(stagePoints()).fill(color);
+      else if (shape === 'lantern') this.body.poly(lanternPoints()).fill(color);
       else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
       this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
       this.body.scale.set(this.unit.isSummon ? 0.78 : 1);
@@ -192,6 +199,7 @@ export class UnitView {
     if (shape === 'bastion') return bastionPoints();
     if (shape === 'scales') return scalesPoints();
     if (shape === 'stage') return stagePoints();
+    if (shape === 'lantern') return lanternPoints();
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 

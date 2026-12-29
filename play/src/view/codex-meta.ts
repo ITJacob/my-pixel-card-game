@@ -71,7 +71,7 @@ const RULE_STATUS_TEMPLATES: readonly RuleStatusTemplate[] = [
     durationText: '依技能设定（常为 6–8 拍）',
     dispelText: '可被驱散',
     summary: '受到非穿盾伤害时优先消耗护盾值，到期后未耗尽部分消散。',
-    detail: '临时生命缓冲层：受到伤害时先扣护盾再扣生命，无视护盾的攻击可直接穿透；多份护盾各自计时并按顺序吸收，可被驱散类技能剥离。',
+    detail: '临时生命缓冲层：受到伤害时先扣护盾再扣生命，无视护盾的攻击可直接穿透；多份护盾各自计时并按顺序吸收，可被驱散类技能剥离。带破盾反炸词条的爆裂护盾仅在被伤害击破（盾值归零）时反震周围敌人（自然到期、驱散剥盾或无视护盾跳过均不触发）。',
   },
   {
     id: 'rule_immune',
@@ -459,6 +459,7 @@ function collectEffectUsage(
       break;
     case 'shield':
       pushUnique(catWrites, 'shield', skillLabel);
+      if (effect.onBreak?.stunTicks) pushUnique(catWrites, 'stun', skillLabel);
       break;
     case 'displace':
       if (effect.wallSlam?.stunTicks) pushUnique(catWrites, 'stun', skillLabel);

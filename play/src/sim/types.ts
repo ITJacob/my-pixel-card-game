@@ -39,6 +39,14 @@ export type EffectType = 'damage' | 'displace' | 'hex_zone' | 'mark' | 'mount_st
   | 'spread_status' | 'amplify_stacks' | 'self_damage' | 'cadence_shift' | 'leap'
   | 'cleanse' | 'strip' | 'summon' | 'detonate_summon';
 
+export interface ShieldOnBreak {
+  dmg: number;
+  radius?: number;
+  limit?: number;
+  gauge?: number;
+  stunTicks?: number;
+}
+
 export type ShapeSpec = Omit<BatchSpec, 'target'>;
 
 export interface Effect {
@@ -96,6 +104,7 @@ export interface Effect {
   perSelfSummonDmg?: number;
   markCategory?: string;
   markTicks?: number;
+  onBreak?: ShieldOnBreak;
 }
 
 export type SubPhase = 'dawn' | 'morning' | 'noon' | 'dusk' | 'evening' | 'midnight';
@@ -325,7 +334,7 @@ export interface Unit {
   lastKillTick: number;
   displacedTick: number;
   statuses: StatusInstance[];
-  shields: Array<{ amount: number; remain: number }>;
+  shields: Array<{ amount: number; remain: number; onBreak?: ShieldOnBreak }>;
   casting: number;
   intent: Intent;
   moveDest: Cell | null;
@@ -381,6 +390,12 @@ export interface PendingStripShield {
 export interface PendingConduit {
   attackerId: string;
   pivotId: string;
+}
+
+export interface PendingShieldBreak {
+  holderId: string;
+  attackerId: string;
+  onBreak: ShieldOnBreak;
 }
 
 export interface WardState {
@@ -449,6 +464,7 @@ export interface Battle {
   pendingClearStatuses: PendingClearStatus[];
   pendingStripShields: PendingStripShield[];
   pendingConduits: PendingConduit[];
+  pendingShieldBreaks: PendingShieldBreak[];
   conduitFiredThisTick: Set<string>;
   wokenThisTick: Set<string>;
   casts: CastInstance[];

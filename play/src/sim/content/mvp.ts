@@ -3044,6 +3044,214 @@ export const MVP_HERO_DATA = {
         ]
       }
     ]
+  },
+  "h01A": {
+    "id": "h01A",
+    "name": "黄昏中转站·摆渡",
+    "faction": "派系·壹",
+    "hp": 290,
+    "atk": 11,
+    "rate": 15,
+    "range": 1,
+    "line": 0,
+    "talent": {
+      "id": "t01A",
+      "name": "渡灯脆盾",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "castTime": 0,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "not",
+        "condition": {
+          "type": "self_has_shield",
+          "min": 1
+        }
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 14
+        },
+        {
+          "type": "shield",
+          "onSelf": true,
+          "amount": 22,
+          "ticks": 8,
+          "onBreak": {
+            "dmg": 16,
+            "radius": 1,
+            "limit": 3,
+            "gauge": -10
+          }
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_01A",
+        "name": "渡口护持",
+        "chainLevel": "L2",
+        "prerequisite": "t01A",
+        "band": 2,
+        "cd": 12,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "ally",
+          "area": {
+            "center": "self",
+            "n": 99
+          },
+          "pick": "lowest_hp_percent",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "self_has_shield",
+              "min": 1
+            },
+            {
+              "type": "ally_hp_below",
+              "pct": 85
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "shield",
+            "amount": 24,
+            "ticks": 8,
+            "onBreak": {
+              "dmg": 18,
+              "radius": 1,
+              "limit": 3,
+              "gauge": -12
+            }
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 15
+          },
+          {
+            "type": "gauge_shift",
+            "onSelf": true,
+            "energy": 1
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_01A",
+        "name": "催渡逼战",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_01A",
+        "band": 3,
+        "cd": 9,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "self_has_shield",
+              "min": 1
+            },
+            {
+              "type": "meter_compare",
+              "tier": "common"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 24
+          },
+          {
+            "type": "mark",
+            "category": "taunt",
+            "ticks": 6
+          },
+          {
+            "type": "mark",
+            "category": "brittle",
+            "ticks": 6
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_01A",
+        "name": "黄昏渡命",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_01A",
+        "band": 0,
+        "cd": 18,
+        "cost": 4,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "ally",
+          "area": {
+            "center": "self",
+            "n": 99
+          },
+          "pick": "lowest_hp_percent",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "ally_hp_below",
+              "pct": 55
+            },
+            {
+              "type": "enemy_charging"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "mark",
+            "category": "undying",
+            "ticks": 6
+          },
+          {
+            "type": "shield",
+            "amount": 34,
+            "ticks": 8,
+            "onBreak": {
+              "dmg": 24,
+              "radius": 1,
+              "limit": 3,
+              "stunTicks": 3,
+              "gauge": -12
+            }
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 20
+          }
+        ]
+      }
+    ]
   }
 } as const;
 export const SUMMON_DATA = {

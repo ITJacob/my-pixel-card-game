@@ -184,6 +184,9 @@ export function predicateText(when: Predicate | string | undefined): string {
       if (when.condition?.type === 'enemy_has_category') {
         return `敌方场上没有单位带有「${catName(when.condition.category)}」`;
       }
+      if (when.condition?.type === 'self_has_shield') {
+        return (when.condition.min ?? 1) > 1 ? `自身护盾不足 ${when.condition.min} 点` : '自身没有护盾';
+      }
       return `并非「${predicateText(when.condition ?? { type: 'always' })}」`;
     }
     case 'phase_is': {
@@ -629,9 +632,15 @@ export function relatedInfoForSkill(skill: SkillDef): RelatedStatusInfo[] {
     } else if (effect.type === 'shield') {
       pushApply('effect:shield', {
         key: 'effect:shield', name: '护盾', kind: 'status', role: 'apply',
-        inline: `抵挡伤害，持续 ${effect.ticks ?? 8} 拍`,
-        full: `「护盾」：提供持续 ${effect.ticks ?? 8} 拍的临时护盾，受到伤害时先扣护盾再扣生命，到期消散。`,
+        inline: effect.onBreak ? `抵挡伤害，持续 ${effect.ticks ?? 8} 拍（击破时反炸）` : `抵挡伤害，持续 ${effect.ticks ?? 8} 拍`,
+        full: effect.onBreak
+          ? `「护盾」：提供持续 ${effect.ticks ?? 8} 拍的爆裂护盾，受到伤害时先扣护盾再扣生命；仅在被伤害击破时反炸周围 ${effect.onBreak.radius ?? 1} 格敌人（到期消散、驱散剥盾或穿盾跳过均不触发）。`
+          : `「护盾」：提供持续 ${effect.ticks ?? 8} 拍的临时护盾，受到伤害时先扣护盾再扣生命，到期消散。`,
       });
+      if (effect.onBreak?.stunTicks) {
+        const stunItem = categoryRelatedItem('stun', 'apply', effect.onBreak.stunTicks);
+        pushApply(stunItem.key, stunItem);
+      }
     } else if (effect.type === 'displace' && effect.wallSlam) {
       if (effect.wallSlam.stunTicks) {
         const stunItem = categoryRelatedItem('stun', 'apply', effect.wallSlam.stunTicks);
@@ -772,7 +781,16 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     }
     case 'heal': return join(`回复 ${effect.amount ?? 0} 点生命`);
     case 'self_damage': return `自身扣除 ${effect.amount ?? 0} 点生命（保底留 1 点）`;
-    case 'shield': return join(`提供 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）`);
+    case 'shield': {
+      const ob = effect.onBreak;
+      if (!ob) return join(`提供 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）`);
+      const parts = [
+        ob.dmg > 0 ? `反震 ${ob.dmg} 点伤害` : '',
+        ob.stunTicks ? `施加 ${ob.stunTicks} 拍眩晕` : '',
+        ob.gauge ? `使量表 ${ob.gauge > 0 ? '+' : ''}${ob.gauge}` : '',
+      ].filter(Boolean);
+      return join(`提供 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍；被伤害击破时，对周围 ${ob.radius ?? 1} 格内最多 ${ob.limit ?? 3} 名敌人${parts.join('、')}）`);
+    }
     case 'reflect_dmg': return join(`反震 ${effect.amount ?? effect.dmg ?? 0} 点伤害`);
     case 'detonate_category': return join(`引爆${catName(effect.category)}标记（基础 ${effect.baseDmg ?? 0} + 每层 ${effect.perStackDmg ?? 0} 点伤害）`);
     case 'summon': return `装配 1 台「发条工偶」（至多同时 ${effect.maxActive ?? 2} 台，持续 ${effect.duration ?? 26} 拍）`;
@@ -828,7 +846,16 @@ function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<ty
       return { subj: '自身', verb: `节拍 ${amt >= 0 ? '+' : ''}${amt}` };
     }
     if (effect.type === 'heal') return { subj: '', verb: `自身回复 ${effect.amount ?? 0} 点生命` };
-    if (effect.type === 'shield') return { subj: '', verb: `自身获得 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）` };
+    if (effect.type === 'shield') {
+      const ob = effect.onBreak;
+      if (!ob) return { subj: '', verb: `自身获得 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）` };
+      const parts = [
+        ob.dmg > 0 ? `反震 ${ob.dmg} 点伤害` : '',
+        ob.stunTicks ? `施加 ${ob.stunTicks} 拍眩晕` : '',
+        ob.gauge ? `使量表 ${ob.gauge > 0 ? '+' : ''}${ob.gauge}` : '',
+      ].filter(Boolean);
+      return { subj: '', verb: `自身获得 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍；被伤害击破时，对周围 ${ob.radius ?? 1} 格内最多 ${ob.limit ?? 3} 名敌人${parts.join('、')}）` };
+    }
     if (effect.type === 'mount_status' || effect.type === 'mark') return { subj: '给自身', verb: bareEffectVerb(effect, skill, batch) };
     return { subj: '', verb: effectNumberText(effect, skill, batch) };
   }
@@ -854,7 +881,16 @@ function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<ty
       return { subj: `给${lowestScope}`, verb: parts.join('，') };
     }
     if (effect.type === 'heal') return { subj: `为${lowestScope}`, verb: `回复 ${effect.amount ?? 0} 点生命` };
-    if (effect.type === 'shield') return { subj: `给${lowestScope}`, verb: `提供 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）` };
+    if (effect.type === 'shield') {
+      const ob = effect.onBreak;
+      if (!ob) return { subj: `给${lowestScope}`, verb: `提供 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍）` };
+      const parts = [
+        ob.dmg > 0 ? `反震 ${ob.dmg} 点伤害` : '',
+        ob.stunTicks ? `施加 ${ob.stunTicks} 拍眩晕` : '',
+        ob.gauge ? `使量表 ${ob.gauge > 0 ? '+' : ''}${ob.gauge}` : '',
+      ].filter(Boolean);
+      return { subj: `给${lowestScope}`, verb: `提供 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍；被伤害击破时，对周围 ${ob.radius ?? 1} 格内最多 ${ob.limit ?? 3} 名敌人${parts.join('、')}）` };
+    }
     return { subj: `给${lowestScope}`, verb: effectNumberText(effect, skill, batch).replace(/^作用于生命比例最低的队友，/, '') };
   }
   if (effect.type === 'gauge_shift' && !effect.target && !effect.shape) {

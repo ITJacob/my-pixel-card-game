@@ -555,6 +555,9 @@ export class BattleView {
     } else if (event.type === 'ShieldApplied' && (event.value ?? 0) > 0) {
       const view = event.targetId ? this.views.get(event.targetId) : undefined;
       if (view) this.spawnFloat(view.x, view.y - 42, `护盾+${event.value}`, 0x5da9c8);
+    } else if (event.type === 'ShieldBroken' && event.unitId) {
+      const view = this.views.get(event.unitId);
+      if (view) this.spawnFloat(view.x, view.y - 48, '破盾反炸!', PALETTE.gold);
     } else if (event.type === 'WallSlam' && (event.value ?? 0) > 0) {
       const view = event.targetId ? this.views.get(event.targetId) : undefined;
       if (view) {

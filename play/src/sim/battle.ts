@@ -97,7 +97,7 @@ export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
     occ: new Set(units.map((unit) => cellKey(unit.col, unit.row))), zones: [], log: [], ended: null,
     flip: setup.flip ?? false, killMode: setup.killMode ?? 'deferred',
     immediateEffects: setup.immediateEffects ?? false,
-    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], pendingStripShields: [], pendingConduits: [], conduitFiredThisTick: new Set(), wokenThisTick: new Set(), casts: [],
+    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], pendingStripShields: [], pendingConduits: [], pendingShieldBreaks: [], conduitFiredThisTick: new Set(), wokenThisTick: new Set(), casts: [],
     consumedSinks: new Set(), deathAttackers: new Map(),
     ward: setup.enemyWard ? {
       active: true, breachCategory: setup.enemyWard.breachCategory, brokenTick: null, blockedHits: 0,
@@ -495,7 +495,7 @@ function settleBoundary(battle: Battle): void {
     flushEffects(battle);
     const died = processDeaths(battle);
     voidInvalidCasts(battle);
-    if (died === 0 && !battle.pendingTriggers.length && !battle.pendingEffects.length && !battle.pendingDeaths.length) break;
+    if (died === 0 && !battle.pendingTriggers.length && !battle.pendingEffects.length && !battle.pendingDeaths.length && !battle.pendingShieldBreaks.length) break;
   }
   for (const unit of battle.units) syncCastingSlot(battle, unit);
 }

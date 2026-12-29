@@ -70,11 +70,11 @@ test('h06A full chain literals, describe text, sleep badges, visual profile, sho
 
   assert.deepEqual(unitVisualProfile('h06A', 0, 0), { color: 0x5a638c, shape: 'scales' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 17);
-  assert.equal(CODEX_CATALOG.length, 91);
-  assert.equal(PLAYABLE_CATALOG.length, 60);
+  assert.equal(Object.keys(MVP_HEROES).length, 18);
+  assert.equal(CODEX_CATALOG.length, 94);
+  assert.equal(PLAYABLE_CATALOG.length, 63);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 51);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 54);
   assert.equal(STATUS_LIST.length, 6);
 
   const run = createRun(606);

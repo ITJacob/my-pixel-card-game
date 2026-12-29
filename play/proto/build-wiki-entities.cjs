@@ -104,6 +104,7 @@ const HERO_SUMMARY = {
   h12A: '前排工事重装（全池首位真阻挡地形筑墙手）：天赋立壁封线打 14 伤并在目标身后空位筑起持续 12 拍的阻挡地形墙（敌我不分阻挡走位与位移，撞墙触发壁咚）；L2 固壁御阵为自身与最危队友挂新正面增益「坚壁」（受到的非反伤直伤降低 25%，连穿盾直伤也减免）并拉条 +15、回能 +1；L3 压壁重撞击退 2 格将敌人推撞石墙触发重壁咚 +16 与 4 拍眩晕；L4 断壁贯杀沿 7 格同轴直线穿墙贯通轰击全员并群体击退壁咚。',
   h06A: '后排长手判眠控场（全池首位「沉睡」惊醒机制英雄）：天赋休庭令隔空零伤害将最远敌人判入 8 拍沉睡（打断吟唱、禁移禁攻，受非反伤非持续直伤立刻惊醒并额外 +12 伤害，毒伤与反伤不惊醒）并回能 +1；L2 法庭速记在保眠窗口为自身与最危队友套强击（+25%）并缩短其余技能冷却 2 拍；L3 禁声传票在前排未眠未默时打 24 伤挂 6 拍沉默并抽能 -2；L4 终审落槌无视射程越过前排轰出 32 穿盾重击（对沉睡目标 +12 追伤再叠 +12 惊醒伤共 56 点）并眩晕 4 拍。',
   h19A: '后排双域阵地法师（全池首位持续生效真格域英雄，收官格域图鉴 5/5 全部实装）：天赋点炉开场在目标脚下铺设持续 12 拍的「灼蚀格域」（每 4 拍造成 10 点持续伤害，不反伤、不惊醒沉睡）；L2 幕间庇护在最危队友周围铺设持续 12 拍的「庇护格域」（每 4 拍为圈内友方回复 12 点生命，受重伤减半）并拉条 +12、回能 +1；L3 聚光留客对灼蚀圈内敌人造成 24 点伤害并施加围困与重伤；L4 谢幕焚场在双域齐开或敌方吟唱时环爆 26 伤（重伤 +12）并为最危队友套 28 点护盾。',
+  h01A: '前排爆裂护盾反炸承伤手（全池首位「破盾反炸」机制英雄）：天赋渡灯脆盾在自身无盾时打 14 伤并自套 22 点爆裂脆盾（被伤害击破时反震周围 1 格至多 3 敌 16 伤并推条 -10）；L2 渡口护持给最危队友套 24 点爆裂盾并拉条 +15、回能 +1；L3 催渡逼战打 24 伤挂 6 拍嘲讽逼敌破盾并附 6 拍碎甲；L4 黄昏渡命救最低血队友套 6 拍锁血不死、34 点震晕爆裂盾（破盾反震 24 伤并眩晕 3 拍）与拉条 +20。',
 };
 
 const FORBIDDEN_TERMS = [
@@ -585,9 +586,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 91, `skills=${payload.skills.length} (expected 91)`);
-  assert(payload.meta.shopSkillCount === 60 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 60 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 17, 'mvpHeroes must be 17');
+  assert(payload.skills.length === 94, `skills=${payload.skills.length} (expected 94)`);
+  assert(payload.meta.shopSkillCount === 63 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 63 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 18, 'mvpHeroes must be 18');
   assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -751,6 +752,12 @@ function runSelfChecks(payload, content) {
   assert(h19aL2 && h19aL2.inShop && h19aL2.price === 3 && h19aL2.chainLevel === 'L2' && h19aL2.playerDesc.includes('庇护格域') && h19aL2.playerDesc.includes('每 4 拍'), 'sk_l2_19A sanctuary zone in shop at 3 expected');
   assert(h19aL3 && h19aL3.inShop && h19aL3.price === 5 && h19aL3.chainLevel === 'L3' && h19aL3.playerDesc.includes('围困') && h19aL3.playerDesc.includes('重伤'), 'sk_l3_19A snare + wound in shop at 5 expected');
   assert(h19aL4 && h19aL4.inShop && h19aL4.price === 8 && h19aL4.chainLevel === 'L4' && h19aL4.playerDesc.includes('灼蚀格域') && h19aL4.playerDesc.includes('护盾'), 'sk_l4_19A dual-zone ring + shield in shop at 8 expected');
+  const h01aL2 = skillById.get('sk_l2_01A');
+  const h01aL3 = skillById.get('sk_l3_01A');
+  const h01aL4 = skillById.get('sk_l4_01A');
+  assert(h01aL2 && h01aL2.inShop && h01aL2.price === 3 && h01aL2.chainLevel === 'L2' && h01aL2.playerDesc.includes('被伤害击破时') && h01aL2.playerDesc.includes('护盾'), 'sk_l2_01A break shield in shop at 3 expected');
+  assert(h01aL3 && h01aL3.inShop && h01aL3.price === 5 && h01aL3.chainLevel === 'L3' && h01aL3.playerDesc.includes('嘲讽') && h01aL3.playerDesc.includes('碎甲'), 'sk_l3_01A taunt + brittle in shop at 5 expected');
+  assert(h01aL4 && h01aL4.inShop && h01aL4.price === 8 && h01aL4.chainLevel === 'L4' && h01aL4.playerDesc.includes('锁血不死') && h01aL4.playerDesc.includes('眩晕'), 'sk_l4_01A undying + stun break shield in shop at 8 expected');
 
   for (const s of payload.skills) {
     assert(s.playerDesc && s.playerDesc.length <= 280, `playerDesc length ${s.id}: ${s.playerDesc.length}`);

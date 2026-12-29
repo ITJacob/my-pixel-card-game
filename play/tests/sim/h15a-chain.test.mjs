@@ -60,8 +60,8 @@ test('h15A full chain literals, describe text, and catalog counts (67/36/27/31/2
   assert.match(describeSkill(l4), /100%/);
   assert.match(describeSkill(l4), /眩晕.*4 拍/);
 
-  assert.equal(CODEX_CATALOG.length, 91);
-  assert.equal(PLAYABLE_CATALOG.length, 60);
+  assert.equal(CODEX_CATALOG.length, 94);
+  assert.equal(PLAYABLE_CATALOG.length, 63);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
   assert.equal(STATUS_LIST.length, 6);
 

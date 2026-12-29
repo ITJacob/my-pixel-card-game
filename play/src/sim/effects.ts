@@ -64,6 +64,13 @@ function applyResolvedDamage(
       sh.amount -= take;
       hpDamage -= take;
       absorbed += take;
+      if (take > 0 && sh.amount === 0 && sh.onBreak) {
+        battle.pendingShieldBreaks.push({
+          holderId: target.id,
+          attackerId: attacker.id,
+          onBreak: sh.onBreak,
+        });
+      }
     }
     target.shields = target.shields.filter((sh) => sh.remain > 0 && sh.amount > 0);
   }
@@ -519,10 +526,10 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
     const amount = Math.max(0, Math.round(effect.amount ?? 0));
     const ticks = Math.max(1, effect.ticks ?? 8);
     if (amount > 0) {
-      target.shields.push({ amount, remain: ticks });
+      target.shields.push({ amount, remain: ticks, ...(effect.onBreak ? { onBreak: effect.onBreak } : {}) });
       emit(battle, {
         type: 'ShieldApplied', unitId: caster.id, targetId: target.id, team: caster.team, value: amount,
-        data: { ticks },
+        data: { ticks, ...(effect.onBreak ? { onBreak: true } : {}) },
       });
     }
   } else if (effect.type === 'reflect_dmg') {
@@ -829,6 +836,54 @@ export function flushConduits(battle: Battle): void {
   }
 }
 
+export function flushShieldBreaks(battle: Battle): void {
+  const items = battle.pendingShieldBreaks.splice(0);
+  for (const item of items) {
+    const holder = unitById(battle, item.holderId);
+    if (!holder?.alive) continue;
+    const radius = Math.max(0, item.onBreak.radius ?? 1);
+    const limit = Math.max(1, item.onBreak.limit ?? 3);
+    const targets = battle.units
+      .filter((other) => other.alive && !isDying(battle, other) && other.team !== holder.team && hexDist(other, holder) <= radius)
+      .sort((a, b) => hexDist(a, holder) - hexDist(b, holder)
+        || lrow(holder.team, a.row) - lrow(holder.team, b.row)
+        || lcol(holder.team, a.col) - lcol(holder.team, b.col)
+        || a.idx - b.idx)
+      .slice(0, limit);
+    let totalDealt = 0;
+    for (const victim of targets) {
+      if (item.onBreak.dmg > 0) {
+        totalDealt += dealDamage(battle, holder, victim, item.onBreak.dmg, true, false, true);
+      }
+      if (item.onBreak.gauge) {
+        victim.gauge = Math.max(0, victim.gauge + item.onBreak.gauge);
+        emit(battle, {
+          type: 'GaugeShifted', unitId: victim.id, team: victim.team, value: item.onBreak.gauge,
+          data: { energy: 0, cd: 0 },
+        });
+      }
+      if (item.onBreak.stunTicks && item.onBreak.stunTicks > 0 && !consumeImmuneIfDebuff(battle, holder, victim, 'stun')) {
+        mountLegacyMark(battle, victim, 'stun', item.onBreak.stunTicks, holder.id);
+        interruptUnitCasts(battle, victim, '被眩晕打断');
+      }
+    }
+    emit(battle, {
+      type: 'ShieldBroken',
+      unitId: holder.id,
+      targetId: item.attackerId,
+      team: holder.team,
+      from: { col: holder.col, row: holder.row },
+      value: totalDealt,
+      data: {
+        hitCount: targets.length,
+        radius,
+        stunTicks: item.onBreak.stunTicks ?? 0,
+        gauge: item.onBreak.gauge ?? 0,
+      },
+    });
+  }
+}
+
 function flushWoken(battle: Battle): void {
   if (battle.wokenThisTick.size === 0) return;
   for (const unitId of battle.wokenThisTick) {
@@ -849,6 +904,7 @@ export function flushEffects(battle: Battle): void {
   const plans = planDisplacements(battle, pendings);
   for (let i = 0; i < pendings.length; i++) applyNonDamage(battle, pendings[i], plans[i]);
   flushConduits(battle);
+  flushShieldBreaks(battle);
   flushWoken(battle);
   flushStripShields(battle);
   flushClearStatuses(battle);
@@ -1066,6 +1122,7 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
         if (battle.immediateEffects) {
           immediateEffect(battle, pending);
           if (battle.pendingConduits.length) flushConduits(battle);
+          if (battle.pendingShieldBreaks.length) flushShieldBreaks(battle);
           if (battle.pendingStripShields.length) flushStripShields(battle);
         } else {
           battle.pendingEffects.push(pending);

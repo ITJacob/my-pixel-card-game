@@ -36,6 +36,7 @@ export const HERO_COLORS: Record<string, number> = {
   h12A: 0x5c6e78,
   h06A: 0x5a638c,
   h19A: 0xb85d3b,
+  h01A: 0xc28642,
   sm_automaton: 0x9c8259,
   h_breach: 0xd49a37,
   em_scout: 0xb87654,
