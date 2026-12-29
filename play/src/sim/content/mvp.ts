@@ -2855,6 +2855,195 @@ export const MVP_HERO_DATA = {
         ]
       }
     ]
+  },
+  "h19A": {
+    "id": "h19A",
+    "name": "观众席·炙域",
+    "faction": "派系·捌",
+    "hp": 230,
+    "atk": 10,
+    "rate": 15,
+    "range": 3,
+    "line": 1,
+    "talent": {
+      "id": "t19A",
+      "name": "点炉开场",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "castTime": 0,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "not_in_zone",
+        "zoneKind": "hazard",
+        "zoneSide": "ally"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 10
+        },
+        {
+          "type": "hex_zone",
+          "zoneKind": "hazard",
+          "radius": 1,
+          "ticks": 12,
+          "interval": 4,
+          "tickDmg": 10
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_19A",
+        "name": "幕间庇护",
+        "chainLevel": "L2",
+        "prerequisite": "t19A",
+        "band": 2,
+        "cd": 10,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "ally",
+          "area": {
+            "center": "self",
+            "n": 99
+          },
+          "pick": "lowest_hp_percent",
+          "limit": 1
+        },
+        "when": {
+          "type": "not",
+          "condition": {
+            "type": "has_zone",
+            "zoneKind": "sanctuary",
+            "zoneSide": "ally"
+          }
+        },
+        "effects": [
+          {
+            "type": "hex_zone",
+            "zoneKind": "sanctuary",
+            "radius": 1,
+            "ticks": 12,
+            "interval": 4,
+            "tickHeal": 12
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 12
+          },
+          {
+            "type": "gauge_shift",
+            "onSelf": true,
+            "energy": 1
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_19A",
+        "name": "聚光留客",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_19A",
+        "band": 3,
+        "cd": 9,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "in_zone",
+          "zoneKind": "hazard",
+          "zoneSide": "ally"
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 24
+          },
+          {
+            "type": "mark",
+            "category": "snare",
+            "ticks": 6
+          },
+          {
+            "type": "mark",
+            "category": "wound",
+            "ticks": 8
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_19A",
+        "name": "谢幕焚场",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_19A",
+        "band": 0,
+        "cd": 18,
+        "cost": 4,
+        "castTime": 0,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "enemy",
+          "area": {
+            "center": "target",
+            "n": 1
+          },
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "all_of",
+              "conditions": [
+                {
+                  "type": "has_zone",
+                  "zoneKind": "hazard",
+                  "zoneSide": "ally"
+                },
+                {
+                  "type": "has_zone",
+                  "zoneKind": "sanctuary",
+                  "zoneSide": "ally"
+                }
+              ]
+            },
+            {
+              "type": "enemy_charging"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 78,
+            "bonusIfCategory": "wound",
+            "bonusDmg": 12
+          },
+          {
+            "type": "shield",
+            "onLowestAlly": true,
+            "amount": 28,
+            "ticks": 8
+          }
+        ]
+      }
+    ]
   }
 } as const;
 export const SUMMON_DATA = {

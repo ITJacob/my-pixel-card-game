@@ -88,10 +88,16 @@ export class HexBoard {
     this.setHighlights(allyPreview, PALETTE.ally);
     const cells = new Map(this.highlights);
     const wallCells = new Set<number>();
+    const hazardCells = new Map<number, number>();
+    const sanctuaryCells = new Map<number, number>();
     for (const cell of intentPreviewCells(battle, 1)) cells.set(cellKey(cell.col, cell.row), PALETTE.enemy);
     for (const zone of battle.zones) {
       if (zone.kind === 'wall') {
         for (const key of zone.cells) wallCells.add(key);
+      } else if (zone.kind === 'hazard') {
+        for (const key of zone.cells) hazardCells.set(key, zone.team === 0 ? PALETTE.ally : PALETTE.enemy);
+      } else if (zone.kind === 'sanctuary') {
+        for (const key of zone.cells) sanctuaryCells.set(key, zone.team === 0 ? PALETTE.ally : PALETTE.enemy);
       } else {
         for (const key of zone.cells) cells.set(key, zone.team === 0 ? PALETTE.ally : PALETTE.enemy);
       }
@@ -101,6 +107,18 @@ export class HexBoard {
       const point = hexToPixel(cell);
       this.overlay.poly(hexPoints(point.x, point.y)).fill({ color, alpha: 0.2 });
       this.overlay.poly(hexPoints(point.x, point.y, 24)).stroke({ color, alpha: 0.45, width: 1.2 });
+    }
+    for (const [key, border] of sanctuaryCells) {
+      const cell = { col: key % COLS, row: Math.floor(key / COLS) };
+      const point = hexToPixel(cell);
+      this.overlay.poly(hexPoints(point.x, point.y, 24)).fill({ color: PALETTE.sanctuary, alpha: 0.22 });
+      this.overlay.poly(hexPoints(point.x, point.y, 24)).stroke({ color: border, alpha: 0.65, width: 1.6 });
+    }
+    for (const [key, border] of hazardCells) {
+      const cell = { col: key % COLS, row: Math.floor(key / COLS) };
+      const point = hexToPixel(cell);
+      this.overlay.poly(hexPoints(point.x, point.y, 22)).fill({ color: PALETTE.hazard, alpha: 0.24 });
+      this.overlay.poly(hexPoints(point.x, point.y, 22)).stroke({ color: border, alpha: 0.72, width: 1.8 });
     }
     for (const key of wallCells) {
       const cell = { col: key % COLS, row: Math.floor(key / COLS) };

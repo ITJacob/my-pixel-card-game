@@ -4,7 +4,7 @@ import {
 } from './constants.js';
 import { assertBand } from './describe.js';
 import {
-  flushEffects, flushTriggers, isPendingDeath, payChoice, resolveAction,
+  dealDamage, flushEffects, flushTriggers, isPendingDeath, payChoice, resolveAction,
 } from './effects.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf } from './geometry.js';
@@ -285,8 +285,51 @@ function advanceUnits(battle: Battle, order: Unit[]): void {
 }
 
 function processStatusBoundary(battle: Battle, order: Unit[]): void {
+  const dueSanctuaries: Battle['zones'] = [];
+  const dueHazards: Battle['zones'] = [];
   for (const zone of battle.zones) {
     zone.remain--;
+    zone.age = (zone.age ?? 0) + 1;
+    const interval = zone.interval ?? 0;
+    if (interval > 0 && zone.age % interval === 0) {
+      if (zone.kind === 'sanctuary' && (zone.tickHeal ?? 0) > 0) dueSanctuaries.push(zone);
+      else if (zone.kind === 'hazard' && (zone.tickDmg ?? 0) > 0) dueHazards.push(zone);
+    }
+  }
+  // Pass A: all due sanctuary zones heal alive allies inside
+  for (const zone of dueSanctuaries) {
+    const rawHeal = zone.tickHeal ?? 0;
+    for (const unit of order) {
+      if (!unit.alive || unit.hp <= 0 || isPendingDeath(battle, unit.id)) continue;
+      if (unit.team !== zone.team || !zone.cells.has(cellKey(unit.col, unit.row))) continue;
+      zone.used = true;
+      const effectiveHeal = getStacks(unit, 'wound') > 0 ? Math.floor(rawHeal / 2) : rawHeal;
+      const gain = Math.min(unit.maxHp - unit.hp, effectiveHeal);
+      if (gain > 0) {
+        unit.hp += gain;
+        battle.metrics[zone.team].healing += gain;
+        emit(battle, {
+          type: 'HealApplied', unitId: zone.sourceId ?? unit.id, targetId: unit.id, team: zone.team, value: gain,
+          data: { zoneKind: 'sanctuary' },
+        });
+      }
+    }
+  }
+  // Pass B: all due hazard zones deal DoT damage to alive enemies inside (no reflect, does not wake sleep)
+  for (const zone of dueHazards) {
+    const rawDmg = zone.tickDmg ?? 0;
+    const source = (zone.sourceId ? unitById(battle, zone.sourceId) : null)
+      ?? battle.units.find((u) => u.team === zone.team)
+      ?? null;
+    if (!source) continue;
+    for (const unit of order) {
+      if (!unit.alive || unit.hp <= 0 || isPendingDeath(battle, unit.id)) continue;
+      if (unit.team === zone.team || !zone.cells.has(cellKey(unit.col, unit.row))) continue;
+      zone.used = true;
+      dealDamage(battle, source, unit, rawDmg, false, true);
+    }
+  }
+  for (const zone of battle.zones) {
     if (zone.remain > 0) battle.statusTicks++;
     else if (!zone.used) battle.statusWaste++;
   }

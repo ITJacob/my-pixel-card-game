@@ -21,8 +21,8 @@ function dummy(id, col, row, hp = 500, atk = 0, lineIdx = 0, skills = [null, nul
 }
 
 test('L13/L14 literals, describeSkill, 6 L1 + 2 L2 + 1 L3 generic pyramid, and catalog counts (67/36/31/26)', () => {
-  assert.equal(CODEX_CATALOG.length, 88);
-  assert.equal(PLAYABLE_CATALOG.length, 57);
+  assert.equal(CODEX_CATALOG.length, 91);
+  assert.equal(PLAYABLE_CATALOG.length, 60);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
   assert.equal(STATUS_LIST.length, 6);
 

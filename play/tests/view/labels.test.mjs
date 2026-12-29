@@ -146,12 +146,18 @@ test('扩展后的状态图鉴（29 项）与格域图鉴（5 类）覆盖全部
   }
   const hunt = ZONE_CODEX_LIST.find((z) => z.kind === 'hunt');
   const beacon = ZONE_CODEX_LIST.find((z) => z.kind === 'beacon');
+  const hazard = ZONE_CODEX_LIST.find((z) => z.kind === 'hazard');
+  const sanctuary = ZONE_CODEX_LIST.find((z) => z.kind === 'sanctuary');
   const wall = ZONE_CODEX_LIST.find((z) => z.kind === 'wall');
   assert.equal(hunt.implemented, true);
   assert.equal(beacon.implemented, true);
+  assert.equal(hazard.implemented, true);
+  assert.equal(sanctuary.implemented, true);
   assert.equal(wall.implemented, true);
   assert.ok(hunt.producedBy.length >= 1 && hunt.readBy.length >= 1);
   assert.ok(beacon.producedBy.length >= 1 && beacon.readBy.length >= 1);
+  assert.ok(hazard.producedBy.length >= 1 && hazard.readBy.length >= 1);
+  assert.ok(sanctuary.producedBy.length >= 1 && sanctuary.readBy.length >= 1);
   assert.ok(wall.producedBy.length >= 1 && wall.readBy.length >= 1);
-  assert.equal(ZONE_CODEX_LIST.filter((z) => !z.implemented).length, 2);
+  assert.equal(ZONE_CODEX_LIST.filter((z) => !z.implemented).length, 0);
 });

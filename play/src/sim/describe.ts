@@ -656,12 +656,25 @@ export function relatedInfoForSkill(skill: SkillDef): RelatedStatusInfo[] {
     } else if (effect.type === 'hex_zone') {
       const zKind = effect.zoneKind ?? 'hunt';
       const zName = ZONE_KIND_NAMES[zKind] ?? '猎场格域';
+      const every = effect.interval ?? 4;
+      const inline = zKind === 'wall'
+        ? `持续 ${effect.ticks ?? 1} 拍的${zName}（阻挡移动与位移）`
+        : zKind === 'hazard' && effect.tickDmg
+          ? `持续 ${effect.ticks ?? 1} 拍的${zName}（每 ${every} 拍造成 ${effect.tickDmg} 点持续伤害）`
+          : zKind === 'sanctuary' && effect.tickHeal
+            ? `持续 ${effect.ticks ?? 1} 拍的${zName}（每 ${every} 拍回复 ${effect.tickHeal} 点生命）`
+            : `持续 ${effect.ticks ?? 1} 拍的己方${zName}`;
+      const full = zKind === 'wall'
+        ? `「${zName}」：在目标身后空位筑起持续 ${effect.ticks ?? 1} 拍的实体石墙，阻挡敌我双方自主移动与位移，被击退撞上墙体时触发壁咚撞伤与眩晕（跃迁可越墙但不能落墙）。`
+        : zKind === 'hazard' && effect.tickDmg
+          ? `「${zName}」：在目标周围 ${effect.radius ?? 1} 格铺出持续 ${effect.ticks ?? 1} 拍的灼蚀险地，每 ${every} 拍对圈内敌人造成 ${effect.tickDmg} 点持续伤害（不触发反伤、不惊醒沉睡，照常受护盾与炼狱影响）；不计入缺省猎场/日耀格域判定。`
+          : zKind === 'sanctuary' && effect.tickHeal
+            ? `「${zName}」：在目标周围 ${effect.radius ?? 1} 格铺出持续 ${effect.ticks ?? 1} 拍的庇护阵地，每 ${every} 拍为圈内友方回复 ${effect.tickHeal} 点生命（受重伤减半影响）；不计入缺省猎场/日耀格域判定。`
+            : `「${zName}」：在目标周围地面铺出持续 ${effect.ticks ?? 1} 拍的己方区域，本身不自动掉血；站在区域内的单位会被己方「格域内」类条件识别（与敌方及其他类型格域叠格互不覆盖）。`;
       pushApply(`zone:${zKind}`, {
         key: `zone:${zKind}`, name: zName, kind: 'zone', role: 'zone',
-        inline: zKind === 'wall' ? `持续 ${effect.ticks ?? 1} 拍的${zName}（阻挡移动与位移）` : `持续 ${effect.ticks ?? 1} 拍的己方${zName}`,
-        full: zKind === 'wall'
-          ? `「${zName}」：在目标身后空位筑起持续 ${effect.ticks ?? 1} 拍的实体石墙，阻挡敌我双方自主移动与位移，被击退撞上墙体时触发壁咚撞伤与眩晕（跃迁可越墙但不能落墙）。`
-          : `「${zName}」：在目标周围地面铺出持续 ${effect.ticks ?? 1} 拍的己方区域，本身不自动掉血；站在区域内的单位会被己方「格域内」类条件识别（与敌方及其他类型格域叠格互不覆盖）。`,
+        inline,
+        full,
       });
     }
   }
@@ -733,9 +746,16 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
       return join(`施加${catName(effect.category)}标记 ${effect.ticks ?? 1} 拍`);
     }
     case 'hex_zone': {
-      const zName = ZONE_KIND_NAMES[effect.zoneKind ?? 'hunt'] ?? '猎场格域';
+      const zKind = effect.zoneKind ?? 'hunt';
+      const zName = ZONE_KIND_NAMES[zKind] ?? '猎场格域';
       if (effect.placement === 'behind_target') {
         return `在目标身后空位筑起持续 ${effect.ticks ?? 1} 拍的${zName}（阻挡移动与位移，撞墙可触发壁咚）`;
+      }
+      if (zKind === 'hazard' && effect.tickDmg) {
+        return join(`铺出周围 ${effect.radius ?? 1} 格、持续 ${effect.ticks ?? 1} 拍的${zName}（每 ${effect.interval ?? 4} 拍对圈内敌人造成 ${effect.tickDmg} 点持续伤害，不反伤、不惊醒沉睡）`);
+      }
+      if (zKind === 'sanctuary' && effect.tickHeal) {
+        return join(`铺出周围 ${effect.radius ?? 1} 格、持续 ${effect.ticks ?? 1} 拍的${zName}（每 ${effect.interval ?? 4} 拍为圈内友方回复 ${effect.tickHeal} 点生命）`);
       }
       return join(`铺出持续 ${effect.ticks ?? 1} 拍的${zName}`);
     }

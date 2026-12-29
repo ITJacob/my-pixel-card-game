@@ -388,26 +388,38 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
     commitDisplace(battle, pending, plan);
   } else if (effect.type === 'hex_zone') {
     const kind = effect.zoneKind ?? 'hunt';
+    const extraZone = {
+      sourceId: caster.id,
+      age: 0,
+      ...(effect.interval !== undefined ? { interval: effect.interval } : {}),
+      ...(effect.tickDmg !== undefined ? { tickDmg: effect.tickDmg } : {}),
+      ...(effect.tickHeal !== undefined ? { tickHeal: effect.tickHeal } : {}),
+    };
+    const extraData = {
+      ...(effect.interval !== undefined ? { interval: effect.interval } : {}),
+      ...(effect.tickDmg !== undefined ? { tickDmg: effect.tickDmg } : {}),
+      ...(effect.tickHeal !== undefined ? { tickHeal: effect.tickHeal } : {}),
+    };
     if (effect.placement === 'behind_target') {
       const dist = hexDist(caster, target);
       const behind = neighbors(target.col, target.row)
         .filter((cell) => hexDist(caster, cell) > dist && !battle.occ.has(cellKey(cell.col, cell.row)));
       if (!behind.length) return;
       const cells = new Set(behind.map((cell) => cellKey(cell.col, cell.row)));
-      battle.zones.push({ cells, remain: effect.ticks ?? 1, team: caster.team, kind, tick: battle.tick, used: false });
+      battle.zones.push({ cells, remain: effect.ticks ?? 1, team: caster.team, kind, tick: battle.tick, used: false, ...extraZone });
       emit(battle, {
         type: 'ZoneCreated', unitId: caster.id, team: caster.team,
         cells: behind.map((cell) => ({ ...cell })),
-        data: { remain: effect.ticks ?? 1, kind, placement: 'behind_target' },
+        data: { remain: effect.ticks ?? 1, kind, placement: 'behind_target', ...extraData },
       });
     } else {
       const radius = Math.max(0, effect.radius ?? 0);
       const cells = new Set(ringCells(target, radius).map((cell) => cellKey(cell.col, cell.row)));
-      battle.zones.push({ cells, remain: effect.ticks ?? 1, team: caster.team, kind, tick: battle.tick, used: false });
+      battle.zones.push({ cells, remain: effect.ticks ?? 1, team: caster.team, kind, tick: battle.tick, used: false, ...extraZone });
       emit(battle, {
         type: 'ZoneCreated', unitId: caster.id, team: caster.team,
         cells: [...cells].map((key) => ({ col: key % COLS, row: Math.floor(key / COLS) })),
-        data: { remain: effect.ticks ?? 1, kind },
+        data: { remain: effect.ticks ?? 1, kind, ...extraData },
       });
     }
   } else if (effect.type === 'mark') {

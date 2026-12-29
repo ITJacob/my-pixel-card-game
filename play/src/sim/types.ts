@@ -85,6 +85,9 @@ export interface Effect {
   perHopBonus?: number;
   zoneKind?: ZoneKind;
   placement?: 'ring' | 'behind_target';
+  interval?: number;
+  tickDmg?: number;
+  tickHeal?: number;
   skipSelfSlot?: boolean;
   summonId?: string;
   maxActive?: number;
@@ -250,6 +253,11 @@ export interface ZoneInstance {
   kind: ZoneKind;
   tick: number;
   used: boolean;
+  sourceId?: string;
+  age?: number;
+  interval?: number;
+  tickDmg?: number;
+  tickHeal?: number;
 }
 
 export interface Intent {
