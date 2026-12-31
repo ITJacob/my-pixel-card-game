@@ -21,7 +21,7 @@ test('independent enemy roster and skills stay isolated from player catalog and 
     ...PLAYABLE_CATALOG.map((e) => e.skill.id),
   ]);
 
-  assert.equal(STATUS_LIST.length, 6);
+  assert.equal(STATUS_LIST.length, 9);
   assert.ok(ENEMY_UNIT_LIST.length >= 21);
   assert.equal(MID_BOSS_IDS.length, 4);
   assert.equal(FINAL_BOSS_IDS.length, 3);

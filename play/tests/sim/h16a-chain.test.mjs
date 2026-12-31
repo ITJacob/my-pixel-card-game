@@ -67,12 +67,12 @@ test('h16A full chain literals, describe text, haste/brittle badges, visual prof
   assert.deepEqual(unitVisualProfile('h16A', 0, 0), { color: 0x7d6b4e, shape: 'gear' });
   assert.deepEqual(unitVisualProfile('sm_automaton', 0, 0), { color: 0x9c8259, shape: 'diamond' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 20);
-  assert.equal(CODEX_CATALOG.length, 100);
-  assert.equal(PLAYABLE_CATALOG.length, 69);
+  assert.equal(Object.keys(MVP_HEROES).length, 21);
+  assert.equal(CODEX_CATALOG.length, 103);
+  assert.equal(PLAYABLE_CATALOG.length, 72);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 60);
-  assert.equal(STATUS_LIST.length, 6);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 63);
+  assert.equal(STATUS_LIST.length, 9);
 
   const run = createRun(1616);
   run.roster.h16A = createHeroState('h16A', 1);

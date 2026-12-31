@@ -73,14 +73,14 @@ test('h17A full chain literals, describe text, visual profile, status codex, sho
 
   assert.deepEqual(unitVisualProfile('h17A', 0, 0), { color: 0xb53838, shape: 'pillar' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 20);
-  assert.equal(CODEX_CATALOG.length, 100);
-  assert.equal(PLAYABLE_CATALOG.length, 69);
+  assert.equal(Object.keys(MVP_HEROES).length, 21);
+  assert.equal(CODEX_CATALOG.length, 103);
+  assert.equal(PLAYABLE_CATALOG.length, 72);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 60);
-  assert.equal(STATUS_LIST.length, 6);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 63);
+  assert.equal(STATUS_LIST.length, 9);
   assert.equal(RULE_STATUS_CODEX_LIST.length, 26);
-  assert.equal(STATUS_CODEX_LIST.length, 32);
+  assert.equal(STATUS_CODEX_LIST.length, 35);
 
   const furyEntry = RULE_STATUS_CODEX_LIST.find((e) => e.category === 'stance_fury');
   const calmEntry = RULE_STATUS_CODEX_LIST.find((e) => e.category === 'stance_calm');

@@ -70,12 +70,12 @@ test('h06A full chain literals, describe text, sleep badges, visual profile, sho
 
   assert.deepEqual(unitVisualProfile('h06A', 0, 0), { color: 0x5a638c, shape: 'scales' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 20);
-  assert.equal(CODEX_CATALOG.length, 100);
-  assert.equal(PLAYABLE_CATALOG.length, 69);
+  assert.equal(Object.keys(MVP_HEROES).length, 21);
+  assert.equal(CODEX_CATALOG.length, 103);
+  assert.equal(PLAYABLE_CATALOG.length, 72);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 60);
-  assert.equal(STATUS_LIST.length, 6);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 63);
+  assert.equal(STATUS_LIST.length, 9);
 
   const run = createRun(606);
   run.roster.h06A = createHeroState('h06A', 1);

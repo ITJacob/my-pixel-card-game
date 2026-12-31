@@ -121,11 +121,11 @@ function verifyWikiPackage(dir) {
   const sandbox = { window: {} };
   vm.runInNewContext(fs.readFileSync(path.join(dir, 'entities.js'), 'utf8'), sandbox, { filename: 'entities.js' });
   const entities = sandbox.window.WIKI_ENTITIES;
-  assert(entities && entities.skills.length === 100 && entities.statuses.length === 6
+  assert(entities && entities.skills.length === 103 && entities.statuses.length === 9
     && entities.ruleStatuses.length === 26 && entities.zones.length === 5
-    && entities.mvpHeroes.length === 20 && entities.enemies.length === 21,
+    && entities.mvpHeroes.length === 21 && entities.enemies.length === 21,
     'generated entities parse/count check failed');
-  assert(entities.meta.shopSkillCount === 69 && entities.statuses.some((s) => s.id === 'st_breach' && s.duration === 10), 'shop/st_breach check');
+  assert(entities.meta.shopSkillCount === 72 && entities.statuses.some((s) => s.id === 'st_breach' && s.duration === 10), 'shop/st_breach check');
 
   return { files: actualFiles.length, pages: HTML_PAGES.length, staticIndexCount };
 }

@@ -3726,6 +3726,225 @@ export const MVP_HERO_DATA = {
         ]
       }
     ]
+  },
+  "h02A": {
+    "id": "h02A",
+    "faction": "派系·壹",
+    "name": "死亡账房·遗嘱",
+    "line": 1,
+    "hp": 215,
+    "atk": 11,
+    "rate": 15,
+    "range": 3,
+    "talent": {
+      "id": "t02A",
+      "name": "立嘱记账",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "castTime": 0,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "effects": [],
+      "branches": [
+        {
+          "id": "after_loss",
+          "label": "减员追责",
+          "when": {
+            "type": "dead_count"
+          },
+          "band": 1,
+          "sink": "skill",
+          "sinkScope": "unit",
+          "order": 0,
+          "effects": [
+            {
+              "type": "damage",
+              "dmg": 22
+            },
+            {
+              "type": "mount_status",
+              "onLowestAlly": true,
+              "statusId": "st_will_pact"
+            },
+            {
+              "type": "shield",
+              "onLowestAlly": true,
+              "amount": 16,
+              "ticks": 6
+            }
+          ]
+        },
+        {
+          "id": "write_will",
+          "label": "立嘱护持",
+          "when": {
+            "type": "ally_missing_category",
+            "category": "will_pact"
+          },
+          "band": 1,
+          "sink": "skill",
+          "sinkScope": "unit",
+          "order": 1,
+          "effects": [
+            {
+              "type": "damage",
+              "dmg": 14
+            },
+            {
+              "type": "mount_status",
+              "onLowestAlly": true,
+              "statusId": "st_will_pact"
+            },
+            {
+              "type": "shield",
+              "onLowestAlly": true,
+              "amount": 14,
+              "ticks": 6
+            }
+          ]
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_02A",
+        "name": "生前典押",
+        "chainLevel": "L2",
+        "prerequisite": "t02A",
+        "band": 2,
+        "cd": 12,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "ally",
+          "area": {
+            "center": "self",
+            "n": 99
+          },
+          "pick": "lowest_hp_percent",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_ally_category",
+              "category": "will_pact",
+              "minStacks": 1
+            },
+            {
+              "type": "ally_hp_below",
+              "pct": 75
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "shield",
+            "amount": 22,
+            "ticks": 8
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 18
+          },
+          {
+            "type": "mark",
+            "category": "empower",
+            "ticks": 8
+          },
+          {
+            "type": "gauge_shift",
+            "onSelf": true,
+            "gauge": 0,
+            "energy": 1
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_02A",
+        "name": "违约罚单",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_02A",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "enemy_energy_at",
+          "min": 6
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 18
+          },
+          {
+            "type": "mount_status",
+            "statusId": "st_cast_tax"
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_02A",
+        "name": "终末总账",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_02A",
+        "band": 0,
+        "cd": 16,
+        "cost": 4,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "any_death_recent",
+              "window": 10
+            },
+            {
+              "type": "outnumbered"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 48,
+            "pierceShield": true
+          },
+          {
+            "type": "mount_status",
+            "statusId": "st_death_bill"
+          },
+          {
+            "type": "shield",
+            "onSelf": true,
+            "amount": 22,
+            "ticks": 6
+          }
+        ]
+      }
+    ]
   }
 } as const;
 export const SUMMON_DATA = {
@@ -3830,6 +4049,71 @@ export const MVP_STATUS_DATA = {
         "type": "mark",
         "category": "morph_rest",
         "ticks": 10
+      },
+      {
+        "type": "gauge_shift",
+        "gauge": 0,
+        "energy": 2
+      }
+    ]
+  },
+  "st_will_pact": {
+    "id": "st_will_pact",
+    "category": "will_pact",
+    "duration": 12,
+    "maxStacks": 1,
+    "stackPolicy": "refresh",
+    "trigger": "on_death",
+    "effects": [
+      {
+        "type": "shield",
+        "amount": 24,
+        "ticks": 8
+      },
+      {
+        "type": "gauge_shift",
+        "gauge": 15,
+        "energy": 2
+      }
+    ]
+  },
+  "st_cast_tax": {
+    "id": "st_cast_tax",
+    "category": "cast_tax",
+    "duration": 8,
+    "maxStacks": 1,
+    "stackPolicy": "refresh",
+    "trigger": "on_skill_cast",
+    "effects": [
+      {
+        "type": "damage",
+        "dmg": 20,
+        "pierceShield": true
+      },
+      {
+        "type": "gauge_shift",
+        "gauge": -15
+      }
+    ]
+  },
+  "st_death_bill": {
+    "id": "st_death_bill",
+    "category": "death_bill",
+    "duration": 10,
+    "maxStacks": 1,
+    "stackPolicy": "refresh",
+    "trigger": "on_death",
+    "effects": [
+      {
+        "type": "damage",
+        "dmg": 28,
+        "radius": 1,
+        "limit": 3
+      },
+      {
+        "type": "shield",
+        "amount": 16,
+        "ticks": 6
       },
       {
         "type": "gauge_shift",

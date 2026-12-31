@@ -20,7 +20,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
   snare: '围困', vulnerable: '易伤', weaken: '虚弱', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
   cover: '援护', undying: '锁血不死', silence: '沉默', untargetable: '潜行', disarm: '缴械', slow: '迟缓', conduit: '导雷',
-  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲', guard: '坚壁', sleep: '沉睡', debt_bank: '期票记账', stance_fury: '狂怒姿态', stance_calm: '静谧姿态',
+  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲', guard: '坚壁', sleep: '沉睡', debt_bank: '期票记账', stance_fury: '狂怒姿态', stance_calm: '静谧姿态', will_pact: '遗嘱契约', cast_tax: '违约罚单', death_bill: '催命账单',
 };
 
 export const ZONE_KIND_NAMES: Record<string, string> = {
@@ -34,6 +34,7 @@ export const ZONE_KIND_NAMES: Record<string, string> = {
 const STATUS_NAMES: Record<string, string> = {
   st_dawn: '预服药', st_root: '根须', st_sewage: '污水',
   st_affliction: '苦难反照', st_breach: '破壁', st_morph: '巨兽变身',
+  st_will_pact: '遗嘱契约', st_cast_tax: '违约罚单', st_death_bill: '催命账单',
 };
 
 const STRING_TEXT: Record<string, string> = {
@@ -237,6 +238,9 @@ export function predicateText(when: Predicate | string | undefined): string {
     case 'self_summon_below': return `自身存活召唤物少于 ${when.max ?? 2} 台`;
     case 'self_summon_at': return `自身存活召唤物不少于 ${when.min ?? 1} 台`;
     case 'banked_at': return `目标「期票记账」已蓄伤达到 ${when.min ?? 20} 点`;
+    case 'enemy_energy_at': return `目标能量达到 ${when.min ?? 6} 点`;
+    case 'any_death_recent': return `近 ${when.window ?? 10} 拍内场上有英雄阵亡`;
+    case 'outnumbered': return '己方存活人数少于敌方';
     case 'in_zone': {
       const sideText = when.zoneSide === 'enemy' ? '敌方' : when.zoneSide === 'any' ? '' : '己方';
       const kindText = typeof when.zoneKind === 'string' ? (ZONE_KIND_NAMES[when.zoneKind] ?? '格域') : '格域';
@@ -303,7 +307,7 @@ function statusEffectClause(effect: Effect): string {
     }
     case 'mark': return `${who}挂「${catName(effect.category)}」${effect.ticks ?? 1} 拍`;
     case 'reflect_dmg': return `${who ? '攻击者受' : '受'} ${effect.amount ?? effect.dmg ?? 0} 点反伤`;
-    case 'damage': return `${who || ''}受 ${effect.dmg ?? effect.amount ?? 0} 点伤害`;
+    case 'damage': return `${who || ''}受 ${effect.dmg ?? effect.amount ?? 0} 点${effect.pierceShield ? '无视护盾' : ''}伤害`;
     default: return '触发附加效果';
   }
 }
@@ -317,6 +321,8 @@ function triggerPhrase(def: StatusDef, ticksOverride?: number): string {
     case 'on_applied': return '刚挂上时';
     case 'on_opportunity': return '每次获得出手机会时';
     case 'on_kill': return '击杀敌人后';
+    case 'on_death': return '持有者阵亡时';
+    case 'on_skill_cast': return '持有者每次施放技能或天赋时';
     default: return `持续 ${dur} 拍`;
   }
 }
@@ -352,6 +358,15 @@ function inlineStatusText(def: StatusDef, ticksOverride?: number): string {
   if (def.id === 'st_morph') {
     return `持续 ${ticksOverride ?? def.duration} 拍，射程切为 1 格、攻击 +7、受直接伤害固定减 3；到期退回常态并归契休整 10 拍、能量 +2`;
   }
+  if (def.id === 'st_will_pact') {
+    return `阵亡时全队获 24 盾、条 +15、能 +2，${ticksOverride ?? def.duration} 拍`;
+  }
+  if (def.id === 'st_cast_tax') {
+    return `施法受 20 穿盾伤、条 -15，${ticksOverride ?? def.duration} 拍`;
+  }
+  if (def.id === 'st_death_bill') {
+    return `阵亡炸周围 1 格至多 3 敌各 28，挂出方全队 16 盾、能 +2，${ticksOverride ?? def.duration} 拍`;
+  }
   if (hasRealTriggerEffects(def)) {
     const clauses = def.effects.map(statusEffectClause).join('、');
     const scaleNote = (def.maxStacks ?? 1) > 1
@@ -376,6 +391,15 @@ export function statusExplainFull(def: StatusDef, displayName?: string): string 
   const name = displayName ?? statusShortName(def);
   if (def.id === 'st_morph') {
     return `「${name}」持续 ${def.duration} 拍（不可驱散）：期间射程切为 1 格近战、基础攻击 +7、受到非反伤直接伤害固定减免 3 点（保底 1 点）；${def.duration} 拍到期退回常态并挂上 10 拍「归契」休整（不可再次变身）、同时回复能量 +2。${stackRuleNote(def)}。`;
+  }
+  if (def.id === 'st_will_pact') {
+    return `「${name}」持续 ${def.duration} 拍（不可净化 / 不可驱散）：带此契约的己方非召唤物英雄阵亡时，为同队全部存活非召唤物队友提供 24 点护盾（持续 8 拍）、量表 +15 与能量 +2（召唤物不触发）。${stackRuleNote(def)}。`;
+  }
+  if (def.id === 'st_cast_tax') {
+    return `「${name}」持续 ${def.duration} 拍（可被净化、免控护膜可挡）：持有者每次施放主动技能或天赋时（普攻不触发），受到 20 点无视护盾衍生伤害并使量表 -15（不触发反甲递归、不惊醒沉睡）。${stackRuleNote(def)}。`;
+  }
+  if (def.id === 'st_death_bill') {
+    return `「${name}」持续 ${def.duration} 拍（可被净化、免控护膜可挡）：持有者阵亡时，炸伤其周围 1 格内至多 3 名同阵营单位各 28 点衍生伤害，并使挂出方全部存活非召唤物队友获得 16 点护盾（持续 6 拍）与能量 +2。${stackRuleNote(def)}。`;
   }
   if (hasRealTriggerEffects(def)) {
     const clauses = def.effects.map(statusEffectClause).join('、');
@@ -934,6 +958,7 @@ function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<ty
       ].filter(Boolean);
       return { subj: `给${lowestScope}`, verb: `提供 ${effect.amount ?? 0} 点护盾（持续 ${effect.ticks ?? 8} 拍；被伤害击破时，对周围 ${ob.radius ?? 1} 格内最多 ${ob.limit ?? 3} 名敌人${parts.join('、')}）` };
     }
+    if (effect.type === 'mount_status' || effect.type === 'mark') return { subj: `给${lowestScope}`, verb: bareEffectVerb(effect, skill, batch) };
     return { subj: `给${lowestScope}`, verb: effectNumberText(effect, skill, batch).replace(/^作用于生命比例最低的队友，/, '') };
   }
   if (effect.type === 'gauge_shift' && !effect.target && !effect.shape) {

@@ -3,7 +3,7 @@ import { COLS, ENERGY_MAX, ENERGY_START, GAUGE, HELL_DAMAGE_MULT, TALENT_SLOT } 
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf, ringCells } from './geometry.js';
 import { activeWallKeys, farthestEnemy, nearestEnemy, unitById } from './policy.js';
-import { MORPH_BLOCK, effectiveAtk, getStacks, mountLegacyMark, mountStatus } from './statuses.js';
+import { MORPH_BLOCK, effectiveAtk, getStacks, mountLegacyMark, mountStatus, queueStatusTrigger } from './statuses.js';
 import { BUFF_PRIORITY, BUFF_SET, DEBUFF_PRIORITY, DEBUFF_SET, maxHits, narrowBatch, resolveBatch, selectVictims } from './targeting.js';
 import type {
   BatchSpec, Battle, Cell, Choice, Effect, PendingEffect, PendingTrigger, Unit,
@@ -1029,9 +1029,66 @@ export function flushTriggers(battle: Battle): void {
   const triggers = battle.pendingTriggers.splice(0);
   for (const trigger of triggers) {
     const holder = unitById(battle, trigger.holderId);
-    if (!holder?.alive) continue;
+    if (!holder || (!holder.alive && trigger.kind !== 'on_death')) continue;
     const def = statusById(trigger.statusId);
     if (!def) continue;
+    if (trigger.kind === 'on_death') {
+      if (holder.isSummon) continue;
+      if (def.id === 'st_will_pact') {
+        const survivors = battle.units.filter((u) => u.alive && !u.isSummon && u.team === holder.team);
+        for (const ally of survivors) {
+          ally.shields.push({ amount: 24, remain: 8 });
+          ally.gauge = Math.max(0, ally.gauge + 15);
+          ally.energy = Math.min(ENERGY_MAX, ally.energy + 2);
+          emit(battle, { type: 'ShieldApplied', unitId: holder.id, targetId: ally.id, team: ally.team, value: 24 });
+        }
+        if (survivors.length > 0) {
+          emit(battle, {
+            type: 'DeathLegacy',
+            unitId: holder.id,
+            team: holder.team,
+            value: survivors.length,
+            data: { statusId: def.id, shield: 24, gauge: 15, energy: 2 },
+          });
+        }
+      } else if (def.id === 'st_death_bill') {
+        const source = unitById(battle, trigger.attackerId);
+        const sourceTeam = source ? source.team : (1 - holder.team) as 0 | 1;
+        const dmgAttacker = source ?? holder;
+        const blastTargets = battle.units
+          .filter((u) => u.alive && u.team === holder.team && hexDist(u, holder) <= 1)
+          .sort((a, b) => hexDist(a, holder) - hexDist(b, holder)
+            || lrow(sourceTeam, a.row) - lrow(sourceTeam, b.row)
+            || lcol(sourceTeam, a.col) - lcol(sourceTeam, b.col)
+            || a.idx - b.idx)
+          .slice(0, 3);
+        let totalBlast = 0;
+        for (const victim of blastTargets) {
+          totalBlast += dealDamage(battle, dmgAttacker, victim, 28 * trigger.stacks, true, false, true, false);
+        }
+        const rewardAllies = battle.units.filter((u) => u.alive && !u.isSummon && u.team === sourceTeam);
+        for (const ally of rewardAllies) {
+          ally.shields.push({ amount: 16, remain: 6 });
+          ally.energy = Math.min(ENERGY_MAX, ally.energy + 2);
+          emit(battle, { type: 'ShieldApplied', unitId: dmgAttacker.id, targetId: ally.id, team: ally.team, value: 16 });
+        }
+        emit(battle, {
+          type: 'DeathBillDetonated',
+          unitId: holder.id,
+          targetId: source?.id,
+          team: sourceTeam,
+          from: { col: holder.col, row: holder.row },
+          value: totalBlast,
+          data: { statusId: def.id, hitCount: blastTargets.length, alliesBuffed: rewardAllies.length },
+        });
+      }
+      emit(battle, {
+        type: 'StatusTriggered', unitId: holder.id, team: holder.team,
+        targetId: trigger.attackerId ?? undefined,
+        data: { statusId: def.id, trigger: trigger.kind, stacks: trigger.stacks },
+      });
+      continue;
+    }
     const metrics = battle.metrics[holder.team];
     if (trigger.kind === 'on_expire') metrics.expireTrig++;
     if (trigger.kind === 'on_tick') metrics.tickTrig++;
@@ -1058,6 +1115,9 @@ export function flushTriggers(battle: Battle): void {
           if (trigger.kind === 'on_tick') {
             const dmgSource = attacker ?? holder;
             dealDamage(battle, dmgSource, target, (effect.dmg ?? effect.amount ?? 0) * trigger.stacks, false, true);
+          } else if (trigger.kind === 'on_skill_cast') {
+            const dmgSource = attacker ?? holder;
+            dealDamage(battle, dmgSource, target, (effect.dmg ?? effect.amount ?? 0) * trigger.stacks, true, false, true, Boolean(effect.pierceShield));
           } else {
             dealDamage(battle, holder, target, (effect.dmg ?? effect.amount ?? 0) * trigger.stacks);
           }
@@ -1151,6 +1211,15 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
   const target = castTarget ?? pickedEnemy ?? stickyEnemy ?? (batch.target.side === 'self' ? unit : null);
   if (!target?.alive) return;
   const spentEnergy = paid ? (spentEnergyOverride ?? skill?.cost ?? 0) : payChoice(battle, unit, choice);
+  if (choice.kind === 'skill' && choice.skill) {
+    for (const status of [...unit.statuses]) {
+      if (status.remain <= 0) continue;
+      const def = statusById(status.id);
+      if (def?.trigger === 'on_skill_cast') {
+        queueStatusTrigger(battle, unit.id, status.sourceId ?? null, status.id, 'on_skill_cast', status.stacks);
+      }
+    }
+  }
   const effects = skill?.effects ?? [{ type: 'damage' as const }];
   const victims = skill ? selectVictims(battle, unit, target, batch) : [target];
   const prevPending = new Set(battle.pendingDeaths);

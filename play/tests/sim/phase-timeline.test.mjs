@@ -178,5 +178,5 @@ test('phase_is labels render natural Chinese and a full match ends at 900 ticks 
   assert.equal(b.ended.reason, 'timeout');
   assert.equal(b.phase, 'night');
   assert.equal(b.hell, true);
-  assert.equal(STATUS_LIST.length, 6);
+  assert.equal(STATUS_LIST.length, 9);
 });

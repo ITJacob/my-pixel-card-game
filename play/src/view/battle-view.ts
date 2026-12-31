@@ -565,6 +565,15 @@ export class BattleView {
       const view = this.views.get(event.unitId);
       const isFury = event.data?.stance === 'fury';
       if (view) this.spawnFloat(view.x, view.y - 52, isFury ? '切·狂怒!' : '切·静谧!', isFury ? 0xb53838 : 0x356d63);
+    } else if (event.type === 'DeathLegacy' && event.unitId) {
+      const view = this.views.get(event.unitId);
+      if (view) this.spawnFloat(view.x, view.y - 50, '遗嘱兑现!', PALETTE.gold);
+    } else if (event.type === 'DeathBillDetonated' && event.from) {
+      const pt = hexToPixel(event.from);
+      this.spawnFloat(pt.x, pt.y - 46, '死账爆裂!', PALETTE.enemy);
+    } else if (event.type === 'StatusTriggered' && event.data?.statusId === 'st_cast_tax' && event.unitId) {
+      const view = this.views.get(event.unitId);
+      if (view) this.spawnFloat(view.x, view.y - 48, '罚单反噬!', PALETTE.enemy);
     } else if (event.type === 'WallSlam' && (event.value ?? 0) > 0) {
       const view = event.targetId ? this.views.get(event.targetId) : undefined;
       if (view) {

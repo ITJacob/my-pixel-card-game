@@ -606,6 +606,9 @@ function conciseAutonomousSummary(def: StatusDef): string {
     case 'st_sewage': return '每 4 拍按层腐蚀扣血，可传染、催化翻倍或引爆清仓。';
     case 'st_affliction': return '受击时对攻击者反照伤害并压低量表。';
     case 'st_morph': return '不可驱散：切为 1 格近战、攻击 +7、受直伤减 3，到期归契回能。';
+    case 'st_will_pact': return '不可净化：非召唤物队友阵亡时，全队获 24 盾、量表 +15 与能量 +2。';
+    case 'st_cast_tax': return '可净化陷阱：每次施放技能或天赋受 20 点无视护盾反噬与量表 -15。';
+    case 'st_death_bill': return '可净化尸爆：阵亡炸伤周围 1 格敌方各 28 点，并使挂出方队友获 16 盾与回能。';
     case 'st_breach': return '破壁类别状态，用于击破绝对护壁类防护。';
     default: return statusFullText(def);
   }

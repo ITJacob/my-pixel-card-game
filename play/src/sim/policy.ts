@@ -362,6 +362,13 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
     trace.statuses.add(st);
     return true;
   },
+  enemy_energy_at: ({ target, when }) => Boolean(targetSelectable(target) && target && target.energy >= (when?.min ?? 6)),
+  any_death_recent: ({ battle, when }) => battle.lastDeathTick > 0 && battle.tick - battle.lastDeathTick <= (when?.window ?? 10),
+  outnumbered: ({ battle, unit }) => {
+    const myAlive = battle.units.filter((u) => u.alive && !u.isSummon && u.team === unit.team).length;
+    const enemyAlive = battle.units.filter((u) => u.alive && !u.isSummon && u.team !== unit.team).length;
+    return myAlive < enemyAlive;
+  },
   chance: () => false,
 };
 

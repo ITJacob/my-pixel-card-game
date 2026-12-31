@@ -57,11 +57,11 @@ test('h22B full chain literals, describe text, shop progression, and catalog cou
   assert.match(describeSkill(l4), /锁血不死.*6 拍/);
   assert.match(describeSkill(l4), /已损失生命 25%/);
 
-  assert.equal(CODEX_CATALOG.length, 100);
-  assert.equal(PLAYABLE_CATALOG.length, 69);
+  assert.equal(CODEX_CATALOG.length, 103);
+  assert.equal(PLAYABLE_CATALOG.length, 72);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 60);
-  assert.equal(STATUS_LIST.length, 6);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 63);
+  assert.equal(STATUS_LIST.length, 9);
 
   const run = createRun(456);
   run.roster.h22B = createHeroState('h22B', 0);

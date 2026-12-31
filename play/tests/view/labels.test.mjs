@@ -18,7 +18,7 @@ const RAW_KEYS_RE = /\bst_[a-z0-9_]+|\bon_(applied|tick|expire|damaged|opportuni
 const STATUS_TOKEN_RE = /\b(prey|dawn|root|sewage|affliction|breach|ledger|vigil|quarry|lease|debt|ban|hack|appraise|oath|shepherd|appetite)\b/;
 
 test('26 个图鉴状态全部有纯中文名称与中文类别', () => {
-  assert.equal(STATUS_LIST.length, 6);
+  assert.equal(STATUS_LIST.length, 9);
   for (const status of STATUS_LIST) {
     const name = statusName(status.id);
     assert.match(name, /^[\u3400-\u9fff]+$/, `状态 ${status.id} 名称应为纯中文: ${name}`);
@@ -29,7 +29,7 @@ test('26 个图鉴状态全部有纯中文名称与中文类别', () => {
     assert.doesNotMatch(effectText, RAW_KEYS_RE);
     assert.doesNotMatch(effectText, /\b(gauge_shift|reflect_dmg|heal)\b/);
   }
-  assert.equal(Object.keys(STATUS_NAMES).length, 6);
+  assert.equal(Object.keys(STATUS_NAMES).length, 9);
 });
 
 test('类别映射覆盖图鉴类别与全部传统 mark 类别', () => {
@@ -113,9 +113,9 @@ test('HUD/战报 reason 标签对所有策略与实战日志原因均输出中�
 });
 
 test('扩展后的状态图鉴（29 项）与格域图鉴（5 类）覆盖全部增益/控制/减益/格域且无英文 key 或禁词', () => {
-  assert.equal(AUTONOMOUS_STATUS_CODEX_LIST.length, 6);
+  assert.equal(AUTONOMOUS_STATUS_CODEX_LIST.length, 9);
   assert.equal(RULE_STATUS_CODEX_LIST.length, 26);
-  assert.equal(STATUS_CODEX_LIST.length, 32);
+  assert.equal(STATUS_CODEX_LIST.length, 35);
   assert.equal(ZONE_CODEX_LIST.length, 5);
 
   const coveredCategories = new Set(STATUS_CODEX_LIST.map((entry) => entry.category));

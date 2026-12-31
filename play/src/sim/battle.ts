@@ -98,7 +98,7 @@ export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
     flip: setup.flip ?? false, killMode: setup.killMode ?? 'deferred',
     immediateEffects: setup.immediateEffects ?? false,
     pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], pendingStripShields: [], pendingConduits: [], pendingShieldBreaks: [], pendingBankPayouts: [], conduitFiredThisTick: new Set(), wokenThisTick: new Set(), casts: [],
-    consumedSinks: new Set(), deathAttackers: new Map(),
+    consumedSinks: new Set(), deathAttackers: new Map(), lastDeathTick: -999,
     ward: setup.enemyWard ? {
       active: true, breachCategory: setup.enemyWard.breachCategory, brokenTick: null, blockedHits: 0,
     } : null,
@@ -403,6 +403,7 @@ function processDeaths(battle: Battle): number {
     return 0;
   }
   const ids = battle.pendingDeaths.splice(0);
+  const deadHeroes: Array<{ unit: Unit; attackerId: string | undefined }> = [];
   let count = 0;
   for (const id of ids) {
     const unit = unitById(battle, id);
@@ -422,14 +423,25 @@ function processDeaths(battle: Battle): number {
         battle.occ.delete(cellKey(s.col, s.row));
         emit(battle, { type: 'UnitDown', unitId: s.id, team: s.team, reason: '召唤师阵亡' });
       }
+      deadHeroes.push({ unit, attackerId });
     }
-    if (unit.isSummon) continue;
+  }
+  if (deadHeroes.length > 0) {
+    battle.lastDeathTick = battle.tick;
+  }
+  for (const { unit, attackerId } of deadHeroes) {
     const killer = unitById(battle, attackerId);
-    if (!killer?.alive || killer.hp <= 0) continue;
-    for (const status of [...killer.statuses]) {
+    if (killer?.alive && killer.hp > 0) {
+      for (const status of [...killer.statuses]) {
+        if (status.remain <= 0) continue;
+        const def = statusById(status.id);
+        if (def?.trigger === 'on_kill') queueStatusTrigger(battle, killer.id, unit.id, status.id, 'on_kill', status.stacks);
+      }
+    }
+    for (const status of [...unit.statuses]) {
       if (status.remain <= 0) continue;
       const def = statusById(status.id);
-      if (def?.trigger === 'on_kill') queueStatusTrigger(battle, killer.id, unit.id, status.id, 'on_kill', status.stacks);
+      if (def?.trigger === 'on_death') queueStatusTrigger(battle, unit.id, status.sourceId ?? null, status.id, 'on_death', status.stacks);
     }
   }
   return count;
