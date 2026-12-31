@@ -7,7 +7,7 @@ export type CubeAxis = 'q' | 'r' | 's';
 export type TargetSide = 'enemy' | 'ally' | 'self';
 export type TargetPick = 'stable' | 'nearest' | 'farthest' | 'lowest_hp_percent' | 'highest_hp_percent' | 'debuffed_first';
 export type StackPolicy = 'refresh' | 'independent';
-export type StatusTrigger = 'on_applied' | 'on_opportunity' | 'on_damaged' | 'on_tick' | 'on_expire' | 'on_kill' | 'on_death' | 'on_skill_cast';
+export type StatusTrigger = 'on_applied' | 'on_opportunity' | 'on_damaged' | 'on_tick' | 'on_expire' | 'on_kill' | 'on_death' | 'on_skill_cast' | 'on_ally_attack' | 'on_ally_damaged';
 export type Rarity = 'T1' | 'T2' | 'T3' | 'T4' | 'T5';
 export type Band = 0 | 1 | 2 | 3 | 4;
 export type SinkScope = 'unit' | 'battle';
@@ -108,6 +108,7 @@ export interface Effect {
   bankPct?: number;
   bankMax?: number;
   stance?: 'fury' | 'calm';
+  perAllyCategory?: { category: string; bonus: number };
 }
 
 export type SubPhase = 'dawn' | 'morning' | 'noon' | 'dusk' | 'evening' | 'midnight';
@@ -122,7 +123,7 @@ export type PredicateType =
   | 'self_hp_below' | 'ally_hp_below' | 'has_ally_category' | 'ally_missing_category' | 'enemy_has_category'
   | 'self_has_shield' | 'cadence_at' | 'cadence_below' | 'has_far_enemy'
   | 'self_energy_at' | 'self_energy_below' | 'ally_has_debuff' | 'target_has_buff' | 'adjacent_ally_count'
-  | 'self_summon_below' | 'self_summon_at' | 'banked_at' | 'enemy_energy_at' | 'any_death_recent' | 'outnumbered' | 'chance';
+  | 'self_summon_below' | 'self_summon_at' | 'banked_at' | 'enemy_energy_at' | 'any_death_recent' | 'outnumbered' | 'ally_damaged_recent' | 'ally_category_count' | 'chance';
 
 interface PredicateFields {
   window?: number;
@@ -339,6 +340,7 @@ export interface Unit {
   alive: boolean;
   lastKillTick: number;
   displacedTick: number;
+  lastDirectDmgTick: number;
   statuses: StatusInstance[];
   shields: Array<{ amount: number; remain: number; onBreak?: ShieldOnBreak }>;
   casting: number;
@@ -480,6 +482,8 @@ export interface Battle {
   pendingBankPayouts: PendingBankPayout[];
   conduitFiredThisTick: Set<string>;
   wokenThisTick: Set<string>;
+  assistFiredThisTick: Set<string>;
+  counterFiredThisTick: Set<string>;
   casts: CastInstance[];
   consumedSinks: Set<string>;
   deathAttackers: Map<string, string>;

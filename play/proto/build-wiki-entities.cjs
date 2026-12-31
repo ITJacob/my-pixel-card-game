@@ -75,6 +75,8 @@ const TRIGGER_LABEL = {
   on_kill: '击杀时',
   on_death: '阵亡时',
   on_skill_cast: '施法时',
+  on_ally_attack: '队友攻击时',
+  on_ally_damaged: '队友受击时',
 };
 
 const POLICY_NAMES = {
@@ -110,6 +112,7 @@ const HERO_SUMMARY = {
   h09A: '后排蓄伤延时清算师（全池首位「期票记账」机制英雄）：天赋签发期票打 12 伤并贴 8 拍期票（全队直伤共同记账封顶 160，到期按 40% 无视护盾清算，被净化则作废）；L2 复利加码给自身挂迅捷与强击（+25%）、给最危队友挂迅捷并自拉条 +15 回能 +1；L3 重笔入账轰出 28 点直伤灌满账单并挂 6 拍迟缓；L4 到期贴现公开吟唱 1 拍，提前按 26 + 60% 无视护盾清算并清空旧票、推条 -15。',
   h17A: '前排双姿态切换战士（全池首位互斥姿态切换与正午强控裁决英雄）：天赋双契启誓在无姿态时切入「静谧姿态」（不可驱散，受直接伤害降低 25%），静谧期翻进「狂怒姿态」（不可驱散，造伤与承伤均提高 35%）并立刻获得能量 +2、量表 +20，狂怒且血量低于 65% 时撤回静谧并套 18 点护盾；L2 静谧公证在静谧期或低于 70% 血时给自己套 26 点盾、给最危队友套 20 点盾并附 6 拍免控护膜；L3 狂怒誓斩在狂怒期挥出目标及身后 2 格扇面重斩（至多 3 敌），每人 20 基础伤（狂怒实战 27 点）、退条 -12 并挂 6 拍重伤；L4 正午裁决在正午或炼狱打出 46 基础伤（狂怒 62 点）与 4 拍眩晕，或在狂怒期打出 34 基础伤（狂怒 46 点），结算后主动切回静谧姿态并抬盾收刀。',
   h02A: '后排死亡账房与三契陷阱师（全池首位阵亡遗赠、施法税反制与无保底真条件英雄）：天赋立嘱记账平时给最危队友套 14 盾并立 12 拍「遗嘱契约」（不可净化，非召唤物英雄阵亡时全队存活队友获 24 盾、量表 +15 与能量 +2），减员后伤害升至 22 点；L2 生前典押给最危队友套 22 盾、拉条 +18 并挂 8 拍强击（+25%）；L3 违约罚单仅在目标能量达到 6 点时出手，挂 8 拍「违约罚单」（对手每次施放技能或天赋即受 20 点无视护盾反噬与量表 -15）；L4 终末总账仅在近 10 拍场上有英雄阵亡或己方以少打多时轰出 48 点穿盾重击，并挂 10 拍「催命账单」（阵亡炸伤周围 1 格至多 3 敌各 28 点并给挂出方存活队友 16 盾与能量 +2）。',
+  h20A: '前排灵魂牧场团队齿轮核心（22 家族收官英雄，全池首位全队伤害平摊、协战追击与守护反击枢纽，全程零血线兜底）：天赋系铃连魂为血量比例最低的至多 3 名队友系上 12 拍「涓流连线」（可驱散，所受直接伤害按存活连线人数均分守恒）并套 14 点盾；L2 铃响协战仅在有连线时给血最满的至多 2 名队友挂 10 拍「牧铃协战」（其他队友攻击时追击 14 点衍生伤，每拍限 1 次，缴械/晕/眠停发）并拉条 +15；L3 牧犬护栏仅在近 4 拍有其他队友受直伤时打 22 伤、挂 5 拍嘲讽并开启 8 拍「牧羊反击」（其他队友受敌方直伤时反击攻击者 18 点并退条 -10，每拍限 1 次，晕/眠停发）；L4 群魂共鸣在己方存活连线至少 2 人时给全队至多 4 人续连线、套 24 盾、挂 6 拍迅捷，并轰出 16 + 每名连线队友 +10 的共鸣重击。',
 };
 
 const FORBIDDEN_TERMS = [
@@ -601,9 +604,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 103, `skills=${payload.skills.length} (expected 103)`);
-  assert(payload.meta.shopSkillCount === 72 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 72 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 21, 'mvpHeroes must be 21');
+  assert(payload.skills.length === 106, `skills=${payload.skills.length} (expected 106)`);
+  assert(payload.meta.shopSkillCount === 75 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 75 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 22, 'mvpHeroes must be 22');
   assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -614,9 +617,9 @@ function runSelfChecks(payload, content) {
       assert(!sk.desc.includes(sk.id), `raw enemy skill id leaked in ${sk.id}`);
     }
   }
-  assert(payload.statuses.length === 9, 'statuses must be 9 active autonomous StatusDefs');
-  assert(payload.statuses.filter((s) => s.mvpImplemented).length === 9, '9 active MVP statuses expected');
-  assert(payload.ruleStatuses.length === 26, `ruleStatuses=${payload.ruleStatuses.length} (expected 26)`);
+  assert(payload.statuses.length === 11, 'statuses must be 11 active autonomous StatusDefs');
+  assert(payload.statuses.filter((s) => s.mvpImplemented).length === 11, '11 active MVP statuses expected');
+  assert(payload.ruleStatuses.length === 27, `ruleStatuses=${payload.ruleStatuses.length} (expected 27)`);
   assert(payload.zones.length === 5, `zones=${payload.zones.length} (expected 5)`);
   assert(payload.zones.filter((z) => z.implemented).length === 5, '5 implemented zones expected');
   for (const rs of payload.ruleStatuses) {

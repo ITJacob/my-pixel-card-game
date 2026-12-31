@@ -64,7 +64,7 @@ function createUnit(source: UnitSetup, team: Team, idx: number): Unit {
     talent, talentCd: 0, talentPolicy: source.talentPolicy ?? null,
     cd: [0, 0, 0, 0], skills,
     policies: Array.from({ length: 4 }, (_, slot) => source.policies?.[slot] ?? null),
-    targetId: null, alive: true, lastKillTick: 0, displacedTick: -1,
+    targetId: null, alive: true, lastKillTick: 0, displacedTick: -1, lastDirectDmgTick: -999,
     statuses: [], shields: [], casting: -1, moveDest: null,
     intent: { action: 'wait', skillId: null, band: 4, reason: '尚未获得出手机会', targetId: null, moveDest: null, slot: -1, castTime: 0 },
   };
@@ -97,7 +97,7 @@ export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
     occ: new Set(units.map((unit) => cellKey(unit.col, unit.row))), zones: [], log: [], ended: null,
     flip: setup.flip ?? false, killMode: setup.killMode ?? 'deferred',
     immediateEffects: setup.immediateEffects ?? false,
-    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], pendingStripShields: [], pendingConduits: [], pendingShieldBreaks: [], pendingBankPayouts: [], conduitFiredThisTick: new Set(), wokenThisTick: new Set(), casts: [],
+    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], pendingStripShields: [], pendingConduits: [], pendingShieldBreaks: [], pendingBankPayouts: [], conduitFiredThisTick: new Set(), wokenThisTick: new Set(), assistFiredThisTick: new Set(), counterFiredThisTick: new Set(), casts: [],
     consumedSinks: new Set(), deathAttackers: new Map(), lastDeathTick: -999,
     ward: setup.enemyWard ? {
       active: true, breachCategory: setup.enemyWard.breachCategory, brokenTick: null, blockedHits: 0,
@@ -547,6 +547,8 @@ export function step(battle: Battle): void {
   if (battle.ended) return;
   battle.conduitFiredThisTick.clear();
   battle.wokenThisTick.clear();
+  battle.assistFiredThisTick.clear();
+  battle.counterFiredThisTick.clear();
   advanceClock(battle);
   const first = firstTeam(battle.tick, battle.flip);
   const order = ordered(battle, first);

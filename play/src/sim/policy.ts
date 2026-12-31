@@ -369,6 +369,19 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
     const enemyAlive = battle.units.filter((u) => u.alive && !u.isSummon && u.team !== unit.team).length;
     return myAlive < enemyAlive;
   },
+  ally_damaged_recent: ({ battle, unit, when }) => battle.units.some((other) => (
+    other !== unit && !other.isSummon && other.team === unit.team
+    && other.lastDirectDmgTick > 0 && battle.tick - other.lastDirectDmgTick <= (when?.window ?? 4)
+  )),
+  ally_category_count: ({ battle, unit, when, trace }) => {
+    const cat = when?.category ?? '';
+    const matched = battle.units.filter((ally) => (
+      ally.alive && !ally.isSummon && ally.team === unit.team && getStacks(ally, cat) > 0
+    ));
+    if (matched.length < (when?.min ?? 2)) return false;
+    for (const ally of matched) readStatus(trace, ally, cat);
+    return true;
+  },
   chance: () => false,
 };
 

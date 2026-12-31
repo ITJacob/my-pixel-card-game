@@ -94,7 +94,7 @@ function applyResolvedDamage(
     ...(absorbed > 0 ? { data: { absorbed } } : {}),
   });
   if (hpDamage > 0) queueDeath(battle, attacker, target);
-  if (!passiveDmg && amount > 0 && attacker.alive && target.alive) {
+  if (!passiveDmg && !isDerived && amount > 0 && attacker.alive && target.alive) {
     for (const status of target.statuses) {
       const def = statusById(status.id);
       if (status.remain > 0 && def?.trigger === 'on_damaged') {
@@ -143,6 +143,42 @@ export function dealDamage(
   if (!passiveDmg && !isDerived && applied > 0 && attacker.alive && getStacks(attacker, 'conduit') > 0 && !battle.conduitFiredThisTick.has(attacker.id)) {
     battle.conduitFiredThisTick.add(attacker.id);
     battle.pendingConduits.push({ attackerId: attacker.id, pivotId: victim.id });
+  }
+  if (!passiveDmg && !isDerived && applied > 0 && attacker.team !== victim.team) {
+    victim.lastDirectDmgTick = battle.tick;
+    if (!victim.isSummon && attacker.alive) {
+      for (const holder of battle.units) {
+        if (!holder.alive || holder.isSummon || holder.team !== victim.team || holder === victim) continue;
+        if (battle.counterFiredThisTick.has(holder.id)) continue;
+        if (getStacks(holder, 'stun') > 0 || getStacks(holder, 'sleep') > 0) continue;
+        const st = holder.statuses.find((s) => s.remain > 0 && statusById(s.id)?.trigger === 'on_ally_damaged');
+        if (!st) continue;
+        battle.counterFiredThisTick.add(holder.id);
+        queueStatusTrigger(battle, holder.id, attacker.id, st.id, 'on_ally_damaged', st.stacks);
+      }
+    }
+    if (getStacks(victim, 'soul_link') > 0) {
+      const linked = battle.units.filter((u) => u.alive && u.team === victim.team && getStacks(u, 'soul_link') > 0);
+      if (linked.length >= 2) {
+        const others = linked.filter((u) => u !== victim);
+        const share = Math.floor(applied / linked.length);
+        if (share > 0) {
+          const victimShare = applied - share * others.length;
+          let totalTaken = applyResolvedDamage(battle, attacker, victim, victimShare, false, false, pierceShield, false);
+          for (const ally of others) {
+            totalTaken += applyResolvedDamage(battle, attacker, ally, share, false, false, pierceShield, true);
+          }
+          emit(battle, {
+            type: 'DamageShared',
+            unitId: victim.id,
+            team: victim.team,
+            value: applied,
+            data: { count: linked.length, share, victimShare, attackerId: attacker.id },
+          });
+          return totalTaken;
+        }
+      }
+    }
   }
   if (!passiveDmg && !isDerived && applied > 0) {
     const link = victim.statuses.find((s) => s.remain > 0 && s.category === 'cover' && s.sourceId);
@@ -729,6 +765,7 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
       alive: true,
       lastKillTick: 0,
       displacedTick: -1,
+      lastDirectDmgTick: -999,
       statuses: [],
       shields: [],
       casting: -1,
@@ -1032,6 +1069,36 @@ export function flushTriggers(battle: Battle): void {
     if (!holder || (!holder.alive && trigger.kind !== 'on_death')) continue;
     const def = statusById(trigger.statusId);
     if (!def) continue;
+    if (trigger.kind === 'on_ally_attack') {
+      const enemyTarget = unitById(battle, trigger.attackerId);
+      if (!holder.alive || !enemyTarget?.alive) continue;
+      if (getStacks(holder, 'disarm') > 0 || getStacks(holder, 'stun') > 0 || getStacks(holder, 'sleep') > 0) continue;
+      emit(battle, {
+        type: 'StatusTriggered', unitId: holder.id, team: holder.team,
+        targetId: enemyTarget.id,
+        data: { statusId: def.id, trigger: trigger.kind, stacks: trigger.stacks },
+      });
+      const assistDmg = (def.effects[0]?.dmg ?? 14) * trigger.stacks;
+      dealDamage(battle, holder, enemyTarget, assistDmg, false, false, true, false);
+      continue;
+    }
+    if (trigger.kind === 'on_ally_damaged') {
+      const attacker = unitById(battle, trigger.attackerId);
+      if (!holder.alive || !attacker?.alive) continue;
+      if (getStacks(holder, 'stun') > 0 || getStacks(holder, 'sleep') > 0) continue;
+      emit(battle, {
+        type: 'StatusTriggered', unitId: holder.id, team: holder.team,
+        targetId: attacker.id,
+        data: { statusId: def.id, trigger: trigger.kind, stacks: trigger.stacks },
+      });
+      const counterDmg = (def.effects[0]?.dmg ?? 18) * trigger.stacks;
+      dealDamage(battle, holder, attacker, counterDmg, true, false, true, false);
+      const gaugeDelta = (def.effects.find((ef) => ef.type === 'gauge_shift')?.gauge ?? -10) * trigger.stacks;
+      const eff: Effect = { type: 'gauge_shift', gauge: gaugeDelta };
+      if (battle.immediateEffects) immediateEffect(battle, { unitId: holder.id, targetId: attacker.id, effect: eff });
+      else battle.pendingEffects.push({ unitId: holder.id, targetId: attacker.id, effect: eff });
+      continue;
+    }
     if (trigger.kind === 'on_death') {
       if (holder.isSummon) continue;
       if (def.id === 'st_will_pact') {
@@ -1226,6 +1293,7 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
   const prevDead = new Set(battle.units.filter((u) => !u.alive).map((u) => u.id));
   const queuedEffects: PendingEffect[] = [];
   let total = 0;
+  let firstEnemyHit: Unit | null = null;
   for (const effect of effects) {
     const targets = effectTargets(battle, unit, target, effect, batch, victims, stickyEnemy);
     if (effect.type === 'damage') {
@@ -1242,8 +1310,12 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
       const summonBonus = effect.perSelfSummonDmg
         ? battle.units.filter((u) => u.alive && u.summonerId === unit.id).length * effect.perSelfSummonDmg
         : 0;
+      const allyCatBonus = effect.perAllyCategory
+        ? battle.units.filter((u) => u.alive && !u.isSummon && u.team === unit.team && getStacks(u, effect.perAllyCategory!.category) > 0).length * effect.perAllyCategory.bonus
+        : 0;
       for (let vi = 0; vi < targets.length; vi++) {
         const victim = targets[vi];
+        if (!firstEnemyHit && victim.team !== unit.team) firstEnemyHit = victim;
         const categoryBonus = effect.bonusIfCategory && getStacks(victim, effect.bonusIfCategory) > 0 ? effect.bonusDmg ?? 0 : 0;
         const hopBonus = effect.perHopBonus ? vi * effect.perHopBonus : 0;
         const isolatedBonus = effect.bonusIfIsolated && !battle.units.some((other) => (
@@ -1252,7 +1324,7 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
           ? effect.bonusIfIsolated
           : 0;
         if (categoryBonus > 0) battle.metrics[unit.team].preyBonusHits++;
-        total += dealDamage(battle, unit, victim, per + stackBonus + shieldBonus + missingHpBonus + spentBonus + summonBonus + categoryBonus + hopBonus + isolatedBonus, false, false, false, Boolean(effect.pierceShield));
+        total += dealDamage(battle, unit, victim, per + stackBonus + shieldBonus + missingHpBonus + spentBonus + summonBonus + allyCatBonus + categoryBonus + hopBonus + isolatedBonus, false, false, false, Boolean(effect.pierceShield));
       }
     } else {
       for (const victim of targets) {
@@ -1294,6 +1366,17 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
     }
   }
   if (battle.firstHit[unit.team] === null && total > 0) battle.firstHit[unit.team] = battle.tick;
+  if (!unit.isSummon && total > 0 && firstEnemyHit?.alive) {
+    for (const holder of battle.units) {
+      if (!holder.alive || holder.isSummon || holder.team !== unit.team || holder === unit) continue;
+      if (battle.assistFiredThisTick.has(holder.id)) continue;
+      if (getStacks(holder, 'disarm') > 0 || getStacks(holder, 'stun') > 0 || getStacks(holder, 'sleep') > 0) continue;
+      const st = holder.statuses.find((s) => s.remain > 0 && statusById(s.id)?.trigger === 'on_ally_attack');
+      if (!st) continue;
+      battle.assistFiredThisTick.add(holder.id);
+      queueStatusTrigger(battle, holder.id, firstEnemyHit.id, st.id, 'on_ally_attack', st.stacks);
+    }
+  }
   const eventAnchor = batch.target.side === 'enemy' ? (stickyEnemy ?? target) : (victims[0] ?? target);
   const actionEvent = emit(battle, {
     type: 'ActionResolved', unitId: unit.id, targetId: eventAnchor.id, team: unit.team,

@@ -3945,6 +3945,180 @@ export const MVP_HERO_DATA = {
         ]
       }
     ]
+  },
+  "h20A": {
+    "id": "h20A",
+    "faction": "派系·捌",
+    "name": "灵魂牧场·牧铃",
+    "line": 0,
+    "hp": 300,
+    "atk": 12,
+    "rate": 15,
+    "range": 1,
+    "talent": {
+      "id": "t20A",
+      "name": "系铃连魂",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "castTime": 0,
+      "shape": "single",
+      "target": {
+        "side": "ally",
+        "area": {
+          "center": "self",
+          "n": 99
+        },
+        "pick": "lowest_hp_percent",
+        "limit": 3
+      },
+      "when": {
+        "type": "ally_missing_category",
+        "category": "soul_link"
+      },
+      "effects": [
+        {
+          "type": "mark",
+          "category": "soul_link",
+          "ticks": 12
+        },
+        {
+          "type": "shield",
+          "amount": 14,
+          "ticks": 6
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_20A",
+        "name": "铃响协战",
+        "chainLevel": "L2",
+        "prerequisite": "t20A",
+        "band": 2,
+        "cd": 12,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "ally",
+          "area": {
+            "center": "self",
+            "n": 99
+          },
+          "pick": "highest_hp_percent",
+          "limit": 2
+        },
+        "when": {
+          "type": "has_ally_category",
+          "category": "soul_link",
+          "minStacks": 1
+        },
+        "effects": [
+          {
+            "type": "mount_status",
+            "statusId": "st_assist_oath"
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 15
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_20A",
+        "name": "牧犬护栏",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_20A",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "ally_damaged_recent",
+          "window": 4
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 22
+          },
+          {
+            "type": "mark",
+            "category": "taunt",
+            "ticks": 5
+          },
+          {
+            "type": "mount_status",
+            "onSelf": true,
+            "statusId": "st_guard_counter"
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_20A",
+        "name": "群魂共鸣",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_20A",
+        "band": 0,
+        "cd": 16,
+        "cost": 4,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "ally",
+          "area": {
+            "center": "self",
+            "n": 99
+          },
+          "pick": "lowest_hp_percent",
+          "limit": 4
+        },
+        "when": {
+          "type": "ally_category_count",
+          "category": "soul_link",
+          "min": 2
+        },
+        "effects": [
+          {
+            "type": "shield",
+            "amount": 24,
+            "ticks": 8
+          },
+          {
+            "type": "mark",
+            "category": "soul_link",
+            "ticks": 12
+          },
+          {
+            "type": "mark",
+            "category": "haste",
+            "ticks": 6
+          },
+          {
+            "type": "damage",
+            "target": {
+              "side": "enemy",
+              "pick": "stable",
+              "limit": 1
+            },
+            "dmg": 16,
+            "perAllyCategory": {
+              "category": "soul_link",
+              "bonus": 10
+            }
+          }
+        ]
+      }
+    ]
   }
 } as const;
 export const SUMMON_DATA = {
@@ -4119,6 +4293,40 @@ export const MVP_STATUS_DATA = {
         "type": "gauge_shift",
         "gauge": 0,
         "energy": 2
+      }
+    ]
+  },
+  "st_assist_oath": {
+    "id": "st_assist_oath",
+    "category": "assist_oath",
+    "duration": 10,
+    "maxStacks": 1,
+    "stackPolicy": "refresh",
+    "trigger": "on_ally_attack",
+    "effects": [
+      {
+        "type": "damage",
+        "dmg": 14
+      }
+    ]
+  },
+  "st_guard_counter": {
+    "id": "st_guard_counter",
+    "category": "guard_counter",
+    "duration": 8,
+    "maxStacks": 1,
+    "stackPolicy": "refresh",
+    "trigger": "on_ally_damaged",
+    "effects": [
+      {
+        "type": "damage",
+        "dmg": 18,
+        "onAttacker": true
+      },
+      {
+        "type": "gauge_shift",
+        "gauge": -10,
+        "onAttacker": true
       }
     ]
   }

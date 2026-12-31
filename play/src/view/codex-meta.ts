@@ -354,6 +354,17 @@ const RULE_STATUS_TEMPLATES: readonly RuleStatusTemplate[] = [
     summary: '防守契约姿态：受非反伤直接伤害降低 25%；切入狂怒时能量 +2、量表 +20。',
     detail: '双契姿态（守势）：持有期间受到的非反伤直接伤害降低 25%；由「静谧姿态」切换至「狂怒姿态」时，立即获得能量 +2 与量表 +20；与「狂怒姿态」互斥，且不可被净化或驱散。',
   },
+  {
+    id: 'rule_soul_link',
+    category: 'soul_link',
+    name: '涓流连线',
+    group: 'buff',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '通常 12 拍',
+    dispelText: '可被驱散',
+    summary: '全队伤害平摊：队内至少 2 名存活单位持有时，所受直接伤害按人数均分守恒。',
+    detail: '团队连线正面增益：队内至少 2 名存活单位带此连线时，任一连线单位受到敌方非反伤、非持续、非衍生直接伤害，均按存活连线人数均分（余数归主受击者，总伤害严格守恒；分摊份额标衍生不触发二次分摊或守护反击），可被驱散。',
+  },
 ];
 
 interface ZoneTemplate {
@@ -536,6 +547,7 @@ function collectEffectUsage(
   if (effect.bonusIfCategory) pushUnique(catReads, effect.bonusIfCategory, skillLabel);
   if (effect.perSelfStack?.category) pushUnique(catReads, effect.perSelfStack.category, skillLabel);
   if (effect.perSelfShieldPct) pushUnique(catReads, 'shield', skillLabel);
+  if (effect.perAllyCategory?.category) pushUnique(catReads, effect.perAllyCategory.category, skillLabel);
 }
 
 function buildUsageIndex(): {
@@ -609,6 +621,8 @@ function conciseAutonomousSummary(def: StatusDef): string {
     case 'st_will_pact': return '不可净化：非召唤物队友阵亡时，全队获 24 盾、量表 +15 与能量 +2。';
     case 'st_cast_tax': return '可净化陷阱：每次施放技能或天赋受 20 点无视护盾反噬与量表 -15。';
     case 'st_death_bill': return '可净化尸爆：阵亡炸伤周围 1 格敌方各 28 点，并使挂出方队友获 16 盾与回能。';
+    case 'st_assist_oath': return '可驱散协战：其他队友攻击时追击 14 点衍生伤（每拍限 1 次，缴械/晕/眠停发）。';
+    case 'st_guard_counter': return '可驱散反击：其他队友受敌方直伤时反击 18 点并退条 -10（每拍限 1 次，晕/眠停发）。';
     case 'st_breach': return '破壁类别状态，用于击破绝对护壁类防护。';
     default: return statusFullText(def);
   }

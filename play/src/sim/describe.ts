@@ -20,7 +20,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
   snare: '围困', vulnerable: '易伤', weaken: '虚弱', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
   cover: '援护', undying: '锁血不死', silence: '沉默', untargetable: '潜行', disarm: '缴械', slow: '迟缓', conduit: '导雷',
-  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲', guard: '坚壁', sleep: '沉睡', debt_bank: '期票记账', stance_fury: '狂怒姿态', stance_calm: '静谧姿态', will_pact: '遗嘱契约', cast_tax: '违约罚单', death_bill: '催命账单',
+  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲', guard: '坚壁', sleep: '沉睡', debt_bank: '期票记账', stance_fury: '狂怒姿态', stance_calm: '静谧姿态', will_pact: '遗嘱契约', cast_tax: '违约罚单', death_bill: '催命账单', soul_link: '涓流连线', assist_oath: '牧铃协战', guard_counter: '牧羊反击',
 };
 
 export const ZONE_KIND_NAMES: Record<string, string> = {
@@ -35,6 +35,7 @@ const STATUS_NAMES: Record<string, string> = {
   st_dawn: '预服药', st_root: '根须', st_sewage: '污水',
   st_affliction: '苦难反照', st_breach: '破壁', st_morph: '巨兽变身',
   st_will_pact: '遗嘱契约', st_cast_tax: '违约罚单', st_death_bill: '催命账单',
+  st_assist_oath: '牧铃协战', st_guard_counter: '牧羊反击',
 };
 
 const STRING_TEXT: Record<string, string> = {
@@ -241,6 +242,8 @@ export function predicateText(when: Predicate | string | undefined): string {
     case 'enemy_energy_at': return `目标能量达到 ${when.min ?? 6} 点`;
     case 'any_death_recent': return `近 ${when.window ?? 10} 拍内场上有英雄阵亡`;
     case 'outnumbered': return '己方存活人数少于敌方';
+    case 'ally_damaged_recent': return `近 ${when.window ?? 4} 拍内有其他队友受过直接伤害`;
+    case 'ally_category_count': return `己方至少有 ${when.min ?? 2} 名存活英雄带「${cat}」`;
     case 'in_zone': {
       const sideText = when.zoneSide === 'enemy' ? '敌方' : when.zoneSide === 'any' ? '' : '己方';
       const kindText = typeof when.zoneKind === 'string' ? (ZONE_KIND_NAMES[when.zoneKind] ?? '格域') : '格域';
@@ -323,6 +326,8 @@ function triggerPhrase(def: StatusDef, ticksOverride?: number): string {
     case 'on_kill': return '击杀敌人后';
     case 'on_death': return '持有者阵亡时';
     case 'on_skill_cast': return '持有者每次施放技能或天赋时';
+    case 'on_ally_attack': return '其他队友攻击时';
+    case 'on_ally_damaged': return '其他队友受敌方直伤时';
     default: return `持续 ${dur} 拍`;
   }
 }
@@ -367,6 +372,12 @@ function inlineStatusText(def: StatusDef, ticksOverride?: number): string {
   if (def.id === 'st_death_bill') {
     return `阵亡炸周围 1 格至多 3 敌各 28，挂出方全队 16 盾、能 +2，${ticksOverride ?? def.duration} 拍`;
   }
+  if (def.id === 'st_assist_oath') {
+    return `其他队友攻击时追击 14 点衍生伤，每拍限 1 次，缴械/晕/眠停发，${ticksOverride ?? def.duration} 拍`;
+  }
+  if (def.id === 'st_guard_counter') {
+    return `其他队友受敌方直伤时反击攻击者 18 点衍生伤并量表 -10，每拍限 1 次，晕/眠停发，${ticksOverride ?? def.duration} 拍`;
+  }
   if (hasRealTriggerEffects(def)) {
     const clauses = def.effects.map(statusEffectClause).join('、');
     const scaleNote = (def.maxStacks ?? 1) > 1
@@ -400,6 +411,12 @@ export function statusExplainFull(def: StatusDef, displayName?: string): string 
   }
   if (def.id === 'st_death_bill') {
     return `「${name}」持续 ${def.duration} 拍（可被净化、免控护膜可挡）：持有者阵亡时，炸伤其周围 1 格内至多 3 名同阵营单位各 28 点衍生伤害，并使挂出方全部存活非召唤物队友获得 16 点护盾（持续 6 拍）与能量 +2。${stackRuleNote(def)}。`;
+  }
+  if (def.id === 'st_assist_oath') {
+    return `「${name}」持续 ${def.duration} 拍（可被驱散）：其他非召唤物队友攻击敌人时，持有者对同一目标追加 14 点衍生协战伤害（每拍每单位限 1 次；持有者被缴械、眩晕或沉睡时停发，不触发二次协战或涓流）。${stackRuleNote(def)}。`;
+  }
+  if (def.id === 'st_guard_counter') {
+    return `「${name}」持续 ${def.duration} 拍（可被驱散）：其他非召唤物队友受到敌方直接伤害时，持有者反击攻击者造成 18 点衍生反击伤害并使其量表 -10（每拍每单位限 1 次；持有者被眩晕或沉睡时停发，不受缴械阻断）。${stackRuleNote(def)}。`;
   }
   if (hasRealTriggerEffects(def)) {
     const clauses = def.effects.map(statusEffectClause).join('、');
@@ -517,6 +534,13 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
         key: `cat:${category}`, name: '静谧姿态', kind: 'mark', role: 'apply',
         inline: '不可驱散：受直接伤害降低 25%；切入狂怒时能量 +2、量表 +20',
         full: '「静谧姿态」（不可驱散、与狂怒姿态互斥）：持有期间受到的非反伤直接伤害降低 25%；由「静谧姿态」切换至「狂怒姿态」时，立即获得能量 +2、量表 +20。',
+      };
+    }
+    if (category === 'soul_link') {
+      return {
+        key: `cat:${category}`, name: '涓流连线', kind: 'mark', role: 'apply',
+        inline: '所受直接伤害按存活连线人数均分，可驱散',
+        full: `「涓流连线」持续 ${t} 拍（可被驱散）：队内至少 2 名存活单位持有时，任何一名受非反伤非持续直接伤害，伤害按存活连线人数均分（余数归主受击者、总伤害守恒；分摊份额标衍生不触发二次分摊或守护反击）。`,
       };
     }
     if (category === 'brittle') {
@@ -646,6 +670,8 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
                                     ? `「狂怒姿态」（不可驱散、与静谧姿态互斥）：非反伤直接伤害造伤与承伤均提高 35%。`
                                     : category === 'stance_calm'
                                       ? `「静谧姿态」（不可驱散、与狂怒姿态互斥）：受到的非反伤直接伤害降低 25%；由静谧切入狂怒时能量 +2、量表 +20。`
+                                      : category === 'soul_link'
+                                        ? `「涓流连线」（可被驱散）：所受非反伤直接伤害按存活连线人数均分，总伤害守恒。`
                 : def && hasRealTriggerEffects(def)
           ? `「${name}」本身效果：${statusExplainFull(def)}`
           : `「${name}」本身说明：${pureMarkUseNote(category, def).detail}。`;
@@ -751,6 +777,7 @@ export function relatedInfoForSkill(skill: SkillDef): RelatedStatusInfo[] {
   for (const branch of skill.branches ?? []) collectWhenCategories(branch.when, readCats);
   for (const effect of allEffects) {
     if (effect.bonusIfCategory) readCats.push(effect.bonusIfCategory);
+    if (effect.perAllyCategory?.category) readCats.push(effect.perAllyCategory.category);
   }
   for (const category of new Set(readCats)) {
     const key = `cat:${category}`;
@@ -783,6 +810,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
         effect.perMissingHpPct ? `外加自身已损失生命 ${effect.perMissingHpPct}% 的伤害` : '',
         effect.perSpentEnergyDmg ? `每消耗 1 点能量再 +${effect.perSpentEnergyDmg}` : '',
         effect.perSelfSummonDmg ? `自身每有 1 台存活召唤物额外 +${effect.perSelfSummonDmg} 点` : '',
+        effect.perAllyCategory ? `己方每有 1 名带「${catName(effect.perAllyCategory.category)}」存活英雄再 +${effect.perAllyCategory.bonus}` : '',
       ].filter(Boolean);
       const dmgNoun = effect.pierceShield ? '无视护盾伤害' : '伤害';
       return join(`造成 ${per} 点${dmgNoun}${extras.length ? `（${extras.join('，')}）` : ''}`);
@@ -808,7 +836,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
         return join(`施加「期票记账」${effect.ticks ?? 8} 拍（记录期间承受的直接伤害，最高 ${cap} 点，到期按 ${pct}% 无视护盾清算，被净化则作废）`);
       }
       if (related) {
-        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '潜行' || related.name === '缴械' || related.name === '迟缓' || related.name === '导雷' || related.name === '虚弱' || related.name === '嘲讽' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死' || related.name === '免控护膜' || related.name === '强击' || related.name === '凝滞' || related.name === '迅捷' || related.name === '碎甲') {
+        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '潜行' || related.name === '缴械' || related.name === '迟缓' || related.name === '导雷' || related.name === '虚弱' || related.name === '嘲讽' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死' || related.name === '免控护膜' || related.name === '强击' || related.name === '凝滞' || related.name === '迅捷' || related.name === '碎甲' || related.name === '涓流连线') {
           return join(`施加「${related.name}」${effect.ticks ?? 1} 拍（${related.inline}）`);
         }
         if (effect.category && templateForMarkCategory(effect.category)?.effects.length) {

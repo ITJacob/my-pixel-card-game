@@ -107,6 +107,12 @@ function sealPoints(): number[] {
   return pts;
 }
 
+function bellPoints(): number[] {
+  return [
+    -5, -21, 5, -21, 10, -14, 13, 2, 20, 13, 7, 13, 4, 19, -4, 19, -7, 13, -20, 13, -13, 2, -10, -14,
+  ];
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -192,6 +198,7 @@ export class UnitView {
       else if (shape === 'ledger') this.body.poly(ledgerPoints()).fill(color);
       else if (shape === 'pillar') this.body.poly(pillarPoints()).fill(color);
       else if (shape === 'seal') this.body.poly(sealPoints()).fill(color);
+      else if (shape === 'bell') this.body.poly(bellPoints()).fill(color);
       else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
       this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
       this.body.scale.set(this.unit.isSummon ? 0.78 : 1);
@@ -229,6 +236,7 @@ export class UnitView {
     if (shape === 'ledger') return ledgerPoints();
     if (shape === 'pillar') return pillarPoints();
     if (shape === 'seal') return sealPoints();
+    if (shape === 'bell') return bellPoints();
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 

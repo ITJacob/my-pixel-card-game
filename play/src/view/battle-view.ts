@@ -574,6 +574,15 @@ export class BattleView {
     } else if (event.type === 'StatusTriggered' && event.data?.statusId === 'st_cast_tax' && event.unitId) {
       const view = this.views.get(event.unitId);
       if (view) this.spawnFloat(view.x, view.y - 48, '罚单反噬!', PALETTE.enemy);
+    } else if (event.type === 'DamageShared' && event.unitId) {
+      const view = this.views.get(event.unitId);
+      if (view) this.spawnFloat(view.x, view.y - 46, '涓流平摊', 0x4a7c59);
+    } else if (event.type === 'StatusTriggered' && event.data?.statusId === 'st_assist_oath' && event.unitId) {
+      const view = this.views.get(event.unitId);
+      if (view) this.spawnFloat(view.x, view.y - 48, '协战!', PALETTE.gold);
+    } else if (event.type === 'StatusTriggered' && event.data?.statusId === 'st_guard_counter' && event.unitId) {
+      const view = this.views.get(event.unitId);
+      if (view) this.spawnFloat(view.x, view.y - 48, '守护反击!', PALETTE.enemy);
     } else if (event.type === 'WallSlam' && (event.value ?? 0) > 0) {
       const view = event.targetId ? this.views.get(event.targetId) : undefined;
       if (view) {

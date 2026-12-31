@@ -47,6 +47,9 @@ export const CATEGORY_LABELS: Record<string, string> = {
   will_pact: '遗嘱契约',
   cast_tax: '违约罚单',
   death_bill: '催命账单',
+  soul_link: '涓流连线',
+  assist_oath: '牧铃协战',
+  guard_counter: '牧羊反击',
   cover: '援护',
   undying: '锁血不死',
   dawn: '预服药',
@@ -79,6 +82,8 @@ export const STATUS_NAMES: Record<string, string> = {
   st_will_pact: '遗嘱契约',
   st_cast_tax: '违约罚单',
   st_death_bill: '催命账单',
+  st_assist_oath: '牧铃协战',
+  st_guard_counter: '牧羊反击',
 };
 
 const CATEGORY_HINTS: Record<string, string> = {
@@ -114,6 +119,9 @@ const CATEGORY_HINTS: Record<string, string> = {
   will_pact: '遗嘱契约（不可净化 / 不可驱散）：己方非召唤物英雄阵亡时，为同队存活非召唤物队友提供 24 点护盾、量表 +15 与能量 +2',
   cast_tax: '违约罚单（可被净化、免控护膜可挡）：持有者每次施放主动技能或天赋时，受 20 点无视护盾衍生伤害并量表 -15',
   death_bill: '催命账单（可被净化、免控护膜可挡）：持有者阵亡时，炸伤周围 1 格内至多 3 名同阵营单位各 28 点，并使挂出方存活队友获 16 盾与能量 +2',
+  soul_link: '涓流连线（可被驱散）：队内至少 2 名存活单位持有时，所受非反伤直接伤害按存活连线人数均分，总伤害守恒',
+  assist_oath: '牧铃协战（可被驱散）：其他队友攻击敌人时追加 14 点衍生协战伤（每拍限 1 次，缴械/晕/眠停发）',
+  guard_counter: '牧羊反击（可被驱散）：其他队友受敌方直伤时反击攻击者 18 点衍生伤并量表 -10（每拍限 1 次，晕/眠停发）',
   cover: '援护：所受直接伤害的 50% 转由存活的守护者代为承受',
   undying: '锁血不死：持有期间生命最低锁在 1 点、不会阵亡',
   vulnerable: '易伤：持有期间受到的非反伤伤害提高 25%',
@@ -129,6 +137,8 @@ const TRIGGER_LABELS: Record<string, string> = {
   on_kill: '击杀时',
   on_death: '阵亡时',
   on_skill_cast: '施法时',
+  on_ally_attack: '队友攻击时',
+  on_ally_damaged: '队友受击时',
 };
 
 const SHAPE_LABELS: Record<string, string> = {
@@ -178,6 +188,8 @@ const STRING_WHEN_LABELS: Record<string, string> = {
   enemy_energy_at: '目标能量达标',
   any_death_recent: '近期场上有英雄阵亡',
   outnumbered: '己方存活人数少于敌方',
+  ally_damaged_recent: '近期有其他队友受过直接伤害',
+  ally_category_count: '己方存活连线人数达标',
   chance: '概率条件恒不触发',
 };
 
@@ -233,6 +245,8 @@ const REASON_LABELS: Record<string, string> = {
   enemy_energy_at: '目标能量达标',
   any_death_recent: '近期场上有英雄阵亡',
   outnumbered: '己方存活人数少于敌方',
+  ally_damaged_recent: '近期有其他队友受过直接伤害',
+  ally_category_count: '己方存活连线人数达标',
 };
 
 export function bandLabel(skill: SkillDef): string {

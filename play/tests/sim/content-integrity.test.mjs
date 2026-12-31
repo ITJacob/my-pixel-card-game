@@ -17,8 +17,8 @@ const EFFECT_TYPES = new Set([
 
 test('catalog assets have unique ids, valid prerequisites, closed effect/band fields and complete describe', () => {
   assert.equal(new Set(ALL_SKILLS.map((skill) => skill.id)).size, ALL_SKILLS.length);
-  assert.equal(STATUS_LIST.length, 9);
-  assert.equal(new Set(STATUS_LIST.map((status) => status.id)).size, 9);
+  assert.equal(STATUS_LIST.length, 11);
+  assert.equal(new Set(STATUS_LIST.map((status) => status.id)).size, 11);
   for (const skill of ALL_SKILLS) {
     if (skill.prerequisite != null) assert.ok(SKILL_BY_ID.has(skill.prerequisite), `missing prereq ${skill.prerequisite} for ${skill.id}`);
     if (skill.band !== undefined) assert.ok(Number.isInteger(skill.band) && skill.band >= 0 && skill.band <= 4, skill.id);

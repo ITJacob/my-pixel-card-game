@@ -7,7 +7,7 @@ export const DEBUFF_PRIORITY = [
 ] as const;
 
 export const BUFF_PRIORITY = [
-  'undying', 'cover', 'untargetable', 'immune', 'guard', 'empower', 'haste', 'conduit', 'affliction', 'root', 'dawn',
+  'undying', 'cover', 'soul_link', 'assist_oath', 'guard_counter', 'untargetable', 'immune', 'guard', 'empower', 'haste', 'conduit', 'affliction', 'root', 'dawn',
 ] as const;
 
 export const DEBUFF_SET = new Set<string>(DEBUFF_PRIORITY);
