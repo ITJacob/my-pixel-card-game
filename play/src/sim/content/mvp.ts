@@ -3420,6 +3420,312 @@ export const MVP_HERO_DATA = {
         ]
       }
     ]
+  },
+  "h17A": {
+    "id": "h17A",
+    "faction": "派系·捌",
+    "name": "正午公证处·双契",
+    "line": 0,
+    "hp": 285,
+    "atk": 13,
+    "rate": 15,
+    "range": 1,
+    "talent": {
+      "id": "t17A",
+      "name": "双契启誓",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 1,
+      "castTime": 0,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "effects": [],
+      "branches": [
+        {
+          "id": "calm_to_fury",
+          "label": "翻狂怒",
+          "when": {
+            "type": "self_has_category",
+            "category": "stance_calm",
+            "minStacks": 1
+          },
+          "band": 1,
+          "sink": "skill",
+          "sinkScope": "unit",
+          "order": 0,
+          "effects": [
+            {
+              "type": "damage",
+              "dmg": 14
+            },
+            {
+              "type": "switch_stance",
+              "onSelf": true,
+              "stance": "fury"
+            }
+          ]
+        },
+        {
+          "id": "fury_retreat",
+          "label": "退静谧",
+          "when": {
+            "type": "all_of",
+            "conditions": [
+              {
+                "type": "self_has_category",
+                "category": "stance_fury",
+                "minStacks": 1
+              },
+              {
+                "type": "self_hp_below",
+                "pct": 65
+              }
+            ]
+          },
+          "band": 1,
+          "sink": "skill",
+          "sinkScope": "unit",
+          "order": 1,
+          "effects": [
+            {
+              "type": "damage",
+              "dmg": 10
+            },
+            {
+              "type": "switch_stance",
+              "onSelf": true,
+              "stance": "calm"
+            },
+            {
+              "type": "shield",
+              "onSelf": true,
+              "amount": 18,
+              "ticks": 6
+            }
+          ]
+        },
+        {
+          "id": "open_calm",
+          "label": "启静谧",
+          "when": {
+            "type": "all_of",
+            "conditions": [
+              {
+                "type": "self_category_below",
+                "category": "stance_fury",
+                "maxStacks": 1
+              },
+              {
+                "type": "self_category_below",
+                "category": "stance_calm",
+                "maxStacks": 1
+              }
+            ]
+          },
+          "band": 1,
+          "sink": "skill",
+          "sinkScope": "unit",
+          "order": 2,
+          "effects": [
+            {
+              "type": "damage",
+              "dmg": 12
+            },
+            {
+              "type": "switch_stance",
+              "onSelf": true,
+              "stance": "calm"
+            }
+          ]
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_17A",
+        "name": "静谧公证",
+        "chainLevel": "L2",
+        "prerequisite": "t17A",
+        "band": 2,
+        "cd": 12,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "self",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "self_has_category",
+              "category": "stance_calm",
+              "minStacks": 1
+            },
+            {
+              "type": "self_hp_below",
+              "pct": 70
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "shield",
+            "onSelf": true,
+            "amount": 26,
+            "ticks": 8
+          },
+          {
+            "type": "shield",
+            "onLowestOtherAlly": true,
+            "amount": 20,
+            "ticks": 8
+          },
+          {
+            "type": "mark",
+            "onSelf": true,
+            "category": "immune",
+            "ticks": 6
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_17A",
+        "name": "狂怒誓斩",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_17A",
+        "band": 3,
+        "cd": 9,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "cone",
+        "length": 2,
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "self_has_category",
+          "category": "stance_fury",
+          "minStacks": 1
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 60
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": -12
+          },
+          {
+            "type": "mark",
+            "category": "wound",
+            "ticks": 6
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_17A",
+        "name": "正午裁决",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_17A",
+        "band": 0,
+        "cd": 16,
+        "cost": 4,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "effects": [],
+        "branches": [
+          {
+            "id": "noon_verdict",
+            "label": "正午裁决",
+            "when": {
+              "type": "any_of",
+              "conditions": [
+                {
+                  "type": "phase_is",
+                  "phase": "noon"
+                },
+                {
+                  "type": "phase_is",
+                  "phase": "hell"
+                }
+              ]
+            },
+            "band": 0,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 0,
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 46
+              },
+              {
+                "type": "mark",
+                "category": "stun",
+                "ticks": 4
+              },
+              {
+                "type": "switch_stance",
+                "onSelf": true,
+                "stance": "calm"
+              },
+              {
+                "type": "shield",
+                "onSelf": true,
+                "amount": 22,
+                "ticks": 6
+              }
+            ]
+          },
+          {
+            "id": "fury_verdict",
+            "label": "狂怒裁决",
+            "when": {
+              "type": "self_has_category",
+              "category": "stance_fury",
+              "minStacks": 1
+            },
+            "band": 0,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 1,
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 34
+              },
+              {
+                "type": "switch_stance",
+                "onSelf": true,
+                "stance": "calm"
+              },
+              {
+                "type": "shield",
+                "onSelf": true,
+                "amount": 18,
+                "ticks": 6
+              }
+            ]
+          }
+        ]
+      }
+    ]
   }
 } as const;
 export const SUMMON_DATA = {

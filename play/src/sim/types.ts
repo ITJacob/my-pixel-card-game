@@ -37,7 +37,7 @@ export interface BatchSpec {
 export type EffectType = 'damage' | 'displace' | 'hex_zone' | 'mark' | 'mount_status'
   | 'gauge_shift' | 'heal' | 'reflect_dmg' | 'detonate_category' | 'shield'
   | 'spread_status' | 'amplify_stacks' | 'self_damage' | 'cadence_shift' | 'leap'
-  | 'cleanse' | 'strip' | 'summon' | 'detonate_summon' | 'settle_bank';
+  | 'cleanse' | 'strip' | 'summon' | 'detonate_summon' | 'settle_bank' | 'switch_stance';
 
 export interface ShieldOnBreak {
   dmg: number;
@@ -107,6 +107,7 @@ export interface Effect {
   onBreak?: ShieldOnBreak;
   bankPct?: number;
   bankMax?: number;
+  stance?: 'fury' | 'calm';
 }
 
 export type SubPhase = 'dawn' | 'morning' | 'noon' | 'dusk' | 'evening' | 'midnight';

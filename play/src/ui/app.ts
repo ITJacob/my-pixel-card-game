@@ -25,7 +25,7 @@ import { PALETTE } from '../view/palette.js';
 import { ReportPanel } from '../view/report-panel.js';
 import { attachTip, closeTipsNow, helpDot } from './tips.js';
 import { lockPortraitOrientation, setupPortraitOrientation } from './orientation.js';
-import { applySkillVisual, skillIdentityPills } from './skill-visual.js';
+import { applyFactionWatermark, applySkillVisual, skillIdentityPills, skillTierPill } from './skill-visual.js';
 import {
   PREP_NAV_ITEMS, shellPresentationFor, type PrepTab, type ShellScreen, type ShellWindowKey,
 } from './shell-layout.js';
@@ -483,13 +483,14 @@ export class App {
     const cards = node('div', 'hero-grid opening-float-hero-grid');
     for (const heroId of this.run.opening) {
       const hero = MVP_HEROES[heroId];
-      const card = node('article', 'hero-card unit-detail-card');
+      const card = node('article', 'hero-card unit-detail-card game-hero-card');
       card.dataset.heroId = heroId;
+      applyFactionWatermark(card, hero.faction);
       const topRow = node('div', 'opening-card-top');
       const head = node('div', 'opening-card-head');
       head.append(
         node('h3', 'hero-name', hero.name ?? hero.displayName ?? hero.id),
-        node('span', 'tag opening-faction-tag', hero.faction ?? ''),
+        node('span', 'tag faction-pill', hero.faction ?? ''),
       );
       const chooseBtn = button('选择英雄', () => {
         const result = chooseOpeningHero(this.run, heroId);
@@ -512,9 +513,9 @@ export class App {
       topRow.append(head);
       const stats = unitStatsBar({ hp: hero.hp, atk: hero.atk, rate: hero.rate, range: hero.range, line: hero.line });
       const skillGrid = node('div', 'unit-skill-grid opening-skill-grid');
-      skillGrid.append(this.unitSkillButton('天赋', skillName(hero.talent.id), () => this.openSkillDetailModal(hero.talent, heroId), 'is-talent'));
+      skillGrid.append(this.unitSkillButton('天赋', skillName(hero.talent.id), () => this.openSkillDetailModal(hero.talent, heroId), 'is-talent', hero.talent));
       for (const chainSkill of hero.chain ?? []) {
-        skillGrid.append(this.unitSkillButton(levelLabel(chainSkill), skillName(chainSkill.id), () => this.openSkillDetailModal(chainSkill, heroId)));
+        skillGrid.append(this.unitSkillButton(levelLabel(chainSkill), skillName(chainSkill.id), () => this.openSkillDetailModal(chainSkill, heroId), '', chainSkill));
       }
       card.append(topRow, stats, skillGrid, chooseBtn);
       cards.append(card);
@@ -1054,7 +1055,8 @@ export class App {
     if (!heroDef) return;
     const heroState = this.run.roster[heroId];
     const content = node('div', 'modal-section');
-    const card = node('div', 'unit-detail-card modal-unit-card');
+    const card = node('div', 'unit-detail-card modal-unit-card game-hero-card');
+    applyFactionWatermark(card, heroDef.faction);
     const metaText = heroState
       ? `(${heroState.col},${heroState.row}) · ${this.run.team.includes(heroId) ? '已上阵' : '替补'}`
       : recruitPrice !== undefined ? `未拥有 · 招募价 ${recruitPrice} 金` : '未拥有';
@@ -1308,9 +1310,13 @@ export class App {
       void event;
       onClick();
     }, false, `unit-skill-btn${extraClass ? ` ${extraClass}` : ''}`);
-    if (skill) applySkillVisual(btn, skill);
-    btn.append(node('span', 'unit-skill-prefix', prefix), node('span', 'unit-skill-name', label));
-    if (skill) btn.append(skillIdentityPills(skill, true));
+    if (skill) {
+      applySkillVisual(btn, skill, { watermark: false });
+      if (prefix.startsWith('槽')) btn.append(node('span', 'unit-skill-prefix', prefix));
+      btn.append(skillTierPill(skill, true), node('span', 'unit-skill-name', label));
+    } else {
+      btn.append(node('span', 'unit-skill-prefix', prefix), node('span', 'unit-skill-name', label));
+    }
     btn.onclick = (event) => {
       event.stopPropagation();
       onClick();
@@ -1327,15 +1333,24 @@ export class App {
     skills: Array<{ prefix: string; skill: SkillDef; heroId?: string }>;
     extraClass?: string;
     note?: string;
+    faction?: string;
   }): HTMLElement {
-    const card = node('article', `codex-card unit-detail-card codex-unit-card${options.extraClass ? ` ${options.extraClass}` : ''}`);
+    const isHero = Boolean(options.faction);
+    const card = node('article', `codex-card unit-detail-card codex-unit-card${isHero ? ' game-hero-card' : ''}${options.extraClass ? ` ${options.extraClass}` : ''}`);
+    if (options.faction) applyFactionWatermark(card, options.faction);
     const head = node('div', 'codex-card-head');
-    head.append(
-      node('h3', '', options.name),
-      node('span', `unit-role-badge ${options.badgeClass}`, options.badgeText),
-    );
+    if (isHero && options.faction) {
+      const titleGroup = node('div', 'opening-card-head');
+      titleGroup.append(node('h3', 'hero-name', options.name), node('span', 'tag faction-pill', options.faction));
+      head.append(titleGroup, node('span', `unit-role-badge ${options.badgeClass}`, options.badgeText));
+    } else {
+      head.append(
+        node('h3', '', options.name),
+        node('span', `unit-role-badge ${options.badgeClass}`, options.badgeText),
+      );
+    }
     card.append(head);
-    if (options.subtitle) card.append(node('p', 'tag', options.subtitle));
+    if (!isHero && options.subtitle) card.append(node('p', 'tag', options.subtitle));
     card.append(unitStatsBar(options.stats));
     if (options.note) card.append(node('p', 'codex-effects', options.note));
     const skillGrid = node('div', 'unit-skill-grid');
@@ -1607,7 +1622,7 @@ export class App {
 
     const slotsGrid = node('div', `loadout-slot-grid${this.loadoutReorderMode ? ' is-reordering' : ''}`);
     const talent = heroDef.talent;
-    const talentCard = node('article', 'loadout-slot-card slot-card-talent clickable-card');
+    const talentCard = node('article', 'loadout-slot-card game-skill-card slot-card-talent clickable-card');
     applySkillVisual(talentCard, talent);
     talentCard.setAttribute('role', 'button');
     talentCard.tabIndex = 0;
@@ -1615,18 +1630,20 @@ export class App {
     talentCard.onkeydown = (event) => {
       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.openSkillDetailModal(talent, heroId); }
     };
-    const talentHead = node('div', 'slot-card-head');
-    talentHead.append(
+    const talentTitleRow = node('div', 'skill-card-head slot-card-head');
+    talentTitleRow.append(
+      node('h3', 'slot-skill-name', skillName(talent.id)),
+      node('span', 'slot-badge', '独立天赋'),
+    );
+    const talentTagRow = node('div', 'skill-card-tags slot-card-compact-body');
+    talentTagRow.append(
       skillIdentityPills(talent, true),
       node('span', 'tag', bandLabel(talent)),
       skillMetaBar(talent),
-      node('span', 'card-detail-hint', '详情'),
     );
-    const talentBody = node('div', 'slot-card-compact-body');
-    talentBody.append(node('h3', 'slot-skill-name', skillName(talent.id)));
     const talentBadges = this.statusBadgesRow(talent, 2);
-    if (talentBadges) talentBody.append(talentBadges);
-    talentCard.append(talentHead, talentBody);
+    if (talentBadges) talentTagRow.append(talentBadges);
+    talentCard.append(talentTitleRow, talentTagRow);
     slotsGrid.append(talentCard);
 
     const shopAvailable = this.run.mode === 'preparation';
@@ -1638,7 +1655,7 @@ export class App {
         ? (isSource || isTarget || isPickable)
         : Boolean(skillId || shopAvailable);
       const extraClasses = [
-        skillId ? 'clickable-card' : `is-empty${!this.loadoutReorderMode && shopAvailable ? ' clickable-empty' : ''}`,
+        skillId ? 'game-skill-card clickable-card' : `is-empty${!this.loadoutReorderMode && shopAvailable ? ' clickable-empty' : ''}`,
         isSource ? 'is-swap-source' : '',
         isTarget ? 'is-swap-target' : '',
         isPickable ? 'is-swap-pickable' : '',
@@ -1648,9 +1665,9 @@ export class App {
         card.setAttribute('role', 'button');
         card.tabIndex = 0;
       }
-      const titleRow = node('div', 'slot-card-head');
-      titleRow.append(node('span', 'slot-badge', `槽 ${index + 1}`));
+      const titleRow = node('div', 'skill-card-head slot-card-head');
       if (!skillId) {
+        titleRow.append(node('span', 'slot-badge', `槽 ${index + 1}`));
         const emptyHint = this.loadoutReorderMode
           ? (isTarget ? '点此移入' : '先点选已装技能')
           : (shopAvailable ? '去商店选购' : '首战后开放商店');
@@ -1659,12 +1676,10 @@ export class App {
         const skill = skillById(skillId);
         applySkillVisual(card, skill);
         const tagText = isSource ? '已选 · 点目标槽' : isTarget ? '点此互换' : bandLabel(skill);
-        titleRow.append(skillIdentityPills(skill, true), node('span', 'tag', tagText));
-        card.append(
-          titleRow,
-          node('h3', 'slot-skill-name', skillName(skillId)),
-          skillMetaBar(skill),
-        );
+        titleRow.append(node('h3', 'slot-skill-name', skillName(skillId)), node('span', 'slot-badge', `槽 ${index + 1}`));
+        const tagRow = node('div', 'skill-card-tags');
+        tagRow.append(skillIdentityPills(skill, true), node('span', 'tag', tagText));
+        card.append(titleRow, tagRow, skillMetaBar(skill));
         const badges = this.statusBadgesRow(skill, 1);
         if (badges) card.append(badges);
         card.append(node('span', 'card-detail-hint slot-foot-hint', isSource ? '点取消' : isTarget ? '点互换' : isPickable ? '点选中' : '点看详情'));
@@ -1745,16 +1760,22 @@ export class App {
     for (const offer of offers) {
       if (offer.kind === 'hero') {
         const hero = MVP_HEROES[offer.heroId];
-        const card = node('article', 'skill-offer hero-recruit-offer clickable-card');
+        const card = node('article', 'skill-offer hero-recruit-offer game-hero-card clickable-card');
         card.dataset.offerId = offer.id;
         card.dataset.kind = 'hero';
+        applyFactionWatermark(card, hero?.faction);
         const topRow = node('div', 'offer-top-row');
         topRow.append(node('h3', '', heroName(offer.heroId)), iconStat('gold', offer.price, '价格', 'offer-price'));
         card.append(topRow);
-        card.append(node('p', 'tag offer-tag', `${hero?.line === 0 ? '前排' : '后排'} · 新英雄`));
+        const heroTagRow = node('div', 'skill-card-tags');
+        if (hero?.faction) heroTagRow.append(node('span', 'tag faction-pill', hero.faction));
+        heroTagRow.append(node('span', 'unit-role-badge role-ally', '新英雄'));
+        card.append(heroTagRow);
         if (hero) {
-          card.append(unitStatsBar({ hp: hero.hp, atk: hero.atk, rate: hero.rate, range: hero.range }));
-          card.append(node('p', 'tag offer-owner-line', `天赋 · ${skillName(hero.talent.id)}`));
+          card.append(unitStatsBar({ hp: hero.hp, atk: hero.atk, rate: hero.rate, range: hero.range, line: hero.line }));
+          const talentChip = node('div', 'offer-talent-chip');
+          talentChip.append(skillTierPill(hero.talent, true), node('span', 'unit-skill-name', skillName(hero.talent.id)));
+          card.append(talentChip);
         }
         const recruitBtn = button(`招募 · ${offer.price}金`, () => this.apply(buyHero(this.run, offer.id)), this.run.gold < offer.price, 'buy-hero-btn');
         recruitBtn.onclick = (event) => { event.stopPropagation(); this.apply(buyHero(this.run, offer.id)); };
@@ -1767,16 +1788,16 @@ export class App {
       const heroId = offer.heroId;
       const heroState = this.run.roster[heroId];
       const skill = skillById(offer.skillId);
-      const card = node('article', 'skill-offer clickable-card');
+      const card = node('article', 'skill-offer game-skill-card clickable-card');
       applySkillVisual(card, skill);
       card.dataset.offerId = offer.id;
       card.dataset.kind = 'skill';
       card.dataset.heroId = heroId;
-      const topRow = node('div', 'offer-top-row');
+      const topRow = node('div', 'skill-card-head offer-top-row');
       topRow.append(node('h3', '', skillName(skill.id)), iconStat('gold', offer.price, '价格', 'offer-price'));
       card.append(topRow);
       const ownerLabel = `${heroName(heroId)}${heroState && !this.run.team.includes(heroId) ? '·替补' : ''}`;
-      const tagRow = node('div', 'offer-tag-row');
+      const tagRow = node('div', 'skill-card-tags offer-tag-row');
       tagRow.append(skillIdentityPills(skill, true), node('span', 'tag', offer.rarity ? `${offer.rarity} · ${bandLabel(skill)}` : bandLabel(skill)));
       card.append(tagRow);
       card.append(node('p', 'tag offer-owner-line', ownerLabel));
@@ -2069,6 +2090,7 @@ export class App {
         badgeText: '英雄',
         badgeClass: 'role-ally',
         subtitle: hero.faction ?? '',
+        faction: hero.faction ?? '',
         stats: { hp: hero.hp, atk: hero.atk, rate: hero.rate, range: hero.range, line: hero.line },
         extraClass: 'codex-hero-card',
         skills: [
@@ -2109,16 +2131,20 @@ export class App {
       cards = entries.map((entry) => {
         const skill = entry.skill;
         const inShopPool = PLAYABLE_CATALOG.some((item) => item.skill.id === skill.id);
-        const card = node('article', 'codex-card codex-skill-card clickable-card');
-        applySkillVisual(card, skill);
+        const card = node('article', 'codex-card codex-skill-card game-skill-card clickable-card');
+        const visMeta = applySkillVisual(card, skill);
         card.setAttribute('role', 'button');
         card.tabIndex = 0;
-        const head = node('div', 'codex-card-head');
+        const head = node('div', 'skill-card-head codex-card-head');
         head.append(node('h3', '', skillName(skill.id)), inShopPool ? iconStat('gold', catalogPrice(entry), '价格', 'codex-price') : node('span', 'codex-price', '商店外'));
         card.append(head);
-        const tagRow = node('div', 'offer-tag-row');
-        tagRow.append(skillIdentityPills(skill, true), node('span', 'tag', bandLabel(skill)), skillMetaBar(skill));
+        const tagRow = node('div', 'skill-card-tags offer-tag-row');
+        tagRow.append(skillIdentityPills(skill, true), node('span', 'tag', bandLabel(skill)));
         card.append(tagRow);
+        if (visMeta.scope === 'exclusive' && visMeta.ownerHeroName) {
+          card.append(node('p', 'tag offer-owner-line', visMeta.ownerHeroName));
+        }
+        card.append(skillMetaBar(skill));
         const badges = this.statusBadgesRow(skill);
         if (badges) card.append(badges);
         const foot = node('p', 'codex-foot');
@@ -2126,9 +2152,9 @@ export class App {
         if (skill.prerequisite) foot.append(node('span', 'codex-pre', `前置：${skillName(skill.prerequisite)}`));
         foot.append(node('span', 'card-detail-hint', '点看详情'));
         card.append(foot);
-        card.onclick = () => this.openSkillDetailModal(skill);
+        card.onclick = () => this.openSkillDetailModal(skill, visMeta.ownerHeroId ?? undefined);
         card.onkeydown = (event) => {
-          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.openSkillDetailModal(skill); }
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.openSkillDetailModal(skill, visMeta.ownerHeroId ?? undefined); }
         };
         return card;
       });

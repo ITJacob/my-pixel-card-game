@@ -58,7 +58,7 @@ const EFFECT_CN = {
   damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态挂载',
   gauge_shift: '量表', heal: '治疗', shield: '护盾', reflect_dmg: '反震', detonate_category: '类别引爆',
   spread_status: '传染', amplify_stacks: '催化', self_damage: '自损', cadence_shift: '节拍', leap: '跃迁',
-  cleanse: '净化', strip: '驱散', summon: '召唤', detonate_summon: '引爆召唤物',
+  cleanse: '净化', strip: '驱散', summon: '召唤', detonate_summon: '引爆召唤物', settle_bank: '贴现清算', switch_stance: '切换姿态',
 };
 
 const STACK_POLICY_CN = {
@@ -106,6 +106,7 @@ const HERO_SUMMARY = {
   h19A: '后排双域阵地法师（全池首位持续生效真格域英雄，收官格域图鉴 5/5 全部实装）：天赋点炉开场在目标脚下铺设持续 12 拍的「灼蚀格域」（每 4 拍造成 10 点持续伤害，不反伤、不惊醒沉睡）；L2 幕间庇护在最危队友周围铺设持续 12 拍的「庇护格域」（每 4 拍为圈内友方回复 12 点生命，受重伤减半）并拉条 +12、回能 +1；L3 聚光留客对灼蚀圈内敌人造成 24 点伤害并施加围困与重伤；L4 谢幕焚场在双域齐开或敌方吟唱时环爆 26 伤（重伤 +12）并为最危队友套 28 点护盾。',
   h01A: '前排爆裂护盾反炸承伤手（全池首位「破盾反炸」机制英雄）：天赋渡灯脆盾在自身无盾时打 14 伤并自套 22 点爆裂脆盾（被伤害击破时反震周围 1 格至多 3 敌 16 伤并推条 -10）；L2 渡口护持给最危队友套 24 点爆裂盾并拉条 +15、回能 +1；L3 催渡逼战打 24 伤挂 6 拍嘲讽逼敌破盾并附 6 拍碎甲；L4 黄昏渡命救最低血队友套 6 拍锁血不死、34 点震晕爆裂盾（破盾反震 24 伤并眩晕 3 拍）与拉条 +20。',
   h09A: '后排蓄伤延时清算师（全池首位「期票记账」机制英雄）：天赋签发期票打 12 伤并贴 8 拍期票（全队直伤共同记账封顶 160，到期按 40% 无视护盾清算，被净化则作废）；L2 复利加码给自身挂迅捷与强击（+25%）、给最危队友挂迅捷并自拉条 +15 回能 +1；L3 重笔入账轰出 28 点直伤灌满账单并挂 6 拍迟缓；L4 到期贴现公开吟唱 1 拍，提前按 26 + 60% 无视护盾清算并清空旧票、推条 -15。',
+  h17A: '前排双姿态切换战士（全池首位互斥姿态切换与正午强控裁决英雄）：天赋双契启誓在无姿态时切入「静谧姿态」（不可驱散，受直接伤害降低 25%），静谧期翻进「狂怒姿态」（不可驱散，造伤与承伤均提高 35%）并立刻获得能量 +2、量表 +20，狂怒且血量低于 65% 时撤回静谧并套 18 点护盾；L2 静谧公证在静谧期或低于 70% 血时给自己套 26 点盾、给最危队友套 20 点盾并附 6 拍免控护膜；L3 狂怒誓斩在狂怒期挥出目标及身后 2 格扇面重斩（至多 3 敌），每人 20 基础伤（狂怒实战 27 点）、退条 -12 并挂 6 拍重伤；L4 正午裁决在正午或炼狱打出 46 基础伤（狂怒 62 点）与 4 拍眩晕，或在狂怒期打出 34 基础伤（狂怒 46 点），结算后主动切回静谧姿态并抬盾收刀。',
 };
 
 const FORBIDDEN_TERMS = [
@@ -296,6 +297,15 @@ function createBuilderHelpers(src) {
           step: `驱散 ${effect.count ?? 1}项`,
         };
       }
+      case 'settle_bank':
+        return {
+          text: `提前清算「期票记账」，造成 ${effect.baseDmg ?? 0} 点无视护盾伤害（若带期票再追加已蓄伤害 ${effect.bankPct ?? 60}% 并清空期票）${scopeNote}`,
+          step: `贴现 ${effect.baseDmg ?? 0}`,
+        };
+      case 'switch_stance': {
+        const stanceLabel = effect.stance === 'fury' ? '狂怒姿态' : '静谧姿态';
+        return { text: `切换至「${stanceLabel}」${scopeNote}`, step: `切·${effect.stance === 'fury' ? '狂怒' : '静谧'}` };
+      }
       default:
         return { text: '执行封闭效果', step: '效果' };
     }
@@ -303,9 +313,10 @@ function createBuilderHelpers(src) {
 
   function buildSkillCopy(skill) {
     const batch = targeting.resolveBatch(skill);
-    const rendered = skill.effects.map((effect) => compactEffect(effect, skill, batch));
-    const playerDesc = describe.describeSkill(skill);
     const allEffects = [...skill.effects, ...(skill.branches ?? []).flatMap((b) => b.effects ?? [])];
+    const sourceEffects = skill.effects.length ? skill.effects : allEffects;
+    const rendered = sourceEffects.map((effect) => compactEffect(effect, skill, batch));
+    const playerDesc = describe.describeSkill(skill);
     const firstDamage = allEffects.find((effect) => effect.type === 'damage');
     const firstStrip = allEffects.find((effect) => effect.type === 'strip' && (effect.baseDmg ?? 0) > 0);
     const detonate = allEffects.find((effect) => effect.type === 'detonate_category');
@@ -587,9 +598,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 97, `skills=${payload.skills.length} (expected 97)`);
-  assert(payload.meta.shopSkillCount === 66 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 66 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 19, 'mvpHeroes must be 19');
+  assert(payload.skills.length === 100, `skills=${payload.skills.length} (expected 100)`);
+  assert(payload.meta.shopSkillCount === 69 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 69 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 20, 'mvpHeroes must be 20');
   assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -602,7 +613,7 @@ function runSelfChecks(payload, content) {
   }
   assert(payload.statuses.length === 6, 'statuses must be 6 active autonomous StatusDefs');
   assert(payload.statuses.filter((s) => s.mvpImplemented).length === 6, '6 active MVP statuses expected');
-  assert(payload.ruleStatuses.length === 24, `ruleStatuses=${payload.ruleStatuses.length} (expected 24)`);
+  assert(payload.ruleStatuses.length === 26, `ruleStatuses=${payload.ruleStatuses.length} (expected 26)`);
   assert(payload.zones.length === 5, `zones=${payload.zones.length} (expected 5)`);
   assert(payload.zones.filter((z) => z.implemented).length === 5, '5 implemented zones expected');
   for (const rs of payload.ruleStatuses) {

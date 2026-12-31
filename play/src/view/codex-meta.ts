@@ -332,6 +332,28 @@ const RULE_STATUS_TEMPLATES: readonly RuleStatusTemplate[] = [
     summary: '巨兽变身到期后的休整限制，持续期间无法再次变身。',
     detail: '形态冷却限制标记：当「巨兽变身」持续 18 拍到期退回常态时自动挂载 10 拍，并同步回复能量；期间无法再次触发变身，且不可被净化或驱散。',
   },
+  {
+    id: 'rule_stance_fury',
+    category: 'stance_fury',
+    name: '狂怒姿态',
+    group: 'special',
+    stackText: '上限 1 层（与静谧互斥）',
+    durationText: '持续至切换姿态',
+    dispelText: '不可净化 / 不可驱散',
+    summary: '进攻契约姿态：非反伤直接伤害造伤与承伤均提高 35%。',
+    detail: '双契姿态（攻势）：持有期间造成的非反伤直接伤害提高 35%，同时受到的非反伤直接伤害也提高 35%；与「静谧姿态」互斥，切换时自动顶替旧姿态，且不可被净化或驱散。',
+  },
+  {
+    id: 'rule_stance_calm',
+    category: 'stance_calm',
+    name: '静谧姿态',
+    group: 'special',
+    stackText: '上限 1 层（与狂怒互斥）',
+    durationText: '持续至切换姿态',
+    dispelText: '不可净化 / 不可驱散',
+    summary: '防守契约姿态：受非反伤直接伤害降低 25%；切入狂怒时能量 +2、量表 +20。',
+    detail: '双契姿态（守势）：持有期间受到的非反伤直接伤害降低 25%；由「静谧姿态」切换至「狂怒姿态」时，立即获得能量 +2 与量表 +20；与「狂怒姿态」互斥，且不可被净化或驱散。',
+  },
 ];
 
 interface ZoneTemplate {
@@ -498,6 +520,9 @@ function collectEffectUsage(
       break;
     case 'settle_bank':
       pushUnique(catReads, 'debt_bank', skillLabel);
+      break;
+    case 'switch_stance':
+      pushUnique(catWrites, effect.stance === 'fury' ? 'stance_fury' : 'stance_calm', skillLabel);
       break;
     case 'hex_zone':
       pushUnique(zoneWrites, effect.zoneKind ?? 'hunt', skillLabel);

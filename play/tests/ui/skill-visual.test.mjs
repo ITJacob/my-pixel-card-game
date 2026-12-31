@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { MVP_HEROES, skillById } from '../../.test-dist/sim/content/index.js';
-import { skillVisualMeta } from '../../.test-dist/ui/skill-visual.js';
+import { FACTION_EMBLEM_KEYS, factionEmblemSvg, skillVisualMeta } from '../../.test-dist/ui/skill-visual.js';
 
-test('skillVisualMeta distinguishes L0/L1/L2/L3/L4 tiers and exclusive vs generic scope with hero owner colors', () => {
+test('skillVisualMeta reports tier, scope, ownerHeroName, and ownerFaction without hero color tinting', () => {
   const h09 = MVP_HEROES.h09A;
   const talentMeta = skillVisualMeta(h09.talent);
   assert.equal(talentMeta.tier, 'l0');
@@ -12,20 +12,14 @@ test('skillVisualMeta distinguishes L0/L1/L2/L3/L4 tiers and exclusive vs generi
   assert.equal(talentMeta.scope, 'exclusive');
   assert.equal(talentMeta.scopeLabel, '专属');
   assert.equal(talentMeta.ownerHeroId, 'h09A');
-  assert.equal(talentMeta.ownerColorHex, '#9c8432');
+  assert.equal(talentMeta.ownerHeroName, '时空行商·期票');
+  assert.equal(talentMeta.ownerFaction, '派系·肆');
 
-  const l2Meta = skillVisualMeta(h09.chain[0]);
-  assert.equal(l2Meta.tier, 'l2');
-  assert.equal(l2Meta.scope, 'exclusive');
-  assert.equal(l2Meta.ownerColorHex, '#9c8432');
-
-  const l3Meta = skillVisualMeta(h09.chain[1]);
-  assert.equal(l3Meta.tier, 'l3');
-  assert.equal(l3Meta.scope, 'exclusive');
-
-  const l4Meta = skillVisualMeta(h09.chain[2]);
+  const h17 = MVP_HEROES.h17A;
+  const l4Meta = skillVisualMeta(h17.chain[2]);
   assert.equal(l4Meta.tier, 'l4');
   assert.equal(l4Meta.scope, 'exclusive');
+  assert.equal(l4Meta.ownerFaction, '派系·捌');
   assert.match(l4Meta.cardClass, /skill-tier-l4/);
   assert.match(l4Meta.cardClass, /skill-scope-exclusive/);
 
@@ -34,7 +28,8 @@ test('skillVisualMeta distinguishes L0/L1/L2/L3/L4 tiers and exclusive vs generi
   assert.equal(genericL1.scope, 'generic');
   assert.equal(genericL1.scopeLabel, '通用');
   assert.equal(genericL1.ownerHeroId, null);
-  assert.equal(genericL1.ownerColorHex, null);
+  assert.equal(genericL1.ownerHeroName, null);
+  assert.equal(genericL1.ownerFaction, null);
 
   const genericL2 = skillVisualMeta(skillById('sk_l1_charge'));
   assert.equal(genericL2.tier, 'l2');
@@ -45,7 +40,16 @@ test('skillVisualMeta distinguishes L0/L1/L2/L3/L4 tiers and exclusive vs generi
   assert.equal(genericL3.scope, 'generic');
 });
 
-test('styles.css defines distinct visual rules for L0-L4 tiers and exclusive vs generic scope with reduced-motion fallback', () => {
+test('factionEmblemSvg covers all 9 factions with valid inline SVG markup', () => {
+  assert.equal(FACTION_EMBLEM_KEYS.length, 9);
+  for (const faction of ['派系·壹', '派系·贰', '派系·叁', '派系·肆', '派系·伍', '派系·陆', '派系·柒', '派系·捌', '派系·玖']) {
+    const svg = factionEmblemSvg(faction);
+    assert.ok(svg && svg.startsWith('<svg ') && svg.endsWith('</svg>'), `missing SVG emblem for ${faction}`);
+  }
+  assert.equal(factionEmblemSvg('不存在的派系'), null);
+});
+
+test('styles.css and app.ts unify hero/skill cards with faction watermarks and remove owner color tint bars', () => {
   const css = fs.readFileSync('src/styles.css', 'utf8');
   for (const selector of [
     '.skill-id-pills',
@@ -56,13 +60,26 @@ test('styles.css defines distinct visual rules for L0-L4 tiers and exclusive vs 
     '.skill-tier-pill.tier-l4',
     '.skill-scope-pill.scope-exclusive',
     '.skill-scope-pill.scope-generic',
-    '.skill-visual.skill-tier-l0',
-    '.skill-visual.skill-tier-l4',
-    '.skill-visual.skill-scope-exclusive',
-    '.skill-visual.skill-scope-generic',
+    '.game-hero-card',
+    '.game-skill-card',
+    '.card-faction-watermark',
+    '.faction-pill',
+    '.skill-card-head',
+    '.skill-card-tags',
+    '.offer-talent-chip',
     '@keyframes skill-l4-sheen',
   ]) {
     assert.ok(css.includes(selector), `missing CSS rule: ${selector}`);
   }
+  assert.ok(!css.includes('--skill-owner-color'), 'hero owner color tinting variable must be removed');
   assert.match(css, /prefers-reduced-motion[\s\S]*\.skill-visual\.skill-tier-l4/);
+
+  const appSrc = fs.readFileSync('src/ui/app.ts', 'utf8');
+  assert.match(appSrc, /applyFactionWatermark\(card, hero\.faction\)/);
+  assert.match(appSrc, /applyFactionWatermark\(card, options\.faction\)/);
+  assert.match(appSrc, /applyFactionWatermark\(card, hero\?\.faction\)/);
+  assert.match(appSrc, /applyFactionWatermark\(card, heroDef\.faction\)/);
+  assert.match(appSrc, /unitSkillButton\('天赋', skillName\(hero\.talent\.id\), .* 'is-talent', hero\.talent\)/);
+  assert.match(appSrc, /unitSkillButton\(levelLabel\(chainSkill\), skillName\(chainSkill\.id\), .* '', chainSkill\)/);
+  assert.match(appSrc, /unitStatsBar\(\{ hp: hero\.hp, atk: hero\.atk, rate: hero\.rate, range: hero\.range, line: hero\.line \}\)/);
 });

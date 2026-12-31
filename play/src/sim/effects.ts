@@ -125,11 +125,14 @@ export function dealDamage(
   const weakMult = !passiveDmg && getStacks(attacker, 'weaken') > 0 ? 0.75 : 1;
   const empowerMult = !passiveDmg && getStacks(attacker, 'empower') > 0 ? 1.25 : 1;
   const guardMult = !passiveDmg && getStacks(victim, 'guard') > 0 ? 0.75 : 1;
+  const furyDealMult = !passiveDmg && getStacks(attacker, 'stance_fury') > 0 ? 1.35 : 1;
+  const furyTakeMult = !passiveDmg && getStacks(victim, 'stance_fury') > 0 ? 1.35 : 1;
+  const calmTakeMult = !passiveDmg && getStacks(victim, 'stance_calm') > 0 ? 0.75 : 1;
   const brittleBonus = !passiveDmg && getStacks(victim, 'brittle') > 0 ? 4 : 0;
   const wakeSleep = !passiveDmg && damage > 0 && getStacks(victim, 'sleep') > 0 && !battle.wokenThisTick.has(victim.id);
   const wakeBonus = wakeSleep ? SLEEP_WAKE_BONUS : 0;
   if (wakeSleep) battle.wokenThisTick.add(victim.id);
-  const scaled = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult * weakMult * empowerMult * guardMult)) + brittleBonus + wakeBonus : damage;
+  const scaled = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult * weakMult * empowerMult * guardMult * furyDealMult * furyTakeMult * calmTakeMult)) + brittleBonus + wakeBonus : damage;
   const morphBlock = !passiveDmg && getStacks(victim, 'morph') > 0 ? MORPH_BLOCK : 0;
   const applied = scaled > 0 ? Math.max(1, scaled - morphBlock) : scaled;
   if (battle.ward?.active && victim.team === 1) {
@@ -779,6 +782,31 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
       data: { radius: useRadius, hitCount: targets.length },
     });
     emit(battle, { type: 'UnitDown', unitId: chosen.id, team: chosen.team, reason: '过载自爆' });
+  } else if (effect.type === 'switch_stance') {
+    if (!target.alive) return;
+    const nextStance = effect.stance === 'fury' ? 'fury' : 'calm';
+    const nextCategory = nextStance === 'fury' ? 'stance_fury' : 'stance_calm';
+    const hadCalm = getStacks(target, 'stance_calm') > 0;
+    const hadFury = getStacks(target, 'stance_fury') > 0;
+    target.statuses = target.statuses.filter((s) => s.category !== 'stance_fury' && s.category !== 'stance_calm');
+    mountLegacyMark(battle, target, nextCategory, 999, caster.id);
+    const leaveCalmBonus = hadCalm && nextStance === 'fury';
+    if (leaveCalmBonus) {
+      target.energy = Math.min(ENERGY_MAX, target.energy + 2);
+      target.gauge = Math.max(0, target.gauge + 20);
+    }
+    emit(battle, {
+      type: 'StanceSwitched',
+      unitId: target.id,
+      targetId: target.id,
+      team: target.team,
+      value: nextStance === 'fury' ? 1 : 0,
+      data: {
+        stance: nextStance,
+        from: hadCalm ? 'calm' : hadFury ? 'fury' : 'none',
+        leaveCalmBonus,
+      },
+    });
   }
 }
 

@@ -90,6 +90,12 @@ function ledgerPoints(): number[] {
   ];
 }
 
+function pillarPoints(): number[] {
+  return [
+    -14, -18, 0, -23, 14, -18, 11, -13, 11, 10, 17, 15, 17, 19, -17, 19, -17, 15, -11, 10, -11, -13,
+  ];
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -173,6 +179,7 @@ export class UnitView {
       else if (shape === 'stage') this.body.poly(stagePoints()).fill(color);
       else if (shape === 'lantern') this.body.poly(lanternPoints()).fill(color);
       else if (shape === 'ledger') this.body.poly(ledgerPoints()).fill(color);
+      else if (shape === 'pillar') this.body.poly(pillarPoints()).fill(color);
       else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
       this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
       this.body.scale.set(this.unit.isSummon ? 0.78 : 1);
@@ -208,6 +215,7 @@ export class UnitView {
     if (shape === 'stage') return stagePoints();
     if (shape === 'lantern') return lanternPoints();
     if (shape === 'ledger') return ledgerPoints();
+    if (shape === 'pillar') return pillarPoints();
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 

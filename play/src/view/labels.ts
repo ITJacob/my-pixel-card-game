@@ -14,7 +14,7 @@ const EFFECT_NAMES: Record<string, string> = {
   damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态',
   gauge_shift: '量表', heal: '治疗', shield: '护盾', reflect_dmg: '反震', detonate_category: '引爆',
   spread_status: '传染', amplify_stacks: '催化', self_damage: '自损', cadence_shift: '节拍', leap: '跃迁',
-  cleanse: '净化', strip: '驱散', summon: '召唤', detonate_summon: '引爆召唤物', settle_bank: '贴现清算',
+  cleanse: '净化', strip: '驱散', summon: '召唤', detonate_summon: '引爆召唤物', settle_bank: '贴现清算', switch_stance: '切换姿态',
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -42,6 +42,8 @@ export const CATEGORY_LABELS: Record<string, string> = {
   taunt: '嘲讽',
   wound: '重伤',
   debt_bank: '期票记账',
+  stance_fury: '狂怒姿态',
+  stance_calm: '静谧姿态',
   cover: '援护',
   undying: '锁血不死',
   dawn: '预服药',
@@ -101,6 +103,8 @@ const CATEGORY_HINTS: Record<string, string> = {
   taunt: '嘲讽：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻',
   wound: '重伤：持有期间受到的所有回血效果治疗量减半',
   debt_bank: '期票记账：记录期间承受的敌方直接伤害（默认封顶 160 点），到期按比例无视护盾清算，被净化则直接作废',
+  stance_fury: '狂怒姿态（不可驱散、与静谧互斥）：非反伤直接伤害造伤与承伤均提高 35%',
+  stance_calm: '静谧姿态（不可驱散、与狂怒互斥）：受非反伤直接伤害降低 25%；由静谧切入狂怒时能量 +2、量表 +20',
   cover: '援护：所受直接伤害的 50% 转由存活的守护者代为承受',
   undying: '锁血不死：持有期间生命最低锁在 1 点、不会阵亡',
   vulnerable: '易伤：持有期间受到的非反伤伤害提高 25%',
@@ -526,6 +530,9 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       break;
     case 'strip':
       text = `剥离${effect.stripShield ? '护盾与' : ''}正面增益至多 ${effect.count ?? 1} 项${effect.baseDmg ? `并造成 ${effect.baseDmg} 伤` : ''}`;
+      break;
+    case 'switch_stance':
+      text = `切换至「${effect.stance === 'fury' ? '狂怒姿态' : '静谧姿态'}」`;
       break;
     default:
       text = EFFECT_NAMES[effect.type] ?? '技能效果';

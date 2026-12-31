@@ -23,8 +23,8 @@ function dummy(id, col, row, hp = 500, atk = 0, lineIdx = 0, skills = [null, nul
 }
 
 test('L07/L08/L09 literals, describeSkill, standalone L2/L1 shop pricing and catalog counts (67/36/31/26)', () => {
-  assert.equal(CODEX_CATALOG.length, 97);
-  assert.equal(PLAYABLE_CATALOG.length, 66);
+  assert.equal(CODEX_CATALOG.length, 100);
+  assert.equal(PLAYABLE_CATALOG.length, 69);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
   assert.equal(STATUS_LIST.length, 6);
 
