@@ -51,9 +51,18 @@ function applyResolvedDamage(
   isReflect: boolean,
   isDot: boolean,
   pierceShield = false,
+  isDerived = false,
 ): number {
   if (!target.alive) return 0;
   const passiveDmg = isReflect || isDot;
+  if (!passiveDmg && !isDerived && amount > 0 && attacker.team !== target.team) {
+    for (const st of target.statuses) {
+      if (st.remain > 0 && st.category === 'debt_bank') {
+        const cap = st.bankMax ?? 160;
+        st.bankedDmg = Math.min(cap, (st.bankedDmg ?? 0) + amount);
+      }
+    }
+  }
   let hpDamage = amount;
   let absorbed = 0;
   if (!pierceShield && hpDamage > 0 && target.shields.length > 0) {
@@ -138,17 +147,17 @@ export function dealDamage(
     if (guardian?.alive && guardian !== victim && guardian.team === victim.team) {
       const redirected = Math.floor(applied / 2);
       if (redirected > 0) {
-        const selfTaken = applyResolvedDamage(battle, attacker, victim, applied - redirected, false, false, pierceShield);
+        const selfTaken = applyResolvedDamage(battle, attacker, victim, applied - redirected, false, false, pierceShield, isDerived);
         emit(battle, {
           type: 'DamageRedirected', unitId: victim.id, targetId: guardian.id, team: victim.team, value: redirected,
           data: { attackerId: attacker.id },
         });
-        const guardTaken = applyResolvedDamage(battle, attacker, guardian, redirected, false, false, pierceShield);
+        const guardTaken = applyResolvedDamage(battle, attacker, guardian, redirected, false, false, pierceShield, isDerived);
         return selfTaken + guardTaken;
       }
     }
   }
-  return applyResolvedDamage(battle, attacker, victim, applied, isReflect, isDot, pierceShield);
+  return applyResolvedDamage(battle, attacker, victim, applied, isReflect, isDot, pierceShield, isDerived);
 }
 
 type DisplacePlan =
@@ -432,7 +441,10 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
   } else if (effect.type === 'mark') {
     const markCategory = effect.category ?? 'mark';
     if (consumeImmuneIfDebuff(battle, caster, target, markCategory)) return;
-    mountLegacyMark(battle, target, markCategory, effect.ticks ?? 1, caster.id);
+    mountLegacyMark(battle, target, markCategory, effect.ticks ?? 1, caster.id, {
+      ...(effect.bankPct !== undefined ? { bankPct: effect.bankPct } : {}),
+      ...(effect.bankMax !== undefined ? { bankMax: effect.bankMax } : {}),
+    });
     if (markCategory === 'taunt' && caster.alive && caster.team !== target.team) {
       target.targetId = caster.id;
       interruptUnitCasts(battle, target, '被嘲讽打断');
@@ -534,6 +546,25 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
     }
   } else if (effect.type === 'reflect_dmg') {
     dealDamage(battle, caster, target, effect.amount ?? effect.dmg ?? 0, true);
+  } else if (effect.type === 'settle_bank') {
+    const st = target.statuses.find((s) => s.remain > 0 && s.category === 'debt_bank');
+    const banked = st?.bankedDmg ?? 0;
+    const pct = effect.bankPct ?? st?.bankPct ?? 60;
+    const bonus = st ? Math.round(banked * pct / 100) : 0;
+    if (st) {
+      target.statuses = target.statuses.filter((s) => s !== st);
+      emit(battle, {
+        type: 'StatusExpired', unitId: target.id, team: target.team, value: st.stacks,
+        data: { statusId: st.id },
+      });
+    }
+    const total = (effect.baseDmg ?? 0) + bonus;
+    const dealt = total > 0 ? dealDamage(battle, caster, target, total, true, false, true, true) : 0;
+    if (pending.actionEvent) pending.actionEvent.value = (pending.actionEvent.value ?? 0) + dealt;
+    emit(battle, {
+      type: 'DebtSettled', unitId: caster.id, targetId: target.id, team: caster.team, value: dealt,
+      data: { banked, pct, early: true },
+    });
   } else if (effect.type === 'cleanse') {
     if (isDying(battle, target)) return;
     const maxCleanse = Math.max(1, effect.count ?? 1);
@@ -884,6 +915,21 @@ export function flushShieldBreaks(battle: Battle): void {
   }
 }
 
+export function flushBankPayouts(battle: Battle): void {
+  const items = battle.pendingBankPayouts.splice(0);
+  for (const item of items) {
+    const target = unitById(battle, item.targetId);
+    if (!target?.alive || isDying(battle, target) || item.amount <= 0) continue;
+    const source = unitById(battle, item.sourceId) ?? battle.units.find((u) => u.team !== target.team);
+    if (!source) continue;
+    const dealt = dealDamage(battle, source, target, item.amount, true, false, true, true);
+    emit(battle, {
+      type: 'DebtSettled', unitId: source.id, targetId: target.id, team: source.team, value: dealt,
+      data: { early: false },
+    });
+  }
+}
+
 function flushWoken(battle: Battle): void {
   if (battle.wokenThisTick.size === 0) return;
   for (const unitId of battle.wokenThisTick) {
@@ -905,6 +951,7 @@ export function flushEffects(battle: Battle): void {
   for (let i = 0; i < pendings.length; i++) applyNonDamage(battle, pendings[i], plans[i]);
   flushConduits(battle);
   flushShieldBreaks(battle);
+  flushBankPayouts(battle);
   flushWoken(battle);
   flushStripShields(battle);
   flushClearStatuses(battle);

@@ -14,7 +14,7 @@ const EFFECT_NAMES: Record<string, string> = {
   damage: '伤害', displace: '位移', hex_zone: '格域', mark: '标记', mount_status: '状态',
   gauge_shift: '量表', heal: '治疗', shield: '护盾', reflect_dmg: '反震', detonate_category: '引爆',
   spread_status: '传染', amplify_stacks: '催化', self_damage: '自损', cadence_shift: '节拍', leap: '跃迁',
-  cleanse: '净化', strip: '驱散', summon: '召唤', detonate_summon: '引爆召唤物',
+  cleanse: '净化', strip: '驱散', summon: '召唤', detonate_summon: '引爆召唤物', settle_bank: '贴现清算',
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -41,6 +41,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   brittle: '碎甲',
   taunt: '嘲讽',
   wound: '重伤',
+  debt_bank: '期票记账',
   cover: '援护',
   undying: '锁血不死',
   dawn: '预服药',
@@ -99,6 +100,7 @@ const CATEGORY_HINTS: Record<string, string> = {
   sleep: '沉睡：打断吟唱，禁移禁攻，受非反伤非持续直接伤害立即惊醒并额外 +12 点伤害（毒伤与反伤不惊醒）',
   taunt: '嘲讽：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻',
   wound: '重伤：持有期间受到的所有回血效果治疗量减半',
+  debt_bank: '期票记账：记录期间承受的敌方直接伤害（默认封顶 160 点），到期按比例无视护盾清算，被净化则直接作废',
   cover: '援护：所受直接伤害的 50% 转由存活的守护者代为承受',
   undying: '锁血不死：持有期间生命最低锁在 1 点、不会阵亡',
   vulnerable: '易伤：持有期间受到的非反伤伤害提高 25%',
@@ -157,6 +159,7 @@ const STRING_WHEN_LABELS: Record<string, string> = {
   adjacent_ally_count: '自身周围 1 格内有队友',
   self_summon_below: '自身存活召唤物不足上限',
   self_summon_at: '自身存活召唤物达标',
+  banked_at: '目标期票已蓄伤达标',
   chance: '概率条件恒不触发',
 };
 
@@ -208,6 +211,7 @@ const REASON_LABELS: Record<string, string> = {
   adjacent_ally_count: '自身周围 1 格内有队友',
   self_summon_below: '自身存活召唤物不足上限',
   self_summon_at: '自身存活召唤物达标',
+  banked_at: '目标期票已蓄伤达标',
 };
 
 export function bandLabel(skill: SkillDef): string {
@@ -342,6 +346,7 @@ export function predicateSummary(when: SkillDef['when']): string {
     case 'adjacent_ally_count': return `自身周围 1 格内至少有 ${when.min ?? 1} 名队友`;
     case 'self_summon_below': return `自身存活召唤物少于 ${when.max ?? 2} 台`;
     case 'self_summon_at': return `自身存活召唤物不少于 ${when.min ?? 1} 台`;
+    case 'banked_at': return `目标「期票记账」已蓄伤达到 ${when.min ?? 20} 点`;
     case 'phase_is': {
       const raw = when.phase ?? when.value;
       if (raw === 'dawn') return '当前是黎明';

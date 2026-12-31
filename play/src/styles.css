@@ -1998,8 +1998,140 @@ h1, h2, h3, p { margin-top: 0; }
   .game-window-loadout .empty-slot-hint { font-size: .64rem; }
 }
 
+/* ===== 技能层级（L0–L4）与专属/通用一眼识别特效 ===== */
+@keyframes skill-l4-sheen {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.skill-id-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: .22rem;
+  flex: 0 0 auto;
+  vertical-align: middle;
+}
+.skill-id-pills.is-compact { gap: .16rem; }
+
+.skill-tier-pill,
+.skill-scope-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .68rem;
+  font-weight: 800;
+  line-height: 1.1;
+  padding: .1rem .34rem;
+  border-radius: 5px;
+  border: 1.5px solid #282720;
+  white-space: nowrap;
+  letter-spacing: .01em;
+}
+.skill-id-pills.is-compact .skill-tier-pill,
+.skill-id-pills.is-compact .skill-scope-pill {
+  font-size: .6rem;
+  padding: .07rem .26rem;
+  border-width: 1px;
+}
+
+.skill-tier-pill.tier-l0 { background: #356d63; color: #fffaf0; border-color: #20443e; }
+.skill-tier-pill.tier-l1 { background: #ede5d4; color: #544d40; border-color: #8c8270; }
+.skill-tier-pill.tier-l2 { background: #cfe6dc; color: #1f5443; border-color: #2f7a63; }
+.skill-tier-pill.tier-l3 { background: #ddd6f0; color: #3d2f72; border-color: #594898; }
+.skill-tier-pill.tier-l4 {
+  background: linear-gradient(135deg, #f0c259, #d48c20);
+  color: #362003;
+  border-color: #7d4e09;
+  box-shadow: 0 0 0 1px rgba(240, 194, 89, .45);
+}
+
+.skill-scope-pill.scope-exclusive {
+  background: var(--skill-owner-color, #9c6a24);
+  color: #fffaf0;
+  border-color: rgba(40, 39, 32, .55);
+}
+.skill-scope-pill.scope-generic {
+  background: rgba(255, 250, 240, .82);
+  color: #635b4c;
+  border: 1.5px dashed #8f8675;
+}
+
+.modal-skill-id-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-bottom: .18rem;
+}
+.modal-slot-left {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .3rem;
+}
+
+.skill-visual {
+  position: relative;
+  overflow: hidden;
+}
+.skill-visual.skill-tier-l0 {
+  border-color: #356d63;
+  background: linear-gradient(180deg, #f1f7f3 0%, #e4efe8 100%);
+}
+.skill-visual.skill-tier-l1 {
+  border-color: #8c8270;
+  background: #fbf7ec;
+}
+.skill-visual.skill-tier-l2 {
+  border-color: #2f7a63;
+  background: linear-gradient(180deg, #f5fbf8 0%, #e9f3ee 100%);
+  box-shadow: inset 0 2px 0 rgba(47, 122, 99, .32);
+}
+.skill-visual.skill-tier-l3 {
+  border-color: #594898;
+  background: linear-gradient(180deg, #f7f4fc 0%, #ece7f6 100%);
+  box-shadow: inset 0 2px 0 rgba(89, 72, 152, .38), 0 0 0 1px rgba(89, 72, 152, .16);
+}
+.skill-visual.skill-tier-l4 {
+  border-color: #b87818;
+  background: linear-gradient(125deg, #fff6df 0%, #fae6b4 48%, #fff7e2 100%);
+  background-size: 200% 200%;
+  box-shadow: 0 0 0 1.5px rgba(212, 154, 55, .55), 0 2px 10px rgba(184, 120, 24, .26);
+  animation: skill-l4-sheen 5s ease-in-out infinite;
+}
+
+.skill-visual.skill-scope-exclusive {
+  border-left: 4px solid var(--skill-owner-color, #b87818);
+}
+.skill-visual.skill-scope-exclusive::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  background: linear-gradient(225deg, var(--skill-owner-color, #b87818) 50%, transparent 50%);
+  opacity: .55;
+  pointer-events: none;
+}
+.skill-visual.skill-scope-generic {
+  border-left: 3px dashed #9b9180;
+}
+
+.unit-skill-btn.skill-visual {
+  gap: .2rem;
+}
+.unit-skill-btn.skill-visual .skill-id-pills {
+  margin-left: auto;
+}
+.unit-skill-btn.skill-visual.skill-scope-exclusive::after {
+  width: 7px;
+  height: 7px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .game-float-window,
   .game-bottom-nav { transition-duration: .01ms; }
-  .orientation-phone-icon { animation: none; }
+  .orientation-phone-icon,
+  .skill-visual.skill-tier-l4 { animation: none; }
 }

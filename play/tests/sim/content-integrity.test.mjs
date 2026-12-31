@@ -12,7 +12,7 @@ const EFFECT_TYPES = new Set([
   'damage', 'displace', 'hex_zone', 'mark', 'mount_status',
   'gauge_shift', 'heal', 'shield', 'reflect_dmg', 'detonate_category',
   'spread_status', 'amplify_stacks', 'self_damage', 'cadence_shift', 'leap',
-  'cleanse', 'strip', 'summon', 'detonate_summon',
+  'cleanse', 'strip', 'summon', 'detonate_summon', 'settle_bank',
 ]);
 
 test('catalog assets have unique ids, valid prerequisites, closed effect/band fields and complete describe', () => {

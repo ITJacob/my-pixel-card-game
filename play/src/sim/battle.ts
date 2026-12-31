@@ -97,7 +97,7 @@ export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
     occ: new Set(units.map((unit) => cellKey(unit.col, unit.row))), zones: [], log: [], ended: null,
     flip: setup.flip ?? false, killMode: setup.killMode ?? 'deferred',
     immediateEffects: setup.immediateEffects ?? false,
-    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], pendingStripShields: [], pendingConduits: [], pendingShieldBreaks: [], conduitFiredThisTick: new Set(), wokenThisTick: new Set(), casts: [],
+    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], pendingStripShields: [], pendingConduits: [], pendingShieldBreaks: [], pendingBankPayouts: [], conduitFiredThisTick: new Set(), wokenThisTick: new Set(), casts: [],
     consumedSinks: new Set(), deathAttackers: new Map(),
     ward: setup.enemyWard ? {
       active: true, breachCategory: setup.enemyWard.breachCategory, brokenTick: null, blockedHits: 0,
@@ -361,6 +361,16 @@ function processStatusBoundary(battle: Battle, order: Unit[]): void {
       }
       if (status.remain <= 0) {
         if (def?.trigger === 'on_expire') queueStatusTrigger(battle, unit.id, null, status.id, 'on_expire', status.stacks);
+        if (status.category === 'debt_bank' && unit.alive && unit.hp > 0 && !isPendingDeath(battle, unit.id)) {
+          const payout = Math.round((status.bankedDmg ?? 0) * (status.bankPct ?? 40) / 100);
+          if (payout > 0) {
+            battle.pendingBankPayouts.push({
+              targetId: unit.id,
+              sourceId: status.sourceId ?? '',
+              amount: payout,
+            });
+          }
+        }
         if (!status.used) battle.statusWaste++;
         emit(battle, {
           type: 'StatusExpired', unitId: unit.id, team: unit.team, value: status.stacks,
@@ -495,7 +505,7 @@ function settleBoundary(battle: Battle): void {
     flushEffects(battle);
     const died = processDeaths(battle);
     voidInvalidCasts(battle);
-    if (died === 0 && !battle.pendingTriggers.length && !battle.pendingEffects.length && !battle.pendingDeaths.length && !battle.pendingShieldBreaks.length) break;
+    if (died === 0 && !battle.pendingTriggers.length && !battle.pendingEffects.length && !battle.pendingDeaths.length && !battle.pendingShieldBreaks.length && !battle.pendingBankPayouts.length) break;
   }
   for (const unit of battle.units) syncCastingSlot(battle, unit);
 }

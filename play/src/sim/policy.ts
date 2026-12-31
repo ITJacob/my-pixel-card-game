@@ -354,6 +354,14 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
   adjacent_ally_count: ({ battle, unit, when }) => battle.units.filter((other) => (
     other.alive && other.team === unit.team && other !== unit && hexDist(other, unit) <= 1
   )).length >= (when?.min ?? 1),
+  banked_at: ({ target, when, trace }) => {
+    if (!targetSelectable(target)) return false;
+    const min = when?.min ?? 20;
+    const st = target.statuses.find((s) => s.remain > 0 && s.category === 'debt_bank' && (s.bankedDmg ?? 0) >= min);
+    if (!st) return false;
+    trace.statuses.add(st);
+    return true;
+  },
   chance: () => false,
 };
 

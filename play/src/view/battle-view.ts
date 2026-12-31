@@ -558,6 +558,9 @@ export class BattleView {
     } else if (event.type === 'ShieldBroken' && event.unitId) {
       const view = this.views.get(event.unitId);
       if (view) this.spawnFloat(view.x, view.y - 48, '破盾反炸!', PALETTE.gold);
+    } else if (event.type === 'DebtSettled' && event.targetId) {
+      const view = this.views.get(event.targetId);
+      if (view) this.spawnFloat(view.x, view.y - 50, '期票清算!', PALETTE.gold);
     } else if (event.type === 'WallSlam' && (event.value ?? 0) > 0) {
       const view = event.targetId ? this.views.get(event.targetId) : undefined;
       if (view) {

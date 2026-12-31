@@ -43,6 +43,8 @@ export interface MountOptions {
   category?: string;
   duration?: number;
   sourceId?: string;
+  bankPct?: number;
+  bankMax?: number;
 }
 
 function mountWithDef(battle: Battle, target: Unit, def: StatusDef, options: MountOptions = {}): StatusInstance | null {
@@ -76,6 +78,11 @@ function mountWithDef(battle: Battle, target: Unit, def: StatusDef, options: Mou
       used: false,
       mountedTick: battle.tick,
       ...(options.sourceId !== undefined ? { sourceId: options.sourceId } : {}),
+      ...(category === 'debt_bank' ? {
+        bankedDmg: 0,
+        bankPct: options.bankPct ?? 40,
+        bankMax: options.bankMax ?? 160,
+      } : {}),
     };
     target.statuses.push(instance);
   }
@@ -101,9 +108,22 @@ export function statusDefForMarkCategory(category: string): StatusDef | undefine
   return categoryMatch ?? idMatch;
 }
 
-export function mountLegacyMark(battle: Battle, target: Unit, category: string, ticks: number, sourceId?: string): StatusInstance | null {
+export function mountLegacyMark(
+  battle: Battle,
+  target: Unit,
+  category: string,
+  ticks: number,
+  sourceId?: string,
+  extra?: { bankPct?: number; bankMax?: number },
+): StatusInstance | null {
   const def = statusDefForMarkCategory(category);
-  const opts: MountOptions = { category, duration: ticks, ...(sourceId !== undefined ? { sourceId } : {}) };
+  const opts: MountOptions = {
+    category,
+    duration: ticks,
+    ...(sourceId !== undefined ? { sourceId } : {}),
+    ...(extra?.bankPct !== undefined ? { bankPct: extra.bankPct } : {}),
+    ...(extra?.bankMax !== undefined ? { bankMax: extra.bankMax } : {}),
+  };
   if (def) return mountWithDef(battle, target, def, opts);
   const fallback: StatusDef = {
     id: `legacy_mark_${category}`, category, duration: ticks, maxStacks: 1,

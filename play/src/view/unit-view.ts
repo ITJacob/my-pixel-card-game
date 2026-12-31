@@ -84,6 +84,12 @@ function lanternPoints(): number[] {
   ];
 }
 
+function ledgerPoints(): number[] {
+  return [
+    -17, -19, 13, -19, 19, -12, 19, 17, -17, 17,
+  ];
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -166,6 +172,7 @@ export class UnitView {
       else if (shape === 'scales') this.body.poly(scalesPoints()).fill(color);
       else if (shape === 'stage') this.body.poly(stagePoints()).fill(color);
       else if (shape === 'lantern') this.body.poly(lanternPoints()).fill(color);
+      else if (shape === 'ledger') this.body.poly(ledgerPoints()).fill(color);
       else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
       this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
       this.body.scale.set(this.unit.isSummon ? 0.78 : 1);
@@ -200,6 +207,7 @@ export class UnitView {
     if (shape === 'scales') return scalesPoints();
     if (shape === 'stage') return stagePoints();
     if (shape === 'lantern') return lanternPoints();
+    if (shape === 'ledger') return ledgerPoints();
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 

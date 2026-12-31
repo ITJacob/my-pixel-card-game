@@ -88,10 +88,10 @@ test('h08A full chain literals, describe text, stealth/disarm badges, visual pro
 
   assert.deepEqual(unitVisualProfile('h08A', 0, 0), { color: 0x465266, shape: 'chevron' });
 
-  assert.equal(CODEX_CATALOG.length, 94);
-  assert.equal(PLAYABLE_CATALOG.length, 63);
+  assert.equal(CODEX_CATALOG.length, 97);
+  assert.equal(PLAYABLE_CATALOG.length, 66);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 54);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 57);
   assert.equal(STATUS_LIST.length, 6);
 
   const run = createRun(808);

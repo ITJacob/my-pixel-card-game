@@ -37,7 +37,7 @@ export interface BatchSpec {
 export type EffectType = 'damage' | 'displace' | 'hex_zone' | 'mark' | 'mount_status'
   | 'gauge_shift' | 'heal' | 'reflect_dmg' | 'detonate_category' | 'shield'
   | 'spread_status' | 'amplify_stacks' | 'self_damage' | 'cadence_shift' | 'leap'
-  | 'cleanse' | 'strip' | 'summon' | 'detonate_summon';
+  | 'cleanse' | 'strip' | 'summon' | 'detonate_summon' | 'settle_bank';
 
 export interface ShieldOnBreak {
   dmg: number;
@@ -105,6 +105,8 @@ export interface Effect {
   markCategory?: string;
   markTicks?: number;
   onBreak?: ShieldOnBreak;
+  bankPct?: number;
+  bankMax?: number;
 }
 
 export type SubPhase = 'dawn' | 'morning' | 'noon' | 'dusk' | 'evening' | 'midnight';
@@ -119,7 +121,7 @@ export type PredicateType =
   | 'self_hp_below' | 'ally_hp_below' | 'has_ally_category' | 'ally_missing_category' | 'enemy_has_category'
   | 'self_has_shield' | 'cadence_at' | 'cadence_below' | 'has_far_enemy'
   | 'self_energy_at' | 'self_energy_below' | 'ally_has_debuff' | 'target_has_buff' | 'adjacent_ally_count'
-  | 'self_summon_below' | 'self_summon_at' | 'chance';
+  | 'self_summon_below' | 'self_summon_at' | 'banked_at' | 'chance';
 
 interface PredicateFields {
   window?: number;
@@ -253,6 +255,9 @@ export interface StatusInstance {
   used: boolean;
   mountedTick: number;
   sourceId?: string;
+  bankedDmg?: number;
+  bankPct?: number;
+  bankMax?: number;
 }
 
 export interface ZoneInstance {
@@ -398,6 +403,12 @@ export interface PendingShieldBreak {
   onBreak: ShieldOnBreak;
 }
 
+export interface PendingBankPayout {
+  targetId: string;
+  sourceId: string;
+  amount: number;
+}
+
 export interface WardState {
   active: boolean;
   breachCategory: string;
@@ -465,6 +476,7 @@ export interface Battle {
   pendingStripShields: PendingStripShield[];
   pendingConduits: PendingConduit[];
   pendingShieldBreaks: PendingShieldBreak[];
+  pendingBankPayouts: PendingBankPayout[];
   conduitFiredThisTick: Set<string>;
   wokenThisTick: Set<string>;
   casts: CastInstance[];

@@ -297,6 +297,17 @@ const RULE_STATUS_TEMPLATES: readonly RuleStatusTemplate[] = [
     summary: '持有期间受到的所有回血效果治疗量减半。',
     detail: '禁疗压制减益：将目标承受的所有生命回复量减半，净化技能会优先清除重伤再结算自带回血，以最大化挽救残血队友；免控护膜可挡。',
   },
+  {
+    id: 'rule_debt_bank',
+    category: 'debt_bank',
+    name: '期票记账',
+    group: 'debuff',
+    stackText: '上限 1 层（保留既有账额）',
+    durationText: '通常 8 拍',
+    dispelText: '可被净化撕票 · 免控护膜可挡',
+    summary: '记录期间承受的敌方直接伤害，到期按比例无视护盾清算，被净化则直接作废。',
+    detail: '延时蓄伤减益：全队造成的非反伤、非持续、非衍生直接伤害（含被护盾吸收部分）共同记入账单（默认封顶 160 点）；到期按比例打一次无视护盾真清算（不反伤、不惊醒沉睡，但会被锁血不死挡在 1 点），也可被提前贴现清仓；提前净化会直接撕票作废。',
+  },
 
   // 特殊标记（2 项）
   {
@@ -484,6 +495,9 @@ function collectEffectUsage(
       break;
     case 'detonate_category':
       if (effect.category) pushUnique(catReads, effect.category, skillLabel);
+      break;
+    case 'settle_bank':
+      pushUnique(catReads, 'debt_bank', skillLabel);
       break;
     case 'hex_zone':
       pushUnique(zoneWrites, effect.zoneKind ?? 'hunt', skillLabel);

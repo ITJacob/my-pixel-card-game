@@ -3252,6 +3252,174 @@ export const MVP_HERO_DATA = {
         ]
       }
     ]
+  },
+  "h09A": {
+    "id": "h09A",
+    "name": "时空行商·期票",
+    "faction": "派系·肆",
+    "hp": 225,
+    "atk": 11,
+    "rate": 15,
+    "range": 3,
+    "line": 1,
+    "talent": {
+      "id": "t09A",
+      "name": "签发期票",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "castTime": 0,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "missing_category",
+        "category": "debt_bank"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 12
+        },
+        {
+          "type": "mark",
+          "category": "debt_bank",
+          "ticks": 8,
+          "bankPct": 40,
+          "bankMax": 160
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_09A",
+        "name": "复利加码",
+        "chainLevel": "L2",
+        "prerequisite": "t09A",
+        "band": 2,
+        "cd": 12,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "self",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "debt_bank",
+              "minStacks": 1
+            },
+            {
+              "type": "self_hp_below",
+              "pct": 75
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "mark",
+            "category": "haste",
+            "ticks": 6
+          },
+          {
+            "type": "mark",
+            "category": "empower",
+            "ticks": 6
+          },
+          {
+            "type": "mark",
+            "onLowestOtherAlly": true,
+            "category": "haste",
+            "ticks": 6
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 15,
+            "energy": 1
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_09A",
+        "name": "重笔入账",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_09A",
+        "band": 3,
+        "cd": 9,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "has_category",
+          "category": "debt_bank",
+          "minStacks": 1
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 28
+          },
+          {
+            "type": "mark",
+            "category": "slow",
+            "ticks": 6
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_09A",
+        "name": "到期贴现",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_09A",
+        "band": 0,
+        "cd": 16,
+        "cost": 4,
+        "castTime": 1,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "banked_at",
+              "min": 20
+            },
+            {
+              "type": "enemy_charging"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "settle_bank",
+            "baseDmg": 26,
+            "bankPct": 60
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": -15
+          }
+        ]
+      }
+    ]
   }
 } as const;
 export const SUMMON_DATA = {
