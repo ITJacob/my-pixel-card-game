@@ -22,6 +22,7 @@ function dummy(id, col, row, hp = 500, atk = 0, line = 0, skills = [null, null, 
 test('h22B full chain literals, describe text, shop progression, and catalog counts (67/36/27/31/26)', () => {
   const hero = MVP_HEROES.h22B;
   assert.equal(hero.talent.id, 't22B');
+  assert.equal(hero.talent.cost, 2);
   assert.equal(hero.talent.chainLevel, 'L0');
   assert.equal(hero.talent.prerequisite, null);
   assert.deepEqual(hero.talent.when, { type: 'self_category_below', category: 'affliction', maxStacks: 1 });
@@ -34,6 +35,8 @@ test('h22B full chain literals, describe text, shop progression, and catalog cou
   assert.equal(l2.prerequisite, 't22B');
   assert.equal(l2.band, 2);
   assert.equal(l2.cd, 12);
+  assert.equal(l2.cost, 2);
+  assert.deepEqual(l2.when, { type: 'ally_damaged_recent', window: 4 });
   assert.equal(l3.id, 'sk_l3_22B');
   assert.equal(l3.name, '放血记账');
   assert.equal(l3.chainLevel, 'L3');
@@ -219,15 +222,23 @@ test('skip-L2 [T,L3,L4] reaches 3 stacks and fires L4 without going dead', () =>
 test('full h22B chain rotates all 4 cards and is invariant to equip slot order', () => {
   const [l2, l3, l4] = MVP_HEROES.h22B.chain;
   const runOrder = (skills) => {
+    const sweepTalent = {
+      id: 't_bruiser_sweep', name: '横扫', cd: 4, cost: 0, band: 2,
+      shape: 'ring', radius: 1,
+      target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'nearest', limit: 3 },
+      when: { type: 'always' }, effects: [{ type: 'damage', dmg: 36 }],
+    };
     const battle = createBattle(26, {
       teams: [
         [
           { hero: MVP_HEROES.h22B, col: 4, row: 6, line: 0, skills: [...skills, null], policies: [null, null, null, null] },
-          dummy('ally', 4, 8, 500, 0, 1),
+          dummy('ally', 3, 6, 500, 0, 0),
         ],
-        [dummy('bruiser', 4, 5, 800, 18)],
+        [dummy('bruiser', 4, 5, 800, 18, 0, [null, null, null, null], 1)],
       ],
     });
+    battle.units[2].talent = sweepTalent;
+    battle.units[2].talentCd = 0;
     const seq = [];
     for (let i = 0; i < 60 && !battle.ended; i++) {
       const before = battle.log.length;

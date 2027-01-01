@@ -46,7 +46,7 @@ test('castTime=1 resolves on next tick boundary, deducts energy/CD at start and 
   assert.ok(battle.log.some((e) => e.type === 'CastStarted' && e.unitId === caster.id && e.tick === 1));
   assert.ok(!battle.log.some((e) => e.type === 'CastCompleted' && e.tick === 1));
   assert.equal(enemy.hp, hpBefore);
-  assert.equal(caster.energy, 3);
+  assert.equal(caster.energy, 0, 'starts at 3 and pays 3 on odd tick 1');
   assert.equal(caster.talentCd, 6);
   assert.equal(caster.casting, TALENT_SLOT);
 
@@ -68,8 +68,9 @@ test('castTime=2 completes at boundary of tick + 2 and never overdraws energy', 
   setup.teams[0][0].hero = { ...setup.teams[0][0].hero, rate: GAUGE };
   setup.teams[1][0].hero = { ...setup.teams[1][0].hero, rate: 1 };
   const battle = createBattle(102, setup);
+  battle.units[0].energy = 6;
   step(battle);
-  assert.equal(battle.units[0].energy, 1);
+  assert.equal(battle.units[0].energy, 1, 'starts at 6 and pays 5 on odd tick 1');
   assert.equal(battle.units[0].talentCd, 8);
   step(battle);
   assert.equal(battle.castDone, 0);

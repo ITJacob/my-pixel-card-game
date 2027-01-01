@@ -622,7 +622,7 @@ function conciseAutonomousSummary(def: StatusDef): string {
     case 'st_cast_tax': return '可净化陷阱：每次施放技能或天赋受 20 点无视护盾反噬与量表 -15。';
     case 'st_death_bill': return '可净化尸爆：阵亡炸伤周围 1 格敌方各 28 点，并使挂出方队友获 16 盾与回能。';
     case 'st_assist_oath': return '可驱散协战：其他队友攻击时追击 14 点衍生伤（每拍限 1 次，缴械/晕/眠停发）。';
-    case 'st_guard_counter': return '可驱散反击：其他队友受敌方直伤时反击 18 点并退条 -10（每拍限 1 次，晕/眠停发）。';
+    case 'st_guard_counter': return '可驱散反击：其他队友受敌方直伤时反击 15 点并退条 -10（每拍限 1 次，晕/眠停发）。';
     case 'st_breach': return '破壁类别状态，用于击破绝对护壁类防护。';
     default: return statusFullText(def);
   }

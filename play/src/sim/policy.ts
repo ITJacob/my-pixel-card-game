@@ -5,7 +5,7 @@ import {
 import { assertBand, BAND_NAMES, describeBranch, predicateText, policyBandValue } from './describe.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, toCube } from './geometry.js';
 import { effectiveRange, getStacks, hasAnyStatus } from './statuses.js';
-import { unitHasBuff, unitHasDebuff } from './targeting.js';
+import { countUnitBuffs, unitHasBuff, unitHasDebuff } from './targeting.js';
 import { effectiveSkillForBranch, resolveBatch, selectVictims } from './targeting.js';
 import type {
   Band, Battle, Choice, Intent, PolicyBranch, PolicyId, Predicate, SkillDef, Team, Unit,
@@ -382,6 +382,16 @@ export const PREDICATE_REGISTRY: Record<string, PredicateEvaluator> = {
     for (const ally of matched) readStatus(trace, ally, cat);
     return true;
   },
+  target_has_shield: ({ target, when }) => Boolean(targetSelectable(target) && target && target.shieldSnapshot >= (when?.min ?? 1)),
+  enemy_buff_count: ({ target, when }) => Boolean(targetSelectable(target) && target && countUnitBuffs(target, true) >= (when?.min ?? 2)),
+  enemy_cast_recent: ({ battle, target, when }) => Boolean(
+    targetSelectable(target) && target
+    && target.lastSkillCastTick > 0 && target.lastSkillCastTick < battle.tick
+    && battle.tick - target.lastSkillCastTick <= (when?.window ?? 6)
+  ),
+  enemies_in_range: ({ battle, unit, when }) => battle.units.filter((other) => (
+    other.team !== unit.team && isSelectableBy(battle, unit.team, other) && hexDist(unit, other) <= effectiveRange(unit)
+  )).length >= (when?.min ?? 2),
   chance: () => false,
 };
 

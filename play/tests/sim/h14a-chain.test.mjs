@@ -30,9 +30,11 @@ function castOn(battle, caster, skill, target, slot = 0) {
   flushEffects(battle);
 }
 
-test('h14A reworked literals: independent dawn, energy talent, heal+shield L2, 32 dmg L3, dual-phase L4 branches', () => {
+test('h14A reworked literals: independent dawn, 2-cost L0/L2, weaken+energy L3, dual-phase L4 branches', () => {
   assert.deepEqual(hero.chain.map((skill) => skill.id), ['sk_l2_14A', 'sk_l3_14A', 'sk_l4_14A']);
   assert.equal(statusById('st_dawn')?.stackPolicy, 'independent', 'st_dawn must tick independently without resetting ally timer');
+  assert.equal(talent.cost, 2);
+  assert.equal(l2.cost, 2);
   assert.deepEqual(talent.effects, [
     { type: 'mount_status', statusId: 'st_dawn' },
     { type: 'gauge_shift', gauge: 8, energy: 1 },
@@ -43,8 +45,9 @@ test('h14A reworked literals: independent dawn, energy talent, heal+shield L2, 3
     { type: 'shield', amount: 24, ticks: 8 },
   ]);
   assert.deepEqual(l3.effects, [
-    { type: 'damage', dmg: 32 },
-    { type: 'gauge_shift', gauge: 12, onSelf: true },
+    { type: 'damage', dmg: 28 },
+    { type: 'mark', category: 'weaken', ticks: 6 },
+    { type: 'gauge_shift', gauge: 10, energy: 1, onSelf: true },
   ]);
   assert.equal(l4.prerequisite, 'sk_l3_14A');
   assert.equal(l4.band, 0);

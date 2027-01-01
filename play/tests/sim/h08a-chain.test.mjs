@@ -316,6 +316,7 @@ test('L4 isolated backstab deals 36 grouped / 52 isolated / 62 isolated+disarmed
   });
   const a3 = both.units[0];
   const t3 = both.units[1];
+  a3.energy = 4;
   a3.targetId = t3.id;
   mountLegacyMark(both, t3, 'disarm', 6);
   const pickL4 = choose(both, a3);

@@ -91,28 +91,28 @@ const POLICY_FAMILY = {
 };
 
 const HERO_SUMMARY = {
-  h04A: '近战单链：天赋推开附带壁咚碰撞（受阻追加撞伤、眩晕与双人面单），L2 折返换位，L3 一环群贴面单，L4 一环引爆多人收割。',
-  h05B: '中距猎场链：天赋圈定猎场铺格域，L2 套索拉拽 1 格并围困定身，L3 圈内直线穿刺，L4 圈内环爆（对围困追加重创）并挂 8 拍易伤。',
-  h14A: '远程养命单链（昼夜双形态）：st_dawn 独立计时不重置救命倒计时；天赋发药兼供能 +1，L2 护药温汤治疗 18 并套护盾 24 护过成熟窗，L3 月华药矢打 32 自推量表 12，L4 满月反哺白天压制反哺最低血队友、黑夜给至多 3 名队友套群盾推条并供能（炼狱环境内仍照常昼夜切换）。',
-  h15A: '前排护盾嘲讽坦：天赋扎根并套 18 点护盾；L2 根墙引火震伤 2 格内至多 3 敌并施加 8 拍嘲讽（打断吟唱、强制锁目标且只用普攻）+ 套 28 点厚盾；L3 棘根震地 1 格贴身群伤 22（目标带嘲讽 +10）；L4 磐石盾撞在自身护盾至少 20 点时轰出 20 + 当前护盾 100% 重击并眩晕 4 拍。',
-  h21A: '中距毒燃传染链：污水每 4 拍按层持续腐蚀扣血；天赋点火并附 8 拍重伤（治疗量减半）；L2 腐水漫溢叠层并将污水与重伤传染给周围 1 格内至多 2 名其他敌人；L3 催化发酵令污水层数翻倍（封顶 5 层）并刷新时长；L4 仓爆清算在目标至少 3 层污水时环形引爆清仓。',
-  h22B: '前排援护卖血反照链：天赋起手挂苦难反照；L2 代偿援护叠层并替血量最低的其他队友分担 50% 直接伤害（照常触发自身反甲）；L3 放血记账自扣 24 血（保底留 1 点）叠满反甲并重击推条；L4 本息反照在半血以下开启 6 拍锁血不死并按已损失生命 25% 反照清算。',
+  h04A: '近战位移壁咚单链（4 独立档位）：天赋重撞投递 2 费推开附带壁咚碰撞（受阻追加撞伤、眩晕与面单）；L2 折返换位 2 费换位并向周围 1 格至多 2 敌扩散已有面单；L3 错址重击群贴面单；L4 界线崩塌（b:0）一环引爆多人收割（12 + 每层 26）。',
+  h05B: '中距猎场围困链（4 独立档位，去除易伤）：天赋圈定猎场 2 费铺格域；L2 合围绞索 2 费拉拽 1 格并围困定身；L3 猎场贯刺在目标被围困或共轴时 7 格直线均摊 72 伤并退条 -12；L4 终幕围杀（b:0，吟唱 2 拍）在围困或射程内 ≥2 敌时环爆 84（围困 +24）、群体围困并回能 +1。',
+  h14A: '远程养命单链（昼夜双形态）：st_dawn 独立计时不重置救命倒计时；天赋与 L2 降至 2 费适配紧凑能量，L2 护药温汤治疗 18 并套盾 24 护过成熟窗，L3 月华药矢打 28 并挂 6 拍虚弱压制敌方输出、自拉条 10 与回能 +1，L4 满月反哺白天压制反哺最低血队友、黑夜给至多 3 名队友套群盾推条并供能（炼狱环境内仍照常昼夜切换）。',
+  h15A: '前排护盾嘲讽与沃土庇护坦（正式接收「庇护格域」，补齐派系·柒友方滋养）：天赋 2 费扎根套 18 盾；L2 根墙引火 2 费震伤 2 格至多 3 敌、嘲讽 8 拍并套 28 盾；L3 沃土生根在场上无己方庇护格域时震伤周围 1 格（48 均摊，嘲讽 +10）并在自身脚下铺设持续 12 拍的庇护格域（每 4 拍回血 12，重伤减半）；L4 磐石盾撞在护盾至少 20 点时轰出 20 + 护盾 100% 重击并眩晕 4 拍。',
+  h21A: '中距欲望毒燃传染链（接入敌方施法计价）：天赋与 L2 降至 2 费；L2 腐水漫溢叠层并传染周围 1 格至多 2 敌；L3 贪欲发酵仅在目标带污水且近 6 拍施放过技能或天赋时打 18 伤、令污水翻倍（封顶 5 层）并抽能 -1、自回能 +1；L4 仓爆清算在至少 3 层污水时环形引爆（12 + 每层 14）。',
+  h22B: '前排援护卖血反照链（独占自保锁血不死）：天赋与 L2 降至 2 费；L2 代偿援护仅在近 4 拍有其他队友受直伤时叠层并替最低血队友分担 50% 直伤；L3 放血记账自扣 24 血叠满反甲并重击推条；L4 本息反照半血以下开启 6 拍锁血不死并按已损生命 25% 反照清算。',
   h13A: '后排节拍穿盾连斩链：每次出手积累节拍；天赋第四响在 3 拍时无视护盾狙击并回能 +2、归零节拍；L2 快手加注加速推进节拍并自拉条 20；L3 封喉定音在 2 拍时精准点射并施加 6 拍沉默（打断吟唱、封技能与天赋）；L4 终局清台在 3 拍时轰出 44 点无视护盾重狙，击杀敌人立即重置冷却、返还 4 点能量并将节拍回填至 3 层。',
   h08A: '前排跃迁刺客链：天赋影步切入无视射程直跳最远敌人身旁并锁定；L2 匿影脱身进入 6 拍潜行（敌方单体索敌跳过自身并作废锁定自身的吟唱，仍受范围伤害）并自拉条 20；L3 卸刃断势施加 6 拍缴械（禁止普攻）并抽能 -2；L4 孤影绝杀在潜行或目标缴械时破隐背刺（孤立 +16、缴械 +10）并解除自身潜行。',
   h18A: '中距能量打火机与扇面重炮链：天赋充能中继在能量低于 8 时 0 费自充 +3 并喂最低血队友 +12 条与 +2 能；L2 冻流滞拍双目标 8 拍迟缓（行动条增速减半）并自充 +3；L3 逆流抽薪抽敌 3 能反哺自身与队友并对迟缓目标追伤 +10；L4 全能超载耗尽全部能量轰出目标及身后 2 格扇面重炮（每实耗 1 能 +3 伤）。',
-  h07A: '前排 2 格净化驱散斗士链：天赋律纹探针挂 8 拍虚弱（造成伤害降低 25%）并自回 1 能；L2 越权清洗优先净化带负面队友至多 2 个负面（先清重伤再回血 14/个）并套 24 盾推条 15；L3 逆向拆解先剥离目标护盾与正面增益至多 2 项再结算重击（每拆 1 项 +10 伤并窃 16 盾给自己）；L4 法条覆写环形群拆 1 项并施加 5 拍沉默打断吟唱。',
-  h11A: '后排链式弹射法师链：天赋电弧试探 2 格链弹 2 敌挂 6 拍易伤；L2 拓扑共振在邻格有队友或自身残血时给身旁至多 3 名友方附魔「导雷」（命中弹射 10 导电伤，无其他敌追击 6 点）并缩短其他技能冷却 3 拍；L3 连锁传导链弹 3 敌兑现易伤追伤并挂 6 拍迟缓；L4 超导清算链弹至多 4 敌、每多一跳再 +6（18→24→30→36）并击退全员量表 12。',
-  h03A: '前排昼夜双形态守夜判官（全池首位 2 拍公开吟唱大招）：天赋晨昏叩钟白天自套免控护膜、黑夜冻停行动条；L2 定更护幕给血量最低至多 2 友套免控护膜与强击（造伤 +25%）；L3 停摆敲击白天需自身带护膜或强击、黑夜解禁重击并凝滞 5 拍；L4 子夜终钟公开吟唱 2 拍敲响 1 环至多 3 敌重伤并群体凝滞。',
+  h07A: '前排 2 格净化驱散斗士链（去假保底，专注反增益/反护盾/反蓄力）：天赋律纹探针挂 8 拍虚弱并自回 1 能；L2 越权清洗仅在有队友带负面时净化至多 2 个负面（每项回血 16）并套 24 盾推条 15；L3 逆向拆解仅在目标带护盾或增益时剥离至多 2 项（基伤 28、每拆 +12 并窃 18 盾）；L4 法条覆写在敌方蓄力或带至少 2 项增益时环形群拆 1 项（基伤 78）并施加 5 拍沉默。',
+  h11A: '后排链式弹射法师链（去易伤依赖，转迟缓/碎甲/导雷破盾体系）：天赋电弧试探 2 格链弹 2 敌挂 6 拍迟缓；L2 拓扑共振仅在邻格有队友时给身旁至多 3 名友方附魔「导雷」并减冷 3 拍；L3 高压击穿在目标有护盾或迟缓时链弹 3 敌（57 均摊，迟缓 +8）并挂 6 拍碎甲；L4 超导清算公开吟唱 2 拍，在敌方扎堆或自身带导雷时链弹至多 4 敌（60 均摊、每跳 +7）并全员退条 -12。',
+  h03A: '前排昼夜双形态守夜判官（全池标志性 5 费 4 拍公开长吟唱终钟）：天赋晨昏叩钟白天自套免控护膜、黑夜冻停行动条；L2 定更护幕给血量最低至多 2 友套免控护膜与强击（造伤 +25%）；L3 停摆敲击白天打 24 伤套 20 盾并退条 -15，黑夜打 32 伤抽能 -2 并退条 -20；L4 子夜终钟耗 5 能量、公开吟唱 4 拍敲响周围 1 格内至多 3 敌重伤（白天 105 / 黑夜 138）并群体凝滞 5–6 拍。',
   h10A: '前排双形态变身斗士（全池首位真形态切换与固定格挡）：常态 3 格中距弦月形态；天赋典躯借形变身 18 拍（不可驱散），切为 1 格近战、攻击 +7、受直接伤害固定减 3，到期归契 10 拍并回能 +2；L2 两面典契兽态环扫套盾 / 人态易伤自拉条；L3 重债冲撞兽态击退壁咚 / 人态虚弱抽能；L4 兽债终算变身态 2 格扇面重砸并群体眩晕 4 拍。',
-  h16A: '后排限量召唤师（全池首位真实可动召唤单位）：天赋装配下线维持至多 2 台前排近战「发条工偶」（持续 26 拍，本体阵亡同步消散，不触发敌方击杀刷新）；L2 超频供能为全部工偶挂新正面增益「迅捷」（行动条增速 +50%）并套 22 盾，顺带给最危队友加速；L3 同步齐射按存活工偶数追伤并挂新减益「碎甲」（每次受直接伤害固定 +4）；L4 过载爆破在满 2 台时引爆最早工偶 1 格环爆 34 伤挂重伤并回能 +2。',
-  h12A: '前排工事重装（全池首位真阻挡地形筑墙手）：天赋立壁封线打 14 伤并在目标身后空位筑起持续 12 拍的阻挡地形墙（敌我不分阻挡走位与位移，撞墙触发壁咚）；L2 固壁御阵为自身与最危队友挂新正面增益「坚壁」（受到的非反伤直伤降低 25%，连穿盾直伤也减免）并拉条 +15、回能 +1；L3 压壁重撞击退 2 格将敌人推撞石墙触发重壁咚 +16 与 4 拍眩晕；L4 断壁贯杀沿 7 格同轴直线穿墙贯通轰击全员并群体击退壁咚。',
-  h06A: '后排长手判眠控场（全池首位「沉睡」惊醒机制英雄）：天赋休庭令隔空零伤害将最远敌人判入 8 拍沉睡（打断吟唱、禁移禁攻，受非反伤非持续直伤立刻惊醒并额外 +12 伤害，毒伤与反伤不惊醒）并回能 +1；L2 法庭速记在保眠窗口为自身与最危队友套强击（+25%）并缩短其余技能冷却 2 拍；L3 禁声传票在前排未眠未默时打 24 伤挂 6 拍沉默并抽能 -2；L4 终审落槌无视射程越过前排轰出 32 穿盾重击（对沉睡目标 +12 追伤再叠 +12 惊醒伤共 56 点）并眩晕 4 拍。',
-  h19A: '后排双域阵地法师（全池首位持续生效真格域英雄，收官格域图鉴 5/5 全部实装）：天赋点炉开场在目标脚下铺设持续 12 拍的「灼蚀格域」（每 4 拍造成 10 点持续伤害，不反伤、不惊醒沉睡）；L2 幕间庇护在最危队友周围铺设持续 12 拍的「庇护格域」（每 4 拍为圈内友方回复 12 点生命，受重伤减半）并拉条 +12、回能 +1；L3 聚光留客对灼蚀圈内敌人造成 24 点伤害并施加围困与重伤；L4 谢幕焚场在双域齐开或敌方吟唱时环爆 26 伤（重伤 +12）并为最危队友套 28 点护盾。',
-  h01A: '前排爆裂护盾反炸承伤手（全池首位「破盾反炸」机制英雄）：天赋渡灯脆盾在自身无盾时打 14 伤并自套 22 点爆裂脆盾（被伤害击破时反震周围 1 格至多 3 敌 16 伤并推条 -10）；L2 渡口护持给最危队友套 24 点爆裂盾并拉条 +15、回能 +1；L3 催渡逼战打 24 伤挂 6 拍嘲讽逼敌破盾并附 6 拍碎甲；L4 黄昏渡命救最低血队友套 6 拍锁血不死、34 点震晕爆裂盾（破盾反震 24 伤并眩晕 3 拍）与拉条 +20。',
-  h09A: '后排蓄伤延时清算师（全池首位「期票记账」机制英雄）：天赋签发期票打 12 伤并贴 8 拍期票（全队直伤共同记账封顶 160，到期按 40% 无视护盾清算，被净化则作废）；L2 复利加码给自身挂迅捷与强击（+25%）、给最危队友挂迅捷并自拉条 +15 回能 +1；L3 重笔入账轰出 28 点直伤灌满账单并挂 6 拍迟缓；L4 到期贴现公开吟唱 1 拍，提前按 26 + 60% 无视护盾清算并清空旧票、推条 -15。',
-  h17A: '前排双姿态切换战士（全池首位互斥姿态切换与正午强控裁决英雄）：天赋双契启誓在无姿态时切入「静谧姿态」（不可驱散，受直接伤害降低 25%），静谧期翻进「狂怒姿态」（不可驱散，造伤与承伤均提高 35%）并立刻获得能量 +2、量表 +20，狂怒且血量低于 65% 时撤回静谧并套 18 点护盾；L2 静谧公证在静谧期或低于 70% 血时给自己套 26 点盾、给最危队友套 20 点盾并附 6 拍免控护膜；L3 狂怒誓斩在狂怒期挥出目标及身后 2 格扇面重斩（至多 3 敌），每人 20 基础伤（狂怒实战 27 点）、退条 -12 并挂 6 拍重伤；L4 正午裁决在正午或炼狱打出 46 基础伤（狂怒 62 点）与 4 拍眩晕，或在狂怒期打出 34 基础伤（狂怒 46 点），结算后主动切回静谧姿态并抬盾收刀。',
-  h02A: '后排死亡账房与三契陷阱师（全池首位阵亡遗赠、施法税反制与无保底真条件英雄）：天赋立嘱记账平时给最危队友套 14 盾并立 12 拍「遗嘱契约」（不可净化，非召唤物英雄阵亡时全队存活队友获 24 盾、量表 +15 与能量 +2），减员后伤害升至 22 点；L2 生前典押给最危队友套 22 盾、拉条 +18 并挂 8 拍强击（+25%）；L3 违约罚单仅在目标能量达到 6 点时出手，挂 8 拍「违约罚单」（对手每次施放技能或天赋即受 20 点无视护盾反噬与量表 -15）；L4 终末总账仅在近 10 拍场上有英雄阵亡或己方以少打多时轰出 48 点穿盾重击，并挂 10 拍「催命账单」（阵亡炸伤周围 1 格至多 3 敌各 28 点并给挂出方存活队友 16 盾与能量 +2）。',
-  h20A: '前排灵魂牧场团队齿轮核心（22 家族收官英雄，全池首位全队伤害平摊、协战追击与守护反击枢纽，全程零血线兜底）：天赋系铃连魂为血量比例最低的至多 3 名队友系上 12 拍「涓流连线」（可驱散，所受直接伤害按存活连线人数均分守恒）并套 14 点盾；L2 铃响协战仅在有连线时给血最满的至多 2 名队友挂 10 拍「牧铃协战」（其他队友攻击时追击 14 点衍生伤，每拍限 1 次，缴械/晕/眠停发）并拉条 +15；L3 牧犬护栏仅在近 4 拍有其他队友受直伤时打 22 伤、挂 5 拍嘲讽并开启 8 拍「牧羊反击」（其他队友受敌方直伤时反击攻击者 18 点并退条 -10，每拍限 1 次，晕/眠停发）；L4 群魂共鸣在己方存活连线至少 2 人时给全队至多 4 人续连线、套 24 盾、挂 6 拍迅捷，并轰出 16 + 每名连线队友 +10 的共鸣重击。',
+  h16A: '后排限量召唤师（专注发条工偶养成与 2 拍过载爆破）：天赋装配下线维持至多 2 台前排近战「发条工偶」（持续 26 拍，本体阵亡同步消散，不触发敌方击杀刷新）；L2 超频供能为全部工偶挂「迅捷」并套 26 盾、自身回能 +1；L3 同步齐射按存活工偶数追伤并挂「碎甲」；L4 过载爆破在满 2 台时公开吟唱 2 拍引爆最早工偶周围 1 格 40 伤挂重伤并回能 +2。',
+  h12A: '前排工事重装（纯化阻挡地形墙与 2 拍直线贯杀）：天赋立壁封线打 14 伤并在目标身后空位筑起持续 12 拍的阻挡地形墙（敌我不分阻挡走位与位移，撞墙触发壁咚）；L2 固壁御阵仅在场上存在己方阻挡地形时为自身与最危队友挂「坚壁」（非反伤直伤 -25%）并拉条 +15、回能 +1；L3 压壁重撞击退 2 格将敌人推撞石墙触发重壁咚 +16 与 4 拍眩晕；L4 断壁贯杀仅在有墙且自身带坚壁时公开吟唱 2 拍沿 7 格同轴直线穿墙贯通 98 伤（眩晕 +14）并群体击退壁咚。',
+  h06A: '后排长手判眠控场（纯化为沉睡惊醒与沉默禁声双闭环）：天赋休庭令隔空零伤害将最远敌人判入 8 拍沉睡（打断吟唱，受直伤立刻惊醒并追加 +12 伤）并回能 +1；L2 休庭整肃仅在敌方有沉睡单位时为自身挂强击（+25%）、回能 +2 并缩短其余技能冷却 2 拍；L3 禁声传票在前排未眠未默时打 24 伤挂 6 拍沉默并抽能 -2；L4 终审落槌仅在目标处于沉睡或沉默时无视射程越过前排轰出 32 穿盾重击（对沉睡再 +12）并眩晕 4 拍。',
+  h19A: '后排灼蚀剧场法师（纯化为单轴灼蚀格域与长吟唱重炮）：天赋点炉开场在目标脚下铺设持续 12 拍的「灼蚀格域」（每 4 拍造成 10 点持续伤害，不反伤、不惊醒沉睡）；L2 起哄添柴在敌方近 6 拍施放过技能或天赋时追打 16 伤、补铺灼蚀圈并自回能量 +2；L3 聚光留客对灼蚀圈内敌人造成 24 点伤害并施加围困与重伤；L4 谢幕焚场耗 5 能量、公开吟唱 3 拍轰出周围 1 格至多 3 敌均摊 102 点重伤（对重伤再 +16）并续铺灼蚀圈。',
+  h01A: '前排爆裂护盾反炸承伤手（专注脆盾与震晕爆破）：天赋渡灯脆盾在自身无盾时打 14 伤并自套 22 点爆裂脆盾（被伤害击破时反震周围 1 格至多 3 敌 16 伤并推条 -10）；L2 渡口护持在队友近 4 拍受直伤时给最危队友套 24 点爆裂盾并拉条 +15、回能 +1；L3 催渡逼战仅在自身有盾时打 24 伤挂 6 拍嘲讽逼敌破盾并附 6 拍碎甲；L4 黄昏渡劫给血量比例最低至多 2 名友方套 42 点震晕爆裂厚盾（破盾反震 26 伤、眩晕 3 拍并退条 -12）与拉条 +20。',
+  h09A: '后排蓄伤延时清算师（专注期票借期与长吟唱贴现）：天赋签发期票打 12 伤并贴 8 拍期票（全队直伤共同记账封顶 160，到期按 40% 无视护盾清算，被净化则作废）；L2 过桥借款仅耗 1 能量，在目标带期票时自扣 14 血（保底留 1）立刻自拉条 +25、回能 +3 并缩短其余技能冷却 2 拍；L3 重笔入账轰出 30 点直伤灌满账单并挂 6 拍迟缓；L4 到期贴现在蓄伤达到 20 点时公开吟唱 3 拍，提前按 30 + 70% 无视护盾清算并推条 -15。',
+  h17A: '前排双姿态切换战士（纯化为静谧蓄势 ↔ 狂怒爆发双姿态闭环）：天赋双契启誓在无姿态时切入「静谧姿态」（不可驱散，受直接伤害降低 25%），静谧期翻进「狂怒姿态」（不可驱散，造伤与承伤均提高 35%）并立刻获得能量 +2、量表 +20，狂怒且血量低于 65% 时撤回静谧并套 18 点护盾；L2 静谧公证仅在静谧期自套 30 点盾、拉条 +20 并回能 +1；L3 狂怒誓斩在狂怒期挥出目标及身后 2 格扇面重斩（至多 3 敌），退条 -12 并挂 6 拍重伤；L4 双契终判仅在狂怒期公开吟唱 2 拍打出 46 基础伤（狂怒实战 62 点）与 4 拍眩晕，结算后切回静谧并自套 24 盾收刀。',
+  h02A: '后排死亡账房与遗嘱尸爆师（纯化为阵亡遗赠与催命尸爆主轴）：天赋立嘱记账平时给最危队友套 14 盾并立 12 拍「遗嘱契约」（不可净化，非召唤物英雄阵亡时全队存活队友获 24 盾、量表 +15 与能量 +2），减员后伤害升至 22 点；L2 生前典押仅在有队友带遗嘱时给最危队友套 24 盾、拉条 +18、挂 8 拍强击（+25%）并自回能 +1；L3 残息催命在目标血量低于 55% 时轰出 28 点穿盾伤并挂 10 拍「催命账单」；L4 终末总账仅在近 10 拍场上有英雄阵亡或己方以少打多时公开吟唱 2 拍轰出 54 点穿盾重击，挂催命账单并自套 22 盾。',
+  h20A: '前排灵魂牧场守护核心（纯化为魂链平摊、群体续命与牧犬反击）：天赋系铃连魂为血量比例最低的至多 3 名队友系上 12 拍「涓流连线」（可驱散，所受直接伤害按存活连线人数均分守恒）并套 14 点盾；L2 牧铃续命仅在有连线时给血量比例最低至多 3 名队友回复 14 点生命、续挂 10 拍连线并自回能 +1；L3 牧犬护栏仅在近 4 拍有其他队友受直伤时打 22 伤、挂 5 拍嘲讽并开启 8 拍「牧羊反击」（其他队友受敌方直伤时反击攻击者 15 点并退条 -10，每拍限 1 次，晕/眠停发）；L4 群魂共鸣在己方存活连线至少 2 人时给全队至多 4 人套 24 盾、续连线，并轰出 18 + 每名连线队友 +10 的共鸣重击。',
 };
 
 const FORBIDDEN_TERMS = [
@@ -678,19 +678,19 @@ function runSelfChecks(payload, content) {
   const h05bL3 = skillById.get('sk_l3_05B');
   const h05bL4 = skillById.get('sk_l4_05B');
   assert(h05bL2 && h05bL2.inShop && h05bL2.price === 3 && h05bL2.playerDesc.includes('不能自主移动') && h05bL2.playerDesc.includes('拉拽'), 'sk_l2_05B pull + snare note missing');
-  assert(h05bL3 && h05bL3.inShop && h05bL3.price === 5 && h05bL3.playerDesc.includes('22 点伤害') && h05bL3.playerDesc.includes('7 格直线上所有敌人'), 'sk_l3_05B per-target damage 22 full-line expected');
-  assert(h05bL4 && h05bL4.inShop && h05bL4.price === 8 && h05bL4.playerDesc.includes('易伤') && h05bL4.playerDesc.includes('围困'), 'sk_l4_05B ring snare bonus + vulnerable expected');
+  assert(h05bL3 && h05bL3.inShop && h05bL3.price === 5 && h05bL3.playerDesc.includes('24 点伤害') && h05bL3.playerDesc.includes('7 格直线上所有敌人'), 'sk_l3_05B per-target damage 24 full-line expected');
+  assert(h05bL4 && h05bL4.inShop && h05bL4.price === 8 && h05bL4.playerDesc.includes('围困') && h05bL4.playerDesc.includes('吟唱 2 拍'), 'sk_l4_05B ring snare castTime 2 expected');
   const h14aL2 = skillById.get('sk_l2_14A');
   const h14aL3 = skillById.get('sk_l3_14A');
   const h14aL4 = skillById.get('sk_l4_14A');
   assert(h14aL2 && h14aL2.inShop && h14aL2.price === 3 && h14aL2.chainLevel === 'L2' && h14aL2.playerDesc.includes('回复 18 点生命') && h14aL2.playerDesc.includes('护盾'), 'sk_l2_14A heal 18 + shield 24 in shop at 3 expected');
-  assert(h14aL3 && h14aL3.inShop && h14aL3.price === 5 && h14aL3.chainLevel === 'L3' && h14aL3.playerDesc.includes('32 点伤害') && h14aL3.playerDesc.includes('自身量表 +12'), 'sk_l3_14A 32 dmg + self gauge in shop at 5 expected');
+  assert(h14aL3 && h14aL3.inShop && h14aL3.price === 5 && h14aL3.chainLevel === 'L3' && h14aL3.playerDesc.includes('28 点伤害') && h14aL3.playerDesc.includes('虚弱') && h14aL3.playerDesc.includes('能量 +1'), 'sk_l3_14A 28 dmg + weaken + energy in shop at 5 expected');
   assert(h14aL4 && h14aL4.inShop && h14aL4.price === 8 && h14aL4.chainLevel === 'L4' && h14aL4.playerDesc.includes('护盾') && h14aL4.playerDesc.includes('黑夜') && h14aL4.playerDesc.includes('白天'), 'sk_l4_14A dual-phase branches in shop at 8 expected');
   const h15aL2 = skillById.get('sk_l2_15A');
   const h15aL3 = skillById.get('sk_l3_15A');
   const h15aL4 = skillById.get('sk_l4_15A');
   assert(h15aL2 && h15aL2.inShop && h15aL2.price === 3 && h15aL2.chainLevel === 'L2' && h15aL2.playerDesc.includes('嘲讽') && h15aL2.playerDesc.includes('护盾'), 'sk_l2_15A taunt + shield in shop at 3 expected');
-  assert(h15aL3 && h15aL3.inShop && h15aL3.price === 5 && h15aL3.chainLevel === 'L3' && h15aL3.playerDesc.includes('22 点伤害') && h15aL3.playerDesc.includes('嘲讽'), 'sk_l3_15A ring + taunt bonus in shop at 5 expected');
+  assert(h15aL3 && h15aL3.inShop && h15aL3.price === 5 && h15aL3.chainLevel === 'L3' && h15aL3.playerDesc.includes('庇护格域') && h15aL3.playerDesc.includes('每 4 拍') && h15aL3.playerDesc.includes('嘲讽'), 'sk_l3_15A sanctuary zone + taunt bonus in shop at 5 expected');
   assert(h15aL4 && h15aL4.inShop && h15aL4.price === 8 && h15aL4.chainLevel === 'L4' && h15aL4.playerDesc.includes('护盾') && h15aL4.playerDesc.includes('眩晕'), 'sk_l4_15A shield slam + stun in shop at 8 expected');
   const h21aL2 = skillById.get('sk_l2_21A');
   const h21aL3 = skillById.get('sk_l3_21A');
@@ -726,20 +726,20 @@ function runSelfChecks(payload, content) {
   const h07aL3 = skillById.get('sk_l3_07A');
   const h07aL4 = skillById.get('sk_l4_07A');
   assert(h07aL2 && h07aL2.inShop && h07aL2.price === 3 && h07aL2.chainLevel === 'L2' && h07aL2.playerDesc.includes('净化') && h07aL2.playerDesc.includes('护盾'), 'sk_l2_07A cleanse + shield in shop at 3 expected');
-  assert(h07aL3 && h07aL3.inShop && h07aL3.price === 5 && h07aL3.chainLevel === 'L3' && h07aL3.playerDesc.includes('剥离') && h07aL3.playerDesc.includes('26 点伤害'), 'sk_l3_07A strip + steal shield in shop at 5 expected');
+  assert(h07aL3 && h07aL3.inShop && h07aL3.price === 5 && h07aL3.chainLevel === 'L3' && h07aL3.playerDesc.includes('剥离') && h07aL3.playerDesc.includes('28 点伤害'), 'sk_l3_07A strip + steal shield in shop at 5 expected');
   assert(h07aL4 && h07aL4.inShop && h07aL4.price === 8 && h07aL4.chainLevel === 'L4' && h07aL4.playerDesc.includes('剥离') && h07aL4.playerDesc.includes('沉默'), 'sk_l4_07A ring strip + silence in shop at 8 expected');
   const h11aL2 = skillById.get('sk_l2_11A');
   const h11aL3 = skillById.get('sk_l3_11A');
   const h11aL4 = skillById.get('sk_l4_11A');
   assert(h11aL2 && h11aL2.inShop && h11aL2.price === 3 && h11aL2.chainLevel === 'L2' && h11aL2.playerDesc.includes('导雷') && h11aL2.playerDesc.includes('冷却 -3'), 'sk_l2_11A conduit + cd reduction in shop at 3 expected');
-  assert(h11aL3 && h11aL3.inShop && h11aL3.price === 5 && h11aL3.chainLevel === 'L3' && h11aL3.playerDesc.includes('链式弹射') && h11aL3.playerDesc.includes('迟缓'), 'sk_l3_11A chain slow in shop at 5 expected');
-  assert(h11aL4 && h11aL4.inShop && h11aL4.price === 8 && h11aL4.chainLevel === 'L4' && h11aL4.playerDesc.includes('链式弹射') && h11aL4.playerDesc.includes('每多弹跳 1 次再 +6'), 'sk_l4_11A escalating chain in shop at 8 expected');
+  assert(h11aL3 && h11aL3.inShop && h11aL3.price === 5 && h11aL3.chainLevel === 'L3' && h11aL3.playerDesc.includes('链式弹射') && h11aL3.playerDesc.includes('碎甲'), 'sk_l3_11A chain brittle in shop at 5 expected');
+  assert(h11aL4 && h11aL4.inShop && h11aL4.price === 8 && h11aL4.chainLevel === 'L4' && h11aL4.playerDesc.includes('链式弹射') && h11aL4.playerDesc.includes('每多弹跳 1 次再 +7') && h11aL4.playerDesc.includes('吟唱 2 拍'), 'sk_l4_11A escalating chain castTime 2 in shop at 8 expected');
   const h03aL2 = skillById.get('sk_l2_03A');
   const h03aL3 = skillById.get('sk_l3_03A');
   const h03aL4 = skillById.get('sk_l4_03A');
   assert(h03aL2 && h03aL2.inShop && h03aL2.price === 3 && h03aL2.chainLevel === 'L2' && h03aL2.playerDesc.includes('免控护膜') && h03aL2.playerDesc.includes('强击'), 'sk_l2_03A immune + empower in shop at 3 expected');
-  assert(h03aL3 && h03aL3.inShop && h03aL3.price === 5 && h03aL3.chainLevel === 'L3' && h03aL3.playerDesc.includes('凝滞') && h03aL3.playerDesc.includes('黑夜'), 'sk_l3_03A dual-phase freeze_gauge in shop at 5 expected');
-  assert(h03aL4 && h03aL4.inShop && h03aL4.price === 8 && h03aL4.chainLevel === 'L4' && h03aL4.playerDesc.includes('吟唱 2 拍') && h03aL4.playerDesc.includes('凝滞'), 'sk_l4_03A castTime 2 ring freeze_gauge in shop at 8 expected');
+  assert(h03aL3 && h03aL3.inShop && h03aL3.price === 5 && h03aL3.chainLevel === 'L3' && h03aL3.playerDesc.includes('护盾') && h03aL3.playerDesc.includes('能量 -2'), 'sk_l3_03A dual-phase shield/energy drain in shop at 5 expected');
+  assert(h03aL4 && h03aL4.inShop && h03aL4.price === 8 && h03aL4.chainLevel === 'L4' && h03aL4.playerDesc.includes('吟唱 4 拍') && h03aL4.playerDesc.includes('凝滞'), 'sk_l4_03A castTime 4 ring freeze_gauge in shop at 8 expected');
   const h10aL2 = skillById.get('sk_l2_10A');
   const h10aL3 = skillById.get('sk_l3_10A');
   const h10aL4 = skillById.get('sk_l4_10A');
@@ -751,37 +751,37 @@ function runSelfChecks(payload, content) {
   const h16aL4 = skillById.get('sk_l4_16A');
   assert(h16aL2 && h16aL2.inShop && h16aL2.price === 3 && h16aL2.chainLevel === 'L2' && h16aL2.playerDesc.includes('迅捷') && h16aL2.playerDesc.includes('护盾'), 'sk_l2_16A haste + shield in shop at 3 expected');
   assert(h16aL3 && h16aL3.inShop && h16aL3.price === 5 && h16aL3.chainLevel === 'L3' && h16aL3.playerDesc.includes('碎甲') && h16aL3.playerDesc.includes('存活召唤物'), 'sk_l3_16A brittle + summon scaling in shop at 5 expected');
-  assert(h16aL4 && h16aL4.inShop && h16aL4.price === 8 && h16aL4.chainLevel === 'L4' && h16aL4.playerDesc.includes('引爆') && h16aL4.playerDesc.includes('重伤'), 'sk_l4_16A detonate summon wound in shop at 8 expected');
+  assert(h16aL4 && h16aL4.inShop && h16aL4.price === 8 && h16aL4.chainLevel === 'L4' && h16aL4.playerDesc.includes('引爆') && h16aL4.playerDesc.includes('重伤') && h16aL4.playerDesc.includes('吟唱 2 拍'), 'sk_l4_16A detonate summon wound castTime 2 in shop at 8 expected');
   const h12aL2 = skillById.get('sk_l2_12A');
   const h12aL3 = skillById.get('sk_l3_12A');
   const h12aL4 = skillById.get('sk_l4_12A');
   assert(h12aL2 && h12aL2.inShop && h12aL2.price === 3 && h12aL2.chainLevel === 'L2' && h12aL2.playerDesc.includes('坚壁') && h12aL2.playerDesc.includes('阻挡地形'), 'sk_l2_12A guard + wall check in shop at 3 expected');
   assert(h12aL3 && h12aL3.inShop && h12aL3.price === 5 && h12aL3.chainLevel === 'L3' && h12aL3.playerDesc.includes('击退 2 格') && h12aL3.playerDesc.includes('眩晕'), 'sk_l3_12A push 2 wall slam stun in shop at 5 expected');
-  assert(h12aL4 && h12aL4.inShop && h12aL4.price === 8 && h12aL4.chainLevel === 'L4' && h12aL4.playerDesc.includes('7 格直线上所有敌人') && h12aL4.playerDesc.includes('眩晕'), 'sk_l4_12A full-line wall slam in shop at 8 expected');
+  assert(h12aL4 && h12aL4.inShop && h12aL4.price === 8 && h12aL4.chainLevel === 'L4' && h12aL4.playerDesc.includes('7 格直线上所有敌人') && h12aL4.playerDesc.includes('眩晕') && h12aL4.playerDesc.includes('吟唱 2 拍'), 'sk_l4_12A full-line wall slam castTime 2 in shop at 8 expected');
   const h06aL2 = skillById.get('sk_l2_06A');
   const h06aL3 = skillById.get('sk_l3_06A');
   const h06aL4 = skillById.get('sk_l4_06A');
-  assert(h06aL2 && h06aL2.inShop && h06aL2.price === 3 && h06aL2.chainLevel === 'L2' && h06aL2.playerDesc.includes('强击') && h06aL2.playerDesc.includes('冷却 -2'), 'sk_l2_06A empower + cd -2 in shop at 3 expected');
+  assert(h06aL2 && h06aL2.inShop && h06aL2.price === 3 && h06aL2.chainLevel === 'L2' && h06aL2.playerDesc.includes('强击') && h06aL2.playerDesc.includes('能量 +2') && h06aL2.playerDesc.includes('冷却 -2'), 'sk_l2_06A empower + energy +2 + cd -2 in shop at 3 expected');
   assert(h06aL3 && h06aL3.inShop && h06aL3.price === 5 && h06aL3.chainLevel === 'L3' && h06aL3.playerDesc.includes('沉默') && h06aL3.playerDesc.includes('能量 -2'), 'sk_l3_06A silence + energy drain in shop at 5 expected');
   assert(h06aL4 && h06aL4.inShop && h06aL4.price === 8 && h06aL4.chainLevel === 'L4' && h06aL4.playerDesc.includes('无视护盾') && h06aL4.playerDesc.includes('沉睡'), 'sk_l4_06A pierceShield wake nuke in shop at 8 expected');
   const h19aL2 = skillById.get('sk_l2_19A');
   const h19aL3 = skillById.get('sk_l3_19A');
   const h19aL4 = skillById.get('sk_l4_19A');
-  assert(h19aL2 && h19aL2.inShop && h19aL2.price === 3 && h19aL2.chainLevel === 'L2' && h19aL2.playerDesc.includes('庇护格域') && h19aL2.playerDesc.includes('每 4 拍'), 'sk_l2_19A sanctuary zone in shop at 3 expected');
+  assert(h19aL2 && h19aL2.inShop && h19aL2.price === 3 && h19aL2.chainLevel === 'L2' && h19aL2.playerDesc.includes('施放过技能或天赋') && h19aL2.playerDesc.includes('灼蚀格域') && h19aL2.playerDesc.includes('能量 +2'), 'sk_l2_19A cast-reactive hazard zone + energy in shop at 3 expected');
   assert(h19aL3 && h19aL3.inShop && h19aL3.price === 5 && h19aL3.chainLevel === 'L3' && h19aL3.playerDesc.includes('围困') && h19aL3.playerDesc.includes('重伤'), 'sk_l3_19A snare + wound in shop at 5 expected');
-  assert(h19aL4 && h19aL4.inShop && h19aL4.price === 8 && h19aL4.chainLevel === 'L4' && h19aL4.playerDesc.includes('灼蚀格域') && h19aL4.playerDesc.includes('护盾'), 'sk_l4_19A dual-zone ring + shield in shop at 8 expected');
+  assert(h19aL4 && h19aL4.inShop && h19aL4.price === 8 && h19aL4.chainLevel === 'L4' && h19aL4.playerDesc.includes('灼蚀格域') && h19aL4.playerDesc.includes('吟唱 3 拍'), 'sk_l4_19A hazard ring castTime 3 in shop at 8 expected');
   const h01aL2 = skillById.get('sk_l2_01A');
   const h01aL3 = skillById.get('sk_l3_01A');
   const h01aL4 = skillById.get('sk_l4_01A');
   assert(h01aL2 && h01aL2.inShop && h01aL2.price === 3 && h01aL2.chainLevel === 'L2' && h01aL2.playerDesc.includes('被伤害击破时') && h01aL2.playerDesc.includes('护盾'), 'sk_l2_01A break shield in shop at 3 expected');
   assert(h01aL3 && h01aL3.inShop && h01aL3.price === 5 && h01aL3.chainLevel === 'L3' && h01aL3.playerDesc.includes('嘲讽') && h01aL3.playerDesc.includes('碎甲'), 'sk_l3_01A taunt + brittle in shop at 5 expected');
-  assert(h01aL4 && h01aL4.inShop && h01aL4.price === 8 && h01aL4.chainLevel === 'L4' && h01aL4.playerDesc.includes('锁血不死') && h01aL4.playerDesc.includes('眩晕'), 'sk_l4_01A undying + stun break shield in shop at 8 expected');
+  assert(h01aL4 && h01aL4.inShop && h01aL4.price === 8 && h01aL4.chainLevel === 'L4' && h01aL4.playerDesc.includes('至多 2 名') && h01aL4.playerDesc.includes('护盾') && h01aL4.playerDesc.includes('眩晕'), 'sk_l4_01A 2-ally stun break shield in shop at 8 expected');
   const h09aL2 = skillById.get('sk_l2_09A');
   const h09aL3 = skillById.get('sk_l3_09A');
   const h09aL4 = skillById.get('sk_l4_09A');
-  assert(h09aL2 && h09aL2.inShop && h09aL2.price === 3 && h09aL2.chainLevel === 'L2' && h09aL2.playerDesc.includes('迅捷') && h09aL2.playerDesc.includes('强击'), 'sk_l2_09A haste + empower in shop at 3 expected');
+  assert(h09aL2 && h09aL2.inShop && h09aL2.price === 3 && h09aL2.chainLevel === 'L2' && h09aL2.playerDesc.includes('生命') && h09aL2.playerDesc.includes('冷却 -2'), 'sk_l2_09A self_damage + cd -2 in shop at 3 expected');
   assert(h09aL3 && h09aL3.inShop && h09aL3.price === 5 && h09aL3.chainLevel === 'L3' && h09aL3.playerDesc.includes('期票记账') && h09aL3.playerDesc.includes('迟缓'), 'sk_l3_09A bank dmg + slow in shop at 5 expected');
-  assert(h09aL4 && h09aL4.inShop && h09aL4.price === 8 && h09aL4.chainLevel === 'L4' && h09aL4.playerDesc.includes('提前清算') && h09aL4.playerDesc.includes('60%'), 'sk_l4_09A settle bank early in shop at 8 expected');
+  assert(h09aL4 && h09aL4.inShop && h09aL4.price === 8 && h09aL4.chainLevel === 'L4' && h09aL4.playerDesc.includes('提前清算') && h09aL4.playerDesc.includes('70%') && h09aL4.playerDesc.includes('吟唱 3 拍'), 'sk_l4_09A settle bank early 70% castTime 3 in shop at 8 expected');
 
   for (const s of payload.skills) {
     assert(s.playerDesc && s.playerDesc.length <= 280, `playerDesc length ${s.id}: ${s.playerDesc.length}`);

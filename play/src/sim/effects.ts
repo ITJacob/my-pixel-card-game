@@ -1,5 +1,5 @@
 import { statusById, summonById } from './content/index.js';
-import { COLS, ENERGY_MAX, ENERGY_START, GAUGE, HELL_DAMAGE_MULT, TALENT_SLOT } from './constants.js';
+import { BASIC_ATTACK_ENERGY, COLS, ENERGY_MAX, ENERGY_START, GAUGE, HELL_DAMAGE_MULT, TALENT_SLOT } from './constants.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf, ringCells } from './geometry.js';
 import { activeWallKeys, farthestEnemy, nearestEnemy, unitById } from './policy.js';
@@ -766,6 +766,7 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
       lastKillTick: 0,
       displacedTick: -1,
       lastDirectDmgTick: -999,
+      lastSkillCastTick: -999,
       statuses: [],
       shields: [],
       casting: -1,
@@ -1260,10 +1261,12 @@ export function payChoice(battle: Battle, unit: Unit, choice: Choice): number {
       unit.cd[choice.slot] = choice.skill.cd;
       battle.slotCasts[choice.slot] = (battle.slotCasts[choice.slot] ?? 0) + 1;
     }
+    unit.lastSkillCastTick = battle.tick;
     battle.metrics[unit.team].castsBySkill[choice.skill.id] = (battle.metrics[unit.team].castsBySkill[choice.skill.id] ?? 0) + 1;
     return spent;
-  } else if (choice.kind === 'basic' && !battle.setup.noCdReset) {
-    unit.talentCd = 0;
+  } else if (choice.kind === 'basic') {
+    if (!battle.setup.noCdReset) unit.talentCd = 0;
+    if (!unit.isSummon) unit.energy = Math.min(ENERGY_MAX, unit.energy + BASIC_ATTACK_ENERGY);
   }
   return 0;
 }

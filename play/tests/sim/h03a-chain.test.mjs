@@ -41,22 +41,25 @@ test('h03A full chain literals, describe text, immune/empower/freeze_gauge badge
   assert.equal(l3.cd, 10);
   assert.equal(l4.id, 'sk_l4_03A');
   assert.equal(l4.cd, 21);
-  assert.equal(l4.castTime, 2);
+  assert.equal(l4.cost, 5);
+  assert.equal(l4.castTime, 4);
 
   assert.match(describeSkill(hero.talent), /免控护膜/);
   assert.match(describeSkill(hero.talent), /凝滞/);
   assert.match(describeSkill(l2), /免控护膜.*8 拍/);
   assert.match(describeSkill(l2), /强击.*10 拍/);
-  assert.match(describeSkill(l3), /凝滞.*5 拍/);
-  assert.match(describeSkill(l4), /吟唱 2 拍/);
-  assert.match(describeSkill(l4), /28 点伤害/);
-  assert.match(describeSkill(l4), /38 点伤害/);
+  assert.match(describeSkill(l3), /护盾/);
+  assert.match(describeSkill(l3), /能量 -2/);
+  assert.match(describeSkill(l4), /吟唱 4 拍/);
+  assert.match(describeSkill(l4), /35 点伤害/);
+  assert.match(describeSkill(l4), /46 点伤害/);
   for (const sk of [hero.talent, l2, l3, l4]) {
     assert.doesNotMatch(describeSkill(sk), /freeze_gauge|immune|empower|st_|shadow/);
   }
   assert.ok(relatedInfoForSkill(l2).some((item) => item.name === '免控护膜' && item.role === 'apply'));
   assert.ok(relatedInfoForSkill(l2).some((item) => item.name === '强击' && item.role === 'apply'));
-  assert.ok(relatedInfoForSkill(l3).some((item) => item.name === '凝滞' && item.role === 'apply'));
+  assert.ok(relatedInfoForSkill(l3).some((item) => item.name === '护盾' && item.role === 'apply'));
+  assert.ok(relatedInfoForSkill(l4).some((item) => item.name === '凝滞' && item.role === 'apply'));
 
   assert.deepEqual(unitVisualProfile('h03A', 0, 0), { color: 0x324663, shape: 'hourglass' });
 

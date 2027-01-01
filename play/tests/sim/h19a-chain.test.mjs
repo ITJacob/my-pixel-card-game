@@ -47,6 +47,8 @@ test('h19A full chain literals, describe text, visual profile, shop progression,
   assert.equal(l4.id, 'sk_l4_19A');
   assert.equal(l4.band, 0);
   assert.equal(l4.cd, 18);
+  assert.equal(l4.cost, 5);
+  assert.equal(l4.castTime, 3);
 
   const dTalent = describeSkill(hero.talent);
   const dL2 = describeSkill(l2);
@@ -55,21 +57,20 @@ test('h19A full chain literals, describe text, visual profile, shop progression,
   assert.match(dTalent, /灼蚀格域/);
   assert.match(dTalent, /每 4 拍/);
   assert.match(dTalent, /10 点持续伤害/);
-  assert.match(dL2, /庇护格域/);
-  assert.match(dL2, /每 4 拍/);
-  assert.match(dL2, /12 点生命/);
+  assert.match(dL2, /施放过技能或天赋/);
+  assert.match(dL2, /灼蚀格域/);
+  assert.match(dL2, /能量 \+2/);
   assert.match(dL3, /围困/);
   assert.match(dL3, /重伤/);
   assert.match(dL4, /灼蚀格域/);
-  assert.match(dL4, /庇护格域/);
-  assert.match(dL4, /护盾/);
+  assert.match(dL4, /吟唱 3 拍/);
   for (const sk of [hero.talent, l2, l3, l4]) {
     const text = describeSkill(sk);
     assert.ok(text.length <= 280, `${sk.id} describe length ${text.length}`);
     assert.doesNotMatch(text, /间隔|影辉|1 环|六邻域|tickDmg|tickHeal|has_zone|zoneKind|onLowestAlly/);
   }
   assert.ok(relatedInfoForSkill(hero.talent).some((item) => item.name === '灼蚀格域' && item.role === 'zone'));
-  assert.ok(relatedInfoForSkill(l2).some((item) => item.name === '庇护格域' && item.role === 'zone'));
+  assert.ok(relatedInfoForSkill(l2).some((item) => item.name === '灼蚀格域' && item.role === 'zone'));
   assert.ok(relatedInfoForSkill(l3).some((item) => item.name === '围困' && item.role === 'apply'));
   assert.ok(relatedInfoForSkill(l3).some((item) => item.name === '重伤' && item.role === 'apply'));
   assert.ok(relatedInfoForSkill(l4).some((item) => item.name === '重伤' && item.role === 'read'));
@@ -83,6 +84,7 @@ test('h19A full chain literals, describe text, visual profile, shop progression,
   assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 66);
   assert.equal(STATUS_LIST.length, 11);
   assert.equal(ZONE_CODEX_LIST.length, 5);
+  // sanctuary engine support remains implemented (5/5); producer moves from h19A to h15A in Batch 3
   assert.equal(ZONE_CODEX_LIST.filter((z) => z.implemented).length, 5);
 
   const run = createRun(1901);
@@ -214,7 +216,7 @@ test('sanctuary active_zone ticks 3 times at age 4/8/12, heals allies only, halv
   assert.equal(b.zones.length, 0);
 });
 
-test('sk_l3_19A applies snare+wound (immune blocks first) and sk_l4_19A deals ring wound bonus + lowest ally shield', () => {
+test('sk_l3_19A applies snare+wound (immune blocks first) and sk_l4_19A deals ring 34 (+16 wound bonus) and refreshes hazard zone', () => {
   const hero = MVP_HEROES.h19A;
   const [, l3, l4] = hero.chain;
 
@@ -236,30 +238,31 @@ test('sk_l3_19A applies snare+wound (immune blocks first) and sk_l4_19A deals ri
 
   const b4 = createBattle(1906, {
     teams: [
-      [
-        { hero, col: 4, row: 8, line: 1, skills: [l4, null, null, null], policies: [null, null, null, null] },
-        dummy('a1', 4, 7, 300, 0, 0, 1, 0),
-      ],
+      [{ hero, col: 4, row: 8, line: 1, skills: [l4, null, null, null], policies: [null, null, null, null] }],
       [
         dummy('e0', 4, 5, 500, 0, 0, 1, 0),
         dummy('e1', 3, 5, 500, 0, 0, 1, 0),
       ],
     ],
   });
-  const [h4, a4, e40, e41] = b4.units;
+  const [h4, e40, e41] = b4.units;
   h4.targetId = e40.id;
-  a4.hp = 120;
   mountLegacyMark(b4, e40, 'wound', 10, h4.id);
   resolveAction(b4, h4, { band: 0, slot: 0, order: 0, kind: 'skill', skill: l4, label: l4.name, reason: 'test' }, e40);
   step(b4);
-  assert.equal(500 - e40.hp, 38, 'wound target takes 26 + 12 = 38');
-  assert.equal(500 - e41.hp, 26, 'non-wound neighbor takes 26');
-  assert.equal(a4.shields.reduce((s, sh) => s + sh.amount, 0), 28, 'lowest ally gets 28 shield');
+  assert.equal(500 - e40.hp, 50, 'wound target takes 34 + 16 = 50');
+  assert.equal(500 - e41.hp, 34, 'non-wound neighbor takes 34');
+  assert.ok(b4.zones.some((z) => z.kind === 'hazard' && z.team === 0), 'L4 refreshes hazard zone');
 });
 
 test('h19A 300-tick rotation uses all 4 skills identically across all 6 slot orders', () => {
   const hero = MVP_HEROES.h19A;
   const [l2, l3, l4] = hero.chain;
+  const casterTalent = {
+    id: 't_dummy_cast', name: '挥击', cd: 4, cost: 0, band: 2,
+    shape: 'single', target: { side: 'enemy', pick: 'stable', limit: 1 },
+    when: { type: 'always' }, effects: [{ type: 'damage', dmg: 1 }],
+  };
   const orders = [
     [l2, l3, l4, null],
     [l2, l4, l3, null],
@@ -276,7 +279,7 @@ test('h19A 300-tick rotation uses all 4 skills identically across all 6 slot ord
           { hero, col: 4, row: 8, line: 1, skills, policies: [null, null, null, null] },
           dummy('tank', 4, 6, 4000, 0, 0, 1, 0),
         ],
-        [dummy('e0', 4, 5, 4000, 0, 0, 1, 0)],
+        [dummy('e0', 4, 5, 4000, 0, 0, 1, 12, casterTalent)],
       ],
     });
     for (let i = 0; i < 300; i++) step(b);

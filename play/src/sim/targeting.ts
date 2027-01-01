@@ -24,6 +24,17 @@ export function unitHasBuff(unit: Unit, useSnapshot = false): boolean {
   return hasShield || unit.statuses.some((status) => status.remain > 0 && BUFF_SET.has(status.category));
 }
 
+export function countUnitBuffs(unit: Unit, useSnapshot = false): number {
+  const hasShield = useSnapshot
+    ? unit.shieldSnapshot > 0
+    : unit.shields.some((sh) => sh.remain > 0 && sh.amount > 0);
+  const categories = new Set<string>();
+  for (const status of unit.statuses) {
+    if (status.remain > 0 && BUFF_SET.has(status.category)) categories.add(status.category);
+  }
+  return (hasShield ? 1 : 0) + categories.size;
+}
+
 export function effectiveSkillForBranch(skill: SkillDef, branch?: Pick<PolicyBranch, 'target' | 'shape' | 'radius' | 'length' | 'effects'>): SkillDef {
   if (!branch) return skill;
   if (!branch.target && !branch.shape && branch.radius === undefined && branch.length === undefined && !branch.effects) {

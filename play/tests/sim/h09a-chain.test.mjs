@@ -39,14 +39,15 @@ test('h09A full chain literals, describe text, visual profile, shop progression,
   assert.equal(hero.talent.cd, 8);
   assert.equal(l2.id, 'sk_l2_09A');
   assert.equal(l2.band, 2);
-  assert.equal(l2.cd, 12);
+  assert.equal(l2.cd, 10);
+  assert.equal(l2.cost, 1);
   assert.equal(l3.id, 'sk_l3_09A');
   assert.equal(l3.band, 3);
-  assert.equal(l3.cd, 9);
+  assert.equal(l3.cd, 8);
   assert.equal(l4.id, 'sk_l4_09A');
   assert.equal(l4.band, 0);
   assert.equal(l4.cd, 16);
-  assert.equal(l4.castTime, 1);
+  assert.equal(l4.castTime, 3);
 
   const dTalent = describeSkill(hero.talent);
   const dL2 = describeSkill(l2);
@@ -55,20 +56,20 @@ test('h09A full chain literals, describe text, visual profile, shop progression,
   assert.match(dTalent, /期票记账/);
   assert.match(dTalent, /40%/);
   assert.match(dTalent, /160/);
-  assert.match(dL2, /迅捷/);
-  assert.match(dL2, /强击/);
-  assert.match(dL3, /28/);
+  assert.match(dL2, /扣除 14 点生命/);
+  assert.match(dL2, /冷却 -2/);
+  assert.match(dL3, /30/);
   assert.match(dL3, /迟缓/);
   assert.match(dL4, /提前清算/);
-  assert.match(dL4, /60%/);
+  assert.match(dL4, /70%/);
+  assert.match(dL4, /吟唱 3 拍/);
   for (const sk of [hero.talent, l2, l3, l4]) {
     const text = describeSkill(sk);
     assert.ok(text.length <= 280, `${sk.id} describe length ${text.length}`);
     assert.doesNotMatch(text, /间隔|影辉|1 环|六邻域|debt_bank|banked_at|settle_bank|bankPct|bankMax/);
   }
   assert.ok(relatedInfoForSkill(hero.talent).some((item) => item.name === '期票记账' && item.role === 'apply'));
-  assert.ok(relatedInfoForSkill(l2).some((item) => item.name === '迅捷' && item.role === 'apply'));
-  assert.ok(relatedInfoForSkill(l2).some((item) => item.name === '强击' && item.role === 'apply'));
+  assert.ok(relatedInfoForSkill(l2).some((item) => item.name === '期票记账' && item.role === 'read'));
   assert.ok(relatedInfoForSkill(l3).some((item) => item.name === '迟缓' && item.role === 'apply'));
   assert.ok(relatedInfoForSkill(l4).some((item) => item.name === '期票记账'));
 
@@ -165,23 +166,23 @@ test('debt_bank tracks direct dmg (including shielded) up to 160, ignores reflec
   assert.equal(eu.hp, 1, 'undying keeps target alive at 1 HP');
 });
 
-test('h09A L2+L3 combo lands inside tick 13 window and L4 settle_bank casts 1 tick (interruptible) and pays 60% clearing mark', () => {
+test('h09A L2+L3 combo lands inside tick 13 window and L4 settle_bank casts 3 ticks (interruptible) and pays 70% clearing mark', () => {
   const hero = MVP_HEROES.h09A;
   const [l2, l3, l4] = hero.chain;
 
-  // L2+L3 timing test
+  // L2+L3 combo test (after replacing haste with self gauge +25, T -> L2 -> T -> L3 fires within 20 ticks)
   const bCombo = createBattle(905, {
     teams: [
       [{ hero, col: 4, row: 7, line: 1, skills: [l2, l3, null, null], policies: [null, null, null, null] }],
       [dummy('e0', 4, 5, 1000, 0, 0, 1, 0)],
     ],
   });
-  for (let i = 0; i < 16; i++) step(bCombo);
+  for (let i = 0; i < 25; i++) step(bCombo);
   const c = bCombo.metrics[0].castsBySkill;
   assert.ok((c.t09A ?? 0) >= 1 && (c.sk_l2_09A ?? 0) >= 1 && (c.sk_l3_09A ?? 0) >= 1, `expected T+L2+L3 combo: ${JSON.stringify(c)}`);
-  assert.ok(bCombo.log.some((ev) => ev.type === 'DebtSettled' && ev.value >= 14), `expected boosted expiry payout >= 14`);
+  assert.ok(bCombo.log.some((ev) => ev.type === 'DebtSettled' && ev.value >= 12), `expected expiry payout >= 12`);
 
-  // L4 early settle 60% + clears debt_bank so no second payout on expiry
+  // L4 early settle 70% + clears debt_bank so no second payout on expiry
   const b4 = createBattle(906, {
     teams: [
       [{ hero, col: 4, row: 7, line: 1, skills: [l4, null, null, null], policies: [null, null, null, null] }],
@@ -195,13 +196,13 @@ test('h09A L2+L3 combo lands inside tick 13 window and L4 settle_bank casts 1 ti
   e4.shields.push({ amount: 200, remain: 10 });
   resolveAction(b4, h4, { band: 0, slot: 0, order: 0, kind: 'skill', skill: l4, label: l4.name, reason: 'test' }, e4);
   step(b4);
-  // 26 + 60% of 100 = 86 piercing shield
-  assert.equal(1000 - e4.hp, 86, 'early settle deals 26 + 60 = 86 piercing shield');
+  // 30 + 70% of 100 = 100 piercing shield
+  assert.equal(1000 - e4.hp, 100, 'early settle deals 30 + 70 = 100 piercing shield');
   assert.equal(getStacks(e4, 'debt_bank'), 0, 'debt_bank cleared after early settle');
   for (let i = 0; i < 6; i++) step(b4);
   assert.equal(b4.log.filter((ev) => ev.type === 'DebtSettled').length, 1, 'no double payout after early settle');
 
-  // L4 castTime:1 interrupted by silence
+  // L4 castTime:3 interrupted by silence
   const bInt = createBattle(907, {
     teams: [
       [{ hero, col: 4, row: 7, line: 1, skills: [l4, null, null, null], policies: [null, null, null, null] }],
@@ -212,7 +213,7 @@ test('h09A L2+L3 combo lands inside tick 13 window and L4 settle_bank casts 1 ti
   bInt.casts.push({
     unitId: hi.id,
     choice: { band: 0, slot: 0, order: 0, kind: 'skill', skill: l4, label: l4.name, reason: 'test' },
-    targetId: ei.id, remain: 1, startedTick: 0,
+    targetId: ei.id, remain: 3, startedTick: 0,
   });
   mountLegacyMark(bInt, hi, 'silence', 4, ei.id);
   step(bInt);

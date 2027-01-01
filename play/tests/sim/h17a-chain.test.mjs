@@ -40,7 +40,7 @@ test('h17A full chain literals, describe text, visual profile, status codex, sho
   assert.equal(hero.talent.branches.length, 3);
   assert.equal(l2.id, 'sk_l2_17A');
   assert.equal(l2.band, 2);
-  assert.equal(l2.cd, 12);
+  assert.equal(l2.cd, 10);
   assert.equal(l2.cost, 2);
   assert.equal(l3.id, 'sk_l3_17A');
   assert.equal(l3.band, 3);
@@ -52,7 +52,8 @@ test('h17A full chain literals, describe text, visual profile, status codex, sho
   assert.equal(l4.band, 0);
   assert.equal(l4.cd, 16);
   assert.equal(l4.cost, 4);
-  assert.equal(l4.branches.length, 2);
+  assert.equal(l4.castTime, 2);
+  assert.equal(l4.branches, undefined);
 
   for (const sk of [hero.talent, l2, l3, l4]) {
     const text = describeSkill(sk);
@@ -61,10 +62,12 @@ test('h17A full chain literals, describe text, visual profile, status codex, sho
   }
   assert.match(describeSkill(hero.talent), /狂怒姿态/);
   assert.match(describeSkill(hero.talent), /静谧姿态/);
-  assert.match(describeSkill(l2), /免控护膜/);
+  assert.match(describeSkill(l2), /静谧姿态/);
+  assert.match(describeSkill(l2), /30 点护盾/);
   assert.match(describeSkill(l3), /扇面/);
   assert.match(describeSkill(l3), /重伤/);
-  assert.match(describeSkill(l4), /正午/);
+  assert.match(describeSkill(l4), /狂怒姿态/);
+  assert.match(describeSkill(l4), /吟唱 2 拍/);
   assert.match(describeSkill(l4), /眩晕/);
 
   assert.ok(relatedInfoForSkill(hero.talent).some((item) => item.name === '狂怒姿态' && item.role === 'apply'));
@@ -85,7 +88,7 @@ test('h17A full chain literals, describe text, visual profile, status codex, sho
   const furyEntry = RULE_STATUS_CODEX_LIST.find((e) => e.category === 'stance_fury');
   const calmEntry = RULE_STATUS_CODEX_LIST.find((e) => e.category === 'stance_calm');
   assert.ok(furyEntry && furyEntry.producedBy.includes('双契启誓'));
-  assert.ok(calmEntry && calmEntry.producedBy.includes('双契启誓') && calmEntry.producedBy.includes('正午裁决'));
+  assert.ok(calmEntry && calmEntry.producedBy.includes('双契启誓') && calmEntry.producedBy.includes('双契终判'));
 
   const run = createRun(1701);
   run.roster.h17A = createHeroState('h17A', 1);
@@ -164,13 +167,11 @@ test('stance_fury and stance_calm are mutually exclusive, undispellable, scale d
   assert.equal(h.gauge, 10);
 });
 
-test('sk_l2_17A shields self (26) + lowest other ally (20) + immune (6); sk_l3_17A hits 3 in cone for 27 each with gauge -12 and wound', () => {
+test('sk_l2_17A shields self (30) + gauge +20 + energy +1; sk_l3_17A hits 3 in cone for 27 each with gauge -12 and wound', () => {
   const b = createBattle(1703, {
     teams: [
       [
         { hero: MVP_HEROES.h17A, col: 4, row: 6, line: 0, skills: [...MVP_HEROES.h17A.chain], policies: [null, null, null, null] },
-        dummy('ally1', 3, 7, 200, 0, 1, 3, 0),
-        dummy('ally2', 5, 7, 200, 0, 1, 3, 0),
       ],
       [
         dummy('e0', 4, 5, 900, 0, 0, 1, 0),
@@ -179,20 +180,17 @@ test('sk_l2_17A shields self (26) + lowest other ally (20) + immune (6); sk_l3_1
       ],
     ],
   });
-  const [h, ally1, ally2, e0, e1, e2] = b.units;
-  ally1.hp = 100;
-  ally1.hpSnapshot = 100;
-  ally2.hp = 190;
-  ally2.hpSnapshot = 190;
+  const [h, e0, e1, e2] = b.units;
   mountLegacyMark(b, h, 'stance_calm', 999, h.id);
+  h.energy = 4;
+  h.gauge = 10;
 
-  // L2 shields self (26) + lowest other ally (20) + self immune (6)
+  // L2 shields self (30) + gauge +20 + energy +1
   resolveAction(b, h, { band: 2, slot: 0, order: 0, kind: 'skill', skill: MVP_HEROES.h17A.chain[0], label: 'l2', reason: 'test' }, h);
   flushEffects(b);
-  assert.equal(h.shields.reduce((s, sh) => s + sh.amount, 0), 26);
-  assert.equal(ally1.shields.reduce((s, sh) => s + sh.amount, 0), 20);
-  assert.equal(ally2.shields.reduce((s, sh) => s + sh.amount, 0), 0);
-  assert.equal(getStacks(h, 'immune'), 1);
+  assert.equal(h.shields.reduce((s, sh) => s + sh.amount, 0), 30);
+  assert.equal(h.gauge, 30);
+  assert.equal(h.energy, 3, '4 - 2 + 1 = 3');
 
   // Switch to Fury and fire L3 cone hitting all 3 enemies
   h.statuses = h.statuses.filter((s) => s.category !== 'stance_calm');
@@ -207,8 +205,7 @@ test('sk_l2_17A shields self (26) + lowest other ally (20) + immune (6); sk_l3_1
   }
 });
 
-test('sk_l4_17A deals full Fury-scaled damage BEFORE switching back to Calm (46 normal, 62+stun at noon)', () => {
-  // Regular Fury verdict
+test('sk_l4_17A casts 2 ticks in Fury, deals 62 + stun 4 BEFORE switching back to Calm + 24 shield, and can be interrupted by sleep', () => {
   const b1 = createBattle(1704, {
     teams: [
       [{ hero: MVP_HEROES.h17A, col: 4, row: 6, line: 0, skills: [...MVP_HEROES.h17A.chain], policies: [null, null, null, null] }],
@@ -217,15 +214,22 @@ test('sk_l4_17A deals full Fury-scaled damage BEFORE switching back to Calm (46 
   });
   const [h1, e1] = b1.units;
   mountLegacyMark(b1, h1, 'stance_fury', 999, h1.id);
-  const furyBranch = MVP_HEROES.h17A.chain[2].branches[1];
-  resolveAction(b1, h1, { band: 0, slot: 2, order: 1, kind: 'skill', skill: { ...MVP_HEROES.h17A.chain[2], effects: furyBranch.effects }, label: 'fury_verdict', reason: 'test' }, e1);
-  flushEffects(b1);
-  assert.equal(900 - e1.hp, 46, '34 * 1.35 = 46 before switching to calm');
+  h1.energy = 6;
+  h1.gauge = 75;
+  step(b1); // tick 1 starts cast (remain 2)
+  assert.equal(b1.castStarted, 1);
+  assert.equal(e1.hp, 900);
+  step(b1); // tick 2 (remain 1)
+  assert.equal(b1.castDone, 0);
+  step(b1); // tick 3 completes
+  assert.equal(b1.castDone, 1);
+  assert.equal(900 - e1.hp, 62, '46 * 1.35 = 62 before switching to calm');
+  assert.equal(getStacks(e1, 'stun'), 1, 'stuns 4 ticks');
   assert.equal(getStacks(h1, 'stance_calm'), 1);
   assert.equal(getStacks(h1, 'stance_fury'), 0);
-  assert.equal(h1.shields.reduce((s, sh) => s + sh.amount, 0), 18);
+  assert.equal(h1.shields.reduce((s, sh) => s + sh.amount, 0), 24);
 
-  // Noon Fury verdict
+  // Sleep interrupts active L4 cast
   const b2 = createBattle(1705, {
     teams: [
       [{ hero: MVP_HEROES.h17A, col: 4, row: 6, line: 0, skills: [...MVP_HEROES.h17A.chain], policies: [null, null, null, null] }],
@@ -233,15 +237,14 @@ test('sk_l4_17A deals full Fury-scaled damage BEFORE switching back to Calm (46 
     ],
   });
   const [h2, e2] = b2.units;
-  b2.subPhase = 'noon';
   mountLegacyMark(b2, h2, 'stance_fury', 999, h2.id);
-  const noonBranch = MVP_HEROES.h17A.chain[2].branches[0];
-  resolveAction(b2, h2, { band: 0, slot: 2, order: 0, kind: 'skill', skill: { ...MVP_HEROES.h17A.chain[2], effects: noonBranch.effects }, label: 'noon_verdict', reason: 'test' }, e2);
-  flushEffects(b2);
-  assert.equal(900 - e2.hp, 62, '46 * 1.35 = 62 before switching to calm');
-  assert.equal(getStacks(e2, 'stun'), 1, 'noon verdict stuns 4 ticks');
-  assert.equal(getStacks(h2, 'stance_calm'), 1);
-  assert.equal(h2.shields.reduce((s, sh) => s + sh.amount, 0), 22);
+  h2.energy = 6;
+  h2.gauge = 75;
+  step(b2);
+  mountLegacyMark(b2, h2, 'sleep', 4, e2.id);
+  step(b2);
+  assert.equal(b2.castVoid, 1);
+  assert.equal(e2.hp, 900);
 });
 
 test('h17A 300-tick rotation activates all 4 skills across 6 slot orders identically, and 30-seed 1v1 mirrors stay 0:0:30', () => {

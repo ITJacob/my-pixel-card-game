@@ -244,6 +244,10 @@ export function predicateText(when: Predicate | string | undefined): string {
     case 'outnumbered': return '己方存活人数少于敌方';
     case 'ally_damaged_recent': return `近 ${when.window ?? 4} 拍内有其他队友受过直接伤害`;
     case 'ally_category_count': return `己方至少有 ${when.min ?? 2} 名存活英雄带「${cat}」`;
+    case 'target_has_shield': return (when.min ?? 1) > 1 ? `目标护盾至少达到 ${when.min} 点` : '目标拥有护盾';
+    case 'enemy_buff_count': return `目标至少带有 ${when.min ?? 2} 项护盾或正面增益`;
+    case 'enemy_cast_recent': return `目标近 ${when.window ?? 6} 拍内施放过技能或天赋`;
+    case 'enemies_in_range': return `射程内至少有 ${when.min ?? 2} 名敌人`;
     case 'in_zone': {
       const sideText = when.zoneSide === 'enemy' ? '敌方' : when.zoneSide === 'any' ? '' : '己方';
       const kindText = typeof when.zoneKind === 'string' ? (ZONE_KIND_NAMES[when.zoneKind] ?? '格域') : '格域';

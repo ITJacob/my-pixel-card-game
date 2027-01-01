@@ -43,6 +43,7 @@ test('h16A full chain literals, describe text, haste/brittle badges, visual prof
   assert.equal(l4.id, 'sk_l4_16A');
   assert.equal(l4.band, 0);
   assert.equal(l4.cd, 16);
+  assert.equal(l4.castTime, 2);
 
   const dTalent = describeSkill(hero.talent);
   const dL2 = describeSkill(l2);
@@ -52,9 +53,11 @@ test('h16A full chain literals, describe text, haste/brittle badges, visual prof
   assert.match(dTalent, /至多同时 2 台/);
   assert.match(dL2, /迅捷.*8 拍/);
   assert.match(dL2, /护盾/);
+  assert.match(dL2, /能量 \+1/);
   assert.match(dL3, /碎甲.*8 拍/);
   assert.match(dL3, /每有 1 台存活召唤物额外 \+8/);
   assert.match(dL4, /引爆最早的 1 台己方召唤物/);
+  assert.match(dL4, /吟唱 2 拍/);
   assert.match(dL4, /重伤/);
   assert.match(dL4, /能量 \+2/);
   for (const sk of [hero.talent, l2, l3, l4]) {
@@ -217,14 +220,16 @@ test('L2 buffs summons & ally hero only, L3 scales with active summons + brittle
   const summons = b.units.filter((u) => u.isSummon && u.alive);
   assert.equal(summons.length, 2);
 
-  // L2 buffs both summons (haste + 22 shield) and ally hero (haste)
+  // L2 buffs both summons (haste + 26 shield) and grants self +1 energy (no ally haste)
+  h.energy = 4;
   resolveAction(b, h, { band: 2, slot: 0, order: 0, kind: 'skill', skill: l2, label: l2.name, reason: 'test' }, e0);
   flushEffects(b);
   for (const s of summons) {
     assert.equal(getStacks(s, 'haste'), 1);
-    assert.equal(s.shields.reduce((sum, sh) => sum + sh.amount, 0), 22);
+    assert.equal(s.shields.reduce((sum, sh) => sum + sh.amount, 0), 26);
   }
-  assert.equal(getStacks(ally, 'haste'), 1);
+  assert.equal(getStacks(ally, 'haste'), 0, 'L2 no longer hastes ally');
+  assert.equal(h.energy, 3, '4 - 2 + 1 = 3');
 
   // L3 deals 16 + 2*8 = 32 and mounts brittle
   const hpBeforeL3 = e0.hp;
@@ -233,12 +238,12 @@ test('L2 buffs summons & ally hero only, L3 scales with active summons + brittle
   assert.equal(hpBeforeL3 - e0.hp, 32);
   assert.equal(getStacks(e0, 'brittle'), 1);
 
-  // L4 detonates 1 summon -> 34 + 4 brittle = 38 dmg, wound, +2 energy (net -2 after cost 4), leaves 1 summon
+  // L4 detonates 1 summon -> 40 + 4 brittle = 44 dmg, wound, +2 energy (net -2 after cost 4), leaves 1 summon
   h.energy = 6;
   const hpBeforeL4 = e0.hp;
   resolveAction(b, h, { band: 0, slot: 2, order: 0, kind: 'skill', skill: l4, label: l4.name, reason: 'test' }, e0);
   flushEffects(b);
-  assert.equal(hpBeforeL4 - e0.hp, 38, '34 detonate + 4 brittle = 38');
+  assert.equal(hpBeforeL4 - e0.hp, 44, '40 detonate + 4 brittle = 44');
   assert.equal(getStacks(e0, 'wound'), 1);
   assert.equal(h.energy, 4);
   assert.equal(b.units.filter((u) => u.isSummon && u.alive).length, 1);

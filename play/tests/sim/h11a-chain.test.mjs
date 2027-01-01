@@ -40,22 +40,24 @@ test('h11A full chain literals, describe text, conduit/vulnerable/slow badges, v
   const [l2, l3, l4] = hero.chain;
   assert.equal(l2.id, 'sk_l2_11A');
   assert.equal(l2.band, 2);
-  assert.equal(l2.cd, 15);
+  assert.equal(l2.cd, 14);
   assert.equal(l3.id, 'sk_l3_11A');
   assert.equal(l3.band, 3);
   assert.equal(l3.shape, 'chain');
   assert.equal(l4.id, 'sk_l4_11A');
   assert.equal(l4.band, 0);
   assert.equal(l4.shape, 'chain');
+  assert.equal(l4.castTime, 2);
 
   assert.match(describeSkill(hero.talent), /2 格链式弹射/);
   assert.match(describeSkill(hero.talent), /15 点伤害/);
-  assert.match(describeSkill(hero.talent), /易伤.*6 拍/);
+  assert.match(describeSkill(hero.talent), /迟缓.*6 拍/);
   assert.match(describeSkill(l2), /导雷.*8 拍/);
   assert.match(describeSkill(l2), /冷却 -3/);
   assert.ok(relatedInfoForSkill(l2).some((item) => item.name === '导雷' && item.role === 'apply'));
-  assert.match(describeSkill(l3), /迟缓.*6 拍/);
-  assert.match(describeSkill(l4), /每多弹跳 1 次再 \+6/);
+  assert.match(describeSkill(l3), /碎甲.*6 拍/);
+  assert.match(describeSkill(l4), /每多弹跳 1 次再 \+7/);
+  assert.match(describeSkill(l4), /吟唱 2 拍/);
   assert.match(describeSkill(l4), /量表 -12/);
 
   assert.deepEqual(unitVisualProfile('h11A', 0, 0), { color: 0x3b7a9e, shape: 'kite' });
@@ -123,7 +125,7 @@ test('sk_l2_11A cuts other CDs by 3 without cutting own 15-tick CD, grants condu
 
   assert.equal(choose(b, caster)?.skill?.id, 'sk_l2_11A');
   step(b);
-  assert.equal(caster.cd[0], 15, 'sk_l2_11A must NOT reduce its own freshly started 15-tick CD');
+  assert.equal(caster.cd[0], 14, 'sk_l2_11A must NOT reduce its own freshly started 14-tick CD');
   assert.equal(caster.talentCd, 2, 'talentCd 6 - 1(tick) - 3(skill) = 2');
   assert.equal(caster.cd[1], 4, 'slot 1 cd 8 - 1(tick) - 3(skill) = 4');
   assert.equal(getStacks(caster, 'conduit'), 1);
@@ -167,7 +169,7 @@ test('sk_l2_11A cuts other CDs by 3 without cutting own 15-tick CD, grants condu
   assert.equal(300 - onlyFoe.hp, 16, '10 direct + 6 conduit overload = 16');
 });
 
-test('sk_l3_11A and sk_l4_11A deal escalating chain damage (18 -> 24 -> 30 -> 36) and apply slow / gauge -12', () => {
+test('sk_l3_11A and sk_l4_11A deal escalating chain damage (20 -> 27 -> 34 -> 41) and apply brittle / gauge -12', () => {
   const hero = MVP_HEROES.h11A;
   const [, l3, l4] = hero.chain;
   const b = createBattle(1105, {
@@ -187,18 +189,18 @@ test('sk_l3_11A and sk_l4_11A deal escalating chain damage (18 -> 24 -> 30 -> 36
     band: l4.band, slot: 1, order: 0, kind: 'skill', skill: l4, label: l4.name, reason: '测试',
   }, e0);
   flushEffects(b);
-  assert.deepEqual([200 - e0.hp, 200 - e1.hp, 200 - e2.hp, 200 - e3.hp], [18, 24, 30, 36]);
+  assert.deepEqual([200 - e0.hp, 200 - e1.hp, 200 - e2.hp, 200 - e3.hp], [20, 27, 34, 41]);
   for (const e of [e0, e1, e2, e3]) assert.equal(e.gauge, 38, 'all 4 chained enemies lose 12 gauge');
 
-  mountLegacyMark(b, e0, 'vulnerable', 6);
+  mountLegacyMark(b, e0, 'slow', 6);
   resolveAction(b, c, {
     band: l3.band, slot: 0, order: 0, kind: 'skill', skill: l3, label: l3.name, reason: '测试',
   }, e0);
   flushEffects(b);
-  assert.equal(getStacks(e0, 'slow'), 1);
-  assert.equal(getStacks(e1, 'slow'), 1);
-  assert.equal(getStacks(e2, 'slow'), 1);
-  assert.equal(getStacks(e3, 'slow'), 0, 'l3 limit:3 stops after 3rd hop');
+  assert.equal(getStacks(e0, 'brittle'), 1);
+  assert.equal(getStacks(e1, 'brittle'), 1);
+  assert.equal(getStacks(e2, 'brittle'), 1);
+  assert.equal(getStacks(e3, 'brittle'), 0, 'l3 limit:3 stops after 3rd hop');
 });
 
 test('real h11A 4-card rotation casts all 4 skills without starvation', () => {

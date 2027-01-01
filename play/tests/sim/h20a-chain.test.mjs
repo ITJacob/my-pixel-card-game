@@ -49,17 +49,17 @@ test('h20A full chain literals, describe text, visual profile, status codex, sho
     assert.doesNotMatch(text, /间隔|影辉|1 环|六邻域|soul_link|st_assist_oath|st_guard_counter|ally_damaged_recent|ally_category_count|perAllyCategory/);
   }
   assert.match(describeSkill(hero.talent), /涓流连线/);
-  assert.match(describeSkill(l2), /牧铃协战/);
+  assert.match(describeSkill(l2), /回复 14 点生命/);
+  assert.match(describeSkill(l2), /能量 \+1/);
   assert.match(describeSkill(l3), /近 4 拍内有其他队友受过直接伤害/);
   assert.match(describeSkill(l3), /牧羊反击/);
   assert.match(describeSkill(l4), /至少有 2 名存活英雄带「涓流连线」/);
-  assert.match(describeSkill(l4), /迅捷/);
   assert.match(describeSkill(l4), /再 \+10/);
 
   assert.ok(relatedInfoForSkill(hero.talent).some((i) => i.name === '涓流连线' && i.role === 'apply'));
-  assert.ok(relatedInfoForSkill(l2).some((i) => i.name === '牧铃协战' && i.role === 'apply'));
+  assert.ok(relatedInfoForSkill(l2).some((i) => i.name === '涓流连线' && i.role === 'apply'));
   assert.ok(relatedInfoForSkill(l3).some((i) => i.name === '牧羊反击' && i.role === 'apply'));
-  assert.ok(relatedInfoForSkill(l4).some((i) => i.name === '迅捷' && i.role === 'apply'));
+  assert.ok(relatedInfoForSkill(l4).some((i) => i.name === '涓流连线' && i.role === 'apply'));
 
   assert.deepEqual(unitVisualProfile('h20A', 0, 0), { color: 0x4a7c59, shape: 'bell' });
 
@@ -80,7 +80,8 @@ test('h20A full chain literals, describe text, visual profile, status codex, sho
   const assistEntry = AUTONOMOUS_STATUS_CODEX_LIST.find((e) => e.id === 'st_assist_oath');
   const counterEntry = AUTONOMOUS_STATUS_CODEX_LIST.find((e) => e.id === 'st_guard_counter');
   assert.ok(linkRule && /可被驱散/.test(linkRule.dispelText) && linkRule.producedBy.includes('系铃连魂'));
-  assert.ok(assistEntry && /可被驱散/.test(assistEntry.dispelText) && assistEntry.producedBy.includes('铃响协战'));
+  // st_assist_oath engine trigger preserved for future ally-assist hero (stripped from h20A in Batch 1)
+  assert.ok(assistEntry && /可被驱散/.test(assistEntry.dispelText));
   assert.ok(counterEntry && /可被驱散/.test(counterEntry.dispelText) && counterEntry.producedBy.includes('牧犬护栏'));
 
   const run = createRun(2020);
@@ -157,7 +158,7 @@ test('st_assist_oath fires once per tick on ally attack without infinite loops a
   assert.equal(b.log.filter((e) => e.type === 'StatusTriggered' && e.data?.statusId === 'st_assist_oath').length, 1, 'disarm stops assist');
 });
 
-test('sk_l3_20A reads ally_damaged_recent(4) and st_guard_counter counters attacker (18 dmg, -10 gauge) ignoring disarm but blocked by stun', () => {
+test('sk_l3_20A reads ally_damaged_recent(4) and st_guard_counter counters attacker (15 dmg, -10 gauge) ignoring disarm but blocked by stun', () => {
   const b = createBattle(2023, {
     teams: [
       [
@@ -189,7 +190,7 @@ test('sk_l3_20A reads ally_damaged_recent(4) and st_guard_counter counters attac
   const eHpBefore = e0.hp;
   dealDamage(b, e0, ally1, 15);
   flushTriggers(b);
-  assert.equal(eHpBefore - e0.hp, 18, 'guard_counter hits attacker for 18');
+  assert.equal(eHpBefore - e0.hp, 15, 'guard_counter hits attacker for 15');
   assert.equal(e0.gauge, 20, 'guard_counter shifts attacker gauge -10');
 
   // Stun blocks guard_counter
@@ -197,10 +198,10 @@ test('sk_l3_20A reads ally_damaged_recent(4) and st_guard_counter counters attac
   mountLegacyMark(b, h0, 'stun', 4, e0.id);
   dealDamage(b, e0, ally1, 15);
   flushTriggers(b);
-  assert.equal(eHpBefore - e0.hp, 18, 'stun stops guard_counter');
+  assert.equal(eHpBefore - e0.hp, 15, 'stun stops guard_counter');
 });
 
-test('sk_l4_20A requires 2+ linked allies and scales damage 36/46/56 for 2/3/4 linked allies while shielding, relinking, and hasting team', () => {
+test('sk_l4_20A requires 2+ linked allies and scales damage 38/48/58 for 2/3/4 linked allies while shielding and relinking team', () => {
   // 1v1 strictly blocked
   const bSolo = createBattle(2024, {
     teams: [
@@ -225,10 +226,9 @@ test('sk_l4_20A requires 2+ linked allies and scales damage 36/46/56 for 2/3/4 l
     assert.equal(evalWhen(b, h0, MVP_HEROES.h20A.chain[2].when), true);
     resolveAction(b, h0, { band: 0, slot: 2, order: 0, kind: 'skill', skill: MVP_HEROES.h20A.chain[2], label: 'l4', reason: 'test' }, e0, true);
     flushEffects(b);
-    assert.equal(900 - e0.hp, 16 + linkedCount * 10, `expected ${16 + linkedCount * 10} for ${linkedCount} linked allies`);
+    assert.equal(900 - e0.hp, 18 + linkedCount * 10, `expected ${18 + linkedCount * 10} for ${linkedCount} linked allies`);
     for (let i = 0; i < linkedCount; i++) {
       assert.equal(b.units[i].shields.reduce((s, sh) => s + sh.amount, 0), 24);
-      assert.equal(getStacks(b.units[i], 'haste'), 1);
       assert.equal(getStacks(b.units[i], 'soul_link'), 1);
     }
   }
@@ -263,7 +263,6 @@ test('h20A 2v2 full-chain rotation activates all 4 skills identically across 6 s
       sk_l3_20A: b.metrics[0].castsBySkill.sk_l3_20A ?? 0,
       sk_l4_20A: b.metrics[0].castsBySkill.sk_l4_20A ?? 0,
       shared: b.log.filter((e) => e.type === 'DamageShared' && e.team === 0).length,
-      assist: b.log.filter((e) => e.type === 'StatusTriggered' && e.data?.statusId === 'st_assist_oath' && e.team === 0).length,
       counter: b.log.filter((e) => e.type === 'StatusTriggered' && e.data?.statusId === 'st_guard_counter' && e.team === 0).length,
     };
     if (!baseline) {
@@ -272,7 +271,7 @@ test('h20A 2v2 full-chain rotation activates all 4 skills identically across 6 s
       assert.ok(counts.sk_l2_20A > 0, `L2=${counts.sk_l2_20A}`);
       assert.ok(counts.sk_l3_20A > 0, `L3=${counts.sk_l3_20A}`);
       assert.ok(counts.sk_l4_20A > 0, `L4=${counts.sk_l4_20A}`);
-      assert.ok(counts.shared > 0 && counts.assist > 0, JSON.stringify(counts));
+      assert.ok(counts.shared > 0, JSON.stringify(counts));
     } else {
       assert.deepEqual(counts, baseline, `slot order ${perm.join(',')} must match`);
     }

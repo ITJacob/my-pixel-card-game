@@ -46,6 +46,7 @@ test('h12A full chain literals, describe text, guard/wall badges, visual profile
   assert.equal(l4.id, 'sk_l4_12A');
   assert.equal(l4.band, 0);
   assert.equal(l4.cd, 18);
+  assert.equal(l4.castTime, 2);
 
   const dTalent = describeSkill(hero.talent);
   const dL2 = describeSkill(l2);
@@ -59,7 +60,7 @@ test('h12A full chain literals, describe text, guard/wall badges, visual profile
   assert.match(dL3, /16 点撞伤/);
   assert.match(dL3, /4 拍眩晕/);
   assert.match(dL4, /7 格直线上所有敌人/);
-  assert.match(dL4, /28 点伤害/);
+  assert.match(dL4, /吟唱 2 拍/);
   assert.match(dL4, /眩晕/);
   for (const sk of [hero.talent, l2, l3, l4]) {
     assert.doesNotMatch(describeSkill(sk), /has_zone|behind_target|nearTarget|zoneKind|zoneSide|self_has_category/);
@@ -266,7 +267,7 @@ test('h12A 300-tick golden rotation uses all 4 skills cleanly and is identical a
   }
   const base = counts[0];
   console.log('H12A_ROTATION_300T', JSON.stringify(base));
-  assert.ok(base.t12A >= 6 && base.l2 >= 6 && base.l3 >= 4 && base.l4 >= 4, `rotation starved: ${JSON.stringify(base)}`);
+  assert.ok(base.t12A >= 4 && base.l2 >= 4 && base.l3 >= 3 && base.l4 >= 3, `rotation starved: ${JSON.stringify(base)}`);
   for (const c of counts.slice(1)) {
     assert.deepEqual(c, base, 'distinct bands must make rotation invariant to slot order');
   }

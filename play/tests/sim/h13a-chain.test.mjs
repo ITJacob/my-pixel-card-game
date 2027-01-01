@@ -294,7 +294,7 @@ test('onKillReset: non-kill enters cd 16 and falls back to t13A; kill resets cd/
   step(nonKill);
   assert.equal(d1.cd[0], 16, 'non-kill enters 16-tick cd');
   assert.equal(d1.cadence, 0, 'cadence resets to 0');
-  assert.equal(d1.energy, 3, 'energy 6+1-4=3');
+  assert.equal(d1.energy, 2, 'energy 6-4=2 (odd tick 1 does not regen)');
   assert.equal(nonKill.log.some((e) => e.type === 'SkillReset'), false);
 
   // Kill shot -> next turn chain execute (no same-tick second shot)
@@ -317,7 +317,7 @@ test('onKillReset: non-kill enters cd 16 and falls back to t13A; kill resets cd/
   assert.equal(killChain.units[2].alive, true, 'second target NOT killed on same tick');
   assert.equal(d2.cd[0], 0, 'onKillReset resets L4 cd to 0');
   assert.equal(d2.cadence, 3, 'onKillReset refills cadence to 3');
-  assert.equal(d2.energy, 7, 'energy 6+1-4+4=7');
+  assert.equal(d2.energy, 6, 'energy 6-4+4=6 (odd tick 1 does not regen)');
   assert.equal(killChain.log.filter((e) => e.type === 'ActionResolved' && e.skillId === 'sk_l4_13A').length, 1);
 
   for (let i = 0; i < 6 && killChain.units[2].alive; i++) step(killChain);

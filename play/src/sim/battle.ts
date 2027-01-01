@@ -1,5 +1,5 @@
 import {
-  BASE_PATTERN, COLS, ENERGY_MAX, ENERGY_START, GAUGE, isHellTick, MAX_ENEMY_UNITS, MAX_TICKS, PHASE_SEGMENT_TICKS, PHASE_SEQUENCE, PHASE_VALUES,
+  BASE_PATTERN, COLS, ENERGY_MAX, ENERGY_REGEN_INTERVAL, ENERGY_START, GAUGE, isHellTick, MAX_ENEMY_UNITS, MAX_TICKS, PHASE_SEGMENT_TICKS, PHASE_SEQUENCE, PHASE_VALUES,
   ROWS, SUBPHASE_SEQUENCE, SUBPHASE_TICKS, TICK_MS,
 } from './constants.js';
 import { assertBand } from './describe.js';
@@ -64,7 +64,7 @@ function createUnit(source: UnitSetup, team: Team, idx: number): Unit {
     talent, talentCd: 0, talentPolicy: source.talentPolicy ?? null,
     cd: [0, 0, 0, 0], skills,
     policies: Array.from({ length: 4 }, (_, slot) => source.policies?.[slot] ?? null),
-    targetId: null, alive: true, lastKillTick: 0, displacedTick: -1, lastDirectDmgTick: -999,
+    targetId: null, alive: true, lastKillTick: 0, displacedTick: -1, lastDirectDmgTick: -999, lastSkillCastTick: -999,
     statuses: [], shields: [], casting: -1, moveDest: null,
     intent: { action: 'wait', skillId: null, band: 4, reason: '尚未获得出手机会', targetId: null, moveDest: null, slot: -1, castTime: 0 },
   };
@@ -277,7 +277,9 @@ function advanceUnits(battle: Battle, order: Unit[]): void {
         : (hasted && !slowed) ? Math.ceil(unit.def.rate * 1.5)
           : unit.def.rate;
     unit.gauge += gain;
-    unit.energy = Math.min(ENERGY_MAX, unit.energy + 1);
+    if (battle.tick % ENERGY_REGEN_INTERVAL === 0) {
+      unit.energy = Math.min(ENERGY_MAX, unit.energy + 1);
+    }
     unit.talentCd = Math.max(0, unit.talentCd - 1);
     for (let slot = 0; slot < unit.cd.length; slot++) unit.cd[slot] = Math.max(0, unit.cd[slot] - 1);
   }
@@ -461,11 +463,13 @@ function voidInvalidCasts(battle: Battle): void {
     touched.add(cast.unitId);
     const taunted = Boolean(unit && activeTaunter(battle, unit));
     const stunned = Boolean(unit && unit.statuses.some((st) => st.remain > 0 && st.category === 'stun'));
+    const sleeping = Boolean(unit && unit.statuses.some((st) => st.remain > 0 && st.category === 'sleep'));
     const silenced = Boolean(unit && unit.statuses.some((st) => st.remain > 0 && st.category === 'silence'));
     const targetVanished = Boolean(unit && target && target.alive && target.hp > 0 && !isPendingDeath(battle, target.id) && targetLost(battle, unit, target));
     const invalid = !unit?.alive || unit.hp <= 0 || isPendingDeath(battle, unit.id)
       || taunted
       || stunned
+      || sleeping
       || silenced
       || !target || targetLost(battle, unit, target) || target.hp <= 0 || isPendingDeath(battle, target.id);
     if (invalid) {
@@ -473,7 +477,7 @@ function voidInvalidCasts(battle: Battle): void {
       emit(battle, {
         type: 'CastVoided', unitId: cast.unitId, targetId: cast.targetId, team: unit?.team,
         skillId: cast.choice.skill?.id ?? undefined,
-        reason: taunted ? '被嘲讽打断' : stunned ? '被眩晕打断' : silenced ? '被沉默打断' : targetVanished ? '目标潜行丢失' : '施法者或目标已失效',
+        reason: taunted ? '被嘲讽打断' : stunned ? '被眩晕打断' : sleeping ? '被沉睡打断' : silenced ? '被沉默打断' : targetVanished ? '目标潜行丢失' : '施法者或目标已失效',
         data: { slot: cast.choice.slot },
       });
       continue;

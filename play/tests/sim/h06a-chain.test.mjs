@@ -54,11 +54,13 @@ test('h06A full chain literals, describe text, sleep badges, visual profile, sho
   assert.match(dTalent, /沉睡/);
   assert.match(dTalent, /能量 \+1/);
   assert.match(dL2, /强击/);
+  assert.match(dL2, /能量 \+2/);
   assert.match(dL2, /冷却 -2/);
   assert.match(dL3, /沉默/);
   assert.match(dL3, /能量 -2/);
   assert.match(dL4, /无视护盾/);
   assert.match(dL4, /沉睡/);
+  assert.match(dL4, /沉默/);
   assert.match(dL4, /眩晕/);
   for (const sk of [hero.talent, l2, l3, l4]) {
     assert.doesNotMatch(describeSkill(sk), /enemy_has_category|skipSelfSlot|pierceShield|量表 \+0/);
@@ -169,11 +171,13 @@ test('h06A L2 empowers without waking, L3 silences non-sleeping frontline, and L
   back.shields.push({ amount: 50, remain: 8 });
   b.tick = 1;
 
-  // L2 empowers self & lowest other ally, reduces other cds by 2 (not self), and keeps back sleeping
+  // L2 empowers self, grants +2 energy, reduces other cds by 2 (not self), and keeps back sleeping
+  h.energy = 3;
   resolveAction(b, h, { band: 2, slot: 0, order: 0, kind: 'skill', skill: l2, label: l2.name, reason: 'test' }, h);
   flushEffects(b);
   assert.equal(getStacks(h, 'empower'), 1);
-  assert.equal(getStacks(ally, 'empower'), 1);
+  assert.equal(getStacks(ally, 'empower'), 0, 'L2 no longer empowers ally');
+  assert.equal(h.energy, 3, '3 - 2 + 2 = 3');
   assert.equal(h.talentCd, 6, 'talent cd reduced by 2');
   assert.equal(h.cd[1], 4, 'other skill cd reduced by 2');
   assert.equal(getStacks(back, 'sleep'), 1, 'L2 must not wake sleeping backliner');

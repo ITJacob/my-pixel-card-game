@@ -22,6 +22,7 @@ function dummy(id, col, row, hp = 500, atk = 0, line = 0, skills = [null, null, 
 test('h21A full chain literals, describe text, st_sewage upgrade, and catalog counts (67/36/27/31/26)', () => {
   const hero = MVP_HEROES.h21A;
   assert.equal(hero.talent.id, 't21A');
+  assert.equal(hero.talent.cost, 2);
   assert.equal(hero.talent.chainLevel, 'L0');
   assert.equal(hero.talent.prerequisite, null);
   assert.deepEqual(hero.talent.when, { type: 'category_below', category: 'sewage', maxStacks: 1 });
@@ -39,12 +40,13 @@ test('h21A full chain literals, describe text, st_sewage upgrade, and catalog co
   assert.equal(l2.prerequisite, 't21A');
   assert.equal(l2.band, 2);
   assert.equal(l2.cd, 11);
+  assert.equal(l2.cost, 2);
   assert.equal(l3.id, 'sk_l3_21A');
-  assert.equal(l3.name, '催化发酵');
+  assert.equal(l3.name, '贪欲发酵');
   assert.equal(l3.chainLevel, 'L3');
   assert.equal(l3.prerequisite, 'sk_l2_21A');
   assert.equal(l3.band, 3);
-  assert.equal(l3.cd, 10);
+  assert.equal(l3.cd, 9);
   assert.equal(l4.id, 'sk_l4_21A');
   assert.equal(l4.name, '仓爆清算');
   assert.equal(l4.chainLevel, 'L4');
@@ -65,9 +67,11 @@ test('h21A full chain literals, describe text, st_sewage upgrade, and catalog co
   assert.match(describeSkill(hero.talent), /每 4 拍/);
   assert.match(describeSkill(hero.talent), /重伤.*8 拍/);
   assert.match(describeSkill(l2), /传染.*周围 1 格内至多 2 名其他敌人/);
+  assert.match(describeSkill(l3), /施放过技能或天赋/);
   assert.match(describeSkill(l3), /翻倍.*最高 5 层/);
+  assert.match(describeSkill(l3), /能量 -1/);
   assert.match(describeSkill(l4), /至少 3 层.*污水/);
-  assert.match(describeSkill(l4), /引爆.*基础 10 \+ 每层 12/);
+  assert.match(describeSkill(l4), /引爆.*基础 12 \+ 每层 14/);
 
   assert.equal(CODEX_CATALOG.length, 106);
   assert.equal(PLAYABLE_CATALOG.length, 75);
@@ -197,11 +201,19 @@ test('L3 amplifies sewage stacks 1->2->4->5 cap, refreshes duration, and skip-L2
   fireL3();
   assert.equal(getStacks(target, 'sewage'), 5, '4 -> 5 capped by maxStacks');
 
-  // Real tick rotation without L2: T(1) -> L3(2) -> L3(4) -> L4 detonate
+  // Real tick rotation without L2: enemy casts skill so L3 triggers -> T(1) -> L3(2) -> L3(4) -> L4 detonate
+  const casterTalent = {
+    id: 't_dummy_cast', name: '挥击', cd: 4, cost: 0, band: 2,
+    shape: 'single', target: { side: 'enemy', pick: 'stable', limit: 1 },
+    when: { type: 'always' }, effects: [{ type: 'damage', dmg: 1 }],
+  };
   const skipBattle = createBattle(15, {
     teams: [
       [{ hero: MVP_HEROES.h21A, col: 4, row: 7, line: 1, skills: [l3, l4, null, null], policies: [null, null, null, null] }],
-      [dummy('target', 4, 5, 800, 0)],
+      [{
+        hero: { id: 'target', name: 'target', hp: 800, atk: 0, rate: 15, range: 3, line: 0, talent: casterTalent },
+        col: 4, row: 5, line: 0, skills: [null, null, null, null], policies: [null, null, null, null],
+      }],
     ],
   });
   const castSkills = [];
@@ -219,11 +231,23 @@ test('L3 amplifies sewage stacks 1->2->4->5 cap, refreshes duration, and skip-L2
 
 test('full h21A chain rotates cleanly in 20-tick loop, detonates neighbors, and is invariant to equip slot order', () => {
   const [l2, l3, l4] = MVP_HEROES.h21A.chain;
+  const casterTalent = {
+    id: 't_dummy_cast', name: '挥击', cd: 4, cost: 0, band: 2,
+    shape: 'single', target: { side: 'enemy', pick: 'stable', limit: 1 },
+    when: { type: 'always' }, effects: [{ type: 'damage', dmg: 1 }],
+  };
   const runOrder = (skills) => {
     const battle = createBattle(16, {
       teams: [
         [{ hero: MVP_HEROES.h21A, col: 4, row: 7, line: 1, skills: [...skills, null], policies: [null, null, null, null] }],
-        [dummy('main', 4, 5, 800, 0), dummy('n1', 3, 5, 800, 0), dummy('n2', 5, 5, 800, 0)],
+        [
+          {
+            hero: { id: 'main', name: 'main', hp: 800, atk: 0, rate: 15, range: 3, line: 0, talent: casterTalent },
+            col: 4, row: 5, line: 0, skills: [null, null, null, null], policies: [null, null, null, null],
+          },
+          dummy('n1', 3, 5, 800, 0),
+          dummy('n2', 5, 5, 800, 0),
+        ],
       ],
     });
     const seq = [];

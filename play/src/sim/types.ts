@@ -123,7 +123,8 @@ export type PredicateType =
   | 'self_hp_below' | 'ally_hp_below' | 'has_ally_category' | 'ally_missing_category' | 'enemy_has_category'
   | 'self_has_shield' | 'cadence_at' | 'cadence_below' | 'has_far_enemy'
   | 'self_energy_at' | 'self_energy_below' | 'ally_has_debuff' | 'target_has_buff' | 'adjacent_ally_count'
-  | 'self_summon_below' | 'self_summon_at' | 'banked_at' | 'enemy_energy_at' | 'any_death_recent' | 'outnumbered' | 'ally_damaged_recent' | 'ally_category_count' | 'chance';
+  | 'self_summon_below' | 'self_summon_at' | 'banked_at' | 'enemy_energy_at' | 'any_death_recent' | 'outnumbered' | 'ally_damaged_recent' | 'ally_category_count'
+  | 'target_has_shield' | 'enemy_buff_count' | 'enemy_cast_recent' | 'enemies_in_range' | 'chance';
 
 interface PredicateFields {
   window?: number;
@@ -341,6 +342,7 @@ export interface Unit {
   lastKillTick: number;
   displacedTick: number;
   lastDirectDmgTick: number;
+  lastSkillCastTick: number;
   statuses: StatusInstance[];
   shields: Array<{ amount: number; remain: number; onBreak?: ShieldOnBreak }>;
   casting: number;

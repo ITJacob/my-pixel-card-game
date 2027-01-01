@@ -11,9 +11,9 @@ export const MVP_HERO_DATA = {
     "talent": {
       "id": "t04A",
       "name": "重撞投递",
-      "band": 2,
+      "band": 1,
       "cd": 7,
-      "cost": 3,
+      "cost": 2,
       "shape": "single",
       "target": {
         "side": "enemy",
@@ -50,7 +50,7 @@ export const MVP_HERO_DATA = {
         "prerequisite": "t04A",
         "band": 2,
         "cd": 6,
-        "cost": 3,
+        "cost": 2,
         "shape": "single",
         "target": {
           "side": "enemy",
@@ -70,6 +70,15 @@ export const MVP_HERO_DATA = {
             "type": "displace",
             "n": 1,
             "dir": "swap"
+          },
+          {
+            "type": "spread_status",
+            "categories": [
+              "waybill"
+            ],
+            "radius": 1,
+            "limit": 2,
+            "ticks": 6
           }
         ]
       },
@@ -109,8 +118,8 @@ export const MVP_HERO_DATA = {
         "name": "界线崩塌",
         "chainLevel": "L4",
         "prerequisite": "sk_l3_04A",
-        "band": 3,
-        "cd": 8,
+        "band": 0,
+        "cd": 10,
         "cost": 4,
         "shape": "ring",
         "radius": 1,
@@ -128,7 +137,7 @@ export const MVP_HERO_DATA = {
             "type": "detonate_category",
             "category": "waybill",
             "baseDmg": 12,
-            "perStackDmg": 24
+            "perStackDmg": 26
           }
         ]
       }
@@ -150,7 +159,7 @@ export const MVP_HERO_DATA = {
       "prerequisite": null,
       "band": 1,
       "cd": 7,
-      "cost": 3,
+      "cost": 2,
       "shape": "single",
       "target": {
         "side": "enemy",
@@ -181,7 +190,7 @@ export const MVP_HERO_DATA = {
         "prerequisite": "t05B",
         "band": 2,
         "cd": 8,
-        "cost": 3,
+        "cost": 2,
         "shape": "single",
         "target": {
           "side": "enemy",
@@ -223,7 +232,7 @@ export const MVP_HERO_DATA = {
         "chainLevel": "L3",
         "prerequisite": "sk_l2_05B",
         "band": 3,
-        "cd": 14,
+        "cd": 12,
         "cost": 3,
         "shape": "line",
         "length": 7,
@@ -233,12 +242,25 @@ export const MVP_HERO_DATA = {
           "limit": 7
         },
         "when": {
-          "type": "in_zone"
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "snare"
+            },
+            {
+              "type": "facing_is"
+            }
+          ]
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 66
+            "dmg": 72
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": -12
           }
         ]
       },
@@ -247,9 +269,10 @@ export const MVP_HERO_DATA = {
         "name": "终幕围杀",
         "chainLevel": "L4",
         "prerequisite": "sk_l3_05B",
-        "band": 3,
+        "band": 0,
         "cd": 16,
         "cost": 4,
+        "castTime": 2,
         "shape": "ring",
         "radius": 1,
         "target": {
@@ -258,19 +281,35 @@ export const MVP_HERO_DATA = {
           "limit": 3
         },
         "when": {
-          "type": "in_zone"
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "snare"
+            },
+            {
+              "type": "enemies_in_range",
+              "min": 2
+            }
+          ]
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 66,
+            "dmg": 84,
             "bonusIfCategory": "snare",
-            "bonusDmg": 22
+            "bonusDmg": 24
           },
           {
             "type": "mark",
-            "category": "vulnerable",
-            "ticks": 8
+            "category": "snare",
+            "ticks": 6
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": 1,
+            "onSelf": true
           }
         ]
       }
@@ -290,7 +329,7 @@ export const MVP_HERO_DATA = {
       "name": "预服药剂",
       "band": 1,
       "cd": 7,
-      "cost": 3,
+      "cost": 2,
       "shape": "single",
       "target": {
         "side": "ally",
@@ -321,7 +360,7 @@ export const MVP_HERO_DATA = {
         "prerequisite": "t14A",
         "band": 2,
         "cd": 12,
-        "cost": 3,
+        "cost": 2,
         "shape": "single",
         "target": {
           "side": "ally",
@@ -365,11 +404,17 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "damage",
-            "dmg": 32
+            "dmg": 28
+          },
+          {
+            "type": "mark",
+            "category": "weaken",
+            "ticks": 6
           },
           {
             "type": "gauge_shift",
-            "gauge": 12,
+            "gauge": 10,
+            "energy": 1,
             "onSelf": true
           }
         ]
@@ -486,7 +531,7 @@ export const MVP_HERO_DATA = {
       "name": "盘根固土",
       "band": 1,
       "cd": 6,
-      "cost": 3,
+      "cost": 2,
       "shape": "single",
       "target": {
         "side": "self",
@@ -518,7 +563,7 @@ export const MVP_HERO_DATA = {
         "prerequisite": "t15A",
         "band": 2,
         "cd": 11,
-        "cost": 3,
+        "cost": 2,
         "shape": "ring",
         "radius": 2,
         "target": {
@@ -555,12 +600,13 @@ export const MVP_HERO_DATA = {
       },
       {
         "id": "sk_l3_15A",
-        "name": "棘根震地",
+        "name": "沃土生根",
         "chainLevel": "L3",
         "prerequisite": "sk_l2_15A",
         "band": 3,
-        "cd": 9,
+        "cd": 11,
         "cost": 3,
+        "castTime": 0,
         "shape": "ring",
         "radius": 1,
         "target": {
@@ -573,16 +619,28 @@ export const MVP_HERO_DATA = {
           "limit": 3
         },
         "when": {
-          "type": "self_has_category",
-          "category": "root",
-          "minStacks": 1
+          "type": "not",
+          "condition": {
+            "type": "has_zone",
+            "zoneKind": "sanctuary",
+            "zoneSide": "ally"
+          }
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 66,
+            "dmg": 48,
             "bonusIfCategory": "taunt",
             "bonusDmg": 10
+          },
+          {
+            "type": "hex_zone",
+            "zoneKind": "sanctuary",
+            "radius": 1,
+            "ticks": 12,
+            "interval": 4,
+            "tickHeal": 12,
+            "onSelf": true
           }
         ]
       },
@@ -635,7 +693,7 @@ export const MVP_HERO_DATA = {
       "prerequisite": null,
       "band": 1,
       "cd": 5,
-      "cost": 3,
+      "cost": 2,
       "shape": "single",
       "target": {
         "side": "enemy",
@@ -671,7 +729,7 @@ export const MVP_HERO_DATA = {
         "prerequisite": "t21A",
         "band": 2,
         "cd": 11,
-        "cost": 3,
+        "cost": 2,
         "shape": "single",
         "target": {
           "side": "enemy",
@@ -711,11 +769,11 @@ export const MVP_HERO_DATA = {
       },
       {
         "id": "sk_l3_21A",
-        "name": "催化发酵",
+        "name": "贪欲发酵",
         "chainLevel": "L3",
         "prerequisite": "sk_l2_21A",
         "band": 3,
-        "cd": 10,
+        "cd": 9,
         "cost": 3,
         "shape": "single",
         "target": {
@@ -724,19 +782,39 @@ export const MVP_HERO_DATA = {
           "limit": 1
         },
         "when": {
-          "type": "has_category",
-          "category": "sewage",
-          "minStacks": 1
+          "type": "all_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "sewage",
+              "minStacks": 1
+            },
+            {
+              "type": "enemy_cast_recent",
+              "window": 6
+            }
+          ]
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 14
+            "dmg": 18
           },
           {
             "type": "amplify_stacks",
             "category": "sewage",
             "multiplier": 2
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": -1
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": 1,
+            "onSelf": true
           }
         ]
       },
@@ -764,8 +842,8 @@ export const MVP_HERO_DATA = {
           {
             "type": "detonate_category",
             "category": "sewage",
-            "baseDmg": 10,
-            "perStackDmg": 12
+            "baseDmg": 12,
+            "perStackDmg": 14
           }
         ]
       }
@@ -787,7 +865,7 @@ export const MVP_HERO_DATA = {
       "prerequisite": null,
       "band": 1,
       "cd": 6,
-      "cost": 3,
+      "cost": 2,
       "shape": "single",
       "target": {
         "side": "self",
@@ -814,7 +892,7 @@ export const MVP_HERO_DATA = {
         "prerequisite": "t22B",
         "band": 2,
         "cd": 12,
-        "cost": 3,
+        "cost": 2,
         "shape": "single",
         "target": {
           "side": "enemy",
@@ -822,9 +900,8 @@ export const MVP_HERO_DATA = {
           "limit": 1
         },
         "when": {
-          "type": "self_has_category",
-          "category": "affliction",
-          "minStacks": 1
+          "type": "ally_damaged_recent",
+          "window": 4
         },
         "effects": [
           {
@@ -1455,22 +1532,13 @@ export const MVP_HERO_DATA = {
           "limit": 1
         },
         "when": {
-          "type": "any_of",
-          "conditions": [
-            {
-              "type": "ally_has_debuff"
-            },
-            {
-              "type": "ally_hp_below",
-              "pct": 75
-            }
-          ]
+          "type": "ally_has_debuff"
         },
         "effects": [
           {
             "type": "cleanse",
             "count": 2,
-            "healPerCleanse": 14
+            "healPerCleanse": 16
           },
           {
             "type": "shield",
@@ -1498,27 +1566,18 @@ export const MVP_HERO_DATA = {
           "limit": 1
         },
         "when": {
-          "type": "any_of",
-          "conditions": [
-            {
-              "type": "target_has_buff"
-            },
-            {
-              "type": "has_category",
-              "category": "weaken"
-            }
-          ]
+          "type": "target_has_buff"
         },
         "effects": [
           {
             "type": "strip",
             "count": 2,
             "stripShield": true,
-            "baseDmg": 26,
+            "baseDmg": 28,
             "bonusIfCategory": "weaken",
             "bonusDmg": 8,
-            "perStripDmg": 10,
-            "selfShieldPerStrip": 16,
+            "perStripDmg": 12,
+            "selfShieldPerStrip": 18,
             "shieldTicks": 8
           }
         ]
@@ -1549,8 +1608,8 @@ export const MVP_HERO_DATA = {
               "type": "enemy_charging"
             },
             {
-              "type": "has_category",
-              "category": "weaken"
+              "type": "enemy_buff_count",
+              "min": 2
             }
           ]
         },
@@ -1559,7 +1618,7 @@ export const MVP_HERO_DATA = {
             "type": "strip",
             "count": 1,
             "stripShield": true,
-            "baseDmg": 72,
+            "baseDmg": 78,
             "perStripDmg": 10
           },
           {
@@ -1595,7 +1654,7 @@ export const MVP_HERO_DATA = {
       },
       "when": {
         "type": "missing_category",
-        "category": "vulnerable"
+        "category": "slow"
       },
       "effects": [
         {
@@ -1604,7 +1663,7 @@ export const MVP_HERO_DATA = {
         },
         {
           "type": "mark",
-          "category": "vulnerable",
+          "category": "slow",
           "ticks": 6
         }
       ]
@@ -1616,7 +1675,7 @@ export const MVP_HERO_DATA = {
         "chainLevel": "L2",
         "prerequisite": "t11A",
         "band": 2,
-        "cd": 15,
+        "cd": 14,
         "cost": 2,
         "shape": "ring",
         "radius": 1,
@@ -1630,17 +1689,8 @@ export const MVP_HERO_DATA = {
           "limit": 3
         },
         "when": {
-          "type": "any_of",
-          "conditions": [
-            {
-              "type": "adjacent_ally_count",
-              "min": 1
-            },
-            {
-              "type": "self_hp_below",
-              "pct": 85
-            }
-          ]
+          "type": "adjacent_ally_count",
+          "min": 1
         },
         "effects": [
           {
@@ -1658,11 +1708,11 @@ export const MVP_HERO_DATA = {
       },
       {
         "id": "sk_l3_11A",
-        "name": "连锁传导",
+        "name": "高压击穿",
         "chainLevel": "L3",
         "prerequisite": "sk_l2_11A",
         "band": 3,
-        "cd": 11,
+        "cd": 10,
         "cost": 3,
         "shape": "chain",
         "radius": 2,
@@ -1672,19 +1722,28 @@ export const MVP_HERO_DATA = {
           "limit": 3
         },
         "when": {
-          "type": "has_category",
-          "category": "vulnerable"
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "target_has_shield",
+              "min": 1
+            },
+            {
+              "type": "has_category",
+              "category": "slow"
+            }
+          ]
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 54,
-            "bonusIfCategory": "vulnerable",
-            "bonusDmg": 6
+            "dmg": 57,
+            "bonusIfCategory": "slow",
+            "bonusDmg": 8
           },
           {
             "type": "mark",
-            "category": "slow",
+            "category": "brittle",
             "ticks": 6
           }
         ]
@@ -1697,6 +1756,7 @@ export const MVP_HERO_DATA = {
         "band": 0,
         "cd": 15,
         "cost": 4,
+        "castTime": 2,
         "shape": "chain",
         "radius": 2,
         "target": {
@@ -1712,16 +1772,16 @@ export const MVP_HERO_DATA = {
               "min": 2
             },
             {
-              "type": "has_category",
-              "category": "vulnerable"
+              "type": "self_has_category",
+              "category": "conduit"
             }
           ]
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 54,
-            "perHopBonus": 6
+            "dmg": 60,
+            "perHopBonus": 7
           },
           {
             "type": "gauge_shift",
@@ -1901,12 +1961,17 @@ export const MVP_HERO_DATA = {
             "effects": [
               {
                 "type": "damage",
-                "dmg": 22
+                "dmg": 24
               },
               {
-                "type": "mark",
-                "category": "freeze_gauge",
-                "ticks": 5
+                "type": "shield",
+                "onSelf": true,
+                "amount": 20,
+                "ticks": 6
+              },
+              {
+                "type": "gauge_shift",
+                "gauge": -15
               }
             ]
           },
@@ -1926,9 +1991,9 @@ export const MVP_HERO_DATA = {
                 "dmg": 32
               },
               {
-                "type": "mark",
-                "category": "freeze_gauge",
-                "ticks": 5
+                "type": "gauge_shift",
+                "gauge": -20,
+                "energy": -2
               }
             ]
           }
@@ -1936,12 +2001,17 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "damage",
-            "dmg": 22
+            "dmg": 24
           },
           {
-            "type": "mark",
-            "category": "freeze_gauge",
-            "ticks": 5
+            "type": "shield",
+            "onSelf": true,
+            "amount": 20,
+            "ticks": 6
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": -15
           }
         ]
       },
@@ -1952,8 +2022,8 @@ export const MVP_HERO_DATA = {
         "prerequisite": "sk_l3_03A",
         "band": 0,
         "cd": 21,
-        "cost": 4,
-        "castTime": 2,
+        "cost": 5,
+        "castTime": 4,
         "shape": "ring",
         "radius": 1,
         "target": {
@@ -1984,12 +2054,12 @@ export const MVP_HERO_DATA = {
             "effects": [
               {
                 "type": "damage",
-                "dmg": 84
+                "dmg": 105
               },
               {
                 "type": "mark",
                 "category": "freeze_gauge",
-                "ticks": 4
+                "ticks": 5
               }
             ]
           },
@@ -2006,12 +2076,12 @@ export const MVP_HERO_DATA = {
             "effects": [
               {
                 "type": "damage",
-                "dmg": 114
+                "dmg": 138
               },
               {
                 "type": "mark",
                 "category": "freeze_gauge",
-                "ticks": 5
+                "ticks": 6
               }
             ]
           }
@@ -2019,12 +2089,12 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "damage",
-            "dmg": 84
+            "dmg": 105
           },
           {
             "type": "mark",
             "category": "freeze_gauge",
-            "ticks": 4
+            "ticks": 5
           }
         ]
       }
@@ -2389,15 +2459,15 @@ export const MVP_HERO_DATA = {
           },
           {
             "type": "shield",
-            "amount": 22,
+            "amount": 26,
             "ticks": 8,
             "onOwnSummons": true
           },
           {
-            "type": "mark",
-            "category": "haste",
-            "ticks": 6,
-            "onLowestOtherAlly": true
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": 1,
+            "onSelf": true
           }
         ]
       },
@@ -2440,6 +2510,7 @@ export const MVP_HERO_DATA = {
         "band": 0,
         "cd": 16,
         "cost": 4,
+        "castTime": 2,
         "shape": "ring",
         "radius": 1,
         "target": {
@@ -2454,7 +2525,7 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "detonate_summon",
-            "dmg": 34,
+            "dmg": 40,
             "radius": 1,
             "limit": 3,
             "markCategory": "wound",
@@ -2532,18 +2603,9 @@ export const MVP_HERO_DATA = {
           "limit": 1
         },
         "when": {
-          "type": "any_of",
-          "conditions": [
-            {
-              "type": "has_zone",
-              "zoneKind": "wall",
-              "zoneSide": "ally"
-            },
-            {
-              "type": "self_hp_below",
-              "pct": 75
-            }
-          ]
+          "type": "has_zone",
+          "zoneKind": "wall",
+          "zoneSide": "ally"
         },
         "effects": [
           {
@@ -2620,7 +2682,7 @@ export const MVP_HERO_DATA = {
         "band": 0,
         "cd": 18,
         "cost": 4,
-        "castTime": 0,
+        "castTime": 2,
         "shape": "line",
         "length": 7,
         "target": {
@@ -2629,33 +2691,25 @@ export const MVP_HERO_DATA = {
           "limit": 7
         },
         "when": {
-          "type": "any_of",
+          "type": "all_of",
           "conditions": [
             {
-              "type": "all_of",
-              "conditions": [
-                {
-                  "type": "has_zone",
-                  "zoneKind": "wall",
-                  "zoneSide": "ally"
-                },
-                {
-                  "type": "self_has_category",
-                  "category": "guard"
-                }
-              ]
+              "type": "has_zone",
+              "zoneKind": "wall",
+              "zoneSide": "ally"
             },
             {
-              "type": "enemy_charging"
+              "type": "self_has_category",
+              "category": "guard"
             }
           ]
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 84,
+            "dmg": 98,
             "bonusIfCategory": "stun",
-            "bonusDmg": 12
+            "bonusDmg": 14
           },
           {
             "type": "displace",
@@ -2719,7 +2773,7 @@ export const MVP_HERO_DATA = {
     "chain": [
       {
         "id": "sk_l2_06A",
-        "name": "法庭速记",
+        "name": "休庭整肃",
         "chainLevel": "L2",
         "prerequisite": "t06A",
         "band": 2,
@@ -2732,17 +2786,8 @@ export const MVP_HERO_DATA = {
           "limit": 1
         },
         "when": {
-          "type": "any_of",
-          "conditions": [
-            {
-              "type": "enemy_has_category",
-              "category": "sleep"
-            },
-            {
-              "type": "self_hp_below",
-              "pct": 75
-            }
-          ]
+          "type": "enemy_has_category",
+          "category": "sleep"
         },
         "effects": [
           {
@@ -2752,10 +2797,10 @@ export const MVP_HERO_DATA = {
             "onSelf": true
           },
           {
-            "type": "mark",
-            "category": "empower",
-            "ticks": 8,
-            "onLowestOtherAlly": true
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": 2,
+            "onSelf": true
           },
           {
             "type": "gauge_shift",
@@ -2835,7 +2880,8 @@ export const MVP_HERO_DATA = {
               "category": "sleep"
             },
             {
-              "type": "enemy_charging"
+              "type": "has_category",
+              "category": "silence"
             }
           ]
         },
@@ -2903,7 +2949,7 @@ export const MVP_HERO_DATA = {
     "chain": [
       {
         "id": "sk_l2_19A",
-        "name": "幕间庇护",
+        "name": "起哄添柴",
         "chainLevel": "L2",
         "prerequisite": "t19A",
         "band": 2,
@@ -2912,39 +2958,32 @@ export const MVP_HERO_DATA = {
         "castTime": 0,
         "shape": "single",
         "target": {
-          "side": "ally",
-          "area": {
-            "center": "self",
-            "n": 99
-          },
-          "pick": "lowest_hp_percent",
+          "side": "enemy",
+          "pick": "stable",
           "limit": 1
         },
         "when": {
-          "type": "not",
-          "condition": {
-            "type": "has_zone",
-            "zoneKind": "sanctuary",
-            "zoneSide": "ally"
-          }
+          "type": "enemy_cast_recent",
+          "window": 6
         },
         "effects": [
           {
+            "type": "damage",
+            "dmg": 16
+          },
+          {
             "type": "hex_zone",
-            "zoneKind": "sanctuary",
+            "zoneKind": "hazard",
             "radius": 1,
             "ticks": 12,
             "interval": 4,
-            "tickHeal": 12
-          },
-          {
-            "type": "gauge_shift",
-            "gauge": 12
+            "tickDmg": 10
           },
           {
             "type": "gauge_shift",
             "onSelf": true,
-            "energy": 1
+            "gauge": 0,
+            "energy": 2
           }
         ]
       },
@@ -2992,8 +3031,8 @@ export const MVP_HERO_DATA = {
         "prerequisite": "sk_l3_19A",
         "band": 0,
         "cd": 18,
-        "cost": 4,
-        "castTime": 0,
+        "cost": 5,
+        "castTime": 3,
         "shape": "ring",
         "radius": 1,
         "target": {
@@ -3006,40 +3045,34 @@ export const MVP_HERO_DATA = {
           "limit": 3
         },
         "when": {
-          "type": "any_of",
-          "conditions": [
-            {
-              "type": "all_of",
-              "conditions": [
-                {
-                  "type": "has_zone",
-                  "zoneKind": "hazard",
-                  "zoneSide": "ally"
-                },
-                {
-                  "type": "has_zone",
-                  "zoneKind": "sanctuary",
-                  "zoneSide": "ally"
-                }
-              ]
-            },
-            {
-              "type": "enemy_charging"
-            }
-          ]
+          "type": "in_zone",
+          "zoneKind": "hazard",
+          "zoneSide": "ally"
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 78,
+            "dmg": 102,
             "bonusIfCategory": "wound",
-            "bonusDmg": 12
+            "bonusDmg": 16
           },
           {
-            "type": "shield",
-            "onLowestAlly": true,
-            "amount": 28,
-            "ticks": 8
+            "type": "hex_zone",
+            "zoneKind": "hazard",
+            "radius": 1,
+            "ticks": 10,
+            "interval": 4,
+            "tickDmg": 10,
+            "shape": "single",
+            "target": {
+              "side": "enemy",
+              "area": {
+                "center": "target",
+                "n": 0
+              },
+              "pick": "stable",
+              "limit": 1
+            }
           }
         ]
       }
@@ -3102,7 +3135,7 @@ export const MVP_HERO_DATA = {
         "chainLevel": "L2",
         "prerequisite": "t01A",
         "band": 2,
-        "cd": 12,
+        "cd": 11,
         "cost": 2,
         "castTime": 0,
         "shape": "single",
@@ -3116,17 +3149,8 @@ export const MVP_HERO_DATA = {
           "limit": 1
         },
         "when": {
-          "type": "any_of",
-          "conditions": [
-            {
-              "type": "self_has_shield",
-              "min": 1
-            },
-            {
-              "type": "ally_hp_below",
-              "pct": 85
-            }
-          ]
+          "type": "ally_damaged_recent",
+          "window": 4
         },
         "effects": [
           {
@@ -3167,17 +3191,8 @@ export const MVP_HERO_DATA = {
           "limit": 1
         },
         "when": {
-          "type": "any_of",
-          "conditions": [
-            {
-              "type": "self_has_shield",
-              "min": 1
-            },
-            {
-              "type": "meter_compare",
-              "tier": "common"
-            }
-          ]
+          "type": "self_has_shield",
+          "min": 1
         },
         "effects": [
           {
@@ -3198,11 +3213,11 @@ export const MVP_HERO_DATA = {
       },
       {
         "id": "sk_l4_01A",
-        "name": "黄昏渡命",
+        "name": "黄昏渡劫",
         "chainLevel": "L4",
         "prerequisite": "sk_l3_01A",
         "band": 0,
-        "cd": 18,
+        "cd": 17,
         "cost": 4,
         "castTime": 0,
         "shape": "single",
@@ -3213,14 +3228,14 @@ export const MVP_HERO_DATA = {
             "n": 99
           },
           "pick": "lowest_hp_percent",
-          "limit": 1
+          "limit": 2
         },
         "when": {
           "type": "any_of",
           "conditions": [
             {
               "type": "ally_hp_below",
-              "pct": 55
+              "pct": 50
             },
             {
               "type": "enemy_charging"
@@ -3229,16 +3244,11 @@ export const MVP_HERO_DATA = {
         },
         "effects": [
           {
-            "type": "mark",
-            "category": "undying",
-            "ticks": 6
-          },
-          {
             "type": "shield",
-            "amount": 34,
+            "amount": 42,
             "ticks": 8,
             "onBreak": {
-              "dmg": 24,
+              "dmg": 26,
               "radius": 1,
               "limit": 3,
               "stunTicks": 3,
@@ -3298,12 +3308,12 @@ export const MVP_HERO_DATA = {
     "chain": [
       {
         "id": "sk_l2_09A",
-        "name": "复利加码",
+        "name": "过桥借款",
         "chainLevel": "L2",
         "prerequisite": "t09A",
         "band": 2,
-        "cd": 12,
-        "cost": 2,
+        "cd": 10,
+        "cost": 1,
         "castTime": 0,
         "shape": "single",
         "target": {
@@ -3311,40 +3321,27 @@ export const MVP_HERO_DATA = {
           "limit": 1
         },
         "when": {
-          "type": "any_of",
-          "conditions": [
-            {
-              "type": "has_category",
-              "category": "debt_bank",
-              "minStacks": 1
-            },
-            {
-              "type": "self_hp_below",
-              "pct": 75
-            }
-          ]
+          "type": "has_category",
+          "category": "debt_bank",
+          "minStacks": 1
         },
         "effects": [
           {
-            "type": "mark",
-            "category": "haste",
-            "ticks": 6
-          },
-          {
-            "type": "mark",
-            "category": "empower",
-            "ticks": 6
-          },
-          {
-            "type": "mark",
-            "onLowestOtherAlly": true,
-            "category": "haste",
-            "ticks": 6
+            "type": "self_damage",
+            "amount": 14
           },
           {
             "type": "gauge_shift",
-            "gauge": 15,
-            "energy": 1
+            "onSelf": true,
+            "gauge": 25,
+            "energy": 3
+          },
+          {
+            "type": "gauge_shift",
+            "onSelf": true,
+            "gauge": 0,
+            "cd": -2,
+            "skipSelfSlot": true
           }
         ]
       },
@@ -3354,7 +3351,7 @@ export const MVP_HERO_DATA = {
         "chainLevel": "L3",
         "prerequisite": "sk_l2_09A",
         "band": 3,
-        "cd": 9,
+        "cd": 8,
         "cost": 3,
         "castTime": 0,
         "shape": "single",
@@ -3371,7 +3368,7 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "damage",
-            "dmg": 28
+            "dmg": 30
           },
           {
             "type": "mark",
@@ -3388,7 +3385,7 @@ export const MVP_HERO_DATA = {
         "band": 0,
         "cd": 16,
         "cost": 4,
-        "castTime": 1,
+        "castTime": 3,
         "shape": "single",
         "target": {
           "side": "enemy",
@@ -3396,22 +3393,14 @@ export const MVP_HERO_DATA = {
           "limit": 1
         },
         "when": {
-          "type": "any_of",
-          "conditions": [
-            {
-              "type": "banked_at",
-              "min": 20
-            },
-            {
-              "type": "enemy_charging"
-            }
-          ]
+          "type": "banked_at",
+          "min": 20
         },
         "effects": [
           {
             "type": "settle_bank",
-            "baseDmg": 26,
-            "bankPct": 60
+            "baseDmg": 30,
+            "bankPct": 70
           },
           {
             "type": "gauge_shift",
@@ -3553,7 +3542,7 @@ export const MVP_HERO_DATA = {
         "chainLevel": "L2",
         "prerequisite": "t17A",
         "band": 2,
-        "cd": 12,
+        "cd": 10,
         "cost": 2,
         "castTime": 0,
         "shape": "single",
@@ -3562,37 +3551,22 @@ export const MVP_HERO_DATA = {
           "limit": 1
         },
         "when": {
-          "type": "any_of",
-          "conditions": [
-            {
-              "type": "self_has_category",
-              "category": "stance_calm",
-              "minStacks": 1
-            },
-            {
-              "type": "self_hp_below",
-              "pct": 70
-            }
-          ]
+          "type": "self_has_category",
+          "category": "stance_calm",
+          "minStacks": 1
         },
         "effects": [
           {
             "type": "shield",
             "onSelf": true,
-            "amount": 26,
+            "amount": 30,
             "ticks": 8
           },
           {
-            "type": "shield",
-            "onLowestOtherAlly": true,
-            "amount": 20,
-            "ticks": 8
-          },
-          {
-            "type": "mark",
+            "type": "gauge_shift",
             "onSelf": true,
-            "category": "immune",
-            "ticks": 6
+            "gauge": 20,
+            "energy": 1
           }
         ]
       },
@@ -3635,93 +3609,44 @@ export const MVP_HERO_DATA = {
       },
       {
         "id": "sk_l4_17A",
-        "name": "正午裁决",
+        "name": "双契终判",
         "chainLevel": "L4",
         "prerequisite": "sk_l3_17A",
         "band": 0,
         "cd": 16,
         "cost": 4,
-        "castTime": 0,
+        "castTime": 2,
         "shape": "single",
         "target": {
           "side": "enemy",
           "pick": "stable",
           "limit": 1
         },
-        "effects": [],
-        "branches": [
+        "when": {
+          "type": "self_has_category",
+          "category": "stance_fury",
+          "minStacks": 1
+        },
+        "effects": [
           {
-            "id": "noon_verdict",
-            "label": "正午裁决",
-            "when": {
-              "type": "any_of",
-              "conditions": [
-                {
-                  "type": "phase_is",
-                  "phase": "noon"
-                },
-                {
-                  "type": "phase_is",
-                  "phase": "hell"
-                }
-              ]
-            },
-            "band": 0,
-            "sink": "skill",
-            "sinkScope": "unit",
-            "order": 0,
-            "effects": [
-              {
-                "type": "damage",
-                "dmg": 46
-              },
-              {
-                "type": "mark",
-                "category": "stun",
-                "ticks": 4
-              },
-              {
-                "type": "switch_stance",
-                "onSelf": true,
-                "stance": "calm"
-              },
-              {
-                "type": "shield",
-                "onSelf": true,
-                "amount": 22,
-                "ticks": 6
-              }
-            ]
+            "type": "damage",
+            "dmg": 46
           },
           {
-            "id": "fury_verdict",
-            "label": "狂怒裁决",
-            "when": {
-              "type": "self_has_category",
-              "category": "stance_fury",
-              "minStacks": 1
-            },
-            "band": 0,
-            "sink": "skill",
-            "sinkScope": "unit",
-            "order": 1,
-            "effects": [
-              {
-                "type": "damage",
-                "dmg": 34
-              },
-              {
-                "type": "switch_stance",
-                "onSelf": true,
-                "stance": "calm"
-              },
-              {
-                "type": "shield",
-                "onSelf": true,
-                "amount": 18,
-                "ticks": 6
-              }
-            ]
+            "type": "mark",
+            "category": "stun",
+            "ticks": 4
+          },
+          {
+            "type": "switch_stance",
+            "onSelf": true,
+            "stance": "calm"
+          },
+          {
+            "type": "shield",
+            "onSelf": true,
+            "amount": 24,
+            "ticks": 6
           }
         ]
       }
@@ -3819,7 +3744,7 @@ export const MVP_HERO_DATA = {
         "chainLevel": "L2",
         "prerequisite": "t02A",
         "band": 2,
-        "cd": 12,
+        "cd": 11,
         "cost": 2,
         "castTime": 0,
         "shape": "single",
@@ -3833,23 +3758,14 @@ export const MVP_HERO_DATA = {
           "limit": 1
         },
         "when": {
-          "type": "any_of",
-          "conditions": [
-            {
-              "type": "has_ally_category",
-              "category": "will_pact",
-              "minStacks": 1
-            },
-            {
-              "type": "ally_hp_below",
-              "pct": 75
-            }
-          ]
+          "type": "has_ally_category",
+          "category": "will_pact",
+          "minStacks": 1
         },
         "effects": [
           {
             "type": "shield",
-            "amount": 22,
+            "amount": 24,
             "ticks": 8
           },
           {
@@ -3871,11 +3787,11 @@ export const MVP_HERO_DATA = {
       },
       {
         "id": "sk_l3_02A",
-        "name": "违约罚单",
+        "name": "残息催命",
         "chainLevel": "L3",
         "prerequisite": "sk_l2_02A",
         "band": 3,
-        "cd": 10,
+        "cd": 9,
         "cost": 3,
         "castTime": 0,
         "shape": "single",
@@ -3885,17 +3801,18 @@ export const MVP_HERO_DATA = {
           "limit": 1
         },
         "when": {
-          "type": "enemy_energy_at",
-          "min": 6
+          "type": "hp_percent",
+          "pct": 55
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 18
+            "dmg": 28,
+            "pierceShield": true
           },
           {
             "type": "mount_status",
-            "statusId": "st_cast_tax"
+            "statusId": "st_death_bill"
           }
         ]
       },
@@ -3907,7 +3824,7 @@ export const MVP_HERO_DATA = {
         "band": 0,
         "cd": 16,
         "cost": 4,
-        "castTime": 0,
+        "castTime": 2,
         "shape": "single",
         "target": {
           "side": "enemy",
@@ -3929,7 +3846,7 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "damage",
-            "dmg": 48,
+            "dmg": 54,
             "pierceShield": true
           },
           {
@@ -3994,11 +3911,11 @@ export const MVP_HERO_DATA = {
     "chain": [
       {
         "id": "sk_l2_20A",
-        "name": "铃响协战",
+        "name": "牧铃续命",
         "chainLevel": "L2",
         "prerequisite": "t20A",
         "band": 2,
-        "cd": 12,
+        "cd": 11,
         "cost": 2,
         "castTime": 0,
         "shape": "single",
@@ -4008,8 +3925,8 @@ export const MVP_HERO_DATA = {
             "center": "self",
             "n": 99
           },
-          "pick": "highest_hp_percent",
-          "limit": 2
+          "pick": "lowest_hp_percent",
+          "limit": 3
         },
         "when": {
           "type": "has_ally_category",
@@ -4018,12 +3935,19 @@ export const MVP_HERO_DATA = {
         },
         "effects": [
           {
-            "type": "mount_status",
-            "statusId": "st_assist_oath"
+            "type": "heal",
+            "amount": 14
+          },
+          {
+            "type": "mark",
+            "category": "soul_link",
+            "ticks": 10
           },
           {
             "type": "gauge_shift",
-            "gauge": 15
+            "onSelf": true,
+            "gauge": 0,
+            "energy": 1
           }
         ]
       },
@@ -4099,18 +4023,13 @@ export const MVP_HERO_DATA = {
             "ticks": 12
           },
           {
-            "type": "mark",
-            "category": "haste",
-            "ticks": 6
-          },
-          {
             "type": "damage",
             "target": {
               "side": "enemy",
               "pick": "stable",
               "limit": 1
             },
-            "dmg": 16,
+            "dmg": 18,
             "perAllyCategory": {
               "category": "soul_link",
               "bonus": 10
@@ -4320,7 +4239,7 @@ export const MVP_STATUS_DATA = {
     "effects": [
       {
         "type": "damage",
-        "dmg": 18,
+        "dmg": 15,
         "onAttacker": true
       },
       {

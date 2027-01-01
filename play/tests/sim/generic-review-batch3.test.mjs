@@ -209,6 +209,6 @@ test('L12 sk_l1_surge skips below 40 gauge, pierces enemies before/at/behind tar
   assert.equal(target.gauge, 25);
   assert.equal(behind.gauge, 25);
   assert.equal(ally.gauge, 28, 'lowest HP% ally receives +18 gauge');
-  assert.ok(ally.energy >= 4, 'lowest HP% ally receives +1 energy (2 + 1 tick + 1 skill)');
+  assert.ok(ally.energy >= 3, 'lowest HP% ally receives +1 energy (2 + 1 skill; odd tick 1 does not regen)');
   assert.equal(caster.cd[0], 12);
 });

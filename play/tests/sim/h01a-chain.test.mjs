@@ -38,13 +38,13 @@ test('h01A full chain literals, describe text, visual profile, shop progression,
   assert.equal(hero.talent.cd, 8);
   assert.equal(l2.id, 'sk_l2_01A');
   assert.equal(l2.band, 2);
-  assert.equal(l2.cd, 12);
+  assert.equal(l2.cd, 11);
   assert.equal(l3.id, 'sk_l3_01A');
   assert.equal(l3.band, 3);
   assert.equal(l3.cd, 9);
   assert.equal(l4.id, 'sk_l4_01A');
   assert.equal(l4.band, 0);
-  assert.equal(l4.cd, 18);
+  assert.equal(l4.cd, 17);
 
   const dTalent = describeSkill(hero.talent);
   const dL2 = describeSkill(l2);
@@ -53,11 +53,13 @@ test('h01A full chain literals, describe text, visual profile, shop progression,
   assert.match(dTalent, /自身没有护盾/);
   assert.match(dTalent, /被伤害击破时/);
   assert.match(dTalent, /反震 16 点伤害/);
+  assert.match(dL2, /近 4 拍内有其他队友受过直接伤害/);
   assert.match(dL2, /被伤害击破时/);
   assert.match(dL2, /反震 18 点伤害/);
   assert.match(dL3, /嘲讽/);
   assert.match(dL3, /碎甲/);
-  assert.match(dL4, /锁血不死/);
+  assert.match(dL4, /至多 2 名队友/);
+  assert.match(dL4, /42 点护盾/);
   assert.match(dL4, /3 拍眩晕/);
   for (const sk of [hero.talent, l2, l3, l4]) {
     const text = describeSkill(sk);
@@ -67,7 +69,7 @@ test('h01A full chain literals, describe text, visual profile, shop progression,
   assert.ok(relatedInfoForSkill(hero.talent).some((item) => item.name === '护盾' && item.role === 'apply'));
   assert.ok(relatedInfoForSkill(l3).some((item) => item.name === '嘲讽' && item.role === 'apply'));
   assert.ok(relatedInfoForSkill(l3).some((item) => item.name === '碎甲' && item.role === 'apply'));
-  assert.ok(relatedInfoForSkill(l4).some((item) => item.name === '锁血不死' && item.role === 'apply'));
+  assert.ok(relatedInfoForSkill(l4).some((item) => item.name === '护盾' && item.role === 'apply'));
   assert.ok(relatedInfoForSkill(l4).some((item) => item.name === '眩晕' && item.role === 'apply'));
 
   assert.deepEqual(unitVisualProfile('h01A', 0, 0), { color: 0xc28642, shape: 'lantern' });
@@ -78,6 +80,7 @@ test('h01A full chain literals, describe text, visual profile, shop progression,
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
   assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 66);
   assert.equal(STATUS_LIST.length, 11);
+  // sanctuary engine support remains implemented (5/5); producer moves from h19A to h15A in Batch 3
   assert.equal(ZONE_CODEX_LIST.filter((z) => z.implemented).length, 5);
 
   const run = createRun(101);
@@ -179,7 +182,7 @@ test('on_shield_break fires on damage break only, skips expire/strip/pierceShiel
   assert.ok(getStacks(eh1, 'stun') > 0, 'non-immune neighbor stunned by break');
 });
 
-test('sk_l3_01A interrupts cast with taunt+brittle and sk_l4_01A saves lowest ally with undying+stun break shield+gauge', () => {
+test('sk_l3_01A interrupts cast with taunt+brittle and sk_l4_01A shields up to 2 lowest allies with 42 stun break shield+gauge', () => {
   const hero = MVP_HEROES.h01A;
   const [, l3, l4] = hero.chain;
 
@@ -218,14 +221,14 @@ test('sk_l3_01A interrupts cast with taunt+brittle and sk_l4_01A saves lowest al
   ally.hpSnapshot = 50;
   resolveAction(b4, h4, { band: 0, slot: 0, order: 0, kind: 'skill', skill: l4, label: l4.name, reason: 'test' }, ally);
   step(b4);
-  assert.ok(getStacks(ally, 'undying') > 0, 'lowest ally receives undying');
-  assert.equal(ally.shields.reduce((s, sh) => s + sh.amount, 0), 34, 'lowest ally receives 34 break shield');
+  assert.equal(getStacks(ally, 'undying'), 0, 'undying stripped from h01A L4');
+  assert.equal(ally.shields.reduce((s, sh) => s + sh.amount, 0), 42, 'lowest ally receives 42 break shield');
+  assert.equal(h4.shields.reduce((s, sh) => s + sh.amount, 0), 42, 'second lowest ally (self) also receives 42 break shield');
   assert.equal(ally.gauge, 20, 'lowest ally gets gauge +20');
 
-  // Massive hit breaks shield (triggers stun on adjacent enemy e4 if in range) and clamps HP at 1 via undying
-  dealDamage(b4, e4, ally, 500);
+  // Massive hit breaks shield and triggers ShieldBroken
+  dealDamage(b4, e4, ally, 100);
   step(b4);
-  assert.equal(ally.hp, 1, 'undying keeps ally alive at 1 HP');
   assert.equal(b4.log.filter((ev) => ev.type === 'ShieldBroken' && ev.unitId === ally.id).length, 1);
 });
 
@@ -245,13 +248,19 @@ test('h01A 300-tick rotation uses all 4 skills identically across all 6 slot ord
     const b = createBattle(109, {
       teams: [
         [
-          { hero, col: 4, row: 6, line: 0, skills, policies: [null, null, null, null] },
-          dummy('ally', 4, 7, 4000, 0, 0, 1, 0),
+          { hero, col: 3, row: 6, line: 0, skills, policies: [null, null, null, null] },
+          dummy('ally', 4, 6, 4000, 0, 0, 1, 0),
         ],
-        [dummy('e0', 4, 5, 4000, 28, 0, 1, 15)],
+        [dummy('e0', 4, 5, 4000, 28, 0, 1, 15, {
+          id: 't_e0_sweep', name: '横扫', cd: 4, cost: 0, band: 2,
+          shape: 'ring', radius: 1,
+          target: { side: 'enemy', area: { center: 'target', n: 1 }, pick: 'nearest', limit: 3 },
+          when: { type: 'always' }, effects: [{ type: 'damage', dmg: 24 }],
+        })],
       ],
     });
-    b.units[1].hp = 1500;
+    b.units[1].hp = 3500;
+    b.units[1].hpSnapshot = 3500;
     for (let i = 0; i < 300; i++) step(b);
     const c = b.metrics[0].castsBySkill;
     countsList.push({ t01A: c.t01A ?? 0, l2: c.sk_l2_01A ?? 0, l3: c.sk_l3_01A ?? 0, l4: c.sk_l4_01A ?? 0 });

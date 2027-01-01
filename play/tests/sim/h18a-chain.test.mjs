@@ -274,11 +274,11 @@ test('full h18A 20-tick rotation fires all 4 cards cleanly regardless of equip s
       .filter((e) => e.type === 'ActionResolved' && e.unitId === caster.id)
       .map((e) => ({ tick: e.tick, skillId: e.skillId }));
     assert.deepEqual(seq, [
-      { tick: 5, skillId: 'sk_l4_18A' },
-      { tick: 10, skillId: 't18A' },
-      { tick: 15, skillId: 'sk_l2_18A' },
-      { tick: 20, skillId: 'sk_l3_18A' },
-      { tick: 25, skillId: 'sk_l4_18A' },
+      { tick: 5, skillId: 't18A' },
+      { tick: 10, skillId: 'sk_l4_18A' },
+      { tick: 15, skillId: 't18A' },
+      { tick: 20, skillId: 'sk_l2_18A' },
+      { tick: 25, skillId: 'sk_l3_18A' },
     ]);
   }
 });

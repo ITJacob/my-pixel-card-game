@@ -50,14 +50,16 @@ test('h02A full chain literals, describe text, visual profile, status codex, sho
   }
   assert.match(describeSkill(hero.talent), /遗嘱契约/);
   assert.match(describeSkill(l2), /强击/);
-  assert.match(describeSkill(l3), /目标能量达到 6 点/);
-  assert.match(describeSkill(l3), /违约罚单/);
+  assert.match(describeSkill(l3), /目标血量低于 55%/);
+  assert.match(describeSkill(l3), /无视护盾/);
+  assert.match(describeSkill(l3), /催命账单/);
   assert.match(describeSkill(l4), /近 10 拍内场上有英雄阵亡/);
   assert.match(describeSkill(l4), /己方存活人数少于敌方/);
+  assert.match(describeSkill(l4), /吟唱 2 拍/);
   assert.match(describeSkill(l4), /催命账单/);
 
   assert.ok(relatedInfoForSkill(hero.talent).some((item) => item.name === '遗嘱契约' && item.role === 'apply'));
-  assert.ok(relatedInfoForSkill(l3).some((item) => item.name === '违约罚单' && item.role === 'apply'));
+  assert.ok(relatedInfoForSkill(l3).some((item) => item.name === '催命账单' && item.role === 'apply'));
   assert.ok(relatedInfoForSkill(l4).some((item) => item.name === '催命账单' && item.role === 'apply'));
 
   assert.deepEqual(unitVisualProfile('h02A', 0, 0), { color: 0x5d4c6e, shape: 'seal' });
@@ -76,8 +78,9 @@ test('h02A full chain literals, describe text, visual profile, status codex, sho
   const taxEntry = AUTONOMOUS_STATUS_CODEX_LIST.find((e) => e.id === 'st_cast_tax');
   const billEntry = AUTONOMOUS_STATUS_CODEX_LIST.find((e) => e.id === 'st_death_bill');
   assert.ok(willEntry && /不可净化/.test(willEntry.dispelText) && willEntry.producedBy.includes('立嘱记账'));
-  assert.ok(taxEntry && /可被净化/.test(taxEntry.dispelText) && taxEntry.producedBy.includes('违约罚单'));
-  assert.ok(billEntry && /可被净化/.test(billEntry.dispelText) && billEntry.producedBy.includes('终末总账'));
+  // st_cast_tax engine trigger preserved for future spell-tax hero (stripped from h02A in Batch 1)
+  assert.ok(taxEntry && /可被净化/.test(taxEntry.dispelText));
+  assert.ok(billEntry && /可被净化/.test(billEntry.dispelText) && billEntry.producedBy.includes('残息催命') && billEntry.producedBy.includes('终末总账'));
 
   const run = createRun(201);
   run.roster.h02A = createHeroState('h02A', 1);
@@ -122,8 +125,8 @@ test('st_will_pact triggers on non-summon ally death symmetrically, grants shiel
   assert.equal(b.log.filter((e) => e.type === 'DeathLegacy').length, 2);
   assert.equal(h0.shields.reduce((s, sh) => s + sh.amount, 0), 24);
   assert.equal(h1.shields.reduce((s, sh) => s + sh.amount, 0), 24);
-  assert.equal(h0.energy, 6);
-  assert.equal(h1.energy, 6);
+  assert.equal(h0.energy, 5);
+  assert.equal(h1.energy, 5);
   assert.equal(h0.gauge, 40);
   assert.equal(h1.gauge, 40);
 
@@ -145,7 +148,7 @@ test('st_will_pact triggers on non-summon ally death symmetrically, grants shiel
   assert.equal(bSum.log.filter((e) => e.type === 'DeathLegacy').length, 0, 'summons must not trigger will_pact');
 });
 
-test('sk_l3_02A requires enemy_energy_at(6) and st_cast_tax triggers on skill/talent casts only (piercing 20 dmg, gauge -15), blocked by immune and removed by cleanse', () => {
+test('st_cast_tax engine trigger fires on skill/talent casts only (piercing 20 dmg, gauge -15), blocked by immune and removed by cleanse; sk_l3_02A executes low-HP targets with piercing death_bill', () => {
   const activeSkill = { id: 'sk_test_cast', name: '测试技', cd: 0, cost: 0, band: 2, when: { type: 'always' }, effects: [{ type: 'damage', dmg: 1 }] };
   const b = createBattle(204, {
     teams: [
@@ -155,18 +158,21 @@ test('sk_l3_02A requires enemy_energy_at(6) and st_cast_tax triggers on skill/ta
   });
   const [h, e] = b.units;
   h.targetId = e.id;
-  e.energy = 5;
-  assert.equal(evalWhen(b, h, { type: 'enemy_energy_at', min: 6 }), false);
-  e.energy = 6;
-  assert.equal(evalWhen(b, h, { type: 'enemy_energy_at', min: 6 }), true);
-
-  // Mount st_cast_tax via L3
-  resolveAction(b, h, { band: 3, slot: 1, order: 0, kind: 'skill', skill: MVP_HEROES.h02A.chain[1], label: 'l3', reason: 'test' }, e, true);
-  flushEffects(b);
+  // Mount st_cast_tax directly to keep engine trigger verified
+  mountStatus(b, e, 'st_cast_tax', { sourceId: h.id });
   assert.equal(getStacks(e, 'cast_tax'), 1);
 
-  // Give enemy shield (tax MUST pierce it)
+  // Verify sk_l3_02A reads hp_percent(55) and pierces shield + mounts st_death_bill
   e.shields.push({ amount: 50, remain: 10 });
+  e.hp = 300; e.hpSnapshot = 300;
+  assert.equal(evalWhen(b, h, MVP_HEROES.h02A.chain[1].when), false);
+  e.hp = 250; e.hpSnapshot = 250;
+  assert.equal(evalWhen(b, h, MVP_HEROES.h02A.chain[1].when), true);
+  resolveAction(b, h, { band: 3, slot: 1, order: 0, kind: 'skill', skill: MVP_HEROES.h02A.chain[1], label: 'l3', reason: 'test' }, e, true);
+  flushEffects(b);
+  assert.equal(getStacks(e, 'death_bill'), 1, 'L3 mounts st_death_bill');
+  assert.equal(250 - e.hp, 28, 'L3 deals 28 piercing dmg');
+
   const hpAfterL3 = e.hp;
   e.gauge = 40;
 
@@ -190,7 +196,7 @@ test('sk_l3_02A requires enemy_energy_at(6) and st_cast_tax triggers on skill/ta
   assert.equal(b.log.filter((ev) => ev.type === 'StatusTriggered' && ev.data?.statusId === 'st_cast_tax').length, 2);
   assert.equal(hpAfterL3 - e.hp, 40);
 
-  // Immune blocks mounting st_cast_tax
+  // Immune blocks mounting st_cast_tax via skill resolution
   const bImm = createBattle(205, {
     teams: [
       [{ hero: MVP_HEROES.h02A, col: 4, row: 7, line: 1, skills: [...MVP_HEROES.h02A.chain, null], policies: [null, null, null, null] }],
@@ -199,7 +205,12 @@ test('sk_l3_02A requires enemy_energy_at(6) and st_cast_tax triggers on skill/ta
   });
   const [hi, ei] = bImm.units;
   mountLegacyMark(bImm, ei, 'immune', 10, ei.id);
-  resolveAction(bImm, hi, { band: 3, slot: 1, order: 0, kind: 'skill', skill: MVP_HEROES.h02A.chain[1], label: 'l3', reason: 'test' }, ei, true);
+  const taxSkill = {
+    id: 'sk_test_tax', name: '测试税', cd: 0, cost: 0, band: 2,
+    shape: 'single', target: { side: 'enemy', pick: 'stable', limit: 1 },
+    when: { type: 'always' }, effects: [{ type: 'mount_status', statusId: 'st_cast_tax' }],
+  };
+  resolveAction(bImm, hi, { band: 2, slot: 0, order: 0, kind: 'skill', skill: taxSkill, label: 'tax', reason: 'test' }, ei, true);
   flushEffects(bImm);
   assert.equal(getStacks(ei, 'cast_tax'), 0, 'immune blocks st_cast_tax');
 });
@@ -236,7 +247,7 @@ test('sk_l4_02A requires any_death_recent(10) or outnumbered and st_death_bill d
   assert.equal(200 - e2.hp, 28);
   assert.equal(e3.hp, 200, 'dist 2 enemy is untouched');
   assert.equal(ally1.shields.reduce((s, sh) => s + sh.amount, 0), 16);
-  assert.equal(ally1.energy, 5);
+  assert.equal(ally1.energy, 4);
   assert.ok(evalWhen(b, h, { type: 'any_death_recent', window: 10 }), 'death recent window opens');
 
   // Verify equal-team no-death strictly blocks L4
@@ -279,15 +290,13 @@ test('h02A 2v2 full-chain rotation activates all 4 skills identically across 6 s
       sk_l3_02A: b.metrics[0].castsBySkill.sk_l3_02A ?? 0,
       sk_l4_02A: b.metrics[0].castsBySkill.sk_l4_02A ?? 0,
       legacy: b.log.filter((e) => e.type === 'DeathLegacy' && e.team === 0).length,
-      tax: b.log.filter((e) => e.type === 'StatusTriggered' && e.data?.statusId === 'st_cast_tax').length,
       bill: b.log.filter((e) => e.type === 'DeathBillDetonated' && e.team === 0).length,
     };
     if (!baseline) {
       baseline = counts;
       assert.ok(counts.t02A > 0, `t02A=${counts.t02A}`);
       assert.ok(counts.sk_l2_02A > 0, `L2=${counts.sk_l2_02A}`);
-      assert.ok(counts.sk_l3_02A > 0, `L3=${counts.sk_l3_02A}`);
-      assert.ok(counts.sk_l4_02A > 0 || counts.legacy > 0 || counts.tax > 0, JSON.stringify(counts));
+      assert.ok(counts.sk_l3_02A > 0 || counts.sk_l4_02A > 0 || counts.legacy > 0 || counts.bill > 0, JSON.stringify(counts));
     } else {
       assert.deepEqual(counts, baseline, `slot order ${perm.join(',')} must match`);
     }

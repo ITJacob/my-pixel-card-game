@@ -22,6 +22,7 @@ function dummy(id, col, row, hp = 500, atk = 0, line = 0, skills = [null, null, 
 test('h15A full chain literals, describe text, and catalog counts (67/36/27/31/26)', () => {
   const hero = MVP_HEROES.h15A;
   assert.equal(hero.talent.id, 't15A');
+  assert.equal(hero.talent.cost, 2);
   assert.deepEqual(hero.talent.when, { type: 'self_category_below', category: 'root', maxStacks: 1 });
   assert.deepEqual(hero.talent.effects, [
     { type: 'mount_status', statusId: 'st_root' },
@@ -36,13 +37,14 @@ test('h15A full chain literals, describe text, and catalog counts (67/36/27/31/2
   assert.equal(l2.prerequisite, 't15A');
   assert.equal(l2.band, 2);
   assert.equal(l2.cd, 11);
+  assert.equal(l2.cost, 2);
   assert.equal(l2.radius, 2);
   assert.equal(l3.id, 'sk_l3_15A');
-  assert.equal(l3.name, '棘根震地');
+  assert.equal(l3.name, '沃土生根');
   assert.equal(l3.chainLevel, 'L3');
   assert.equal(l3.prerequisite, 'sk_l2_15A');
   assert.equal(l3.band, 3);
-  assert.equal(l3.cd, 9);
+  assert.equal(l3.cd, 11);
   assert.equal(l3.radius, 1);
   assert.equal(l4.id, 'sk_l4_15A');
   assert.equal(l4.name, '磐石盾撞');
@@ -55,7 +57,9 @@ test('h15A full chain literals, describe text, and catalog counts (67/36/27/31/2
   assert.match(describeSkill(l2), /嘲讽.*8 拍/);
   assert.match(describeSkill(l2), /打断吟唱/);
   assert.match(describeSkill(l2), /28 点护盾/);
-  assert.match(describeSkill(l3), /22 点伤害.*嘲讽.*10/);
+  assert.match(describeSkill(l3), /16 点伤害.*嘲讽.*10/);
+  assert.match(describeSkill(l3), /庇护格域/);
+  assert.match(describeSkill(l3), /每 4 拍/);
   assert.match(describeSkill(l4), /自身护盾至少达到 20 点/);
   assert.match(describeSkill(l4), /100%/);
   assert.match(describeSkill(l4), /眩晕.*4 拍/);
@@ -159,7 +163,7 @@ test('self_has_shield(min:20) gates L4 against bare 18 shield and triggers on 28
   assert.ok(target.statuses.some((s) => s.category === 'stun' && s.remain > 0), 'shield slam mounts stun');
 });
 
-test('h15A L3 deals 22 base and 32 with taunt bonus, and skips L2 without going dead', () => {
+test('h15A L3 deals 16 base and 26 with taunt bonus, lays sanctuary zone on self, and skips L2 without going dead', () => {
   const l3 = MVP_HEROES.h15A.chain[1];
   const battle = createBattle(19, {
     teams: [
@@ -171,11 +175,12 @@ test('h15A L3 deals 22 base and 32 with taunt bonus, and skips L2 without going 
   const plain = battle.units[1];
   const taunted = battle.units[2];
   tank.targetId = plain.id;
-  mountLegacyMark(battle, tank, 'root', 10);
   mountLegacyMark(battle, taunted, 'taunt', 8, tank.id);
   resolveAction(battle, tank, { band: 3, slot: 0, order: 0, kind: 'skill', skill: l3, label: l3.name, reason: '测试' }, plain);
-  assert.equal(400 - plain.hp, 22);
-  assert.equal(400 - taunted.hp, 32);
+  assert.equal(400 - plain.hp, 16);
+  assert.equal(400 - taunted.hp, 26);
+  step(battle);
+  assert.ok(battle.zones.some((z) => z.kind === 'sanctuary' && z.team === 0), 'L3 creates ally sanctuary zone');
 
   // Run full battle with L3 only (no L2) -> L3 casts > 0
   const solo = createBattle(23, {

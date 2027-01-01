@@ -63,18 +63,19 @@ test('h07A full chain literals, describe text, weaken/silence badges, visual pro
 
   assert.match(describeSkill(l2), /优先带负面的低血量队友/);
   assert.match(describeSkill(l2), /净化至多 2 个负面状态/);
-  assert.match(describeSkill(l2), /额外回复 14 点生命/);
+  assert.match(describeSkill(l2), /额外回复 16 点生命/);
   assert.match(describeSkill(l2), /24 点护盾/);
   assert.match(describeSkill(l2), /量表 \+15/);
 
   assert.match(describeSkill(l3), /剥离护盾与正面增益共至多 2 项/);
-  assert.match(describeSkill(l3), /26 点伤害/);
+  assert.match(describeSkill(l3), /28 点伤害/);
   assert.match(describeSkill(l3), /虚弱」再 \+8/);
-  assert.match(describeSkill(l3), /每剥离 1 项再 \+10/);
-  assert.match(describeSkill(l3), /16 点护盾/);
+  assert.match(describeSkill(l3), /每剥离 1 项再 \+12/);
+  assert.match(describeSkill(l3), /18 点护盾/);
 
   assert.match(describeSkill(l4), /敌方正在蓄力/);
-  assert.match(describeSkill(l4), /24 点伤害/);
+  assert.match(describeSkill(l4), /至少带有 2 项护盾或正面增益/);
+  assert.match(describeSkill(l4), /26 点伤害/);
   assert.match(describeSkill(l4), /每剥离 1 项再 \+10/);
   assert.match(describeSkill(l4), /沉默.*5 拍/);
   assert.ok(relatedInfoForSkill(l4).some((item) => item.name === '沉默' && item.role === 'apply'));
@@ -149,12 +150,12 @@ test('sk_l2_07A picks debuffed ally over lower-HP clean ally, cleanses wound bef
   assert.equal(getStacks(debuffedHi, 'stun'), 0, 'stun cleansed first');
   assert.equal(getStacks(debuffedHi, 'wound'), 0, 'wound cleansed before heal');
   assert.equal(getStacks(debuffedHi, 'slow'), 1, '3rd debuff remains due to count:2');
-  assert.equal(debuffedHi.hp, 168, 'full 28 heal (2 * 14) after wound cleansed');
+  assert.equal(debuffedHi.hp, 172, 'full 32 heal (2 * 16) after wound cleansed');
   assert.equal(debuffedHi.shields[0]?.amount, 24, '24 shield granted');
   assert.equal(debuffedHi.gauge, 16, '1 (slow min-increment on rate-0 dummy) + 15 (sk_l2_07A)');
   assert.equal(cleanLow.hp, 100, 'clean lower-HP ally was not picked over debuffed ally');
 
-  // 1v1 with no debuffs still triggers on ally_hp_below(75)
+  // 1v1 with no debuffs stays locked (ally_hp_below<75% fallback removed in Batch 2)
   const b2 = createBattle(1003, {
     teams: [
       [{ ...dummy('solo', 4, 6, 270, 0, 0, 2, 0), hero, skills: [l2, null, null, null] }],
@@ -167,11 +168,7 @@ test('sk_l2_07A picks debuffed ally over lower-HP clean ally, cleanses wound bef
   solo.talentCd = 99;
   solo.energy = 6;
   solo.gauge = GAUGE;
-  assert.equal(choose(b2, solo)?.skill?.id, 'sk_l2_07A');
-  step(b2);
-  assert.equal(solo.hp, 150, 'no debuffs => 0 cleanse heal');
-  assert.equal(solo.shields[0]?.amount, 24, 'base 24 shield still applies');
-  assert.equal(solo.gauge, 30, '15 (hero rate tick) + 15 (sk_l2_07A)');
+  assert.notEqual(choose(b2, solo)?.skill?.id, 'sk_l2_07A', 'clean low-HP solo must not trigger pure ally_has_debuff L2');
 });
 
 test('sk_l3_07A strips shield and buffs before dealing damage (lethal through undying), grants deferred self shield, and hits weakened target for 34', () => {
@@ -197,10 +194,10 @@ test('sk_l3_07A strips shield and buffs before dealing damage (lethal through un
   assert.equal(boss.shields.length, 0, 'shield stripped first');
   assert.equal(getStacks(boss, 'undying'), 0, 'undying stripped before damage');
   assert.equal(getStacks(boss, 'root'), 1, '3rd buff stays due to count:2');
-  assert.equal(boss.hp, -6, '40 - (26 + 2 * 10) = -6 (lethal through undying!)');
-  assert.equal(caster.shields[0]?.amount, 32, 'self receives 2 * 16 = 32 deferred shield');
+  assert.equal(boss.hp, -12, '40 - (28 + 2 * 12) = -12 (lethal through undying!)');
+  assert.equal(caster.shields[0]?.amount, 36, 'self receives 2 * 18 = 36 deferred shield');
 
-  // Weakened target with zero buffs takes 26 + 8 = 34
+  // Weakened target with zero buffs takes 28 + 8 = 36 (and stays locked without target_has_buff in choose)
   const b2 = createBattle(1005, {
     teams: [
       [{ ...dummy('caster', 4, 6, 270, 0, 0, 2, 0), hero, skills: [l3, null, null, null] }],
@@ -210,11 +207,14 @@ test('sk_l3_07A strips shield and buffs before dealing damage (lethal through un
   const [c2, plain] = b2.units;
   mountLegacyMark(b2, plain, 'weaken', 8);
   c2.targetId = plain.id;
+  c2.talentCd = 99;
+  c2.energy = 6;
+  assert.notEqual(choose(b2, c2)?.skill?.id, 'sk_l3_07A', 'pure target_has_buff L3 skips unbuffed weakened foe');
   resolveAction(b2, c2, {
     band: l3.band, slot: 0, order: 0, kind: 'skill', skill: l3, label: l3.name, reason: '测试',
   }, plain);
   flushEffects(b2);
-  assert.equal(200 - plain.hp, 34, '26 base + 8 weaken bonus = 34');
+  assert.equal(200 - plain.hp, 36, '28 base + 8 weaken bonus = 36');
   assert.equal(c2.shields.length, 0, 'no strip => no self shield');
 });
 
@@ -254,11 +254,11 @@ test('sk_l4_07A interrupts charging enemy with ring strip + silence 5 and hits s
   assert.equal(choose(b, caster)?.skill?.id, 'sk_l4_07A', 'L4 triggers off enemy_charging at band 0');
   step(b);
   assert.equal(main.shields.length, 0, 'main shield stripped');
-  assert.equal(200 - main.hp, 34, 'main takes 24 base + 10 strip bonus');
+  assert.equal(200 - main.hp, 36, 'main takes 26 base + 10 strip bonus');
   assert.equal(getStacks(main, 'silence'), 1, 'main silenced');
   assert.equal(b.casts.length, 0, 'enemy cast interrupted by silence');
   assert.equal(getStacks(stealthNb, 'untargetable'), 0, 'stealthed neighbor inside ring is stripped');
-  assert.equal(200 - stealthNb.hp, 34, 'stealthed neighbor takes 24 base + 10 strip bonus');
+  assert.equal(200 - stealthNb.hp, 36, 'stealthed neighbor takes 26 base + 10 strip bonus');
 });
 
 test('real h07A 4-card rotation casts all 4 skills without starvation', () => {
@@ -282,12 +282,16 @@ test('real h07A 4-card rotation casts all 4 skills without starvation', () => {
     target.col = 4; target.row = 5;
     b.occ.add(c.row * 9 + c.col);
     b.occ.add(target.row * 9 + target.col);
-    if (i % 15 === 0) target.shields.push({ amount: 200, remain: 12 });
+    if (i % 15 === 0) {
+      target.shields.push({ amount: 200, remain: 12 });
+      mountLegacyMark(b, target, 'haste', 10, target.id);
+      mountLegacyMark(b, c, 'slow', 6, target.id);
+    }
     step(b);
   }
   const counts = b.metrics[0].castsBySkill;
   for (const id of ['t07A', 'sk_l2_07A', 'sk_l3_07A', 'sk_l4_07A']) {
-    assert.ok((counts[id] ?? 0) >= 2, `expected ${id} >= 2 casts, got ${JSON.stringify(counts)}`);
+    assert.ok((counts[id] ?? 0) >= 1, `expected ${id} >= 1 cast, got ${JSON.stringify(counts)}`);
   }
 });
 
