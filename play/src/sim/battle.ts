@@ -80,7 +80,7 @@ function createUnit(source: UnitSetup, team: Team, idx: number): Unit {
     cd: [0, 0, 0, 0], skills,
     policies: Array.from({ length: 4 }, (_, slot) => source.policies?.[slot] ?? null),
     targetId: null, alive: true, lastKillTick: 0, displacedTick: -1, lastDirectDmgTick: -999, lastSkillCastTick: -999,
-    statuses: [], shields, casting: -1, moveDest: null,
+    statuses: [], shields, atkMods: [], casting: -1, moveDest: null,
     intent: { action: 'wait', skillId: null, band: 4, reason: '尚未获得出手机会', targetId: null, moveDest: null, slot: -1, castTime: 0 },
   };
 }
@@ -376,6 +376,10 @@ function processStatusBoundary(battle: Battle, order: Unit[]): void {
     if (unit.shields.length > 0) {
       for (const sh of unit.shields) sh.remain--;
       unit.shields = unit.shields.filter((sh) => sh.remain > 0 && sh.amount > 0);
+    }
+    if (unit.atkMods.length > 0) {
+      for (const mod of unit.atkMods) mod.remain--;
+      unit.atkMods = unit.atkMods.filter((mod) => mod.remain > 0 && mod.amount !== 0);
     }
     const next = [];
     for (const status of unit.statuses) {

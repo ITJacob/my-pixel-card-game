@@ -2,14 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MVP_HEROES, SEEDS, STATUS_LIST, createBattle, describeSkill,
-  getStacks, mountLegacyMark, relatedInfoForSkill, runBattle, step,
+  getStacks, mountLegacyMark, mountStatus, relatedInfoForSkill, runBattle, step,
 } from '../../.test-dist/sim/index.js';
+import { cellKey } from '../../.test-dist/sim/geometry.js';
 import { dealDamage, flushEffects, resolveAction } from '../../.test-dist/sim/effects.js';
+import { evalWhen } from '../../.test-dist/sim/policy.js';
 import {
   CODEX_CATALOG, PLAYABLE_CATALOG, chainEligibleIds, createHeroState, createRun,
 } from '../../.test-dist/run/index.js';
 import { unitVisualProfile } from '../../.test-dist/view/appearance.js';
-import { STATUS_CODEX_LIST, RULE_STATUS_CODEX_LIST } from '../../.test-dist/view/codex-meta.js';
+import { STATUS_CODEX_LIST, RULE_STATUS_CODEX_LIST, ZONE_CODEX_LIST } from '../../.test-dist/view/codex-meta.js';
 
 function dummy(id, col, row, hp = 900, atk = 0, line = 0, range = 1, rate = 0, talent = null) {
   return {
@@ -21,58 +23,52 @@ function dummy(id, col, row, hp = 900, atk = 0, line = 0, range = 1, rate = 0, t
   };
 }
 
-test('h17A full chain literals, describe text, visual profile, status codex, shop progression, and pool counts (20/100/69/60/31/6/32)', () => {
+test('h17A full chain literals, describe text, visual profile, shop progression, and pool counts', () => {
   const hero = MVP_HEROES.h17A;
   assert.equal(hero.id, 'h17A');
-  assert.equal(hero.name, '正午公证处·双契');
+  assert.equal(hero.name, '正午公证处·烈阳');
   assert.equal(hero.faction, '派系·捌');
-  assert.equal(hero.line, 0);
-  assert.equal(hero.hp, 285);
-  assert.equal(hero.atk, 13);
+  assert.equal(hero.line, 1);
+  assert.equal(hero.hp, 230);
+  assert.equal(hero.atk, 10);
   assert.equal(hero.rate, 15);
-  assert.equal(hero.range, 1);
+  assert.equal(hero.range, 3);
 
   const [l2, l3, l4] = hero.chain;
   assert.equal(hero.talent.id, 't17A');
   assert.equal(hero.talent.band, 1);
   assert.equal(hero.talent.cd, 8);
-  assert.equal(hero.talent.cost, 1);
-  assert.equal(hero.talent.branches.length, 3);
   assert.equal(l2.id, 'sk_l2_17A');
   assert.equal(l2.band, 2);
-  assert.equal(l2.cd, 10);
-  assert.equal(l2.cost, 2);
+  assert.equal(l2.cd, 11);
   assert.equal(l3.id, 'sk_l3_17A');
   assert.equal(l3.band, 3);
   assert.equal(l3.cd, 9);
-  assert.equal(l3.cost, 3);
-  assert.equal(l3.shape, 'cone');
-  assert.equal(l3.length, 2);
   assert.equal(l4.id, 'sk_l4_17A');
   assert.equal(l4.band, 0);
-  assert.equal(l4.cd, 16);
-  assert.equal(l4.cost, 4);
-  assert.equal(l4.castTime, 2);
-  assert.equal(l4.branches, undefined);
+  assert.equal(l4.cd, 18);
+  assert.equal(l4.cost, 5);
+  assert.equal(l4.castTime, 3);
 
+  assert.match(describeSkill(hero.talent), /灼蚀格域/);
+  assert.match(describeSkill(hero.talent), /每 4 拍/);
+  assert.match(describeSkill(l2), /圣歌协战/);
+  assert.match(describeSkill(l2), /16 点护盾/);
+  assert.match(describeSkill(l2), /能量 \+2/);
+  assert.match(describeSkill(l3), /围困/);
+  assert.match(describeSkill(l3), /重伤/);
+  assert.match(describeSkill(l4), /灼蚀格域/);
+  assert.match(describeSkill(l4), /吟唱 3 拍/);
   for (const sk of [hero.talent, l2, l3, l4]) {
     const text = describeSkill(sk);
     assert.ok(text.length <= 280, `${sk.id} describe length ${text.length}: ${text}`);
-    assert.doesNotMatch(text, /间隔|影辉|1 环|六邻域|stance_fury|stance_calm|switch_stance/);
+    assert.doesNotMatch(text, /间隔|影辉|1 环|六邻域|st_assist_oath|tickDmg|zoneKind/);
   }
-  assert.match(describeSkill(hero.talent), /狂怒姿态/);
-  assert.match(describeSkill(hero.talent), /静谧姿态/);
-  assert.match(describeSkill(l2), /静谧姿态/);
-  assert.match(describeSkill(l2), /30 点护盾/);
-  assert.match(describeSkill(l3), /扇面/);
-  assert.match(describeSkill(l3), /重伤/);
-  assert.match(describeSkill(l4), /狂怒姿态/);
-  assert.match(describeSkill(l4), /吟唱 2 拍/);
-  assert.match(describeSkill(l4), /眩晕/);
-
-  assert.ok(relatedInfoForSkill(hero.talent).some((item) => item.name === '狂怒姿态' && item.role === 'apply'));
-  assert.ok(relatedInfoForSkill(hero.talent).some((item) => item.name === '静谧姿态' && item.role === 'apply'));
-  assert.ok(relatedInfoForSkill(l4).some((item) => item.name === '静谧姿态' && item.role === 'apply'));
+  assert.ok(relatedInfoForSkill(hero.talent).some((item) => item.name === '灼蚀格域' && item.role === 'zone'));
+  assert.ok(relatedInfoForSkill(l2).some((item) => item.name === '圣歌协战' && item.role === 'apply'));
+  assert.ok(relatedInfoForSkill(l3).some((item) => item.name === '围困' && item.role === 'apply'));
+  assert.ok(relatedInfoForSkill(l3).some((item) => item.name === '重伤' && item.role === 'apply'));
+  assert.ok(relatedInfoForSkill(l4).some((item) => item.name === '重伤' && item.role === 'read'));
 
   assert.deepEqual(unitVisualProfile('h17A', 0, 0), { color: 0xb53838, shape: 'pillar' });
 
@@ -84,11 +80,8 @@ test('h17A full chain literals, describe text, visual profile, status codex, sho
   assert.equal(STATUS_LIST.length, 11);
   assert.equal(RULE_STATUS_CODEX_LIST.length, 27);
   assert.equal(STATUS_CODEX_LIST.length, 38);
-
-  const furyEntry = RULE_STATUS_CODEX_LIST.find((e) => e.category === 'stance_fury');
-  const calmEntry = RULE_STATUS_CODEX_LIST.find((e) => e.category === 'stance_calm');
-  assert.ok(furyEntry && furyEntry.producedBy.includes('双契启誓'));
-  assert.ok(calmEntry && calmEntry.producedBy.includes('双契启誓') && calmEntry.producedBy.includes('双契终判'));
+  assert.equal(ZONE_CODEX_LIST.length, 5);
+  assert.equal(ZONE_CODEX_LIST.filter((z) => z.implemented).length, 5);
 
   const run = createRun(1701);
   run.roster.h17A = createHeroState('h17A', 1);
@@ -101,202 +94,234 @@ test('h17A full chain literals, describe text, visual profile, status codex, sho
   assert.ok(chainEligibleIds(run, 'h17A', PLAYABLE_CATALOG).has('sk_l4_17A'));
 });
 
-test('stance_fury and stance_calm are mutually exclusive, undispellable, scale direct dmg asymmetrically, and grant leave-Calm bonus only on calm->fury', () => {
+test('hazard active_zone ticks 3 times at age 4/8/12, does not wake sleep or trigger reflect, absorbs shield, scales in hell, and ignores default in_zone', () => {
   const b = createBattle(1702, {
     teams: [
-      [{ hero: MVP_HEROES.h17A, col: 4, row: 6, line: 0, skills: [null, null, null, null], policies: [null, null, null, null] }],
-      [dummy('e0', 4, 5, 900, 0, 0, 1, 0)],
+      [dummy('h0', 4, 7, 500, 0, 1, 3, 0)],
+      [dummy('e0', 4, 5, 500, 0, 0, 1, 0)],
     ],
   });
   const [h, e] = b.units;
+  mountLegacyMark(b, e, 'sleep', 20, h.id);
+  mountStatus(b, e, 'st_affliction', { sourceId: e.id });
+  e.shields.push({ amount: 5, remain: 20 });
 
-  // Open Calm (no leave-calm bonus)
+  b.zones.push({
+    cells: new Set([cellKey(e.col, e.row)]),
+    remain: 12,
+    team: 0,
+    kind: 'hazard',
+    tick: b.tick,
+    used: false,
+    sourceId: h.id,
+    age: 0,
+    interval: 4,
+    tickDmg: 10,
+  });
+
+  b.tick = 1;
+  h.targetId = e.id;
+  assert.equal(evalWhen(b, h, { type: 'in_zone' }), false);
+  assert.equal(evalWhen(b, h, { type: 'in_zone', zoneKind: 'hazard', zoneSide: 'ally' }), true);
+
+  b.tick = 0;
+  const ticksHit = [];
+  for (let i = 0; i < 12; i++) {
+    const beforeHp = e.hp;
+    const beforeShield = e.shields.reduce((s, sh) => s + sh.amount, 0);
+    step(b);
+    if (e.hp < beforeHp || e.shields.reduce((s, sh) => s + sh.amount, 0) < beforeShield) {
+      ticksHit.push({ tick: b.tick, hpLost: beforeHp - e.hp });
+    }
+  }
+  assert.deepEqual(ticksHit.map((x) => x.tick), [4, 8, 12]);
+  assert.equal(ticksHit[0].hpLost, 5);
+  assert.equal(ticksHit[1].hpLost, 10);
+  assert.equal(ticksHit[2].hpLost, 10);
+  assert.ok(getStacks(e, 'sleep') > 0);
+  assert.equal(b.metrics[1].reflectDmg, 0);
+  assert.equal(b.zones.length, 0);
+
+  const bh = createBattle(1703, {
+    teams: [
+      [dummy('h0', 4, 7, 500, 0, 1, 3, 0)],
+      [dummy('e0', 4, 5, 500, 0, 0, 1, 0)],
+    ],
+  });
+  const [hh, eh] = bh.units;
+  bh.tick = 600;
+  bh.hell = true;
+  mountLegacyMark(bh, eh, 'snare', 20, hh.id);
+  bh.zones.push({
+    cells: new Set([cellKey(eh.col, eh.row)]),
+    remain: 4, team: 0, kind: 'hazard', tick: 600, used: false,
+    sourceId: hh.id, age: 0, interval: 4, tickDmg: 10,
+  });
+  for (let i = 0; i < 4; i++) step(bh);
+  assert.equal(500 - eh.hp, 13);
+});
+
+test('sk_l2_17A mounts assist_oath + shield + energy; sk_l3_17A applies snare+wound; sk_l4_17A deals ring 34 (+16 wound bonus) and refreshes hazard zone', () => {
+  const hero = MVP_HEROES.h17A;
+  const [l2, l3, l4] = hero.chain;
+
+  const b2 = createBattle(1704, {
+    teams: [
+      [
+        { hero, col: 4, row: 7, line: 1, skills: [l2, l3, l4, null], policies: [null, null, null, null] },
+        dummy('ally', 3, 7, 400, 10, 0, 1, 0),
+      ],
+      [dummy('e0', 4, 5, 500, 0, 0, 1, 0)],
+    ],
+  });
+  const [h2, ally2, e2] = b2.units;
+  h2.energy = 3;
+  ally2.hp = 200;
+  resolveAction(b2, h2, { band: 2, slot: 0, order: 0, kind: 'skill', skill: l2, label: l2.name, reason: 'test' }, e2);
+  flushEffects(b2);
+  assert.equal(getStacks(ally2, 'assist_oath'), 1);
+  assert.equal(ally2.shields.reduce((s, sh) => s + sh.amount, 0), 16);
+  assert.equal(h2.energy, 3, '3 - 2 + 2 = 3');
+
+  const b3 = createBattle(1705, {
+    teams: [
+      [{ hero, col: 4, row: 7, line: 1, skills: [l3, null, null, null], policies: [null, null, null, null] }],
+      [dummy('e0', 4, 5, 500, 0, 0, 1, 0)],
+    ],
+  });
+  const [h3, e3] = b3.units;
+  h3.targetId = e3.id;
+  mountLegacyMark(b3, e3, 'immune', 10, e3.id);
+  resolveAction(b3, h3, { band: 3, slot: 0, order: 0, kind: 'skill', skill: l3, label: l3.name, reason: 'test' }, e3);
+  b3.immediateEffects = true;
+  step(b3);
+  assert.equal(500 - e3.hp, 24);
+  assert.equal(getStacks(e3, 'snare'), 0);
+  assert.ok(getStacks(e3, 'wound') > 0);
+
+  const b4 = createBattle(1706, {
+    teams: [
+      [{ hero, col: 4, row: 8, line: 1, skills: [l4, null, null, null], policies: [null, null, null, null] }],
+      [
+        dummy('e0', 4, 5, 500, 0, 0, 1, 0),
+        dummy('e1', 3, 5, 500, 0, 0, 1, 0),
+      ],
+    ],
+  });
+  const [h4, e40, e41] = b4.units;
+  h4.targetId = e40.id;
+  mountLegacyMark(b4, e40, 'wound', 10, h4.id);
+  resolveAction(b4, h4, { band: 0, slot: 0, order: 0, kind: 'skill', skill: l4, label: l4.name, reason: 'test' }, e40);
+  step(b4);
+  assert.equal(500 - e40.hp, 50);
+  assert.equal(500 - e41.hp, 34);
+  assert.ok(b4.zones.some((z) => z.kind === 'hazard' && z.team === 0));
+});
+
+test('archived stance_fury and stance_calm engine trigger remains intact for future heroes', () => {
+  const b = createBattle(1707, {
+    teams: [
+      [dummy('h', 4, 6, 900, 0, 0, 1, 0)],
+      [dummy('e', 4, 5, 900, 0, 0, 1, 0)],
+    ],
+  });
+  const [h, e] = b.units;
+  const openCalm = { id: 'syn_calm', name: 'calm', cd: 1, cost: 0, band: 1, when: { type: 'always' }, effects: [{ type: 'switch_stance', onSelf: true, stance: 'calm' }] };
+  const toFury = { id: 'syn_fury', name: 'fury', cd: 1, cost: 0, band: 1, when: { type: 'always' }, effects: [{ type: 'switch_stance', onSelf: true, stance: 'fury' }] };
   h.energy = 4;
   h.gauge = 10;
-  resolveAction(b, h, { band: 1, slot: -2, order: 2, kind: 'skill', skill: { ...MVP_HEROES.h17A.talent, effects: [{ type: 'switch_stance', onSelf: true, stance: 'calm' }] }, label: 'open_calm', reason: 'test' }, e, true);
+  resolveAction(b, h, { band: 1, slot: -2, order: 0, kind: 'skill', skill: openCalm, label: 'open_calm', reason: 'test' }, e, true);
   flushEffects(b);
   assert.equal(getStacks(h, 'stance_calm'), 1);
-  assert.equal(getStacks(h, 'stance_fury'), 0);
-  assert.equal(h.energy, 4);
-  assert.equal(h.gauge, 10);
-
-  // Calm reduces non-reflect direct dmg taken by 25% (40 -> 30)
-  const hpBeforeCalmHit = h.hp;
+  const hpCalm = h.hp;
   dealDamage(b, e, h, 40);
-  assert.equal(hpBeforeCalmHit - h.hp, 30);
+  assert.equal(hpCalm - h.hp, 30);
 
-  // Transition Calm -> Fury grants +2 energy and +20 gauge and clears Calm
-  resolveAction(b, h, { band: 1, slot: -2, order: 0, kind: 'skill', skill: { ...MVP_HEROES.h17A.talent, effects: [{ type: 'switch_stance', onSelf: true, stance: 'fury' }] }, label: 'calm_to_fury', reason: 'test' }, e, true);
+  resolveAction(b, h, { band: 1, slot: -2, order: 0, kind: 'skill', skill: toFury, label: 'to_fury', reason: 'test' }, e, true);
   flushEffects(b);
   assert.equal(getStacks(h, 'stance_calm'), 0);
   assert.equal(getStacks(h, 'stance_fury'), 1);
   assert.equal(h.energy, 6);
   assert.equal(h.gauge, 30);
-
-  // Fury multiplies direct dmg dealt by 1.35 (20 -> 27) and direct dmg taken by 1.35 (20 -> 27)
-  const eHpBefore = e.hp;
+  const eHp = e.hp;
   dealDamage(b, h, e, 20);
-  assert.equal(eHpBefore - e.hp, 27);
-  const hHpBefore = h.hp;
-  dealDamage(b, e, h, 20);
-  assert.equal(hHpBefore - h.hp, 27);
-
-  // Reflect / DoT ignore stance multiplier
-  const eHpReflect = e.hp;
-  dealDamage(b, h, e, 20, true);
-  assert.equal(eHpReflect - e.hp, 20);
-
-  // Undispellable by h07A L3 strip & h07A L2 cleanse
-  const stripSkill = MVP_HEROES.h07A.chain[1];
-  resolveAction(b, e, { band: 3, slot: 1, order: 0, kind: 'skill', skill: stripSkill, label: 'strip', reason: 'test' }, h, true);
-  flushEffects(b);
-  assert.equal(getStacks(h, 'stance_fury'), 1, 'strip must not remove stance');
-  const cleanseSkill = MVP_HEROES.h07A.chain[0];
-  resolveAction(b, h, { band: 2, slot: 0, order: 0, kind: 'skill', skill: cleanseSkill, label: 'cleanse', reason: 'test' }, h, true);
-  flushEffects(b);
-  assert.equal(getStacks(h, 'stance_fury'), 1, 'cleanse must not remove stance');
-
-  // Fury -> Calm gives NO bonus
-  h.energy = 4;
-  h.gauge = 10;
-  resolveAction(b, h, { band: 1, slot: -2, order: 1, kind: 'skill', skill: { ...MVP_HEROES.h17A.talent, effects: [{ type: 'switch_stance', onSelf: true, stance: 'calm' }] }, label: 'fury_to_calm', reason: 'test' }, e, true);
-  flushEffects(b);
-  assert.equal(getStacks(h, 'stance_calm'), 1);
-  assert.equal(getStacks(h, 'stance_fury'), 0);
-  assert.equal(h.energy, 4);
-  assert.equal(h.gauge, 10);
+  assert.equal(eHp - e.hp, 27);
 });
 
-test('sk_l2_17A shields self (30) + gauge +20 + energy +1; sk_l3_17A hits 3 in cone for 27 each with gauge -12 and wound', () => {
-  const b = createBattle(1703, {
-    teams: [
-      [
-        { hero: MVP_HEROES.h17A, col: 4, row: 6, line: 0, skills: [...MVP_HEROES.h17A.chain], policies: [null, null, null, null] },
-      ],
-      [
-        dummy('e0', 4, 5, 900, 0, 0, 1, 0),
-        dummy('e1', 4, 4, 900, 0, 0, 1, 0),
-        dummy('e2', 3, 4, 900, 0, 0, 1, 0),
-      ],
-    ],
-  });
-  const [h, e0, e1, e2] = b.units;
-  mountLegacyMark(b, h, 'stance_calm', 999, h.id);
-  h.energy = 4;
-  h.gauge = 10;
-
-  // L2 shields self (30) + gauge +20 + energy +1
-  resolveAction(b, h, { band: 2, slot: 0, order: 0, kind: 'skill', skill: MVP_HEROES.h17A.chain[0], label: 'l2', reason: 'test' }, h);
-  flushEffects(b);
-  assert.equal(h.shields.reduce((s, sh) => s + sh.amount, 0), 30);
-  assert.equal(h.gauge, 30);
-  assert.equal(h.energy, 3, '4 - 2 + 1 = 3');
-
-  // Switch to Fury and fire L3 cone hitting all 3 enemies
-  h.statuses = h.statuses.filter((s) => s.category !== 'stance_calm');
-  mountLegacyMark(b, h, 'stance_fury', 999, h.id);
-  e0.gauge = 30; e1.gauge = 30; e2.gauge = 30;
-  resolveAction(b, h, { band: 3, slot: 1, order: 0, kind: 'skill', skill: MVP_HEROES.h17A.chain[1], label: 'l3', reason: 'test' }, e0);
-  flushEffects(b);
-  for (const enemy of [e0, e1, e2]) {
-    assert.equal(900 - enemy.hp, 27, `${enemy.id} should take 27 (20 * 1.35)`);
-    assert.equal(enemy.gauge, 18, `${enemy.id} gauge -12`);
-    assert.equal(getStacks(enemy, 'wound'), 1, `${enemy.id} wounded`);
-  }
-});
-
-test('sk_l4_17A casts 2 ticks in Fury, deals 62 + stun 4 BEFORE switching back to Calm + 24 shield, and can be interrupted by sleep', () => {
-  const b1 = createBattle(1704, {
-    teams: [
-      [{ hero: MVP_HEROES.h17A, col: 4, row: 6, line: 0, skills: [...MVP_HEROES.h17A.chain], policies: [null, null, null, null] }],
-      [dummy('e0', 4, 5, 900, 0, 0, 1, 0)],
-    ],
-  });
-  const [h1, e1] = b1.units;
-  mountLegacyMark(b1, h1, 'stance_fury', 999, h1.id);
-  h1.energy = 6;
-  h1.gauge = 75;
-  step(b1); // tick 1 starts cast (remain 2)
-  assert.equal(b1.castStarted, 1);
-  assert.equal(e1.hp, 900);
-  step(b1); // tick 2 (remain 1)
-  assert.equal(b1.castDone, 0);
-  step(b1); // tick 3 completes
-  assert.equal(b1.castDone, 1);
-  assert.equal(900 - e1.hp, 62, '46 * 1.35 = 62 before switching to calm');
-  assert.equal(getStacks(e1, 'stun'), 1, 'stuns 4 ticks');
-  assert.equal(getStacks(h1, 'stance_calm'), 1);
-  assert.equal(getStacks(h1, 'stance_fury'), 0);
-  assert.equal(h1.shields.reduce((s, sh) => s + sh.amount, 0), 24);
-
-  // Sleep interrupts active L4 cast
-  const b2 = createBattle(1705, {
-    teams: [
-      [{ hero: MVP_HEROES.h17A, col: 4, row: 6, line: 0, skills: [...MVP_HEROES.h17A.chain], policies: [null, null, null, null] }],
-      [dummy('e0', 4, 5, 900, 0, 0, 1, 0)],
-    ],
-  });
-  const [h2, e2] = b2.units;
-  mountLegacyMark(b2, h2, 'stance_fury', 999, h2.id);
-  h2.energy = 6;
-  h2.gauge = 75;
-  step(b2);
-  mountLegacyMark(b2, h2, 'sleep', 4, e2.id);
-  step(b2);
-  assert.equal(b2.castVoid, 1);
-  assert.equal(e2.hp, 900);
-});
-
-test('h17A 300-tick rotation activates all 4 skills across 6 slot orders identically, and 30-seed 1v1 mirrors stay 0:0:30', () => {
-  const perms = [
-    [0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0],
+test('h17A 300-tick rotation uses all 4 skills identically across all 6 slot orders', () => {
+  const hero = MVP_HEROES.h17A;
+  const [l2, l3, l4] = hero.chain;
+  const casterTalent = {
+    id: 't_dummy_cast', name: '挥击', cd: 4, cost: 0, band: 2,
+    shape: 'single', target: { side: 'enemy', pick: 'stable', limit: 1 },
+    when: { type: 'always' }, effects: [{ type: 'damage', dmg: 1 }],
+  };
+  const orders = [
+    [l2, l3, l4, null],
+    [l2, l4, l3, null],
+    [l3, l2, l4, null],
+    [l3, l4, l2, null],
+    [l4, l2, l3, null],
+    [l4, l3, l2, null],
   ];
-  let baseline = null;
-  for (const perm of perms) {
-    const skills = [MVP_HEROES.h17A.chain[perm[0]], MVP_HEROES.h17A.chain[perm[1]], MVP_HEROES.h17A.chain[perm[2]], null];
-    const b = createBattle(1706, {
+  const countsList = [];
+  for (const skills of orders) {
+    const b = createBattle(1708, {
       teams: [
-        [{ hero: MVP_HEROES.h17A, col: 4, row: 6, line: 0, skills, policies: [null, null, null, null] }],
-        [dummy('e0', 4, 5, 5000, 10, 0, 1, 12)],
+        [
+          { hero, col: 4, row: 8, line: 1, skills, policies: [null, null, null, null] },
+          dummy('tank', 4, 6, 4000, 0, 0, 1, 0),
+        ],
+        [dummy('e0', 4, 5, 4000, 0, 0, 1, 12, casterTalent)],
       ],
     });
     for (let i = 0; i < 300; i++) step(b);
-    const counts = {
-      t17A: b.metrics[0].castsBySkill.t17A ?? 0,
-      sk_l2_17A: b.metrics[0].castsBySkill.sk_l2_17A ?? 0,
-      sk_l3_17A: b.metrics[0].castsBySkill.sk_l3_17A ?? 0,
-      sk_l4_17A: b.metrics[0].castsBySkill.sk_l4_17A ?? 0,
-      stanceSwitched: b.log.filter((e) => e.type === 'StanceSwitched' && e.team === 0).length,
-    };
-    if (!baseline) {
-      baseline = counts;
-      assert.ok(counts.t17A > 0, `t17A casts=${counts.t17A}`);
-      assert.ok(counts.sk_l2_17A > 0, `L2 casts=${counts.sk_l2_17A}`);
-      assert.ok(counts.sk_l3_17A > 0, `L3 casts=${counts.sk_l3_17A}`);
-      assert.ok(counts.sk_l4_17A > 0, `L4 casts=${counts.sk_l4_17A}`);
-      assert.ok(counts.stanceSwitched >= 6, `stanceSwitched=${counts.stanceSwitched}`);
-    } else {
-      assert.deepEqual(counts, baseline, `slot order ${perm.join(',')} should be identical`);
-    }
+    const c = b.metrics[0].castsBySkill;
+    countsList.push({ t17A: c.t17A ?? 0, l2: c.sk_l2_17A ?? 0, l3: c.sk_l3_17A ?? 0, l4: c.sk_l4_17A ?? 0 });
   }
+  const first = countsList[0];
+  console.log('H17A_ROTATION_300T', JSON.stringify(first));
+  assert.ok(first.t17A > 0 && first.l2 > 0 && first.l3 > 0 && first.l4 > 0, `all 4 skills must fire: ${JSON.stringify(first)}`);
+  for (const row of countsList) assert.deepEqual(row, first);
+});
 
-  for (const flip of [false, true]) {
-    let w0 = 0; let w1 = 0; let draw = 0; let timeouts = 0;
-    for (const seed of SEEDS) {
-      const setup = {
-        flip,
-        teams: [
-          [{ hero: MVP_HEROES.h17A, col: 4, row: 7, line: 0, skills: [...MVP_HEROES.h17A.chain, null], policies: [null, null, null, null] }],
-          [{ hero: MVP_HEROES.h17A, col: 4, row: 4, line: 0, skills: [...MVP_HEROES.h17A.chain, null], policies: [null, null, null, null] }],
+test('h17A 1v1 and 2v2 full-chain 30-seed mirrors hold 0:0:30 with zero timeouts', () => {
+  const hero = MVP_HEROES.h17A;
+  const [l2, l3, l4] = hero.chain;
+  const h05 = MVP_HEROES.h05B;
+  const wins1 = [0, 0, 0];
+  const wins2 = [0, 0, 0];
+  let timeouts1 = 0;
+  let timeouts2 = 0;
+  for (const seed of SEEDS) {
+    const b1 = runBattle(seed, {
+      flip: seed % 2 === 0,
+      teams: [
+        [{ hero, col: 4, row: 8, line: 1, skills: [l2, l3, l4, null], policies: [null, null, null, null] }],
+        [{ hero, col: 4, row: 3, line: 1, skills: [l2, l3, l4, null], policies: [null, null, null, null] }],
+      ],
+    });
+    wins1[b1.winner]++;
+    if (b1.reason === 'timeout') timeouts1++;
+
+    const b2 = runBattle(seed, {
+      flip: seed % 2 === 0,
+      teams: [
+        [
+          { hero, col: 3, row: 8, line: 1, skills: [l2, l3, l4, null], policies: [null, null, null, null] },
+          { hero: h05, col: 5, row: 8, line: 1, skills: [...h05.chain, null], policies: [null, null, null, null] },
         ],
-      };
-      const res = runBattle(seed, setup);
-      if (res.winner === 0) w0++;
-      else if (res.winner === 1) w1++;
-      else draw++;
-      if (res.reason === 'timeout') timeouts++;
-    }
-    assert.deepEqual([w0, w1, draw], [0, 0, 30], `flip=${flip} 1v1 mirror must be 0:0:30`);
-    assert.equal(timeouts, 0, `flip=${flip} 1v1 mirror should finish without timeout`);
+        [
+          { hero, col: 5, row: 3, line: 1, skills: [l2, l3, l4, null], policies: [null, null, null, null] },
+          { hero: h05, col: 3, row: 3, line: 1, skills: [...h05.chain, null], policies: [null, null, null, null] },
+        ],
+      ],
+    });
+    wins2[b2.winner]++;
+    if (b2.reason === 'timeout') timeouts2++;
   }
+  assert.deepEqual(wins1, [0, 0, 30], `1v1 mirror broken: ${wins1}`);
+  assert.deepEqual(wins2, [0, 0, 30], `2v2 mirror broken: ${wins2}`);
+  assert.equal(timeouts1, 0, '1v1 mirror must not timeout');
+  assert.equal(timeouts2, 0, '2v2 mirror must not timeout');
 });

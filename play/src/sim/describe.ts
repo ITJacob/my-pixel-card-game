@@ -20,7 +20,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
   snare: '围困', vulnerable: '易伤', weaken: '虚弱', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
   cover: '援护', undying: '锁血不死', silence: '沉默', untargetable: '潜行', disarm: '缴械', slow: '迟缓', conduit: '导雷',
-  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲', guard: '坚壁', sleep: '沉睡', debt_bank: '期票记账', stance_fury: '狂怒姿态', stance_calm: '静谧姿态', will_pact: '遗嘱契约', cast_tax: '违约罚单', death_bill: '催命账单', soul_link: '涓流连线', assist_oath: '牧铃协战', guard_counter: '牧羊反击',
+  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲', guard: '坚壁', sleep: '沉睡', debt_bank: '期票记账', stance_fury: '狂怒姿态', stance_calm: '静谧姿态', will_pact: '遗嘱契约', cast_tax: '违约罚单', death_bill: '催命账单', soul_link: '涓流连线', assist_oath: '圣歌协战', guard_counter: '牧羊反击',
 };
 
 export const ZONE_KIND_NAMES: Record<string, string> = {
@@ -35,7 +35,7 @@ const STATUS_NAMES: Record<string, string> = {
   st_dawn: '预服药', st_root: '根须', st_sewage: '污水',
   st_affliction: '苦难反照', st_breach: '破壁', st_morph: '巨兽变身',
   st_will_pact: '遗嘱契约', st_cast_tax: '违约罚单', st_death_bill: '催命账单',
-  st_assist_oath: '牧铃协战', st_guard_counter: '牧羊反击',
+  st_assist_oath: '圣歌协战', st_guard_counter: '牧羊反击',
 };
 
 const STRING_TEXT: Record<string, string> = {
@@ -742,6 +742,9 @@ export function relatedInfoForSkill(skill: SkillDef): RelatedStatusInfo[] {
     } else if (effect.type === 'switch_stance') {
       const stanceItem = categoryRelatedItem(effect.stance === 'fury' ? 'stance_fury' : 'stance_calm', 'apply');
       pushApply(stanceItem.key, stanceItem);
+    } else if (effect.type === 'transfer_debuff' && effect.fallbackCategory) {
+      const fbItem = categoryRelatedItem(effect.fallbackCategory, 'apply', effect.fallbackTicks);
+      pushApply(fbItem.key, fbItem);
     } else if (effect.type === 'spread_status') {
       const cats = effect.categories?.length ? effect.categories : (effect.category ? [effect.category] : []);
       for (const cat of cats) {
@@ -891,7 +894,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     case 'settle_bank': return join(`提前清算「期票记账」，造成 ${effect.baseDmg ?? 0} 点无视护盾伤害（若带期票再追加已蓄伤害 ${effect.bankPct ?? 60}% 的无视护盾伤害并清空期票）`);
     case 'switch_stance': return join(`切换至「${effect.stance === 'fury' ? '狂怒姿态' : '静谧姿态'}」`);
     case 'detonate_category': return join(`引爆${catName(effect.category)}标记（基础 ${effect.baseDmg ?? 0} + 每层 ${effect.perStackDmg ?? 0} 点伤害）`);
-    case 'summon': return `装配 1 台「发条工偶」（至多同时 ${effect.maxActive ?? 2} 台，持续 ${effect.duration ?? 26} 拍）`;
+    case 'summon': return `召唤 1 具「提线秘偶」（至多同时 ${effect.maxActive ?? 2} 具，持续 ${effect.duration ?? 26} 拍）`;
     case 'detonate_summon': return `引爆最早的 1 台己方召唤物，对其周围 ${effect.radius ?? 1} 格内至多 ${effect.limit ?? 3} 名敌人造成 ${effect.dmg ?? 0} 点伤害${effect.markCategory ? `并施加「${catName(effect.markCategory)}」${effect.markTicks ?? 6} 拍` : ''}`;
     case 'cleanse': return join(`净化至多 ${effect.count ?? 1} 个负面状态${effect.healPerCleanse ? `（每净化 1 个额外回复 ${effect.healPerCleanse} 点生命）` : ''}`);
     case 'strip': {
@@ -904,6 +907,24 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
           : (effect.selfShieldPerStrip ? `每剥离 1 项使自身获得 ${effect.selfShieldPerStrip} 点护盾（持续 ${effect.shieldTicks ?? 8} 拍）` : ''),
       ].filter(Boolean);
       return join(`剥离${effect.stripShield ? '护盾与' : ''}正面增益共至多 ${effect.count ?? 1} 项${per > 0 ? `并造成 ${per} 点伤害` : ''}${extras.length ? `（${extras.join('，')}）` : ''}`);
+    }
+    case 'steal_buff':
+      return join(`窃取${effect.stealShield ? '护盾或' : ''}正面增益至多 ${effect.count ?? 1} 项`);
+    case 'transfer_debuff': {
+      const fb = effect.fallbackCategory
+        ? `（无负面时改挂「${catName(effect.fallbackCategory)}」${effect.fallbackTicks ?? 6} 拍）`
+        : '';
+      return join(`转嫁自身至多 ${effect.count ?? 1} 个负面状态${fb}`);
+    }
+    case 'steal_gauge': {
+      const valText = effect.pct !== undefined
+        ? `${effect.pct}% 量表（${effect.minAmount ?? 0}–${effect.maxAmount ?? 75} 点）`
+        : `${effect.amount ?? 0} 点量表`;
+      return join(`窃取 ${valText}`);
+    }
+    case 'steal_atk': {
+      const capText = effect.cap !== undefined ? `，上限 +${effect.cap}` : '';
+      return join(`窃取 ${effect.amount ?? 0} 点攻击（${effect.ticks ?? 14} 拍${capText}）`);
     }
     case 'spread_status': {
       const cats = (effect.categories?.length ? effect.categories : (effect.category ? [effect.category] : []))
@@ -1015,7 +1036,7 @@ function bareEffectVerb(effect: Effect, skill: SkillDef, batch: ReturnType<typeo
   for (const p of prefixes) if (full.startsWith(p)) return full.slice(p.length);
   const idx = full.indexOf('造成 ');
   if (idx >= 0 && effect.type === 'damage') return full.slice(idx);
-  const m = full.match(/^(?:对|给)[^，；]*?(造成|回复|提供|挂上|施加|铺出|引爆|令其|交换位置|击退|拉拽|跃迁|量表|节拍|反震|净化|剥离)/);
+  const m = full.match(/^(?:对|给)[^，；]*?(造成|回复|提供|挂上|施加|铺出|引爆|令其|交换位置|击退|拉拽|跃迁|量表|能量|冷却|节拍|反震|净化|剥离|窃取|转嫁|偷取)/);
   if (m && m.index === 0) return full.slice(m[0].length - m[1].length);
   return full;
 }

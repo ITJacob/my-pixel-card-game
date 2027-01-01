@@ -437,7 +437,30 @@ function interruptUnitCasts(battle: Battle, unit: Unit, reason: string): void {
   }
 }
 
-function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePlan = null): void {
+interface FlushContext {
+  gaugeBeforeFlush: Map<string, number>;
+  atkBeforeFlush: Map<string, number>;
+  atkPosBonusBeforeFlush: Map<string, number>;
+  stolenGrants: Array<() => void>;
+  transferredDebuffs: Array<() => void>;
+}
+
+function makeFlushContext(battle: Battle): FlushContext {
+  const gaugeBeforeFlush = new Map<string, number>();
+  const atkBeforeFlush = new Map<string, number>();
+  const atkPosBonusBeforeFlush = new Map<string, number>();
+  for (const unit of battle.units) {
+    gaugeBeforeFlush.set(unit.id, unit.gauge);
+    atkBeforeFlush.set(unit.id, effectiveAtk(unit));
+    atkPosBonusBeforeFlush.set(
+      unit.id,
+      unit.atkMods.filter((m) => m.remain > 0 && m.amount > 0).reduce((s, m) => s + m.amount, 0),
+    );
+  }
+  return { gaugeBeforeFlush, atkBeforeFlush, atkPosBonusBeforeFlush, stolenGrants: [], transferredDebuffs: [] };
+}
+
+function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePlan = null, ctx?: FlushContext): void {
   const caster = unitById(battle, pending.unitId);
   const target = unitById(battle, pending.targetId);
   const effect = pending.effect;
@@ -773,6 +796,7 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
       lastSkillCastTick: -999,
       statuses: [],
       shields: [],
+      atkMods: [],
       casting: -1,
       moveDest: null,
       intent: { action: 'wait', skillId: null, band: 4, reason: '等待指令', targetId: null, moveDest: null, slot: -1, castTime: 0 },
@@ -849,6 +873,175 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
         leaveCalmBonus,
       },
     });
+  } else if (effect.type === 'steal_buff') {
+    if (isDying(battle, target) || !caster.alive || isDying(battle, caster)) return;
+    const maxSteal = Math.max(1, effect.count ?? 1);
+    let stolen = 0;
+    const categories: string[] = [];
+    const stolenShields: Array<{ amount: number; remain: number }> = [];
+    if (effect.stealShield && stolen < maxSteal && target.shields.some((s) => s.remain > 0 && s.amount > 0)) {
+      for (const sh of target.shields) {
+        if (sh.remain > 0 && sh.amount > 0) stolenShields.push({ amount: sh.amount, remain: sh.remain });
+      }
+      target.shields = [];
+      stolen++;
+      categories.push('shield');
+    }
+    const stolenStatuses: Array<{ id: string; category: string; remain: number; stacks: number }> = [];
+    while (stolen < maxSteal) {
+      let bestCat: string | null = null;
+      let bestIdx = Infinity;
+      for (const st of target.statuses) {
+        if (st.remain <= 0 || !BUFF_SET.has(st.category)) continue;
+        const idx = BUFF_PRIORITY.indexOf(st.category as typeof BUFF_PRIORITY[number]);
+        if (idx >= 0 && idx < bestIdx) {
+          bestIdx = idx;
+          bestCat = st.category;
+        }
+      }
+      if (!bestCat) break;
+      const picked = target.statuses.filter((st) => st.remain > 0 && st.category === bestCat);
+      const bestRemain = Math.max(...picked.map((st) => st.remain));
+      const totalStacks = picked.reduce((sum, st) => sum + st.stacks, 0);
+      stolenStatuses.push({ id: picked[0].id, category: bestCat, remain: bestRemain, stacks: totalStacks });
+      target.statuses = target.statuses.filter((st) => st.category !== bestCat);
+      stolen++;
+      categories.push(bestCat);
+    }
+    if (stolen > 0) {
+      const grant = () => {
+        if (!caster.alive || isDying(battle, caster)) return;
+        for (const sh of stolenShields) {
+          caster.shields.push({ amount: sh.amount, remain: sh.remain });
+          emit(battle, {
+            type: 'ShieldApplied', unitId: caster.id, targetId: caster.id, team: caster.team, value: sh.amount,
+            data: { ticks: sh.remain, stolen: true },
+          });
+        }
+        for (const st of stolenStatuses) {
+          const def = statusById(st.id);
+          if (def) mountStatus(battle, caster, st.id, { category: st.category, duration: st.remain, sourceId: caster.id });
+          else mountLegacyMark(battle, caster, st.category, st.remain, caster.id);
+        }
+      };
+      if (ctx) ctx.stolenGrants.push(grant);
+      else grant();
+      emit(battle, {
+        type: 'BuffStolen', unitId: caster.id, targetId: target.id, team: caster.team, value: stolen,
+        data: { categories },
+      });
+    }
+  } else if (effect.type === 'transfer_debuff') {
+    if (!caster.alive || isDying(battle, caster) || !target.alive || isDying(battle, target)) return;
+    const maxTransfer = Math.max(1, effect.count ?? 1);
+    let transferred = 0;
+    const categories: string[] = [];
+    const pickedDebuffs: Array<{ id: string; category: string; remain: number; stacks: number }> = [];
+    while (transferred < maxTransfer) {
+      let bestCat: string | null = null;
+      let bestIdx = Infinity;
+      for (const st of caster.statuses) {
+        if (st.remain <= 0 || !DEBUFF_SET.has(st.category)) continue;
+        const idx = DEBUFF_PRIORITY.indexOf(st.category as typeof DEBUFF_PRIORITY[number]);
+        if (idx >= 0 && idx < bestIdx) {
+          bestIdx = idx;
+          bestCat = st.category;
+        }
+      }
+      if (!bestCat) break;
+      const picked = caster.statuses.filter((st) => st.remain > 0 && st.category === bestCat);
+      const bestRemain = Math.max(...picked.map((st) => st.remain));
+      const totalStacks = picked.reduce((sum, st) => sum + st.stacks, 0);
+      pickedDebuffs.push({ id: picked[0].id, category: bestCat, remain: bestRemain, stacks: totalStacks });
+      caster.statuses = caster.statuses.filter((st) => st.category !== bestCat);
+      transferred++;
+      categories.push(bestCat);
+    }
+    const usedFallback = transferred === 0 && Boolean(effect.fallbackCategory);
+    const deliver = () => {
+      if (!target.alive || isDying(battle, target)) return;
+      if (pickedDebuffs.length > 0) {
+        for (const st of pickedDebuffs) {
+          if (consumeImmuneIfDebuff(battle, caster, target, st.category)) continue;
+          const def = statusById(st.id);
+          if (def) mountStatus(battle, target, st.id, { category: st.category, duration: st.remain, sourceId: caster.id });
+          else mountLegacyMark(battle, target, st.category, st.remain, caster.id);
+          if (st.category === 'taunt' && caster.alive && caster.team !== target.team) {
+            target.targetId = caster.id;
+            interruptUnitCasts(battle, target, '被嘲讽打断');
+          } else if (st.category === 'stun') {
+            interruptUnitCasts(battle, target, '被眩晕打断');
+          } else if (st.category === 'sleep') {
+            interruptUnitCasts(battle, target, '被沉睡打断');
+          } else if (st.category === 'silence') {
+            interruptUnitCasts(battle, target, '被沉默打断');
+          }
+        }
+      } else if (effect.fallbackCategory) {
+        const fbCat = effect.fallbackCategory;
+        if (!consumeImmuneIfDebuff(battle, caster, target, fbCat)) {
+          mountLegacyMark(battle, target, fbCat, effect.fallbackTicks ?? 6, caster.id);
+        }
+      }
+    };
+    if (ctx) ctx.transferredDebuffs.push(deliver);
+    else deliver();
+    if (transferred > 0 || usedFallback) {
+      emit(battle, {
+        type: 'DebuffTransferred', unitId: caster.id, targetId: target.id, team: caster.team, value: transferred,
+        data: { categories, fallback: usedFallback },
+      });
+    }
+  } else if (effect.type === 'steal_gauge') {
+    if (!caster.alive || isDying(battle, caster) || !target.alive || isDying(battle, target)) return;
+    const baseGauge = Math.max(0, ctx?.gaugeBeforeFlush.get(target.id) ?? target.gauge);
+    let raw = effect.pct !== undefined
+      ? Math.round(baseGauge * effect.pct / 100)
+      : (effect.amount ?? 0);
+    if (effect.minAmount !== undefined) raw = Math.max(effect.minAmount, raw);
+    if (effect.maxAmount !== undefined) raw = Math.min(effect.maxAmount, raw);
+    const stolen = Math.max(0, Math.min(baseGauge, raw));
+    if (stolen > 0) {
+      target.gauge = Math.max(0, target.gauge - stolen);
+      const grant = () => {
+        if (!caster.alive || isDying(battle, caster)) return;
+        caster.gauge = Math.max(0, Math.min(GAUGE, caster.gauge + stolen));
+      };
+      if (ctx) ctx.stolenGrants.push(grant);
+      else grant();
+      emit(battle, {
+        type: 'GaugeShifted', unitId: target.id, team: target.team, value: -stolen,
+        data: { energy: 0, cd: 0, stolenBy: caster.id },
+      });
+      emit(battle, {
+        type: 'GaugeShifted', unitId: caster.id, team: caster.team, value: stolen,
+        data: { energy: 0, cd: 0, stolenFrom: target.id },
+      });
+    }
+  } else if (effect.type === 'steal_atk') {
+    if (!caster.alive || isDying(battle, caster) || !target.alive || isDying(battle, target)) return;
+    const amount = Math.max(0, effect.amount ?? 0);
+    const ticks = Math.max(1, effect.ticks ?? 14);
+    const baseTargetAtk = ctx?.atkBeforeFlush.get(target.id) ?? effectiveAtk(target);
+    const loss = Math.min(amount, Math.max(0, baseTargetAtk - 1));
+    const currentPosBonus = ctx?.atkPosBonusBeforeFlush.get(caster.id)
+      ?? caster.atkMods.filter((m) => m.remain > 0 && m.amount > 0).reduce((s, m) => s + m.amount, 0);
+    const gain = effect.cap !== undefined ? Math.min(loss, Math.max(0, effect.cap - currentPosBonus)) : loss;
+    if (loss > 0) {
+      target.atkMods.push({ amount: -loss, remain: ticks });
+      const grant = () => {
+        if (!caster.alive || isDying(battle, caster) || gain <= 0) return;
+        const livePos = caster.atkMods.filter((m) => m.remain > 0 && m.amount > 0).reduce((s, m) => s + m.amount, 0);
+        const applied = effect.cap !== undefined ? Math.min(gain, Math.max(0, effect.cap - livePos)) : gain;
+        if (applied > 0) caster.atkMods.push({ amount: applied, remain: ticks });
+      };
+      if (ctx) ctx.stolenGrants.push(grant);
+      else grant();
+      emit(battle, {
+        type: 'AtkStolen', unitId: caster.id, targetId: target.id, team: caster.team, value: gain,
+        data: { loss, ticks },
+      });
+    }
   }
 }
 
@@ -1017,11 +1210,21 @@ function flushWoken(battle: Battle): void {
   battle.wokenThisTick.clear();
 }
 
+const DAMAGE_FLUSH_TYPES = new Set(['strip', 'steal_buff', 'transfer_debuff', 'detonate_category', 'settle_bank', 'detonate_summon']);
+
 export function flushEffects(battle: Battle): void {
   flushWoken(battle);
   const pendings = battle.pendingEffects.splice(0);
   const plans = planDisplacements(battle, pendings);
-  for (let i = 0; i < pendings.length; i++) applyNonDamage(battle, pendings[i], plans[i]);
+  const ctx = makeFlushContext(battle);
+  for (let i = 0; i < pendings.length; i++) {
+    if (DAMAGE_FLUSH_TYPES.has(pendings[i].effect.type)) applyNonDamage(battle, pendings[i], plans[i], ctx);
+  }
+  for (let i = 0; i < pendings.length; i++) {
+    if (!DAMAGE_FLUSH_TYPES.has(pendings[i].effect.type)) applyNonDamage(battle, pendings[i], plans[i], ctx);
+  }
+  for (const grant of ctx.stolenGrants) grant();
+  for (const deliver of ctx.transferredDebuffs) deliver();
   flushConduits(battle);
   flushShieldBreaks(battle);
   flushBankPayouts(battle);
@@ -1037,7 +1240,10 @@ function immediateEffect(battle: Battle, pending: PendingEffect): void {
 
 function flushEffectsForImmediate(battle: Battle, pending: PendingEffect): void {
   const plans = planDisplacements(battle, [pending]);
-  applyNonDamage(battle, pending, plans[0]);
+  const ctx = makeFlushContext(battle);
+  applyNonDamage(battle, pending, plans[0], ctx);
+  for (const grant of ctx.stolenGrants) grant();
+  for (const deliver of ctx.transferredDebuffs) deliver();
 }
 
 function scaleStatusEffect(effect: Effect, stacks: number): Effect {
@@ -1268,7 +1474,7 @@ export function triggerUnitPassives(battle: Battle, unit: Unit, trigger: Passive
     });
     for (const effect of skill.effects) {
       let targets: Unit[] = [];
-      if (effect.onAttacker) {
+      if (effect.onAttacker || effect.target?.side === 'enemy') {
         if (attacker?.alive && !isDying(battle, attacker)) targets = [attacker];
       } else if (effect.onLowestAlly) {
         targets = selectVictims(battle, unit, unit, {

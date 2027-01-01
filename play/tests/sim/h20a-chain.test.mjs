@@ -248,7 +248,7 @@ test('h20A 2v2 full-chain rotation activates all 4 skills identically across 6 s
           { hero: MVP_HEROES.h13A, col: 4, row: 9, line: 1, skills: [...MVP_HEROES.h13A.chain, null], policies: [null, null, null, null] },
         ],
         [
-          { hero: MVP_HEROES.h08A, col: 4, row: 5, line: 0, skills: [...MVP_HEROES.h08A.chain, null], policies: [null, null, null, null] },
+          { hero: MVP_HEROES.h04A, col: 4, row: 5, line: 0, skills: [...MVP_HEROES.h04A.chain, null], policies: [null, null, null, null] },
           { hero: MVP_HEROES.h18A, col: 4, row: 3, line: 1, skills: [...MVP_HEROES.h18A.chain, null], policies: [null, null, null, null] },
         ],
       ],

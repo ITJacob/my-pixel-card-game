@@ -15,6 +15,7 @@ const EFFECT_NAMES: Record<string, string> = {
   gauge_shift: '量表', heal: '治疗', shield: '护盾', reflect_dmg: '反震', detonate_category: '引爆',
   spread_status: '传染', amplify_stacks: '催化', self_damage: '自损', cadence_shift: '节拍', leap: '跃迁',
   cleanse: '净化', strip: '驱散', summon: '召唤', detonate_summon: '引爆召唤物', settle_bank: '贴现清算', switch_stance: '切换姿态',
+  steal_buff: '窃取增益', transfer_debuff: '转嫁负面', steal_gauge: '窃取量表', steal_atk: '窃取攻击',
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -48,7 +49,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   cast_tax: '违约罚单',
   death_bill: '催命账单',
   soul_link: '涓流连线',
-  assist_oath: '牧铃协战',
+  assist_oath: '圣歌协战',
   guard_counter: '牧羊反击',
   cover: '援护',
   undying: '锁血不死',
@@ -82,7 +83,7 @@ export const STATUS_NAMES: Record<string, string> = {
   st_will_pact: '遗嘱契约',
   st_cast_tax: '违约罚单',
   st_death_bill: '催命账单',
-  st_assist_oath: '牧铃协战',
+  st_assist_oath: '圣歌协战',
   st_guard_counter: '牧羊反击',
 };
 
@@ -120,7 +121,7 @@ const CATEGORY_HINTS: Record<string, string> = {
   cast_tax: '违约罚单（可被净化、免控护膜可挡）：持有者每次施放主动技能或天赋时，受 20 点无视护盾衍生伤害并量表 -15',
   death_bill: '催命账单（可被净化、免控护膜可挡）：持有者阵亡时，炸伤周围 1 格内至多 3 名同阵营单位各 28 点，并使挂出方存活队友获 16 盾与能量 +2',
   soul_link: '涓流连线（可被驱散）：队内至少 2 名存活单位持有时，所受非反伤直接伤害按存活连线人数均分，总伤害守恒',
-  assist_oath: '牧铃协战（可被驱散）：其他队友攻击敌人时追加 14 点衍生协战伤（每拍限 1 次，缴械/晕/眠停发）',
+  assist_oath: '圣歌协战（可被驱散）：其他队友攻击敌人时追加 14 点衍生协战伤（每拍限 1 次，缴械/晕/眠停发）',
   guard_counter: '牧羊反击（可被驱散）：其他队友受敌方直伤时反击攻击者 18 点衍生伤并量表 -10（每拍限 1 次，晕/眠停发）',
   cover: '援护：所受直接伤害的 50% 转由存活的守护者代为承受',
   undying: '锁血不死：持有期间生命最低锁在 1 点、不会阵亡',
@@ -541,7 +542,7 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       text = `引爆「${categoryLabel(effect.category)}」（基础 ${effect.baseDmg ?? 0} + 每层 ${effect.perStackDmg ?? 0} 伤害）`;
       break;
     case 'summon':
-      text = `装配 1 台「发条工偶」（至多同时 ${effect.maxActive ?? 2} 台，持续 ${effect.duration ?? 26} 拍）`;
+      text = `召唤 1 具「提线秘偶」（至多同时 ${effect.maxActive ?? 2} 具，持续 ${effect.duration ?? 26} 拍）`;
       break;
     case 'detonate_summon':
       text = `引爆最早的 1 台己方召唤物，对其周围 ${effect.radius ?? 1} 格内至多 ${effect.limit ?? 3} 名敌人造成 ${effect.dmg ?? 0} 点伤害${effect.markCategory ? `并施加「${categoryLabel(effect.markCategory)}」${effect.markTicks ?? 6} 拍` : ''}`;
@@ -562,6 +563,20 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       break;
     case 'strip':
       text = `剥离${effect.stripShield ? '护盾与' : ''}正面增益至多 ${effect.count ?? 1} 项${effect.baseDmg ? `并造成 ${effect.baseDmg} 伤` : ''}`;
+      break;
+    case 'steal_buff':
+      text = `窃取${effect.stealShield ? '护盾或' : ''}正面增益至多 ${effect.count ?? 1} 项`;
+      break;
+    case 'transfer_debuff':
+      text = `转嫁自身至多 ${effect.count ?? 1} 个负面状态${effect.fallbackCategory ? `（无负面时改挂「${categoryLabel(effect.fallbackCategory)}」${effect.fallbackTicks ?? 6} 拍）` : ''}`;
+      break;
+    case 'steal_gauge':
+      text = effect.pct !== undefined
+        ? `窃取 ${effect.pct}% 量表（${effect.minAmount ?? 0}–${effect.maxAmount ?? 75} 点）`
+        : `窃取 ${effect.amount ?? 0} 点量表`;
+      break;
+    case 'steal_atk':
+      text = `窃取 ${effect.amount ?? 0} 点攻击（${effect.ticks ?? 14} 拍${effect.cap !== undefined ? `，上限 +${effect.cap}` : ''}）`;
       break;
     case 'switch_stance':
       text = `切换至「${effect.stance === 'fury' ? '狂怒姿态' : '静谧姿态'}」`;

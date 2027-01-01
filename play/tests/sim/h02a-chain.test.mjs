@@ -133,12 +133,12 @@ test('st_will_pact triggers on non-summon ally death symmetrically, grants shiel
   // Summon death must NOT trigger will_pact
   const bSum = createBattle(203, {
     teams: [
-      [{ hero: MVP_HEROES.h16A, col: 4, row: 7, line: 1, skills: [null, null, null, null], policies: [null, null, null, null] }],
+      [{ hero: MVP_HEROES.h08A, col: 4, row: 7, line: 1, skills: [null, null, null, null], policies: [null, null, null, null] }],
       [dummy('e0', 4, 5, 500, 0, 0, 1, 0)],
     ],
   });
   const [sOwner, sEnemy] = bSum.units;
-  resolveAction(bSum, sOwner, { band: 1, slot: -2, order: 0, kind: 'skill', skill: MVP_HEROES.h16A.talent, label: 'summon', reason: 'test' }, sEnemy, true);
+  resolveAction(bSum, sOwner, { band: 1, slot: -2, order: 0, kind: 'skill', skill: MVP_HEROES.h08A.talent, label: 'summon', reason: 'test' }, sEnemy, true);
   flushEffects(bSum);
   const pet = bSum.units.find((u) => u.isSummon);
   assert.ok(pet);
@@ -275,7 +275,7 @@ test('h02A 2v2 full-chain rotation activates all 4 skills identically across 6 s
           { hero: MVP_HEROES.h02A, col: 4, row: 8, line: 1, skills, policies: [null, null, null, null] },
         ],
         [
-          { hero: MVP_HEROES.h17A, col: 4, row: 5, line: 0, skills: [...MVP_HEROES.h17A.chain, null], policies: [null, null, null, null] },
+          { hero: MVP_HEROES.h12A, col: 4, row: 5, line: 0, skills: [...MVP_HEROES.h12A.chain, null], policies: [null, null, null, null] },
           { hero: MVP_HEROES.h18A, col: 4, row: 3, line: 1, skills: [...MVP_HEROES.h18A.chain, null], policies: [null, null, null, null] },
         ],
       ],

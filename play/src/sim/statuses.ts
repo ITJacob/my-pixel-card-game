@@ -19,7 +19,8 @@ export function effectiveRange(unit: Unit): number {
 }
 
 export function effectiveAtk(unit: Unit): number {
-  return unit.def.atk + (getStacks(unit, 'morph') > 0 ? MORPH_ATK_BONUS : 0);
+  const modSum = unit.atkMods.reduce((sum, mod) => sum + (mod.remain > 0 ? mod.amount : 0), 0);
+  return Math.max(1, unit.def.atk + (getStacks(unit, 'morph') > 0 ? MORPH_ATK_BONUS : 0) + modSum);
 }
 
 export function hasAnyStatus(unit: Unit): boolean {

@@ -2,55 +2,52 @@ export const MVP_HERO_DATA = {
   "h04A": {
     "id": "h04A",
     "faction": "派系·贰",
-    "name": "灾祸快递·投递",
+    "name": "灾祸影刃·切影",
     "line": 0,
-    "hp": 280,
-    "atk": 13,
-    "rate": 15,
+    "hp": 215,
+    "atk": 15,
+    "rate": 18,
     "range": 1,
     "talent": {
       "id": "t04A",
-      "name": "重撞投递",
+      "name": "影步切入",
+      "chainLevel": "L0",
+      "prerequisite": null,
       "band": 1,
-      "cd": 7,
+      "cd": 14,
       "cost": 2,
+      "castTime": 0,
+      "ignoreRange": true,
       "shape": "single",
       "target": {
         "side": "enemy",
-        "pick": "stable",
+        "pick": "farthest",
         "limit": 1
       },
       "when": {
-        "type": "target_not_displaced",
-        "window": 12
+        "type": "has_far_enemy",
+        "min": 2
       },
       "effects": [
         {
-          "type": "damage",
-          "dmg": 20
+          "type": "leap"
         },
         {
-          "type": "displace",
-          "n": 1,
-          "dir": "push",
-          "wallSlam": {
-            "dmg": 14,
-            "stunTicks": 4,
-            "markCategory": "waybill",
-            "markTicks": 6
-          }
+          "type": "damage",
+          "dmg": 16
         }
       ]
     },
     "chain": [
       {
         "id": "sk_l2_04A",
-        "name": "折返换位",
+        "name": "匿影脱身",
         "chainLevel": "L2",
         "prerequisite": "t04A",
         "band": 2,
-        "cd": 6,
+        "cd": 12,
         "cost": 2,
+        "castTime": 0,
         "shape": "single",
         "target": {
           "side": "enemy",
@@ -58,86 +55,102 @@ export const MVP_HERO_DATA = {
           "limit": 1
         },
         "when": {
-          "type": "target_displaced",
-          "window": 5
+          "type": "self_category_below",
+          "category": "untargetable",
+          "maxStacks": 1
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 20
+            "dmg": 16
           },
           {
-            "type": "displace",
-            "n": 1,
-            "dir": "swap"
+            "type": "mark",
+            "category": "untargetable",
+            "ticks": 6,
+            "onSelf": true
           },
           {
-            "type": "spread_status",
-            "categories": [
-              "waybill"
-            ],
-            "radius": 1,
-            "limit": 2,
-            "ticks": 6
+            "type": "gauge_shift",
+            "gauge": 20,
+            "onSelf": true
           }
         ]
       },
       {
         "id": "sk_l3_04A",
-        "name": "错址重击",
+        "name": "卸刃断势",
         "chainLevel": "L3",
         "prerequisite": "sk_l2_04A",
         "band": 3,
-        "cd": 8,
+        "cd": 11,
         "cost": 3,
-        "shape": "ring",
-        "radius": 1,
+        "castTime": 0,
+        "shape": "single",
         "target": {
           "side": "enemy",
-          "pick": "nearest",
-          "limit": 3
+          "pick": "stable",
+          "limit": 1
         },
         "when": {
-          "type": "target_displaced",
-          "window": 5
+          "type": "missing_category",
+          "category": "disarm"
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 60
+            "dmg": 24
           },
           {
             "type": "mark",
-            "category": "waybill",
+            "category": "disarm",
             "ticks": 6
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": -2
           }
         ]
       },
       {
         "id": "sk_l4_04A",
-        "name": "界线崩塌",
+        "name": "孤影绝杀",
         "chainLevel": "L4",
         "prerequisite": "sk_l3_04A",
         "band": 0,
-        "cd": 10,
+        "cd": 14,
         "cost": 4,
-        "shape": "ring",
-        "radius": 1,
+        "castTime": 0,
+        "shape": "single",
         "target": {
           "side": "enemy",
-          "pick": "nearest",
-          "limit": 3
+          "pick": "stable",
+          "limit": 1
         },
         "when": {
-          "type": "has_category",
-          "category": "waybill"
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "self_has_category",
+              "category": "untargetable",
+              "minStacks": 1
+            },
+            {
+              "type": "has_category",
+              "category": "disarm",
+              "minStacks": 1
+            }
+          ]
         },
+        "clearSelfCategory": "untargetable",
         "effects": [
           {
-            "type": "detonate_category",
-            "category": "waybill",
-            "baseDmg": 12,
-            "perStackDmg": 26
+            "type": "damage",
+            "dmg": 36,
+            "bonusIfIsolated": 16,
+            "bonusIfCategory": "disarm",
+            "bonusDmg": 10
           }
         ]
       }
@@ -997,19 +1010,19 @@ export const MVP_HERO_DATA = {
   "h13A": {
     "id": "h13A",
     "faction": "派系·陆",
-    "name": "星轨庄家·定拍",
+    "name": "星轨庄家·命轮",
     "line": 1,
-    "hp": 210,
-    "atk": 14,
-    "rate": 16,
+    "hp": 215,
+    "atk": 12,
+    "rate": 15,
     "range": 4,
     "talent": {
       "id": "t13A",
-      "name": "第四响",
+      "name": "拨动命轮",
       "chainLevel": "L0",
       "prerequisite": null,
-      "band": 2,
-      "cd": 0,
+      "band": 1,
+      "cd": 6,
       "cost": 2,
       "castTime": 0,
       "shape": "single",
@@ -1018,49 +1031,136 @@ export const MVP_HERO_DATA = {
         "pick": "stable",
         "limit": 1
       },
-      "when": {
-        "type": "cadence_at",
-        "min": 3
-      },
-      "resetCadence": true,
-      "effects": [
+      "effects": [],
+      "branches": [
         {
-          "type": "damage",
-          "dmg": 24,
-          "pierceShield": true
+          "id": "omen_lucky",
+          "label": "吉签",
+          "band": 1,
+          "sink": "skill",
+          "sinkScope": "unit",
+          "order": 0,
+          "when": {
+            "type": "cadence_below",
+            "max": 1
+          },
+          "effects": [
+            {
+              "type": "damage",
+              "dmg": 10
+            },
+            {
+              "type": "shield",
+              "amount": 24,
+              "ticks": 8,
+              "onLowestAlly": true
+            },
+            {
+              "type": "mark",
+              "category": "haste",
+              "ticks": 6,
+              "onLowestAlly": true
+            },
+            {
+              "type": "gauge_shift",
+              "gauge": 18,
+              "onLowestAlly": true
+            }
+          ]
         },
         {
-          "type": "gauge_shift",
-          "gauge": 0,
-          "energy": 2,
-          "onSelf": true
+          "id": "omen_ill",
+          "label": "厄签",
+          "band": 1,
+          "sink": "skill",
+          "sinkScope": "unit",
+          "order": 1,
+          "when": {
+            "type": "all_of",
+            "conditions": [
+              {
+                "type": "cadence_at",
+                "min": 1
+              },
+              {
+                "type": "cadence_below",
+                "max": 2
+              }
+            ]
+          },
+          "effects": [
+            {
+              "type": "damage",
+              "dmg": 18,
+              "pierceShield": true
+            },
+            {
+              "type": "mark",
+              "category": "vulnerable",
+              "ticks": 6
+            },
+            {
+              "type": "mark",
+              "category": "slow",
+              "ticks": 6
+            },
+            {
+              "type": "gauge_shift",
+              "gauge": -18
+            }
+          ]
+        },
+        {
+          "id": "omen_fate",
+          "label": "启签",
+          "band": 1,
+          "sink": "skill",
+          "sinkScope": "unit",
+          "order": 2,
+          "when": {
+            "type": "cadence_at",
+            "min": 2
+          },
+          "resetCadence": true,
+          "effects": [
+            {
+              "type": "damage",
+              "dmg": 28,
+              "pierceShield": true
+            },
+            {
+              "type": "gauge_shift",
+              "gauge": 0,
+              "energy": 2,
+              "onSelf": true
+            }
+          ]
         }
       ]
     },
     "chain": [
       {
         "id": "sk_l2_13A",
-        "name": "快手加注",
+        "name": "积攒好运",
         "chainLevel": "L2",
         "prerequisite": "t13A",
-        "band": 1,
-        "cd": 10,
-        "cost": 2,
+        "band": 4,
+        "cd": 8,
+        "cost": 0,
         "castTime": 0,
-        "shape": "single",
-        "target": {
-          "side": "enemy",
-          "pick": "stable",
-          "limit": 1
-        },
-        "when": {
-          "type": "cadence_below",
-          "max": 2
+        "passive": {
+          "stats": {
+            "startEnergy": 1,
+            "startGauge": 15
+          },
+          "trigger": "on_damaged"
         },
         "effects": [
           {
-            "type": "damage",
-            "dmg": 14
+            "type": "shield",
+            "amount": 20,
+            "ticks": 6,
+            "onSelf": true
           },
           {
             "type": "gauge_shift",
@@ -1076,192 +1176,12 @@ export const MVP_HERO_DATA = {
       },
       {
         "id": "sk_l3_13A",
-        "name": "封喉定音",
+        "name": "盛极必衰",
         "chainLevel": "L3",
         "prerequisite": "sk_l2_13A",
-        "band": 3,
-        "cd": 12,
-        "cost": 3,
-        "castTime": 0,
-        "shape": "single",
-        "target": {
-          "side": "enemy",
-          "pick": "stable",
-          "limit": 1
-        },
-        "when": {
-          "type": "cadence_at",
-          "min": 2
-        },
-        "effects": [
-          {
-            "type": "damage",
-            "dmg": 22
-          },
-          {
-            "type": "mark",
-            "category": "silence",
-            "ticks": 6
-          }
-        ]
-      },
-      {
-        "id": "sk_l4_13A",
-        "name": "终局清台",
-        "chainLevel": "L4",
-        "prerequisite": "sk_l3_13A",
-        "band": 0,
-        "cd": 16,
-        "cost": 4,
-        "castTime": 0,
-        "shape": "single",
-        "target": {
-          "side": "enemy",
-          "pick": "stable",
-          "limit": 1
-        },
-        "when": {
-          "type": "cadence_at",
-          "min": 3
-        },
-        "resetCadence": true,
-        "onKillReset": {
-          "resetCd": true,
-          "refundEnergy": 4,
-          "setCadence": 3
-        },
-        "effects": [
-          {
-            "type": "damage",
-            "dmg": 44,
-            "pierceShield": true
-          }
-        ]
-      }
-    ]
-  },
-  "h08A": {
-    "id": "h08A",
-    "faction": "派系·肆",
-    "name": "命运掮客·切影",
-    "line": 0,
-    "hp": 215,
-    "atk": 15,
-    "rate": 18,
-    "range": 1,
-    "talent": {
-      "id": "t08A",
-      "name": "影步切入",
-      "chainLevel": "L0",
-      "prerequisite": null,
-      "band": 1,
-      "cd": 14,
-      "cost": 2,
-      "castTime": 0,
-      "ignoreRange": true,
-      "shape": "single",
-      "target": {
-        "side": "enemy",
-        "pick": "farthest",
-        "limit": 1
-      },
-      "when": {
-        "type": "has_far_enemy",
-        "min": 2
-      },
-      "effects": [
-        {
-          "type": "leap"
-        },
-        {
-          "type": "damage",
-          "dmg": 16
-        }
-      ]
-    },
-    "chain": [
-      {
-        "id": "sk_l2_08A",
-        "name": "匿影脱身",
-        "chainLevel": "L2",
-        "prerequisite": "t08A",
         "band": 2,
-        "cd": 12,
-        "cost": 2,
-        "castTime": 0,
-        "shape": "single",
-        "target": {
-          "side": "enemy",
-          "pick": "stable",
-          "limit": 1
-        },
-        "when": {
-          "type": "self_category_below",
-          "category": "untargetable",
-          "maxStacks": 1
-        },
-        "effects": [
-          {
-            "type": "damage",
-            "dmg": 16
-          },
-          {
-            "type": "mark",
-            "category": "untargetable",
-            "ticks": 6,
-            "onSelf": true
-          },
-          {
-            "type": "gauge_shift",
-            "gauge": 20,
-            "onSelf": true
-          }
-        ]
-      },
-      {
-        "id": "sk_l3_08A",
-        "name": "卸刃断势",
-        "chainLevel": "L3",
-        "prerequisite": "sk_l2_08A",
-        "band": 3,
-        "cd": 11,
+        "cd": 10,
         "cost": 3,
-        "castTime": 0,
-        "shape": "single",
-        "target": {
-          "side": "enemy",
-          "pick": "stable",
-          "limit": 1
-        },
-        "when": {
-          "type": "missing_category",
-          "category": "disarm"
-        },
-        "effects": [
-          {
-            "type": "damage",
-            "dmg": 24
-          },
-          {
-            "type": "mark",
-            "category": "disarm",
-            "ticks": 6
-          },
-          {
-            "type": "gauge_shift",
-            "gauge": 0,
-            "energy": -2
-          }
-        ]
-      },
-      {
-        "id": "sk_l4_08A",
-        "name": "孤影绝杀",
-        "chainLevel": "L4",
-        "prerequisite": "sk_l3_08A",
-        "band": 0,
-        "cd": 14,
-        "cost": 4,
         "castTime": 0,
         "shape": "single",
         "target": {
@@ -1273,25 +1193,285 @@ export const MVP_HERO_DATA = {
           "type": "any_of",
           "conditions": [
             {
-              "type": "self_has_category",
-              "category": "untargetable",
-              "minStacks": 1
+              "type": "target_has_shield",
+              "min": 1
             },
             {
-              "type": "has_category",
-              "category": "disarm",
-              "minStacks": 1
+              "type": "target_has_buff"
+            },
+            {
+              "type": "meter_compare",
+              "tier": "normal"
             }
           ]
         },
-        "clearSelfCategory": "untargetable",
+        "effects": [
+          {
+            "type": "strip",
+            "count": 1,
+            "stripShield": true,
+            "baseDmg": 24,
+            "perStripDmg": 12
+          },
+          {
+            "type": "mark",
+            "category": "weaken",
+            "ticks": 6
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": -20
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_13A",
+        "name": "命运重启",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_13A",
+        "band": 0,
+        "cd": 20,
+        "cost": 4,
+        "castTime": 1,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "effects": [],
+        "branches": [
+          {
+            "id": "fate_reboot",
+            "label": "绝境重启",
+            "band": 0,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 0,
+            "when": {
+              "type": "self_hp_below",
+              "pct": 50
+            },
+            "target": {
+              "side": "self",
+              "limit": 1
+            },
+            "resetCadence": true,
+            "effects": [
+              {
+                "type": "cleanse",
+                "count": 3
+              },
+              {
+                "type": "heal",
+                "amount": 45,
+                "onSelf": true
+              },
+              {
+                "type": "shield",
+                "amount": 36,
+                "ticks": 8,
+                "onSelf": true
+              },
+              {
+                "type": "gauge_shift",
+                "gauge": 45,
+                "onSelf": true
+              },
+              {
+                "type": "gauge_shift",
+                "gauge": 0,
+                "cd": -6,
+                "onSelf": true,
+                "skipSelfSlot": true
+              }
+            ]
+          },
+          {
+            "id": "fate_verdict",
+            "label": "宿命清算",
+            "band": 0,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 1,
+            "when": {
+              "type": "cadence_at",
+              "min": 2
+            },
+            "resetCadence": true,
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 48,
+                "pierceShield": true,
+                "bonusIfCategory": "vulnerable",
+                "bonusDmg": 14
+              },
+              {
+                "type": "gauge_shift",
+                "gauge": -35,
+                "energy": -3
+              },
+              {
+                "type": "mark",
+                "category": "stun",
+                "ticks": 4
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "h08A": {
+    "id": "h08A",
+    "faction": "派系·肆",
+    "name": "诡影戏班·秘偶",
+    "line": 1,
+    "hp": 225,
+    "atk": 10,
+    "rate": 15,
+    "range": 3,
+    "talent": {
+      "id": "t08A",
+      "name": "秘偶提线",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "self_summon_below",
+        "max": 2
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 10
+        },
+        {
+          "type": "summon",
+          "summonId": "sm_automaton",
+          "maxActive": 2,
+          "duration": 26
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_08A",
+        "name": "灵线共鸣",
+        "chainLevel": "L2",
+        "prerequisite": "t08A",
+        "band": 2,
+        "cd": 10,
+        "cost": 2,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "self_summon_at",
+          "min": 1
+        },
         "effects": [
           {
             "type": "damage",
+            "dmg": 12
+          },
+          {
+            "type": "mark",
+            "category": "haste",
+            "ticks": 8,
+            "onOwnSummons": true
+          },
+          {
+            "type": "shield",
+            "amount": 22,
+            "ticks": 8,
+            "onOwnSummons": true
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": 1,
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_08A",
+        "name": "傀儡齐演",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_08A",
+        "band": 3,
+        "cd": 9,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "self_summon_at",
+          "min": 1
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 16,
+            "perSelfSummonDmg": 8
+          },
+          {
+            "type": "mark",
+            "category": "brittle",
+            "ticks": 8
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_08A",
+        "name": "替身爆幕",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_08A",
+        "band": 0,
+        "cd": 16,
+        "cost": 4,
+        "castTime": 2,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "self_summon_at",
+          "min": 2
+        },
+        "effects": [
+          {
+            "type": "detonate_summon",
             "dmg": 36,
-            "bonusIfIsolated": 16,
-            "bonusIfCategory": "disarm",
-            "bonusDmg": 10
+            "radius": 1,
+            "limit": 3,
+            "markCategory": "wound",
+            "markTicks": 6
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": 2,
+            "onSelf": true
           }
         ]
       }
@@ -1633,37 +1813,45 @@ export const MVP_HERO_DATA = {
   "h11A": {
     "id": "h11A",
     "faction": "派系·伍",
-    "name": "知识掮客·链弧",
+    "name": "知识掮客·窥秘",
     "line": 1,
     "hp": 215,
     "atk": 11,
-    "rate": 16,
+    "rate": 15,
     "range": 3,
     "talent": {
       "id": "t11A",
-      "name": "电弧试探",
+      "name": "星象布阵",
+      "chainLevel": "L0",
+      "prerequisite": null,
       "band": 1,
       "cd": 8,
       "cost": 2,
-      "shape": "chain",
-      "radius": 2,
+      "shape": "single",
       "target": {
         "side": "enemy",
         "pick": "stable",
-        "limit": 2
+        "limit": 1
       },
       "when": {
-        "type": "missing_category",
-        "category": "slow"
+        "type": "not_in_zone",
+        "zoneKind": "beacon",
+        "zoneSide": "ally"
       },
       "effects": [
         {
           "type": "damage",
-          "dmg": 30
+          "dmg": 14
+        },
+        {
+          "type": "hex_zone",
+          "zoneKind": "beacon",
+          "radius": 1,
+          "ticks": 14
         },
         {
           "type": "mark",
-          "category": "slow",
+          "category": "brittle",
           "ticks": 6
         }
       ]
@@ -1671,53 +1859,103 @@ export const MVP_HERO_DATA = {
     "chain": [
       {
         "id": "sk_l2_11A",
-        "name": "拓扑共振",
+        "name": "隐秘注视",
         "chainLevel": "L2",
         "prerequisite": "t11A",
-        "band": 2,
-        "cd": 14,
-        "cost": 2,
-        "shape": "ring",
-        "radius": 1,
-        "target": {
-          "side": "ally",
-          "area": {
-            "center": "self",
-            "n": 1
+        "band": 4,
+        "cd": 8,
+        "cost": 0,
+        "castTime": 0,
+        "passive": {
+          "stats": {
+            "startEnergy": 1
           },
-          "pick": "lowest_hp_percent",
-          "limit": 3
-        },
-        "when": {
-          "type": "adjacent_ally_count",
-          "min": 1
+          "trigger": "on_skill_cast"
         },
         "effects": [
           {
-            "type": "mark",
-            "category": "conduit",
-            "ticks": 8
+            "type": "gauge_shift",
+            "onSelf": true,
+            "gauge": 14,
+            "energy": 1
           },
           {
             "type": "gauge_shift",
+            "onSelf": true,
             "gauge": 0,
-            "cd": -3,
+            "cd": -1,
             "skipSelfSlot": true
           }
         ]
       },
       {
         "id": "sk_l3_11A",
-        "name": "高压击穿",
+        "name": "知识税单",
         "chainLevel": "L3",
         "prerequisite": "sk_l2_11A",
-        "band": 3,
-        "cd": 10,
+        "band": 2,
+        "cd": 9,
         "cost": 3,
-        "shape": "chain",
-        "radius": 2,
+        "shape": "single",
         "target": {
           "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "in_zone",
+              "zoneKind": "beacon",
+              "zoneSide": "ally"
+            },
+            {
+              "type": "target_has_buff"
+            },
+            {
+              "type": "enemy_cast_recent",
+              "window": 6
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 26,
+            "pierceShield": true,
+            "bonusIfCategory": "brittle",
+            "bonusDmg": 10
+          },
+          {
+            "type": "mark",
+            "category": "weaken",
+            "ticks": 6
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": -2
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_11A",
+        "name": "星穹终解",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_11A",
+        "band": 0,
+        "cd": 15,
+        "cost": 4,
+        "castTime": 2,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "enemy",
+          "area": {
+            "center": "target",
+            "n": 1
+          },
           "pick": "stable",
           "limit": 3
         },
@@ -1725,67 +1963,32 @@ export const MVP_HERO_DATA = {
           "type": "any_of",
           "conditions": [
             {
-              "type": "target_has_shield",
-              "min": 1
+              "type": "in_zone",
+              "zoneKind": "beacon",
+              "zoneSide": "ally"
             },
             {
               "type": "has_category",
-              "category": "slow"
+              "category": "brittle"
             }
           ]
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 57,
-            "bonusIfCategory": "slow",
-            "bonusDmg": 8
+            "dmg": 96,
+            "pierceShield": true,
+            "bonusIfCategory": "brittle",
+            "bonusDmg": 14
           },
           {
             "type": "mark",
-            "category": "brittle",
-            "ticks": 6
-          }
-        ]
-      },
-      {
-        "id": "sk_l4_11A",
-        "name": "超导清算",
-        "chainLevel": "L4",
-        "prerequisite": "sk_l3_11A",
-        "band": 0,
-        "cd": 15,
-        "cost": 4,
-        "castTime": 2,
-        "shape": "chain",
-        "radius": 2,
-        "target": {
-          "side": "enemy",
-          "pick": "stable",
-          "limit": 4
-        },
-        "when": {
-          "type": "any_of",
-          "conditions": [
-            {
-              "type": "enemies_clustered",
-              "min": 2
-            },
-            {
-              "type": "self_has_category",
-              "category": "conduit"
-            }
-          ]
-        },
-        "effects": [
-          {
-            "type": "damage",
-            "dmg": 60,
-            "perHopBonus": 7
+            "category": "silence",
+            "ticks": 5
           },
           {
             "type": "gauge_shift",
-            "gauge": -12
+            "gauge": -15
           }
         ]
       }
@@ -2103,19 +2306,19 @@ export const MVP_HERO_DATA = {
   "h10A": {
     "id": "h10A",
     "faction": "派系·肆",
-    "name": "当铺大盗·借形",
+    "name": "当铺大盗·窃命",
     "line": 0,
-    "hp": 280,
-    "atk": 11,
-    "rate": 15,
-    "range": 3,
+    "hp": 255,
+    "atk": 12,
+    "rate": 16,
+    "range": 2,
     "talent": {
       "id": "t10A",
-      "name": "典躯借形",
+      "name": "顺手牵势",
       "chainLevel": "L0",
       "prerequisite": null,
       "band": 1,
-      "cd": 10,
+      "cd": 9,
       "cost": 2,
       "shape": "single",
       "target": {
@@ -2124,17 +2327,14 @@ export const MVP_HERO_DATA = {
         "limit": 1
       },
       "when": {
-        "type": "all_of",
+        "type": "any_of",
         "conditions": [
           {
-            "type": "self_category_below",
-            "category": "morph",
-            "maxStacks": 1
+            "type": "target_has_buff"
           },
           {
-            "type": "self_category_below",
-            "category": "morph_rest",
-            "maxStacks": 1
+            "type": "meter_compare",
+            "tier": "common"
           }
         ]
       },
@@ -2144,8 +2344,19 @@ export const MVP_HERO_DATA = {
           "dmg": 14
         },
         {
-          "type": "mount_status",
-          "statusId": "st_morph",
+          "type": "steal_buff",
+          "count": 1,
+          "stealShield": true
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 0,
+          "energy": -1
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 0,
+          "energy": 1,
           "onSelf": true
         }
       ]
@@ -2153,113 +2364,65 @@ export const MVP_HERO_DATA = {
     "chain": [
       {
         "id": "sk_l2_10A",
-        "name": "两面典契",
+        "name": "惯窃本能",
         "chainLevel": "L2",
         "prerequisite": "t10A",
-        "band": 2,
-        "cd": 10,
-        "cost": 2,
-        "shape": "single",
-        "target": {
-          "side": "enemy",
-          "pick": "stable",
-          "limit": 1
-        },
-        "branches": [
-          {
-            "id": "beast_sweep",
-            "when": {
-              "type": "self_has_category",
-              "category": "morph",
-              "minStacks": 1
-            },
-            "band": 2,
-            "sink": "skill",
-            "sinkScope": "unit",
-            "order": 0,
-            "shape": "ring",
-            "radius": 1,
-            "target": {
-              "side": "enemy",
-              "area": {
-                "center": "self",
-                "n": 1
-              },
-              "pick": "stable",
-              "limit": 3
-            },
-            "effects": [
-              {
-                "type": "damage",
-                "dmg": 54
-              },
-              {
-                "type": "shield",
-                "amount": 26,
-                "ticks": 8,
-                "onSelf": true
-              }
-            ]
+        "band": 4,
+        "cd": 4,
+        "cost": 0,
+        "passive": {
+          "stats": {
+            "rateBonus": 1,
+            "startEnergy": 1
           },
+          "trigger": "on_basic_attack"
+        },
+        "effects": [
           {
-            "id": "human_mark",
-            "when": {
-              "type": "self_category_below",
-              "category": "morph",
-              "maxStacks": 1
-            },
-            "band": 2,
-            "sink": "skill",
-            "sinkScope": "unit",
-            "order": 1,
-            "shape": "single",
+            "type": "steal_atk",
+            "amount": 3,
+            "ticks": 14,
+            "cap": 18,
             "target": {
               "side": "enemy",
               "pick": "stable",
               "limit": 1
-            },
-            "effects": [
-              {
-                "type": "damage",
-                "dmg": 20
-              },
-              {
-                "type": "mark",
-                "category": "vulnerable",
-                "ticks": 8
-              },
-              {
-                "type": "gauge_shift",
-                "gauge": 15,
-                "onSelf": true
-              }
-            ]
-          }
-        ],
-        "effects": [
-          {
-            "type": "damage",
-            "dmg": 20
-          },
-          {
-            "type": "mark",
-            "category": "vulnerable",
-            "ticks": 8
+            }
           },
           {
             "type": "gauge_shift",
-            "gauge": 15,
+            "gauge": 0,
+            "energy": -1,
+            "target": {
+              "side": "enemy",
+              "pick": "stable",
+              "limit": 1
+            }
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": 1,
             "onSelf": true
+          },
+          {
+            "type": "steal_gauge",
+            "amount": 10,
+            "target": {
+              "side": "enemy",
+              "pick": "stable",
+              "limit": 1
+            }
           }
         ]
       },
       {
         "id": "sk_l3_10A",
-        "name": "重债冲撞",
+        "name": "厄运转嫁",
         "chainLevel": "L3",
         "prerequisite": "sk_l2_10A",
-        "band": 3,
-        "cd": 9,
+        "band": 2,
+        "cd": 11,
         "cost": 3,
         "shape": "single",
         "target": {
@@ -2267,121 +2430,106 @@ export const MVP_HERO_DATA = {
           "pick": "stable",
           "limit": 1
         },
-        "branches": [
-          {
-            "id": "beast_ram",
-            "when": {
-              "type": "self_has_category",
-              "category": "morph",
-              "minStacks": 1
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "ally_has_debuff"
             },
-            "band": 3,
-            "sink": "skill",
-            "sinkScope": "unit",
-            "order": 0,
-            "shape": "single",
-            "target": {
-              "side": "enemy",
-              "pick": "stable",
-              "limit": 1
-            },
-            "effects": [
-              {
-                "type": "damage",
-                "dmg": 32
-              },
-              {
-                "type": "displace",
-                "n": 1,
-                "dir": "push",
-                "wallSlam": {
-                  "dmg": 14,
-                  "stunTicks": 4
-                }
-              }
-            ]
-          },
-          {
-            "id": "human_tax",
-            "when": {
-              "type": "self_category_below",
-              "category": "morph",
-              "maxStacks": 1
-            },
-            "band": 3,
-            "sink": "skill",
-            "sinkScope": "unit",
-            "order": 1,
-            "shape": "single",
-            "target": {
-              "side": "enemy",
-              "pick": "stable",
-              "limit": 1
-            },
-            "effects": [
-              {
-                "type": "damage",
-                "dmg": 24
-              },
-              {
-                "type": "mark",
-                "category": "weaken",
-                "ticks": 8
-              },
-              {
-                "type": "gauge_shift",
-                "gauge": 0,
-                "energy": -2
-              }
-            ]
-          }
-        ],
+            {
+              "type": "missing_category",
+              "category": "vulnerable"
+            }
+          ]
+        },
         "effects": [
           {
             "type": "damage",
-            "dmg": 24
+            "dmg": 20
           },
           {
-            "type": "mark",
-            "category": "weaken",
-            "ticks": 8
+            "type": "transfer_debuff",
+            "count": 2,
+            "fallbackCategory": "vulnerable",
+            "fallbackTicks": 6
           },
           {
-            "type": "gauge_shift",
-            "gauge": 0,
-            "energy": -2
+            "type": "shield",
+            "amount": 20,
+            "ticks": 6,
+            "onSelf": true
           }
         ]
       },
       {
         "id": "sk_l4_10A",
-        "name": "兽债终算",
+        "name": "窃时漏洞",
         "chainLevel": "L4",
         "prerequisite": "sk_l3_10A",
         "band": 0,
-        "cd": 22,
+        "cd": 16,
         "cost": 4,
-        "shape": "cone",
-        "length": 2,
+        "shape": "single",
         "target": {
           "side": "enemy",
           "pick": "stable",
-          "limit": 3
+          "limit": 1
         },
         "when": {
-          "type": "self_has_category",
-          "category": "morph",
-          "minStacks": 1
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "meter_compare",
+              "tier": "normal"
+            },
+            {
+              "type": "target_has_buff"
+            },
+            {
+              "type": "self_hp_below",
+              "pct": 60
+            }
+          ]
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 90
+            "dmg": 36,
+            "pierceShield": true
+          },
+          {
+            "type": "steal_buff",
+            "count": 2,
+            "stealShield": true
+          },
+          {
+            "type": "steal_atk",
+            "amount": 5,
+            "ticks": 14,
+            "cap": 18
+          },
+          {
+            "type": "steal_gauge",
+            "pct": 60,
+            "minAmount": 20,
+            "maxAmount": 45
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "cd": 4
           },
           {
             "type": "mark",
-            "category": "stun",
-            "ticks": 4
+            "category": "haste",
+            "ticks": 6,
+            "onSelf": true
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": 2,
+            "onSelf": true
           }
         ]
       }
@@ -2390,152 +2538,161 @@ export const MVP_HERO_DATA = {
   "h16A": {
     "id": "h16A",
     "faction": "派系·捌",
-    "name": "天灾流水线·机匠",
-    "line": 1,
-    "hp": 225,
-    "atk": 10,
-    "rate": 15,
-    "range": 3,
+    "name": "雷暴枢纽·链弧",
+    "line": 0,
+    "hp": 260,
+    "atk": 12,
+    "rate": 16,
+    "range": 2,
     "talent": {
       "id": "t16A",
-      "name": "装配下线",
+      "name": "雷弧试探",
       "chainLevel": "L0",
       "prerequisite": null,
       "band": 1,
       "cd": 8,
       "cost": 2,
-      "shape": "single",
+      "shape": "chain",
+      "radius": 2,
       "target": {
         "side": "enemy",
         "pick": "stable",
-        "limit": 1
+        "limit": 2
       },
       "when": {
-        "type": "self_summon_below",
-        "max": 2
+        "type": "missing_category",
+        "category": "slow"
       },
       "effects": [
         {
           "type": "damage",
-          "dmg": 10
+          "dmg": 30
         },
         {
-          "type": "summon",
-          "summonId": "sm_automaton",
-          "maxActive": 2,
-          "duration": 26
+          "type": "mark",
+          "category": "slow",
+          "ticks": 6
         }
       ]
     },
     "chain": [
       {
         "id": "sk_l2_16A",
-        "name": "超频供能",
+        "name": "风暴共振",
         "chainLevel": "L2",
         "prerequisite": "t16A",
         "band": 2,
-        "cd": 10,
+        "cd": 14,
         "cost": 2,
-        "shape": "single",
+        "shape": "ring",
+        "radius": 1,
         "target": {
-          "side": "enemy",
-          "pick": "stable",
-          "limit": 1
+          "side": "ally",
+          "area": {
+            "center": "self",
+            "n": 1
+          },
+          "pick": "lowest_hp_percent",
+          "limit": 3
         },
         "when": {
-          "type": "self_summon_at",
+          "type": "adjacent_ally_count",
           "min": 1
         },
         "effects": [
           {
-            "type": "damage",
-            "dmg": 12
-          },
-          {
             "type": "mark",
-            "category": "haste",
-            "ticks": 8,
-            "onOwnSummons": true
-          },
-          {
-            "type": "shield",
-            "amount": 22,
-            "ticks": 8,
-            "onOwnSummons": true
+            "category": "conduit",
+            "ticks": 8
           },
           {
             "type": "gauge_shift",
             "gauge": 0,
-            "energy": 1,
-            "onSelf": true
+            "cd": -3,
+            "skipSelfSlot": true
           }
         ]
       },
       {
         "id": "sk_l3_16A",
-        "name": "同步齐射",
+        "name": "高压击穿",
         "chainLevel": "L3",
         "prerequisite": "sk_l2_16A",
         "band": 3,
-        "cd": 9,
+        "cd": 10,
         "cost": 3,
-        "shape": "single",
-        "target": {
-          "side": "enemy",
-          "pick": "stable",
-          "limit": 1
-        },
-        "when": {
-          "type": "self_summon_at",
-          "min": 1
-        },
-        "effects": [
-          {
-            "type": "damage",
-            "dmg": 16,
-            "perSelfSummonDmg": 8
-          },
-          {
-            "type": "mark",
-            "category": "brittle",
-            "ticks": 8
-          }
-        ]
-      },
-      {
-        "id": "sk_l4_16A",
-        "name": "过载爆破",
-        "chainLevel": "L4",
-        "prerequisite": "sk_l3_16A",
-        "band": 0,
-        "cd": 16,
-        "cost": 4,
-        "castTime": 2,
-        "shape": "ring",
-        "radius": 1,
+        "shape": "chain",
+        "radius": 2,
         "target": {
           "side": "enemy",
           "pick": "stable",
           "limit": 3
         },
         "when": {
-          "type": "self_summon_at",
-          "min": 2
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "target_has_shield",
+              "min": 1
+            },
+            {
+              "type": "has_category",
+              "category": "slow"
+            }
+          ]
         },
         "effects": [
           {
-            "type": "detonate_summon",
-            "dmg": 36,
-            "radius": 1,
-            "limit": 3,
-            "markCategory": "wound",
-            "markTicks": 6
+            "type": "damage",
+            "dmg": 57,
+            "bonusIfCategory": "slow",
+            "bonusDmg": 8
+          },
+          {
+            "type": "mark",
+            "category": "brittle",
+            "ticks": 6
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_16A",
+        "name": "雷暴清算",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_16A",
+        "band": 0,
+        "cd": 15,
+        "cost": 4,
+        "castTime": 2,
+        "shape": "chain",
+        "radius": 2,
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 4
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "enemies_clustered",
+              "min": 2
+            },
+            {
+              "type": "self_has_category",
+              "category": "conduit"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 60,
+            "perHopBonus": 7
           },
           {
             "type": "gauge_shift",
-            "gauge": 0,
-            "energy": 2,
-            "onSelf": true
+            "gauge": -12
           }
         ]
       }
@@ -2727,15 +2884,205 @@ export const MVP_HERO_DATA = {
   "h06A": {
     "id": "h06A",
     "faction": "派系·叁",
-    "name": "秩序法庭·判眠",
-    "line": 1,
+    "name": "秩序法庭·律令",
+    "line": 0,
+    "hp": 265,
+    "atk": 12,
+    "rate": 15,
+    "range": 2,
+    "talent": {
+      "id": "t06A",
+      "name": "禁法通告",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 12,
+      "cost": 2,
+      "castTime": 0,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "missing_category",
+        "category": "cast_tax"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 12
+        },
+        {
+          "type": "mount_status",
+          "statusId": "st_cast_tax"
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 0,
+          "energy": 1,
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_06A",
+        "name": "缴械令状",
+        "chainLevel": "L2",
+        "prerequisite": "t06A",
+        "band": 2,
+        "cd": 14,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "missing_category",
+          "category": "disarm"
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 18
+          },
+          {
+            "type": "mark",
+            "category": "disarm",
+            "ticks": 6
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": -12
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_06A",
+        "name": "禁声法槌",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_06A",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "all_of",
+          "conditions": [
+            {
+              "type": "missing_category",
+              "category": "silence"
+            },
+            {
+              "type": "any_of",
+              "conditions": [
+                {
+                  "type": "has_category",
+                  "category": "cast_tax"
+                },
+                {
+                  "type": "has_category",
+                  "category": "disarm"
+                },
+                {
+                  "type": "enemy_charging"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 24
+          },
+          {
+            "type": "mark",
+            "category": "silence",
+            "ticks": 6
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": -2
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_06A",
+        "name": "终审裁决",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_06A",
+        "band": 0,
+        "cd": 18,
+        "cost": 4,
+        "castTime": 2,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "cast_tax"
+            },
+            {
+              "type": "has_category",
+              "category": "silence"
+            },
+            {
+              "type": "has_category",
+              "category": "disarm"
+            },
+            {
+              "type": "enemy_charging"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 46,
+            "pierceShield": true,
+            "bonusIfCategory": "cast_tax",
+            "bonusDmg": 14
+          },
+          {
+            "type": "mark",
+            "category": "stun",
+            "ticks": 4
+          }
+        ]
+      }
+    ]
+  },
+  "h19A": {
+    "id": "h19A",
+    "name": "观众席·催眠",
+    "faction": "派系·捌",
     "hp": 220,
     "atk": 11,
     "rate": 15,
     "range": 4,
+    "line": 1,
     "talent": {
-      "id": "t06A",
-      "name": "休庭令",
+      "id": "t19A",
+      "name": "心理催眠",
       "chainLevel": "L0",
       "prerequisite": null,
       "band": 1,
@@ -2772,10 +3119,10 @@ export const MVP_HERO_DATA = {
     },
     "chain": [
       {
-        "id": "sk_l2_06A",
-        "name": "休庭整肃",
+        "id": "sk_l2_19A",
+        "name": "潜意识织网",
         "chainLevel": "L2",
-        "prerequisite": "t06A",
+        "prerequisite": "t19A",
         "band": 2,
         "cd": 10,
         "cost": 2,
@@ -2812,10 +3159,10 @@ export const MVP_HERO_DATA = {
         ]
       },
       {
-        "id": "sk_l3_06A",
-        "name": "禁声传票",
+        "id": "sk_l3_19A",
+        "name": "失声暗示",
         "chainLevel": "L3",
-        "prerequisite": "sk_l2_06A",
+        "prerequisite": "sk_l2_19A",
         "band": 3,
         "cd": 10,
         "cost": 3,
@@ -2857,10 +3204,10 @@ export const MVP_HERO_DATA = {
         ]
       },
       {
-        "id": "sk_l4_06A",
-        "name": "终审落槌",
+        "id": "sk_l4_19A",
+        "name": "梦魇惊醒",
         "chainLevel": "L4",
-        "prerequisite": "sk_l3_06A",
+        "prerequisite": "sk_l3_19A",
         "band": 0,
         "cd": 18,
         "cost": 4,
@@ -2897,182 +3244,6 @@ export const MVP_HERO_DATA = {
             "type": "mark",
             "category": "stun",
             "ticks": 4
-          }
-        ]
-      }
-    ]
-  },
-  "h19A": {
-    "id": "h19A",
-    "name": "观众席·炙域",
-    "faction": "派系·捌",
-    "hp": 230,
-    "atk": 10,
-    "rate": 15,
-    "range": 3,
-    "line": 1,
-    "talent": {
-      "id": "t19A",
-      "name": "点炉开场",
-      "chainLevel": "L0",
-      "prerequisite": null,
-      "band": 1,
-      "cd": 8,
-      "cost": 2,
-      "castTime": 0,
-      "shape": "single",
-      "target": {
-        "side": "enemy",
-        "pick": "stable",
-        "limit": 1
-      },
-      "when": {
-        "type": "not_in_zone",
-        "zoneKind": "hazard",
-        "zoneSide": "ally"
-      },
-      "effects": [
-        {
-          "type": "damage",
-          "dmg": 10
-        },
-        {
-          "type": "hex_zone",
-          "zoneKind": "hazard",
-          "radius": 1,
-          "ticks": 12,
-          "interval": 4,
-          "tickDmg": 10
-        }
-      ]
-    },
-    "chain": [
-      {
-        "id": "sk_l2_19A",
-        "name": "起哄添柴",
-        "chainLevel": "L2",
-        "prerequisite": "t19A",
-        "band": 2,
-        "cd": 10,
-        "cost": 2,
-        "castTime": 0,
-        "shape": "single",
-        "target": {
-          "side": "enemy",
-          "pick": "stable",
-          "limit": 1
-        },
-        "when": {
-          "type": "enemy_cast_recent",
-          "window": 6
-        },
-        "effects": [
-          {
-            "type": "damage",
-            "dmg": 16
-          },
-          {
-            "type": "hex_zone",
-            "zoneKind": "hazard",
-            "radius": 1,
-            "ticks": 12,
-            "interval": 4,
-            "tickDmg": 10
-          },
-          {
-            "type": "gauge_shift",
-            "onSelf": true,
-            "gauge": 0,
-            "energy": 2
-          }
-        ]
-      },
-      {
-        "id": "sk_l3_19A",
-        "name": "聚光留客",
-        "chainLevel": "L3",
-        "prerequisite": "sk_l2_19A",
-        "band": 3,
-        "cd": 9,
-        "cost": 3,
-        "castTime": 0,
-        "shape": "single",
-        "target": {
-          "side": "enemy",
-          "pick": "stable",
-          "limit": 1
-        },
-        "when": {
-          "type": "in_zone",
-          "zoneKind": "hazard",
-          "zoneSide": "ally"
-        },
-        "effects": [
-          {
-            "type": "damage",
-            "dmg": 24
-          },
-          {
-            "type": "mark",
-            "category": "snare",
-            "ticks": 6
-          },
-          {
-            "type": "mark",
-            "category": "wound",
-            "ticks": 8
-          }
-        ]
-      },
-      {
-        "id": "sk_l4_19A",
-        "name": "谢幕焚场",
-        "chainLevel": "L4",
-        "prerequisite": "sk_l3_19A",
-        "band": 0,
-        "cd": 18,
-        "cost": 5,
-        "castTime": 3,
-        "shape": "ring",
-        "radius": 1,
-        "target": {
-          "side": "enemy",
-          "area": {
-            "center": "target",
-            "n": 1
-          },
-          "pick": "stable",
-          "limit": 3
-        },
-        "when": {
-          "type": "in_zone",
-          "zoneKind": "hazard",
-          "zoneSide": "ally"
-        },
-        "effects": [
-          {
-            "type": "damage",
-            "dmg": 102,
-            "bonusIfCategory": "wound",
-            "bonusDmg": 16
-          },
-          {
-            "type": "hex_zone",
-            "zoneKind": "hazard",
-            "radius": 1,
-            "ticks": 10,
-            "interval": 4,
-            "tickDmg": 10,
-            "shape": "single",
-            "target": {
-              "side": "enemy",
-              "area": {
-                "center": "target",
-                "n": 0
-              },
-              "pick": "stable",
-              "limit": 1
-            }
           }
         ]
       }
@@ -3413,20 +3584,20 @@ export const MVP_HERO_DATA = {
   "h17A": {
     "id": "h17A",
     "faction": "派系·捌",
-    "name": "正午公证处·双契",
-    "line": 0,
-    "hp": 285,
-    "atk": 13,
+    "name": "正午公证处·烈阳",
+    "line": 1,
+    "hp": 230,
+    "atk": 10,
     "rate": 15,
-    "range": 1,
+    "range": 3,
     "talent": {
       "id": "t17A",
-      "name": "双契启誓",
+      "name": "炽阳开庭",
       "chainLevel": "L0",
       "prerequisite": null,
       "band": 1,
       "cd": 8,
-      "cost": 1,
+      "cost": 2,
       "castTime": 0,
       "shape": "single",
       "target": {
@@ -3434,188 +3605,88 @@ export const MVP_HERO_DATA = {
         "pick": "stable",
         "limit": 1
       },
-      "effects": [],
-      "branches": [
+      "when": {
+        "type": "not_in_zone",
+        "zoneKind": "hazard",
+        "zoneSide": "ally"
+      },
+      "effects": [
         {
-          "id": "calm_to_fury",
-          "label": "翻狂怒",
-          "when": {
-            "type": "self_has_category",
-            "category": "stance_calm",
-            "minStacks": 1
-          },
-          "band": 1,
-          "sink": "skill",
-          "sinkScope": "unit",
-          "order": 0,
-          "effects": [
-            {
-              "type": "damage",
-              "dmg": 14
-            },
-            {
-              "type": "switch_stance",
-              "onSelf": true,
-              "stance": "fury"
-            }
-          ]
+          "type": "damage",
+          "dmg": 10
         },
         {
-          "id": "fury_retreat",
-          "label": "退静谧",
-          "when": {
-            "type": "all_of",
-            "conditions": [
-              {
-                "type": "self_has_category",
-                "category": "stance_fury",
-                "minStacks": 1
-              },
-              {
-                "type": "self_hp_below",
-                "pct": 65
-              }
-            ]
-          },
-          "band": 1,
-          "sink": "skill",
-          "sinkScope": "unit",
-          "order": 1,
-          "effects": [
-            {
-              "type": "damage",
-              "dmg": 10
-            },
-            {
-              "type": "switch_stance",
-              "onSelf": true,
-              "stance": "calm"
-            },
-            {
-              "type": "shield",
-              "onSelf": true,
-              "amount": 18,
-              "ticks": 6
-            }
-          ]
-        },
-        {
-          "id": "open_calm",
-          "label": "启静谧",
-          "when": {
-            "type": "all_of",
-            "conditions": [
-              {
-                "type": "self_category_below",
-                "category": "stance_fury",
-                "maxStacks": 1
-              },
-              {
-                "type": "self_category_below",
-                "category": "stance_calm",
-                "maxStacks": 1
-              }
-            ]
-          },
-          "band": 1,
-          "sink": "skill",
-          "sinkScope": "unit",
-          "order": 2,
-          "effects": [
-            {
-              "type": "damage",
-              "dmg": 12
-            },
-            {
-              "type": "switch_stance",
-              "onSelf": true,
-              "stance": "calm"
-            }
-          ]
+          "type": "hex_zone",
+          "zoneKind": "hazard",
+          "radius": 1,
+          "ticks": 12,
+          "interval": 4,
+          "tickDmg": 10
         }
       ]
     },
     "chain": [
       {
         "id": "sk_l2_17A",
-        "name": "静谧公证",
+        "name": "日耀圣歌",
         "chainLevel": "L2",
         "prerequisite": "t17A",
         "band": 2,
-        "cd": 10,
+        "cd": 11,
         "cost": 2,
         "castTime": 0,
-        "shape": "single",
+        "shape": "ring",
+        "radius": 2,
         "target": {
-          "side": "self",
-          "limit": 1
+          "side": "ally",
+          "area": {
+            "center": "self",
+            "n": 2
+          },
+          "pick": "lowest_hp_percent",
+          "limit": 2
         },
         "when": {
-          "type": "self_has_category",
-          "category": "stance_calm",
-          "minStacks": 1
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "in_zone",
+              "zoneKind": "hazard",
+              "zoneSide": "ally"
+            },
+            {
+              "type": "enemy_cast_recent",
+              "window": 6
+            }
+          ]
         },
         "effects": [
           {
+            "type": "mount_status",
+            "statusId": "st_assist_oath"
+          },
+          {
             "type": "shield",
-            "onSelf": true,
-            "amount": 30,
-            "ticks": 8
+            "amount": 16,
+            "ticks": 6
           },
           {
             "type": "gauge_shift",
             "onSelf": true,
-            "gauge": 20,
-            "energy": 1
+            "gauge": 0,
+            "energy": 2
           }
         ]
       },
       {
         "id": "sk_l3_17A",
-        "name": "狂怒誓斩",
+        "name": "烈日留影",
         "chainLevel": "L3",
         "prerequisite": "sk_l2_17A",
         "band": 3,
         "cd": 9,
         "cost": 3,
         "castTime": 0,
-        "shape": "cone",
-        "length": 2,
-        "target": {
-          "side": "enemy",
-          "pick": "stable",
-          "limit": 3
-        },
-        "when": {
-          "type": "self_has_category",
-          "category": "stance_fury",
-          "minStacks": 1
-        },
-        "effects": [
-          {
-            "type": "damage",
-            "dmg": 60
-          },
-          {
-            "type": "gauge_shift",
-            "gauge": -12
-          },
-          {
-            "type": "mark",
-            "category": "wound",
-            "ticks": 6
-          }
-        ]
-      },
-      {
-        "id": "sk_l4_17A",
-        "name": "双契终判",
-        "chainLevel": "L4",
-        "prerequisite": "sk_l3_17A",
-        "band": 0,
-        "cd": 16,
-        "cost": 4,
-        "castTime": 2,
         "shape": "single",
         "target": {
           "side": "enemy",
@@ -3623,30 +3694,76 @@ export const MVP_HERO_DATA = {
           "limit": 1
         },
         "when": {
-          "type": "self_has_category",
-          "category": "stance_fury",
-          "minStacks": 1
+          "type": "in_zone",
+          "zoneKind": "hazard",
+          "zoneSide": "ally"
         },
         "effects": [
           {
             "type": "damage",
-            "dmg": 46
+            "dmg": 24
           },
           {
             "type": "mark",
-            "category": "stun",
-            "ticks": 4
-          },
-          {
-            "type": "switch_stance",
-            "onSelf": true,
-            "stance": "calm"
-          },
-          {
-            "type": "shield",
-            "onSelf": true,
-            "amount": 24,
+            "category": "snare",
             "ticks": 6
+          },
+          {
+            "type": "mark",
+            "category": "wound",
+            "ticks": 8
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_17A",
+        "name": "正午焚决",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_17A",
+        "band": 0,
+        "cd": 18,
+        "cost": 5,
+        "castTime": 3,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "enemy",
+          "area": {
+            "center": "target",
+            "n": 1
+          },
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "in_zone",
+          "zoneKind": "hazard",
+          "zoneSide": "ally"
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 102,
+            "bonusIfCategory": "wound",
+            "bonusDmg": 16
+          },
+          {
+            "type": "hex_zone",
+            "zoneKind": "hazard",
+            "radius": 1,
+            "ticks": 10,
+            "interval": 4,
+            "tickDmg": 10,
+            "shape": "single",
+            "target": {
+              "side": "enemy",
+              "area": {
+                "center": "target",
+                "n": 0
+              },
+              "pick": "stable",
+              "limit": 1
+            }
           }
         ]
       }
@@ -4043,7 +4160,7 @@ export const MVP_HERO_DATA = {
 export const SUMMON_DATA = {
   "sm_automaton": {
     "id": "sm_automaton",
-    "name": "发条工偶",
+    "name": "提线秘偶",
     "line": 0,
     "hp": 115,
     "atk": 11,

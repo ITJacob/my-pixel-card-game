@@ -115,7 +115,7 @@ test('sk_l1_probe applies brittle (+4 flat non-reflect damage), respects window 
   for (const [diff, shouldFire] of [[0, false], [5, false], [6, true], [10, true]]) {
     const battle = createBattle(50, {
       teams: [
-        [{ hero: { ...hero, range: 3 }, col: 4, row: 8, line: 0, skills: [probe, null, null, null] }],
+        [{ hero: { ...hero, range: 3, talent: { ...hero.talent, cost: 99, when: { type: 'chance' } } }, col: 4, row: 8, line: 0, skills: [probe, null, null, null] }],
         [{ hero: e, col: 4, row: 5, line: 0, skills: [] }],
       ],
     });

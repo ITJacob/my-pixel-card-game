@@ -23,7 +23,7 @@ test('INV-11: every content skill has computed describe matching describeBranch 
   const desc = describeBranch({ when: ringDamage.when, band: ringDamage.band ?? policyBandValue(ringDamage.defaultPolicy) }, ringDamage);
   assert.match(desc, /4 点伤害/, '12 点 ring 伤害按 3 命中折价后描述应为 4');
   const h04L4 = MVP_HEROES.h04A.chain.find((skill) => skill.id === 'sk_l4_04A');
-  assert.match(h04L4.describe, /引爆面单标记/);
+  assert.match(h04L4.describe, /解除自身「潜行」/);
 });
 
 test('report exposes representative action, zero-damage functional actions, key events and end reason', () => {

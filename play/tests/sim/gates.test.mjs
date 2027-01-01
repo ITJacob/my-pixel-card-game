@@ -105,8 +105,21 @@ test('MIX coexists with real displacement, expiry, healing, reflect and detonati
   const mixed = aggregateMvp(MIX_A, MIX_B, false);
   assert.ok(mixed.results.some((result) => result.maxDistinctCategoriesOnUnit >= 2));
   assert.ok(mixed.results.some((result) => result.coexistTicks > 0));
-  const f2 = aggregateMvp(F2, F7, false).results[0].metrics[0];
-  assert.ok(f2.push > 0 && f2.swap > 0);
+  const pushSwapProbe = {
+    id: 'test_mix_push_swap_skill', name: '测试推换', band: 2, cd: 2, cost: 0, castTime: 0, shape: 'single',
+    target: { side: 'enemy', pick: 'stable', limit: 1 }, when: { type: 'always_in_range' },
+    effects: [{ type: 'displace', dir: 'push', n: 1 }, { type: 'displace', dir: 'swap', n: 1 }],
+  };
+  const psHero = MVP_HEROES.h04A;
+  const psPassiveTalent = { ...psHero.talent, id: 'test_mix_passive_talent', cost: 99, when: { type: 'chance' } };
+  const psBattle = createBattle(4242, {
+    teams: [
+      [{ hero: { ...psHero, range: 12, talent: psPassiveTalent }, col: 4, row: 6, line: 0, talent: psPassiveTalent, skills: [pushSwapProbe] }],
+      [{ hero: { ...psHero, hp: 50000, atk: 0, talent: psPassiveTalent }, col: 4, row: 5, line: 0, talent: psPassiveTalent, skills: [] }],
+    ],
+  });
+  for (let i = 0; i < 40 && (psBattle.metrics[0].push === 0 || psBattle.metrics[0].swap === 0); i++) step(psBattle);
+  assert.ok(psBattle.metrics[0].push > 0 && psBattle.metrics[0].swap > 0, 'push & swap 位移与 metrics 统计仍由引擎正常结算');
   const pullProbe = {
     id: 'test_mix_pull_skill', name: '测试拉拽', band: 2, cd: 2, cost: 0, castTime: 0, shape: 'single',
     target: { side: 'enemy', pick: 'stable', limit: 1 }, when: { type: 'always_in_range' },

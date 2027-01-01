@@ -151,11 +151,16 @@ test('G0-T: Run state has 4 empty equip slots, allows exclusive L2/L3/L4 plus a 
 });
 
 test('G0-T: 4th equip generic and separate talent both cast in a real 5-skill battle', () => {
-  const gen = skill('extra_generic_dmg', { band: 1, cd: 40, cost: 1 });
+  const gen = skill('extra_generic_dmg', { band: 2, cd: 40, cost: 1 });
+  const frontDummy = { ...passiveEnemy(), id: 'talent_slot_front', range: 1 };
+  const backDummy = { ...passiveEnemy(), id: 'talent_slot_back', line: 1, range: 10 };
   const battle = createBattle(13, {
     teams: [
       [{ hero, col: 4, row: 8, line: 0, talent: hero.talent, skills: [gen, l2, l3, l4], policies: [null, null, null, null] }],
-      [{ hero: passiveEnemy(), col: 4, row: 4, line: 0, skills: [] }],
+      [
+        { hero: frontDummy, col: 4, row: 4, line: 0, skills: [] },
+        { hero: backDummy, col: 0, row: 0, line: 1, skills: [] },
+      ],
     ],
   });
   while (!battle.ended && battle.tick < 100) step(battle);

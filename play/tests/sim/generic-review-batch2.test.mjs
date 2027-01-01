@@ -129,10 +129,15 @@ test('L07 sk_l1_charge interrupts enemy cast via stun, deals 18 dmg, drains 20 g
   assert.equal(caster.cd[0], 14, 'sk_l1_charge enters 14-tick cooldown');
 
   // Verify wallSlam.stunTicks also interrupts an active cast
-  const wallTalent = MVP_HEROES.h04A.talent;
+  const wallTalent = {
+    id: 'syn_wall_slam_talent', name: '重撞测试', band: 1, cd: 7, cost: 2,
+    shape: 'single', target: { side: 'enemy', pick: 'stable', limit: 1 },
+    when: { type: 'always' },
+    effects: [{ type: 'damage', dmg: 14 }, { type: 'displace', n: 1, dir: 'push', wallSlam: { dmg: 14, stunTicks: 4, markCategory: 'waybill', markTicks: 6 } }],
+  };
   const wb = createBattle(102, {
     teams: [
-      [{ ...dummy('pusher', 8, 6, 500, 0, 0, [null, null, null, null], wallTalent), hero: { ...MVP_HEROES.h04A, rate: 0 } }],
+      [{ ...dummy('pusher', 8, 6, 500, 0, 0, [null, null, null, null], wallTalent), hero: { ...MVP_HEROES.h12A, rate: 0 } }],
       [dummy('wall_foe', 8, 0, 500, 0, 0, [foeCastSkill, null, null, null])],
     ],
   });

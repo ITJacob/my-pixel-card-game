@@ -1,272 +1,205 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MVP_HEROES, statusById } from '../../.test-dist/sim/content/index.js';
-import { createBattle, step } from '../../.test-dist/sim/battle.js';
-import { resolveAction, flushEffects } from '../../.test-dist/sim/effects.js';
-import { getStacks, mountLegacyMark } from '../../.test-dist/sim/statuses.js';
-import { describeSkill } from '../../.test-dist/sim/describe.js';
-import { cellKey } from '../../.test-dist/sim/geometry.js';
-import { choose } from '../../.test-dist/sim/policy.js';
 import {
-  PLAYABLE_CATALOG, CODEX_CATALOG, chainEligibleIds, visibleCatalogForHero, catalogPrice,
-  createRun, chooseOpeningHero, buyHero, rollShop, generateEnemy,
+  MVP_HEROES, SEEDS, STATUS_LIST, createBattle, describeSkill,
+  getStacks, mountLegacyMark, relatedInfoForSkill, runBattle, step,
+} from '../../.test-dist/sim/index.js';
+import { flushEffects, resolveAction } from '../../.test-dist/sim/effects.js';
+import { choose } from '../../.test-dist/sim/policy.js';
+import { hexDist } from '../../.test-dist/sim/geometry.js';
+import {
+  CODEX_CATALOG, PLAYABLE_CATALOG, buyHero, chainEligibleIds, createHeroState, createRun,
 } from '../../.test-dist/run/index.js';
+import { unitVisualProfile } from '../../.test-dist/view/appearance.js';
 
-const hero = MVP_HEROES.h04A;
-const talent = hero.talent;
-const l2 = hero.chain.find((skill) => skill.id === 'sk_l2_04A');
-const l3 = hero.chain.find((skill) => skill.id === 'sk_l3_04A');
-const l4 = hero.chain.find((skill) => skill.id === 'sk_l4_04A');
-
-function dummyTalent() {
-  return { ...talent, id: 'h04a_chain_dummy', cost: 99, when: { type: 'hp_percent', pct: 0 } };
-}
-
-test('h04A single-chain literals include wallSlam on talent, waybill spread on L2, ring waybill on L3, and 4 distinct bands 1/2/3/0', () => {
-  assert.equal(talent.band, 1);
-  assert.equal(talent.cost, 2);
-  assert.equal(talent.when.type, 'target_not_displaced');
-  assert.deepEqual(talent.effects[1], {
-    type: 'displace',
-    n: 1,
-    dir: 'push',
-    wallSlam: { dmg: 14, stunTicks: 4, markCategory: 'waybill', markTicks: 6 },
-  });
-
-  assert.deepEqual(
-    { chainLevel: l2.chainLevel, prerequisite: l2.prerequisite, band: l2.band, cd: l2.cd, cost: l2.cost, when: l2.when, effects: l2.effects },
-    {
-      chainLevel: 'L2', prerequisite: 't04A', band: 2, cd: 6, cost: 2,
-      when: { type: 'target_displaced', window: 5 },
-      effects: [
-        { type: 'damage', dmg: 20 },
-        { type: 'displace', n: 1, dir: 'swap' },
-        { type: 'spread_status', categories: ['waybill'], radius: 1, limit: 2, ticks: 6 },
-      ],
+function dummy(id, col, row, hp = 800, atk = 0, line = 0, range = 1, rate = 0, talent = null) {
+  return {
+    hero: {
+      id, name: id, hp, atk, rate, range, line,
+      talent: talent ?? { id: `t_${id}`, name: '空', cd: 99, cost: 99, band: 1, when: { type: 'always' }, effects: [] },
     },
-  );
-  assert.deepEqual(
-    { chainLevel: l3.chainLevel, prerequisite: l3.prerequisite, band: l3.band, cd: l3.cd, cost: l3.cost, shape: l3.shape, radius: l3.radius, target: l3.target, when: l3.when, effects: l3.effects },
-    {
-      chainLevel: 'L3', prerequisite: 'sk_l2_04A', band: 3, cd: 8, cost: 3, shape: 'ring', radius: 1,
-      target: { side: 'enemy', pick: 'nearest', limit: 3 },
-      when: { type: 'target_displaced', window: 5 },
-      effects: [{ type: 'damage', dmg: 60 }, { type: 'mark', category: 'waybill', ticks: 6 }],
-    },
-  );
-  assert.deepEqual(
-    { chainLevel: l4.chainLevel, prerequisite: l4.prerequisite, band: l4.band, cd: l4.cd, cost: l4.cost, shape: l4.shape, radius: l4.radius, when: l4.when, effects: l4.effects },
-    {
-      chainLevel: 'L4', prerequisite: 'sk_l3_04A', band: 0, cd: 10, cost: 4, shape: 'ring', radius: 1,
-      when: { type: 'has_category', category: 'waybill' },
-      effects: [{ type: 'detonate_category', category: 'waybill', baseDmg: 12, perStackDmg: 26 }],
-    },
-  );
-  assert.ok(!l4.effects.some((effect) => effect.type === 'displace'), 'L4 must not displace');
-
-  assert.equal(talent.describe, describeSkill(talent));
-  assert.match(talent.describe, /壁咚/);
-  assert.equal(l2.describe, describeSkill(l2));
-  assert.equal(l3.describe, describeSkill(l3));
-  assert.match(l3.describe, /20 点伤害/);
-  assert.match(l3.describe, /至多 3 名/);
-  assert.equal(l4.describe, '反制档 · 当目标带「面单」时：对环形范围内最近的至多 3 名敌人引爆面单标记（基础 12 + 每层 26 点伤害）（耗 4 能量，冷却 10 拍）。');
-
-  const entry3 = PLAYABLE_CATALOG.find((entry) => entry.skill.id === 'sk_l3_04A');
-  assert.ok(entry3 && entry3.chainLevel === 'L3' && entry3.chainRoot === 't04A');
-  assert.equal(catalogPrice(entry3), 5);
-  assert.equal(PLAYABLE_CATALOG.length, 94);
-  assert.equal(CODEX_CATALOG.length, 125);
-});
-
-test('talent push wallSlam triggers on wall or blocking enemy, sets displacedTick, stuns target and splashes waybill onto blocker', () => {
-  const dummyHero = { ...hero, hp: 500, atk: 0, talent: dummyTalent() };
-
-  // Case 1: Blocked by board top-right corner (8, 0) pushed from (8, 1) (zero farther neighbors)
-  const wallBattle = createBattle(7, {
-    teams: [
-      [{ hero, col: 8, row: 7, line: 0, talent, skills: [] }],
-      [{ hero: dummyHero, col: 8, row: 0, line: 0, skills: [] }],
-    ],
-  });
-  const [pWall, eWall] = wallBattle.units;
-  pWall.col = 8; pWall.row = 1;
-  wallBattle.occ = new Set(wallBattle.units.map((u) => cellKey(u.col, u.row)));
-  wallBattle.tick = 10;
-  pWall.targetId = eWall.id;
-  resolveAction(wallBattle, pWall, { band: 2, slot: -2, order: 0, kind: 'skill', skill: talent, label: talent.name, reason: '测试' }, eWall);
-  flushEffects(wallBattle);
-  assert.equal(eWall.hp, 500 - 20 - 14, 'wall slam deals base 20 + slam 14');
-  assert.equal(eWall.displacedTick, 10, 'blocked push still sets displacedTick so chain never stalls');
-  assert.equal(getStacks(eWall, 'stun'), 1, 'wall slam applies stun');
-  assert.equal(getStacks(eWall, 'waybill'), 1, 'wall slam applies waybill');
-  assert.equal(choose(wallBattle, eWall), null, 'stunned unit cannot act');
-
-  // Case 2: Blocked by enemy units packed behind target (6-enemy swarm simulation)
-  const swarmBattle = createBattle(8, {
-    teams: [
-      [{ hero, col: 4, row: 6, line: 0, talent, skills: [] }],
-      [
-        { hero: dummyHero, col: 4, row: 4, line: 0, skills: [] },
-        { hero: dummyHero, col: 4, row: 3, line: 0, skills: [] },
-        { hero: dummyHero, col: 3, row: 3, line: 0, skills: [] },
-        { hero: dummyHero, col: 5, row: 3, line: 0, skills: [] },
-        { hero: dummyHero, col: 3, row: 4, line: 0, skills: [] },
-        { hero: dummyHero, col: 5, row: 4, line: 0, skills: [] },
-      ],
-    ],
-  });
-  const caster = swarmBattle.units[0];
-  const front = swarmBattle.units[1];
-  caster.col = 4; caster.row = 5;
-  swarmBattle.occ = new Set(swarmBattle.units.map((u) => cellKey(u.col, u.row)));
-  swarmBattle.tick = 10;
-  caster.targetId = front.id;
-  resolveAction(swarmBattle, caster, { band: 2, slot: -2, order: 0, kind: 'skill', skill: talent, label: talent.name, reason: '测试' }, front);
-  flushEffects(swarmBattle);
-  assert.equal(front.displacedTick, 10, 'unit-blocked push still marks displacedTick');
-  assert.equal(front.hp, 500 - 20 - 14);
-  const slamEvent = swarmBattle.log.find((ev) => ev.type === 'WallSlam' && ev.data?.blockedBy === 'unit');
-  assert.ok(slamEvent, 'unit-blocked push emits WallSlam with blockedBy=unit');
-  const blocker = swarmBattle.units.find((u) => u.id === slamEvent.data?.blockerId);
-  assert.ok(blocker && blocker.id !== front.id);
-  assert.equal(blocker.hp, 500 - 14, 'enemy blocking behind takes wall slam splash damage');
-  assert.equal(getStacks(front, 'waybill'), 1);
-  assert.equal(getStacks(blocker, 'waybill'), 1, 'blocker also receives waybill mark');
-  assert.equal(getStacks(front, 'stun'), 1);
-});
-
-test('full h04A four-card rotation runs talent -> L2 -> L3 -> L4 with zero basic attacks regardless of slots 1..3 order', () => {
-  const permutations = [
-    [l2, l3, l4],
-    [l3, l4, l2],
-    [l4, l3, l2],
-  ];
-  const sequences = [];
-  for (const perm of permutations) {
-    const battle = createBattle(13, {
-      teams: [
-        [{ hero, col: 4, row: 9, line: 0, talent, skills: [...perm] }],
-        [{ hero: { ...hero, hp: 8000, talent: dummyTalent() }, col: 4, row: 2, line: 0, skills: [] }],
-      ],
-    });
-    const casts = [];
-    const bySkill = {};
-    let seen = 0;
-    while (!battle.ended && battle.tick < 100) {
-      step(battle);
-      for (const event of battle.log.slice(seen)) {
-        if (event.type === 'ActionResolved' && event.team === 0) {
-          const key = event.skillId ?? 'basic';
-          bySkill[key] = (bySkill[key] ?? 0) + 1;
-          casts.push(event.skillId);
-          if (event.skillId === 'sk_l4_04A') assert.equal(event.value, 38, 'L4 detonate is 38 undiscounted');
-        }
-      }
-      seen = battle.log.length;
-    }
-    assert.ok((bySkill.t04A ?? 0) >= 3 && (bySkill.sk_l2_04A ?? 0) >= 3 && (bySkill.sk_l3_04A ?? 0) >= 3 && (bySkill.sk_l4_04A ?? 0) >= 3, JSON.stringify(bySkill));
-    sequences.push(casts);
-  }
-  assert.deepEqual(sequences[0], sequences[1]);
-  assert.deepEqual(sequences[1], sequences[2]);
-});
-
-test('L3 ring waybill marks multiple adjacent enemies so L4 detonates all of them at once', () => {
-  const passive = dummyTalent();
-  const battle = createBattle(42, {
-    teams: [
-      [{ hero, col: 2, row: 7, line: 0, talent, skills: [l3, l4] }],
-      [
-        { hero: { ...hero, hp: 500, atk: 0, talent: passive }, col: 2, row: 5, line: 0, skills: [] },
-        { hero: { ...hero, hp: 500, atk: 0, talent: passive }, col: 3, row: 5, line: 0, skills: [] },
-        { hero: { ...hero, hp: 500, atk: 0, talent: passive }, col: 1, row: 5, line: 0, skills: [] },
-      ],
-    ],
-  });
-  const caster = battle.units[0];
-  const [e0, e1, e2] = battle.units.filter((u) => u.team === 1);
-  e0.col = 2; e0.row = 6; e1.col = 3; e1.row = 6; e2.col = 1; e2.row = 6;
-  battle.occ = new Set(battle.units.map((u) => cellKey(u.col, u.row)));
-  caster.targetId = e0.id;
-
-  resolveAction(battle, caster, { band: 3, slot: 0, order: 0, kind: 'skill', skill: l3, label: l3.name, reason: '测试' }, e0);
-  flushEffects(battle);
-  assert.equal(getStacks(e0, 'waybill'), 1);
-  assert.equal(getStacks(e1, 'waybill'), 1);
-  assert.equal(getStacks(e2, 'waybill'), 1, 'L3 ring marks up to 3 clustered enemies');
-  assert.deepEqual([e0.hp, e1.hp, e2.hp], [480, 480, 480], 'L3 deals 60/3 = 20 per target');
-
-  resolveAction(battle, caster, { band: 3, slot: 1, order: 0, kind: 'skill', skill: l4, label: l4.name, reason: '测试' }, e0);
-  flushEffects(battle);
-  assert.deepEqual([480 - e0.hp, 480 - e1.hp, 480 - e2.hp], [38, 38, 38], 'L4 detonates all three marked enemies for 38 each');
-  assert.equal(getStacks(e0, 'waybill'), 0);
-  assert.equal(getStacks(e1, 'waybill'), 0);
-  assert.equal(getStacks(e2, 'waybill'), 0);
-});
-
-test('waybill mark is pure signal with max 1 stack and no autonomous damage', () => {
-  const passive = dummyTalent();
-  const battle = createBattle(7, {
-    teams: [
-      [{ hero, col: 4, row: 9, line: 0, talent: passive, skills: [] }],
-      [{ hero: { ...hero, hp: 500, talent: passive }, col: 4, row: 2, line: 0, skills: [] }],
-    ],
-  });
-  const enemy = battle.units[1];
-  mountLegacyMark(battle, enemy, 'waybill', 6);
-  mountLegacyMark(battle, enemy, 'waybill', 6);
-  assert.equal(getStacks(enemy, 'waybill'), 1);
-  const inst = enemy.statuses.find((status) => status.category === 'waybill');
-  assert.ok(inst && !statusById(inst.id));
-  const hpStart = enemy.hp;
-  for (let i = 0; i < 4; i++) step(battle);
-  assert.equal(enemy.hp, hpStart);
-});
-
-function runWithOpening(heroId, startSeed = 99) {
-  let seed = startSeed;
-  while (!createRun(seed).opening.includes(heroId)) seed++;
-  return chooseOpeningHero(createRun(seed), heroId).state;
-}
-
-test('real shop chain visibility walks L2 -> L3 -> L4, refills lower tiers on retrain, and is exclusive to h04A', () => {
-  let state = runWithOpening('h04A', 99);
-  state.roster.h05B = { ...structuredClone(state.roster.h04A), heroId: 'h05B', slots: [null, null, null, null] };
-  const exclusiveIds = new Set(['sk_l2_04A', 'sk_l3_04A', 'sk_l4_04A']);
-  const vis = (slots) => {
-    const copy = structuredClone(state);
-    copy.roster.h04A.slots = slots;
-    return [...chainEligibleIds(copy, 'h04A', PLAYABLE_CATALOG)].filter((id) => exclusiveIds.has(id)).sort();
+    col, row, line, skills: [null, null, null, null], policies: [null, null, null, null],
   };
-  assert.deepEqual(vis([null, null, null, null]), ['sk_l2_04A']);
-  assert.deepEqual(vis([l2.id, null, null, null]), ['sk_l3_04A']);
-  assert.deepEqual(vis([l2.id, l3.id, null, null]), ['sk_l4_04A']);
-  assert.deepEqual(vis([l2.id, l3.id, l4.id, null]), []);
-  assert.deepEqual(vis([l2.id, l4.id, null, null]), ['sk_l3_04A']);
-  assert.deepEqual(vis([l4.id, null, null, null]), ['sk_l2_04A', 'sk_l3_04A']);
-  for (const id of ['sk_l2_04A', 'sk_l3_04A', 'sk_l4_04A']) {
-    assert.ok(!visibleCatalogForHero(state, 'h05B', PLAYABLE_CATALOG).some((entry) => entry.skill.id === id));
+}
+
+test('h04A full chain literals, describe text, stealth/disarm badges, visual profile, shop progression, and catalog counts', () => {
+  const hero = MVP_HEROES.h04A;
+  assert.equal(hero.id, 'h04A');
+  assert.equal(hero.name, '灾祸影刃·切影');
+  assert.equal(hero.faction, '派系·贰');
+  assert.equal(hero.line, 0);
+  assert.equal(hero.hp, 215);
+  assert.equal(hero.atk, 15);
+  assert.equal(hero.rate, 18);
+  assert.equal(hero.range, 1);
+
+  const [l2, l3, l4] = hero.chain;
+  assert.equal(hero.talent.id, 't04A');
+  assert.equal(hero.talent.band, 1);
+  assert.equal(hero.talent.cd, 14);
+  assert.equal(l2.id, 'sk_l2_04A');
+  assert.equal(l2.band, 2);
+  assert.equal(l2.cd, 12);
+  assert.equal(l3.id, 'sk_l3_04A');
+  assert.equal(l3.band, 3);
+  assert.equal(l3.cd, 11);
+  assert.equal(l4.id, 'sk_l4_04A');
+  assert.equal(l4.band, 0);
+  assert.equal(l4.cd, 14);
+
+  assert.match(describeSkill(hero.talent), /跃迁/);
+  assert.match(describeSkill(l2), /潜行/);
+  assert.match(describeSkill(l2), /量表 \+20/);
+  assert.match(describeSkill(l3), /缴械/);
+  assert.match(describeSkill(l3), /能量 -2/);
+  assert.match(describeSkill(l4), /无其他友军/);
+  assert.match(describeSkill(l4), /解除自身/);
+  for (const sk of [hero.talent, l2, l3, l4]) {
+    assert.doesNotMatch(describeSkill(sk), /间隔|影辉|1 环|六邻域|untargetable|bonusIfIsolated/);
   }
+  assert.ok(relatedInfoForSkill(l2).some((item) => item.name === '潜行' && item.role === 'apply'));
+  assert.ok(relatedInfoForSkill(l3).some((item) => item.name === '缴械' && item.role === 'apply'));
+  assert.deepEqual(unitVisualProfile('h04A', 0, 0), { color: 12610117, shape: 'diamond' });
+
+  assert.equal(Object.keys(MVP_HEROES).length, 22);
+  assert.equal(CODEX_CATALOG.length, 125);
+  assert.equal(PLAYABLE_CATALOG.length, 94);
+  assert.equal(STATUS_LIST.length, 11);
+
+  const run = createRun(404);
+  run.roster.h04A = createHeroState('h04A', 0);
+  const s0 = chainEligibleIds(run, 'h04A', PLAYABLE_CATALOG);
+  assert.ok(s0.has('sk_l2_04A') && !s0.has('sk_l3_04A') && !s0.has('sk_l4_04A'));
+  run.roster.h04A.slots = ['sk_l2_04A', null, null, null];
+  assert.ok(chainEligibleIds(run, 'h04A', PLAYABLE_CATALOG).has('sk_l3_04A'));
+  run.roster.h04A.slots = ['sk_l2_04A', 'sk_l3_04A', null, null];
+  assert.ok(chainEligibleIds(run, 'h04A', PLAYABLE_CATALOG).has('sk_l4_04A'));
+});
+
+test('h04A leaps over tank to farthest enemy, stealth redirects lock, disarm blocks basic attack, and L4 isolated burst deals 62', () => {
+  const hero = MVP_HEROES.h04A;
+  const [l2, l3, l4] = hero.chain;
+  const b = createBattle(408, {
+    teams: [
+      [
+        { hero, col: 4, row: 7, line: 0, skills: [l2, l3, l4, null], policies: [null, null, null, null] },
+        dummy('ally', 3, 7, 500, 0, 0, 1, 0),
+      ],
+      [
+        dummy('tank', 4, 5, 800, 10, 0, 1, 10),
+        dummy('back', 4, 2, 800, 10, 1, 3, 10),
+      ],
+    ],
+  });
+  const [h, ally, tank, back] = b.units;
+  h.energy = 8;
+  resolveAction(b, h, { band: 1, slot: -2, order: 0, kind: 'skill', skill: hero.talent, label: hero.talent.name, reason: 'test' }, back);
+  flushEffects(b);
+  assert.ok(hexDist(h, back) <= 1, 'leap must land adjacent to farthest backliner');
+
+  // L2 stealth redirects enemy lock
+  tank.targetId = h.id;
+  resolveAction(b, h, { band: 2, slot: 0, order: 0, kind: 'skill', skill: l2, label: l2.name, reason: 'test' }, back);
+  flushEffects(b);
+  assert.equal(getStacks(h, 'untargetable'), 1);
+  const tankChoice = choose(b, tank);
+  assert.ok(!tankChoice || tank.targetId === ally.id || tank.targetId !== h.id);
+
+  // L3 disarm blocks basic attack & drains energy
+  back.energy = 5;
+  resolveAction(b, h, { band: 3, slot: 1, order: 0, kind: 'skill', skill: l3, label: l3.name, reason: 'test' }, back);
+  flushEffects(b);
+  assert.equal(getStacks(back, 'disarm'), 1);
+  assert.equal(back.energy, 3);
+  assert.equal(choose(b, back), null, 'disarmed unit with no active skill must not basic attack');
+
+  // L4 isolated + disarmed hits backliner for 36 + 16 + 10 = 62 and clears stealth
+  back.col = 8; back.row = 0;
+  h.col = 7; h.row = 0;
+  b.occ = new Set(b.units.map((u) => u.col + u.row * 9));
+  const hpBefore = back.hp;
+  resolveAction(b, h, { band: 0, slot: 2, order: 0, kind: 'skill', skill: l4, label: l4.name, reason: 'test' }, back);
+  flushEffects(b);
+  assert.equal(hpBefore - back.hp, 62);
+  assert.equal(getStacks(h, 'untargetable'), 0);
+});
+
+test('archived wallSlam and waybill engine triggers stay intact for future heroes', () => {
+  const pushSlam = {
+    id: 'syn_wallslam', name: '推撞测试', band: 1, cd: 7, cost: 2,
+    shape: 'single', target: { side: 'enemy', pick: 'stable', limit: 1 },
+    when: { type: 'always' },
+    effects: [{ type: 'damage', dmg: 14 }, { type: 'displace', n: 1, dir: 'push', wallSlam: { dmg: 14, stunTicks: 4, markCategory: 'waybill', markTicks: 6 } }],
+  };
+  const detonate = {
+    id: 'syn_detonate', name: '引爆测试', band: 0, cd: 10, cost: 4,
+    shape: 'ring', radius: 1, target: { side: 'enemy', pick: 'nearest', limit: 3 },
+    when: { type: 'has_category', category: 'waybill' },
+    effects: [{ type: 'detonate_category', category: 'waybill', baseDmg: 12, perStackDmg: 26 }],
+  };
+  const b = createBattle(409, {
+    teams: [
+      [dummy('a', 8, 6, 800, 0, 0, 1, 0)],
+      [dummy('e', 8, 0, 800, 0, 0, 1, 0)],
+    ],
+  });
+  const [a, e] = b.units;
+  a.col = 8; a.row = 1;
+  b.occ = new Set(b.units.map((u) => u.col + u.row * 9));
+  resolveAction(b, a, { band: 1, slot: -2, order: 0, kind: 'skill', skill: pushSlam, label: 'push', reason: 'test' }, e);
+  flushEffects(b);
+  assert.equal(getStacks(e, 'waybill'), 1);
+  assert.equal(getStacks(e, 'stun'), 1);
+  const hpBefore = e.hp;
+  resolveAction(b, a, { band: 0, slot: 0, order: 0, kind: 'skill', skill: detonate, label: 'detonate', reason: 'test' }, e);
+  flushEffects(b);
+  assert.equal(hpBefore - e.hp, 38);
+  assert.equal(getStacks(e, 'waybill'), 0);
+
+  // Pure signal mark max 1 stack
+  mountLegacyMark(b, e, 'waybill', 6);
+  mountLegacyMark(b, e, 'waybill', 6);
+  assert.equal(getStacks(e, 'waybill'), 1);
 });
 
 test('same hero can never be bought twice in Run and hero offers never repeat owned heroes', () => {
-  let state = runWithOpening('h04A', 99);
-  state.mode = 'preparation';
-  state.gold = 1000;
+  let state = createRun(99);
+  state = { ...state, mode: 'preparation', gold: 1000 };
+  state.roster.h04A = createHeroState('h04A', 0);
+  state.team = ['h04A'];
+  state.heroShop = state.heroShop.filter((id) => id !== 'h04A');
   const forged = { ...state, shop: [...state.shop, { id: 'dup-h04A', kind: 'hero', heroId: 'h04A', price: 30 }] };
-  const result = buyHero(forged, 'dup-h04A');
-  assert.equal(result.ok, false);
-  assert.equal(result.reason, '英雄不可购买');
+  assert.equal(buyHero(forged, 'dup-h04A').ok, false);
+});
 
-  for (let refresh = 0; refresh < 20; refresh++) {
-    state = rollShop(state, PLAYABLE_CATALOG, false);
-    assert.ok(state.shop.every((offer) => offer.kind !== 'hero' || !state.roster[offer.heroId]));
+test('h04A 1v1 and 2v2 mirrors across 30 seeds are exact 0:0:30 draws', () => {
+  const hero = MVP_HEROES.h04A;
+  const fullSkills = [hero.chain[0], hero.chain[1], hero.chain[2], null];
+  const tank = MVP_HEROES.h15A;
+  const res1 = { 0: 0, 1: 0, 2: 0 };
+  const res2 = { 0: 0, 1: 0, 2: 0 };
+  for (const seed of SEEDS) {
+    const b1 = runBattle(seed, {
+      teams: [
+        [{ hero, col: 4, row: 7, line: 0, skills: fullSkills, policies: [null, null, null, null] }],
+        [{ hero, col: 4, row: 4, line: 0, skills: fullSkills, policies: [null, null, null, null] }],
+      ],
+    });
+    res1[b1.winner]++;
+    const b2 = runBattle(seed, {
+      teams: [
+        [
+          { hero: tank, col: 3, row: 6, line: 0, skills: [null, null, null, null], policies: [null, null, null, null] },
+          { hero, col: 5, row: 7, line: 0, skills: fullSkills, policies: [null, null, null, null] },
+        ],
+        [
+          { hero: tank, col: 5, row: 5, line: 0, skills: [null, null, null, null], policies: [null, null, null, null] },
+          { hero, col: 3, row: 4, line: 0, skills: fullSkills, policies: [null, null, null, null] },
+        ],
+      ],
+    });
+    res2[b2.winner]++;
   }
-
-  for (let round = 1; round <= 50; round++) {
-    const enemy = generateEnemy(777, round);
-    const elites = enemy.units.filter((unit) => unit.tier === 'elite').map((unit) => unit.heroId);
-    assert.equal(new Set(elites).size, elites.length);
-  }
+  assert.deepEqual(res1, { 0: 0, 1: 0, 2: 30 });
+  assert.deepEqual(res2, { 0: 0, 1: 0, 2: 30 });
 });

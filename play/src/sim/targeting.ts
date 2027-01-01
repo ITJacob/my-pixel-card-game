@@ -35,9 +35,9 @@ export function countUnitBuffs(unit: Unit, useSnapshot = false): number {
   return (hasShield ? 1 : 0) + categories.size;
 }
 
-export function effectiveSkillForBranch(skill: SkillDef, branch?: Pick<PolicyBranch, 'target' | 'shape' | 'radius' | 'length' | 'effects'>): SkillDef {
+export function effectiveSkillForBranch(skill: SkillDef, branch?: Pick<PolicyBranch, 'target' | 'shape' | 'radius' | 'length' | 'effects' | 'resetCadence'>): SkillDef {
   if (!branch) return skill;
-  if (!branch.target && !branch.shape && branch.radius === undefined && branch.length === undefined && !branch.effects) {
+  if (!branch.target && !branch.shape && branch.radius === undefined && branch.length === undefined && !branch.effects && branch.resetCadence === undefined) {
     return skill;
   }
   return {
@@ -47,6 +47,7 @@ export function effectiveSkillForBranch(skill: SkillDef, branch?: Pick<PolicyBra
     radius: branch.radius !== undefined ? branch.radius : skill.radius,
     length: branch.length !== undefined ? branch.length : skill.length,
     effects: branch.effects ?? skill.effects,
+    resetCadence: branch.resetCadence !== undefined ? branch.resetCadence : skill.resetCadence,
   };
 }
 

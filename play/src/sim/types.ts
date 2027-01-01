@@ -52,7 +52,8 @@ export interface BatchSpec {
 export type EffectType = 'damage' | 'displace' | 'hex_zone' | 'mark' | 'mount_status'
   | 'gauge_shift' | 'heal' | 'reflect_dmg' | 'detonate_category' | 'shield'
   | 'spread_status' | 'amplify_stacks' | 'self_damage' | 'cadence_shift' | 'leap'
-  | 'cleanse' | 'strip' | 'summon' | 'detonate_summon' | 'settle_bank' | 'switch_stance';
+  | 'cleanse' | 'strip' | 'summon' | 'detonate_summon' | 'settle_bank' | 'switch_stance'
+  | 'steal_buff' | 'transfer_debuff' | 'steal_gauge' | 'steal_atk';
 
 export interface ShieldOnBreak {
   dmg: number;
@@ -125,6 +126,13 @@ export interface Effect {
   stance?: 'fury' | 'calm';
   perAllyCategory?: { category: string; bonus: number };
   onlyIfSelfHpBelowPct?: number;
+  pct?: number;
+  minAmount?: number;
+  maxAmount?: number;
+  cap?: number;
+  fallbackCategory?: string;
+  fallbackTicks?: number;
+  stealShield?: boolean;
 }
 
 export type SubPhase = 'dawn' | 'morning' | 'noon' | 'dusk' | 'evening' | 'midnight';
@@ -176,6 +184,7 @@ export interface PolicyBranch {
   radius?: number;
   length?: number;
   effects?: Effect[];
+  resetCadence?: boolean;
 }
 
 export interface Policy {
@@ -363,6 +372,7 @@ export interface Unit {
   lastSkillCastTick: number;
   statuses: StatusInstance[];
   shields: Array<{ amount: number; remain: number; onBreak?: ShieldOnBreak }>;
+  atkMods: Array<{ amount: number; remain: number }>;
   casting: number;
   intent: Intent;
   moveDest: Cell | null;

@@ -147,10 +147,10 @@ test('t12A builds wall behind target, skips occupied/out-of-bounds hexes, blocks
   const movedUnit = blockerBattle.units[0];
   assert.ok(!activeWallKeys(blockerBattle).has(cellKey(movedUnit.col, movedUnit.row)), 'unit must not step onto wall hex');
 
-  // h08A leap can jump over wall without landing on a wall hex
+  // h04A leap can jump over wall without landing on a wall hex
   const leapBattle = createBattle(1204, {
     teams: [
-      [{ hero: MVP_HEROES.h08A, col: 4, row: 6, line: 0, skills: [null, null, null, null], policies: [null, null, null, null] }],
+      [{ hero: MVP_HEROES.h04A, col: 4, row: 6, line: 0, skills: [null, null, null, null], policies: [null, null, null, null] }],
       [dummy('e_back', 4, 2, 500, 0, 0, 1, 0)],
     ],
   });
@@ -160,25 +160,29 @@ test('t12A builds wall behind target, skips occupied/out-of-bounds hexes, blocks
   });
   leapBattle.tick = 1;
   const [ass, targetBack] = leapBattle.units;
-  resolveAction(leapBattle, ass, { band: 1, slot: -2, order: 0, kind: 'skill', skill: MVP_HEROES.h08A.talent, label: '影步切入', reason: 'test' }, targetBack);
+  resolveAction(leapBattle, ass, { band: 1, slot: -2, order: 0, kind: 'skill', skill: MVP_HEROES.h04A.talent, label: '影步切入', reason: 'test' }, targetBack);
   flushEffects(leapBattle);
   assert.ok(hexDist(ass, targetBack) <= 1, 'leap must cross over the wall to reach target');
   assert.ok(!activeWallKeys(leapBattle).has(cellKey(ass.col, ass.row)), 'leap must not land on wall hex');
 });
 
-test('wall triggers WallSlam for both h12A L3 and cross-hero h04A talent', () => {
+test('wall triggers WallSlam for both h12A L3 and cross-hero push wallSlam skill', () => {
   const h12 = MVP_HEROES.h12A;
-  const h04 = MVP_HEROES.h04A;
+  const slamSkill = {
+    id: 'syn_cross_slam', name: '重撞投递', band: 1, cd: 7, cost: 2,
+    shape: 'single', target: { side: 'enemy', pick: 'stable', limit: 1 },
+    when: { type: 'always' },
+    effects: [{ type: 'damage', dmg: 20 }, { type: 'displace', n: 1, dir: 'push', wallSlam: { dmg: 14, stunTicks: 4, markCategory: 'waybill', markTicks: 6 } }],
+  };
   const b = createBattle(1205, {
     teams: [
       [
         { hero: h12, col: 4, row: 6, line: 0, skills: [h12.chain[0], h12.chain[1], h12.chain[2], null], policies: [null, null, null, null] },
-        { hero: h04, col: 3, row: 6, line: 0, skills: [null, null, null, null], policies: [null, null, null, null] },
       ],
       [dummy('e0', 4, 5, 1000, 0, 0, 1, 0)],
     ],
   });
-  const [u12, u04, e] = b.units;
+  const [u12, e] = b.units;
   // Build real behind_target wall from (4,6) -> (4,5): (3,4), (4,4), (3,5)
   b.zones.push({
     cells: new Set([cellKey(3, 4), cellKey(4, 4), cellKey(3, 5)]),
@@ -193,10 +197,10 @@ test('wall triggers WallSlam for both h12A L3 and cross-hero h04A talent', () =>
   assert.ok(getStacks(e, 'stun') >= 1, 'L3 wall slam must stun');
   assert.ok(b.log.some((ev) => ev.type === 'WallSlam' && ev.data?.blockedBy === 'wall'));
 
-  // Cross-hero: h04A standing behind h12A's push line slams e into h12A's wall -> waybill + stun
+  // Cross-hero: ally push slams e into h12A's wall -> waybill + stun
   const bCross = createBattle(1207, {
     teams: [
-      [{ hero: h04, col: 4, row: 6, line: 0, skills: [null, null, null, null], policies: [null, null, null, null] }],
+      [{ hero: MVP_HEROES.h04A, col: 4, row: 6, line: 0, skills: [null, null, null, null], policies: [null, null, null, null] }],
       [dummy('e0', 4, 5, 1000, 0, 0, 1, 0)],
     ],
   });
@@ -205,13 +209,13 @@ test('wall triggers WallSlam for both h12A L3 and cross-hero h04A talent', () =>
     remain: 12, team: 0, kind: 'wall', tick: 0, used: false,
   });
   bCross.tick = 1;
-  const [u04c, ec] = bCross.units;
+  const [uSlam, ec] = bCross.units;
   const hpBefore2 = ec.hp;
-  resolveAction(bCross, u04c, { band: 2, slot: -2, order: 0, kind: 'skill', skill: h04.talent, label: '重撞投递', reason: 'test' }, ec);
+  resolveAction(bCross, uSlam, { band: 2, slot: -2, order: 0, kind: 'skill', skill: slamSkill, label: '重撞投递', reason: 'test' }, ec);
   flushEffects(bCross);
-  assert.ok(bCross.log.some((ev) => ev.type === 'WallSlam' && ev.data?.blockedBy === 'wall'), 'h04A must slam into h12A wall');
-  assert.ok(hpBefore2 - ec.hp > 18, 'cross-hero h04A slam into h12A wall must deal bonus slam damage');
-  assert.ok(getStacks(ec, 'waybill') >= 1, 'h04A wall slam must apply waybill');
+  assert.ok(bCross.log.some((ev) => ev.type === 'WallSlam' && ev.data?.blockedBy === 'wall'), 'cross-hero must slam into h12A wall');
+  assert.ok(hpBefore2 - ec.hp > 18, 'cross-hero slam into h12A wall must deal bonus slam damage');
+  assert.ok(getStacks(ec, 'waybill') >= 1, 'wall slam must apply waybill');
 });
 
 test('guard reduces direct and pierceShield damage by 25%, ignores reflect, and is strippable by h07A L3', () => {
