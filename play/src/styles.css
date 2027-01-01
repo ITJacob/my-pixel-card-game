@@ -475,16 +475,19 @@ h1, h2, h3, p { margin-top: 0; }
 .shop-head .refresh-shop-btn { margin-left: auto; white-space: nowrap; }
 .skill-shop-count { font-size: .72rem; white-space: nowrap; }
 .refresh-shop-btn { font-size: .78rem; padding: .28rem .56rem; background: #ead9b9; font-weight: 700; }
-.skill-shop-tab { overflow: hidden; }
+.skill-shop-tab { overflow-y: auto; overflow-x: hidden; }
 .skill-offer-grid {
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  align-content: stretch;
+  grid-auto-rows: minmax(104px, auto);
+  align-content: start;
   align-items: stretch;
   gap: .42rem;
+}
+.skill-offer-grid > .skill-offer:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 .skill-offer {
   min-height: 0;
@@ -1709,8 +1712,11 @@ h1, h2, h3, p { margin-top: 0; }
 .game-window-skill-shop .skill-offer-grid {
   flex: 1 1 auto;
   min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(104px, auto);
+  align-content: start;
   gap: .36rem;
 }
 .game-window-skill-shop .skill-offer {

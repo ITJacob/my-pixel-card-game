@@ -149,7 +149,7 @@ test('choose_enemy opening flow, prep switching and high-risk bonus gold settlem
 
   const lossSettled = settleBattle(chosen.state, { winner: 1, tick: 90, reason: 'clear', signature: 's2' });
   assert.equal(lossSettled.lastSettlement.bonusGold, 0);
-  assert.equal(lossSettled.gold, goldBefore + 1);
+  assert.equal(lossSettled.gold, goldBefore + 2 + 1);
   const retryPrep = advanceAfterSettlement(lossSettled);
   assert.equal(retryPrep.round, chosen.state.round, 'failed battle retries the same round');
   assert.equal(retryPrep.enemy.id, chosen.state.enemy.id, 'failed battle keeps current encounter');

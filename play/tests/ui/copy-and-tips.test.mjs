@@ -124,5 +124,8 @@ test('native browser alert/confirm are replaced by styled game dialog and detail
   assert.ok(!css.includes('.card-inline-summary'), 'shop/loadout cards must not render overflowing inline summary paragraphs');
   assert.ok(css.includes('.game-dialog-backdrop') && css.includes('.game-dialog-confirm.is-danger'));
   assert.ok(css.includes('pointer-events: none !important'), 'tip popover must not intercept button clicks');
-  assert.ok(css.includes('grid-template-rows: repeat(2, minmax(0, 1fr))'), 'shop grid must allocate equal non-overlapping 2x2 cells');
+  assert.ok(
+    css.includes('grid-auto-rows: minmax(104px, auto)') && css.includes('.skill-offer:last-child:nth-child(odd)'),
+    'shop grid must allocate balanced non-overlapping rows for 5 offers',
+  );
 });

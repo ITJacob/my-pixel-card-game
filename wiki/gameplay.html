@@ -78,9 +78,9 @@
         <caption>战役循环五步（每步的定稿规则与出处）</caption>
         <thead><tr><th scope="col">步骤</th><th scope="col">发生什么</th><th scope="col">定稿数值与出处</th></tr></thead>
         <tbody>
-          <tr><th scope="row">① 开局</th><td>随机三选一<strong>免费</strong>选 1 名英雄并自带 <strong>10 金</strong>启动资金，随即进入<strong>第 1 轮首战对手二选一</strong>（常规 / 高危 +2 金），选完直接开打。</td><td>免费 · 启动 10 金 · 生命 10 <cite class="source">ddd/07 §一</cite></td></tr>
+          <tr><th scope="row">① 开局</th><td>随机三选一<strong>免费</strong>选 1 名英雄并自带 <strong>12 金</strong>启动资金，随即进入<strong>第 1 轮首战对手二选一</strong>（常规 / 高危 +2 金），选完直接开打。</td><td>免费 · 启动 12 金 · 生命 10 <cite class="source">ddd/07 §一</cite></td></tr>
           <tr><th scope="row">② 对局</th><td>编队冻结后纯观战，零决策输入。</td><td><a href="glossary.html#battle">对局</a>内不接输入 <cite class="source">ddd/01 §一</cite></td></tr>
-          <tr><th scope="row">③ 结算</th><td>胜 +3 金、败 +0 金；高危与中段 Boss 胜利另加赏金（+2 / +3 / +4 金）。连胜败对称（首场 +0，第 2 场起每层 +1、截断 3 层）；按 <span class="mono">floor(金币×0.1)</span> 算利息（上限 5）；败则生命 −1。</td><td>基础 3/0 · 截断 3 层 · 利息上限 5 <cite class="source">ddd/07 §五</cite></td></tr>
+          <tr><th scope="row">③ 结算</th><td>胜 +3 金、败 +2 金；高危与中段 Boss 胜利另加赏金（+2 / +3 / +4 金）。连胜败对称（首场 +0，第 2 场起每层 +1、截断 3 层）；按 <span class="mono">floor(金币×0.1)</span> 算利息（上限 5）；败则生命 −1。</td><td>基础 3/2 · 截断 3 层 · 利息上限 5 <cite class="source">ddd/07 §五</cite></td></tr>
           <tr><th scope="row">④ 整备</th><td>右侧内联对比敌方情报并切换「常规 / 高危」对手（Boss 轮单选），再买英雄、买技能、调站位、刷新。</td><td>情报先于购买与站位公开 <cite class="source">ddd/07 §一</cite></td></tr>
           <tr><th scope="row">⑤ 下一轮</th><td>仅<strong>胜利</strong>推进下一轮；失败或平局留在当前轮整备重战（保留对手选项，商店自动重刷 1 次）。第 10/20/30/40 轮为不重样中段 Boss（胜奖 +4 金），第 50 轮为 3 选 1 终局大 Boss。</td><td>胜进败重战 · 每 10 轮 Boss · 终局 50 轮 <cite class="source">play/src/run/campaign.ts</cite></td></tr>
         </tbody>
@@ -104,13 +104,13 @@
           <tr><th scope="row">编队</th><td>开局 1 人起步，从名册选上场 1..4 人（上限 4 人）</td><td>队伍构成、出手链长度 <cite class="source">ddd/04 §二</cite></td></tr>
           <tr><th scope="row">格位</th><td>逐单位指定六边形格的行与列</td><td>谁先被索敌、接战时序 <cite class="source">ddd/02 §二</cite></td></tr>
           <tr><th scope="row">技能装配</th><td>独立天赋槽不占装配格、不可替换；4 个装配槽每槽装一张技能，技能按各自自带的触发条件与档位自动出手，同档优先序由独立天赋与槽位 1–4 顺序决定</td><td>出手条件、档位与分支 <cite class="source">ddd/03 §一、§四</cite></td></tr>
-          <tr><th scope="row">技能升级与重练</th><td>共享店买给绑定英雄后，其 4 个装配槽（槽 1–4）自由覆盖任意旧卡（收全价、旧卡不返金），可换路重练；专属集齐后第 4 槽仍可放通用卡</td><td>装配槽恒 4 个、独立天赋槽不变；重练代价由链层价格与刷新权重平衡 <cite class="source">ddd/07 §三</cite></td></tr>
+          <tr><th scope="row">技能升级与重练</th><td>共享店买给绑定英雄后，其 4 个装配槽（槽 1–4）自由覆盖任意旧卡（自动返还旧技能 50% 金币，按净花费扣款），可换路重练；专属集齐后第 4 槽仍可放通用/派系卡</td><td>装配槽恒 4 个、独立天赋槽不变；重练代价由链层价格与刷新权重平衡 <cite class="source">ddd/07 §三</cite></td></tr>
           <tr><th scope="row">槽位序</th><td>确定同档破平顺序：天赋恒最先，装配槽按槽位号</td><td>裁决链稳定序 <cite class="source">ddd/03 §二</cite></td></tr>
           <tr><th scope="row">挑选对手</th><td>普通轮在「常规」与「高危（胜奖额外金币）」之间二选一；Boss 轮固定单选</td><td>本轮难度、敌方编制与金币收益 <cite class="source">ddd/07 §七</cite></td></tr>
         </tbody>
       </table>
     </div>
-    <p class="small">共享 4 格商店（1 金刷新）：仅在<strong>金币足够当前招募价</strong>时，每次有 35% 概率出现 1 名未拥有英雄（30/50/75 金，入名册不自动上阵）；技能绑定英雄按对去重，<strong>57 张在售</strong>（未定档按链层 2/3/5/8 金、权重 100/60/30/12），31 张商店外。详见 <a href="skills.html#slots">技能与商店</a> 与 <a href="enemies.html">敌方图鉴</a>。</p>
+    <p class="small">共享 5 格商店（1 金刷新）：仅在<strong>金币足够当前招募价</strong>时，每次有 65%（未满 4 人）/ 40%（满员后）概率出现 1 名未拥有英雄（18/32/48/60 金，入名册不自动上阵）；技能绑定英雄按对去重，<strong>94 张在售</strong>（未定档按链层 2/3/5/8 金、基础权重 100/60/30/12，专属 ×2.5 / 派系 ×1.4、第 15/25 轮高层提权，连续 3 次未见专属触发保底），31 张商店外。详见 <a href="skills.html#slots">技能与商店</a> 与 <a href="enemies.html">敌方图鉴</a>。</p>
   </section>
 
   <section id="spectate" aria-labelledby="spectate-title">

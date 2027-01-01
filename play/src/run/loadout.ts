@@ -4,7 +4,7 @@ import { COLS, ROWS } from '../sim/constants.js';
 import { isPolicyId } from '../sim/policy.js';
 import { MAX_TEAM, QUOTAS } from './config.js';
 import { catalogEntry, CODEX_CATALOG, PLAYABLE_CATALOG } from './catalog.js';
-import { visibleCatalogForHero } from './shop.js';
+import { catalogPrice, visibleCatalogForHero } from './shop.js';
 import type { CommandResult, HeroRunState, RunState, CatalogEntry } from './types.js';
 import type { Line, SkillDef } from '../sim/types.js';
 
@@ -99,6 +99,13 @@ export function swapHeroPositions(source: RunState, firstHeroId: string, secondH
   return { ok: true, state };
 }
 
+export function skillRefundPrice(skillId: string | null, catalog: CatalogEntry[] = PLAYABLE_CATALOG): number {
+  if (!skillId) return 0;
+  const entry = catalogEntry(skillId, catalog) ?? catalogEntry(skillId, CODEX_CATALOG);
+  if (!entry) return 0;
+  return Math.floor(catalogPrice(entry) / 2);
+}
+
 export interface SkillPurchaseInspection {
   ok: boolean;
   reason: string;
@@ -116,7 +123,9 @@ export function inspectSkillPurchase(source: RunState, offerId: string, targetSl
   const hero = source.roster[offer.heroId];
   if (!hero) return fail('英雄不在名册');
   if (offer.rarity && source.quotaUsed[offer.rarity] >= QUOTAS[offer.rarity]) return fail('该档购买配额已用完');
-  if (source.gold < offer.price) return fail('金币不足');
+  const refund = skillRefundPrice(hero.slots[targetSlot] ?? null, catalog);
+  const netCost = Math.max(0, offer.price - refund);
+  if (source.gold < netCost) return fail('金币不足');
   if (hero.slots.includes(entry.skill.id)) return fail('该英雄已装备此技能');
   if (!visibleCatalogForHero(source, offer.heroId, catalog).some((item) => item.skill.id === entry.skill.id)) {
     return fail('装备已变化，请刷新商店');
@@ -184,7 +193,8 @@ export function buySkill(source: RunState, offerId: string, targetSlot: number,
   if (!offer || offer.kind !== 'skill') return { ok: false, state: source, reason: '商店条目已失效' };
   const entry = catalogEntry(offer.skillId, catalog)!;
   const state = structuredClone(source);
-  state.gold -= offer.price;
+  const refund = skillRefundPrice(state.roster[offer.heroId].slots[targetSlot] ?? null, catalog);
+  state.gold = state.gold - offer.price + refund;
   state.roster[offer.heroId].slots[targetSlot] = entry.skill.id;
   state.shop = state.shop.filter((item) => item.id !== offerId);
   if (offer.rarity) state.quotaUsed[offer.rarity]++;

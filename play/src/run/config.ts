@@ -4,17 +4,19 @@ export const ROUNDS = 50;
 export const BOSS_INTERVAL = 10;
 export const isBossRound = (round: number): boolean => round > 0 && round % BOSS_INTERVAL === 0;
 export const LIFE_START = 10;
-export const START_GOLD = 10;
+export const START_GOLD = 12;
 export const MAX_TEAM = 4;
 export const MAX_ENEMY_UNITS = 6;
-export const SHOP_SLOTS = 4;
+export const SHOP_SLOTS = 5;
 export const GOLD_WIN = 3;
-export const GOLD_LOSS = 0;
+export const GOLD_LOSS = 2;
 export const STREAK_BONUS = 1;
 export const INTEREST_RATE = 0.1;
 export const INTEREST_CAP = 5;
-export const HERO_PRICES = [30, 50, 75] as const;
-export const HERO_OFFER_CHANCE_PERCENT = 35;
+export const HERO_PRICES = [18, 32, 48, 60] as const;
+export const HERO_OFFER_CHANCE_PERCENT = 40;
+export const HERO_OFFER_EARLY_CHANCE_PERCENT = 65;
+export const SHOP_SCOPE_MULTIPLIERS = { exclusive: 2.5, faction: 1.4, generic: 1.0 } as const;
 
 export function heroPrice(purchasedCount: number): number {
   const index = Math.min(Math.max(0, Math.floor(purchasedCount)), HERO_PRICES.length - 1);

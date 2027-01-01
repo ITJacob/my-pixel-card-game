@@ -2,7 +2,7 @@ import { ENEMY_SKILLS, ENEMY_UNITS, MVP_HEROES, SKILL_BY_ID } from './sim/conten
 import { COLS, ROWS } from './sim/constants.js';
 import { ownHalf } from './sim/geometry.js';
 import { isPolicyId } from './sim/policy.js';
-import { MAX_ENEMY_UNITS, MAX_TEAM, ROUNDS } from './run/config.js';
+import { MAX_ENEMY_UNITS, MAX_TEAM, ROUNDS, SHOP_SLOTS } from './run/config.js';
 import type { RunMode, RunState } from './run/types.js';
 
 export interface StorageLike {
@@ -155,7 +155,7 @@ export function isValidRunState(value: unknown): value is RunState {
     && list.length <= 4 && list.every((policy) => policy === null || isPolicyId(policy)))) return false;
   if (!isRecord(value.quotaUsed) || !isRecord(value.stats)) return false;
   if (!Array.isArray(value.heroShop) || !value.heroShop.every(isHeroId)) return false;
-  if (!Array.isArray(value.shop) || value.shop.length > 4 || !value.shop.every((offer) => {
+  if (!Array.isArray(value.shop) || value.shop.length > SHOP_SLOTS || !value.shop.every((offer) => {
     if (!isRecord(offer) || typeof offer.id !== 'string' || typeof offer.heroId !== 'string' || !isFiniteNumber(offer.price)) return false;
     if (offer.kind === 'hero') return isHeroId(offer.heroId);
     if (offer.kind === 'skill') {

@@ -12,10 +12,10 @@ import {
   type CodexStatusEntry, type CodexZoneEntry, type StatusCodexGroup,
 } from '../view/codex-meta.js';
 import {
-  CODEX_CATALOG, HERO_OFFER_CHANCE_PERCENT, HERO_PRICES, MAX_TEAM, MIN_ROUND, PITY_K, PLAYABLE_CATALOG, QUOTAS, REFRESH_COST,
+  CODEX_CATALOG, HERO_OFFER_CHANCE_PERCENT, HERO_OFFER_EARLY_CHANCE_PERCENT, HERO_PRICES, MAX_TEAM, PITY_K, PLAYABLE_CATALOG, QUOTAS, REFRESH_COST, SHOP_SLOTS,
   advanceAfterSettlement, buyHero, buySkill, catalogPrice, chainDepthProgress, chooseEnemy, chooseOpeningHero, createRun,
   heroPrice, inspectSkillPurchase, prepareBattle, refreshShop, scaledEnemySkill, setHeroActive, setHeroPosition,
-  settleBattle, skillChainInfo, swapHeroPositions, swapHeroSlots, playerUnitSetups, enemyUnitSetups,
+  settleBattle, skillChainInfo, skillRefundPrice, swapHeroPositions, swapHeroSlots, playerUnitSetups, enemyUnitSetups,
 } from '../run/index.js';
 import { describeSkill } from '../sim/describe.js';
 import type { CommandResult, EnemyIntel, RunState, ShopOffer } from '../run/types.js';
@@ -1158,6 +1158,8 @@ export class App {
     for (let slot = 0; slot < 4; slot++) {
       const check = inspectSkillPurchase(this.run, offer.id, slot);
       const occupant = heroState?.slots[slot] ?? null;
+      const refund = occupant ? skillRefundPrice(occupant) : 0;
+      const netCost = Math.max(0, offer.price - refund);
       const btn = button('', () => {
         if (!check.ok) return;
         const result = buySkill(this.run, offer.id, slot);
@@ -1168,9 +1170,14 @@ export class App {
       const left = node('span', 'modal-slot-left');
       left.append(node('span', '', `槽 ${slot + 1} · ${occupant ? skillName(occupant) : '空槽'}`));
       if (occupant) left.append(skillIdentityPills(skillById(occupant), true));
+      const rightText = check.ok
+        ? (occupant
+          ? (refund > 0 ? `覆盖 · 净花 ${netCost}金（返${refund}）` : `覆盖 · ${offer.price}金`)
+          : `装入 · ${offer.price}金`)
+        : (check.reason ?? '不可购');
       btn.append(
         left,
-        node('span', 'modal-slot-right', check.ok ? (occupant ? `覆盖 · ${offer.price}金` : `装入 · ${offer.price}金`) : (check.reason ?? '不可购')),
+        node('span', 'modal-slot-right', rightText),
       );
       slotList.append(btn);
     }
@@ -1720,13 +1727,10 @@ export class App {
 
   private shopRulesTipContent(): HTMLElement {
     const box = node('div', 'modal-section');
-    box.append(node('p', 'modal-meta-line', `每次刷新 ${REFRESH_COST} 金；金币足够时有 ${HERO_OFFER_CHANCE_PERCENT}% 概率出现 1 名未拥有英雄（至多 1 名），英雄价 ${HERO_PRICES.join('/')} 金（第 4 笔起 ${HERO_PRICES[HERO_PRICES.length - 1]} 金），下次招募 ${heroPrice(this.run.purchasedHeroes)} 金。买到进名册不自动上阵。`));
-    box.append(node('p', 'modal-meta-line', '技能绑定刷给归属英雄，按（英雄，技能）对去重：同一技能可被不同英雄同批刷出，本人已装备的不会再刷。'));
-    box.append(node('p', 'modal-meta-line', '可见链层 = 该英雄已装节点「更低层 + 直接后继」并集（没装则刷入口层）。未定档链层价 L1/L2/L3/L4 = 2/3/5/8 金，权重 100/60/30/12。'));
-    const pityText = this.run.round >= MIN_ROUND.T4
-      ? `${this.run.pityDry}/${PITY_K}`
-      : `第 ${MIN_ROUND.T4} 轮起累计（当前 ${this.run.pityDry}）`;
-    box.append(node('p', 'modal-meta-line', `保底进度 ${pityText} · 配额 T3 ${this.run.quotaUsed.T3}/${QUOTAS.T3} · T4 ${this.run.quotaUsed.T4}/${QUOTAS.T4} · T5 ${this.run.quotaUsed.T5}/${QUOTAS.T5}`));
+    box.append(node('p', 'modal-meta-line', `${SHOP_SLOTS} 槽商店，每次刷新 ${REFRESH_COST} 金；金币足够时有 ${HERO_OFFER_EARLY_CHANCE_PERCENT}%（未满 ${MAX_TEAM} 人）/ ${HERO_OFFER_CHANCE_PERCENT}%（满员后）概率出现 1 名未拥有英雄（至多 1 名），英雄价 ${HERO_PRICES.join('/')} 金（第 ${HERO_PRICES.length + 1} 笔起 ${HERO_PRICES[HERO_PRICES.length - 1]} 金），下次招募 ${heroPrice(this.run.purchasedHeroes)} 金。买到进名册不自动上阵。`));
+    box.append(node('p', 'modal-meta-line', '技能绑定刷给归属英雄，按（英雄，技能）对去重：同一技能可被不同英雄同批刷出，本人已装备的不会再刷。覆盖已有槽位自动返还旧技能 50% 金币（向下取整）。'));
+    box.append(node('p', 'modal-meta-line', '可见链层 = 该英雄已装节点「更低层 + 直接后继」并集（没装则刷入口层）。未定档链层价 L1/L2/L3/L4 = 2/3/5/8 金，基础权重 100/60/30/12（专属 ×2.5 / 派系 ×1.4，第 15/25 轮提升高层权重）。'));
+    box.append(node('p', 'modal-meta-line', `专属保底进度 ${this.run.pityDry}/${PITY_K} · 配额 T3 ${this.run.quotaUsed.T3}/${QUOTAS.T3} · T4 ${this.run.quotaUsed.T4}/${QUOTAS.T4} · T5 ${this.run.quotaUsed.T5}/${QUOTAS.T5}`));
     return box;
   }
 
@@ -1736,7 +1740,7 @@ export class App {
     const shopAvailable = this.run.mode === 'preparation';
     const head = node('div', 'panel-head shop-head');
     head.append(node('h2', '', '商店'));
-    head.append(node('span', 'tag skill-shop-count', shopAvailable ? `${offers.length}/4` : '首战后开启'));
+    head.append(node('span', 'tag skill-shop-count', shopAvailable ? `${offers.length}/${SHOP_SLOTS}` : '首战后开启'));
     head.append(helpDot(() => this.shopRulesTipContent(), '商店规则'));
     head.append(button(
       `刷新 · ${REFRESH_COST} 金`,

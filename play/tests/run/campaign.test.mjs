@@ -7,8 +7,9 @@ import {
   refreshShop, buySkill, setHeroPosition, swapHeroPositions, setPolicy, setTalentPolicy, prepareBattle, playerUnitSetups,
   settleBattle, advanceAfterSettlement, serializeRun, simulateAutoRun, benchmarkRun, autoPrepare,
   chainDepthProgress, inspectSkillPurchase, chainEligibleIds, shopSkillCandidates, visibleCatalogForHero,
-  heroPrice, HERO_OFFER_CHANCE_PERCENT, START_GOLD,
+  heroPrice, skillRefundPrice, HERO_OFFER_CHANCE_PERCENT, HERO_OFFER_EARLY_CHANCE_PERCENT, SHOP_SLOTS, START_GOLD,
 } from '../../.test-dist/run/index.js';
+import { isValidRunState } from '../../.test-dist/persistence.js';
 import { createBattle } from '../../.test-dist/sim/battle.js';
 
 function selectedRun(seed = 12345, enemyIndex = 0) {
@@ -55,18 +56,18 @@ test('opening is deterministic, free and starts with exactly one hero', () => {
   assert.equal(new Set(a.opening).size, 3);
   const chosen = chooseOpeningHero(a, a.opening[0]);
   assert.equal(chosen.ok, true);
-  assert.equal(START_GOLD, 10);
-  assert.equal(a.gold, 10, 'new run starts with 10 gold startup fund');
-  assert.equal(chosen.state.gold, 10, 'choosing opening hero is free and keeps startup gold');
+  assert.equal(START_GOLD, 12);
+  assert.equal(a.gold, 12, 'new run starts with 12 gold startup fund');
+  assert.equal(chosen.state.gold, 12, 'choosing opening hero is free and keeps startup gold');
   assert.equal(chosen.state.mode, 'choose_enemy', 'opening hero selection leads to round 1 enemy choice');
   assert.equal(chosen.state.enemyChoices.length, 2, 'round 1 offers two weak enemy options');
   const entered = chooseEnemy(chosen.state, chosen.state.enemyChoices[0].id);
   assert.equal(entered.ok, true);
   assert.equal(entered.state.mode, 'battle', 'choosing round 1 enemy enters battle directly');
   const winAfterRound1 = settleBattle(entered.state, { winner: 0, tick: 100, reason: 'clear', signature: 's-win' });
-  assert.equal(winAfterRound1.gold, 14, 'round 1 normal win: 10 startup + 3 base + 1 interest = 14');
+  assert.equal(winAfterRound1.gold, 16, 'round 1 normal win: 12 startup + 3 base + 1 interest = 16');
   const lossAfterRound1 = settleBattle(entered.state, { winner: 1, tick: 100, reason: 'clear', signature: 's-loss' });
-  assert.equal(lossAfterRound1.gold, 11, 'round 1 loss: 10 startup + 0 base + 1 interest = 11');
+  assert.equal(lossAfterRound1.gold, 15, 'round 1 loss: 12 startup + 2 base + 1 interest = 15');
   assert.equal(entered.state.team.length, 1);
   assert.equal(Object.keys(entered.state.roster).length, 1);
 });
@@ -96,8 +97,9 @@ test('unrated shared shop is reproducible, priced by chain level and refreshable
   const heroId = state.team[0];
   const a = rollShop(state);
   const b = rollShop(state);
+  assert.equal(SHOP_SLOTS, 5);
   assert.deepEqual(a.shop, b.shop);
-  assert.equal(a.shop.length, 4);
+  assert.equal(a.shop.length, 5);
   assert.ok(a.shop.every((offer) => offer.kind === 'skill' && offer.heroId === heroId && offer.rarity === null));
   assert.ok(a.shop.every((offer) => {
     if (offer.kind !== 'skill') return false;
@@ -135,7 +137,7 @@ test('same skillId can roll in one batch for different owned heroes (pair dedup,
   assert.equal(new Set(rolled.shop.map((offer) => offer.heroId)).size, 3, 'three different heroes rolled same skillId simultaneously');
 });
 
-test('shared shop mixes owners or concentrates 4 on one hero and caps hero offers at 1 with configured rate', () => {
+test('shared shop mixes owners or concentrates 5 on one hero and caps hero offers at 1 with configured rate', () => {
   let state = preparation(99, 'h04A');
   const extraIds = state.heroShop.slice(0, 2);
   for (const id of extraIds) state = buyHeroDirect(state, id).state;
@@ -143,10 +145,10 @@ test('shared shop mixes owners or concentrates 4 on one hero and caps hero offer
 
   const pureSkills = { ...state, heroShop: [] };
   let sawMixedOwners = false;
-  let sawFourOnOneHero = false;
+  let sawAllOnOneHero = false;
   for (let seed = 1; seed <= 500; seed++) {
     const rolled = rollShop({ ...pureSkills, runSeed: seed });
-    assert.equal(rolled.shop.length, 4);
+    assert.equal(rolled.shop.length, 5);
     const skillOffers = rolled.shop.filter((offer) => offer.kind === 'skill');
     assert.equal(new Set(skillOffers.map((offer) => `${offer.heroId}:${offer.skillId}`)).size, skillOffers.length);
     for (const offer of skillOffers) {
@@ -155,13 +157,14 @@ test('shared shop mixes owners or concentrates 4 on one hero and caps hero offer
     }
     const owners = new Set(skillOffers.map((offer) => offer.heroId));
     if (owners.size >= 2) sawMixedOwners = true;
-    if (owners.size === 1 && skillOffers.length === 4) sawFourOnOneHero = true;
+    if (owners.size === 1 && skillOffers.length === 5) sawAllOnOneHero = true;
   }
   assert.ok(sawMixedOwners, 'expected batches mixing skills of different heroes');
-  assert.ok(sawFourOnOneHero, 'expected batches with 4 skills all bound to one hero');
+  assert.ok(sawAllOnOneHero, 'expected batches with 5 skills all bound to one hero');
 
-  assert.equal(HERO_OFFER_CHANCE_PERCENT, 35);
-  let heroBatches = 0;
+  assert.equal(HERO_OFFER_CHANCE_PERCENT, 40);
+  assert.equal(HERO_OFFER_EARLY_CHANCE_PERCENT, 65);
+  let earlyHeroBatches = 0;
   for (let seed = 1000; seed < 1200; seed++) {
     const rolled = rollShop({ ...state, runSeed: seed });
     const heroOffers = rolled.shop.filter((offer) => offer.kind === 'hero');
@@ -171,10 +174,20 @@ test('shared shop mixes owners or concentrates 4 on one hero and caps hero offer
       assert.ok(!state.roster[offer.heroId] && state.heroShop.includes(offer.heroId));
       assert.equal(offer.price, heroPrice(state.purchasedHeroes));
     }
-    assert.ok(rolled.shop.length <= 4);
-    if (heroOffers.length) heroBatches++;
+    assert.ok(rolled.shop.length <= 5);
+    if (heroOffers.length) earlyHeroBatches++;
   }
-  assert.ok(heroBatches > 50 && heroBatches < 95, `expected ~35% hero offer rate, got ${heroBatches}/200`);
+  assert.ok(earlyHeroBatches >= 105 && earlyHeroBatches <= 155, `expected ~65% early hero offer rate (<4 heroes), got ${earlyHeroBatches}/200`);
+
+  const fourthId = state.heroShop[0];
+  const fullState = buyHeroDirect(state, fourthId).state;
+  assert.equal(Object.keys(fullState.roster).length, 4);
+  let lateHeroBatches = 0;
+  for (let seed = 1000; seed < 1200; seed++) {
+    const rolled = rollShop({ ...fullState, runSeed: seed });
+    if (rolled.shop.some((offer) => offer.kind === 'hero')) lateHeroBatches++;
+  }
+  assert.ok(lateHeroBatches >= 55 && lateHeroBatches <= 105, `expected ~40% hero offer rate (>=4 heroes), got ${lateHeroBatches}/200`);
 });
 
 test('chain shop visibility matches equipped tier rule L1..L4 and excludes skills on self', () => {
@@ -258,7 +271,7 @@ test('hero offer buys into roster at locked price without auto-fielding; bench h
   assert.equal(setups[1].skills[2].id, l2Bench, 'pre-equipped skill enters Setup once hero is fielded');
 });
 
-test('buySkill freely overwrites bound hero 4 equip slots for full price, supports retraining, and keeps talent outside slots', () => {
+test('buySkill freely overwrites bound hero 4 equip slots with 50% refund, supports retraining, and keeps talent outside slots', () => {
   let state = preparation(99, 'h04A');
   const heroId = 'h04A';
   const l2 = MVP_HEROES.h04A.chain[0];
@@ -275,7 +288,7 @@ test('buySkill freely overwrites bound hero 4 equip slots for full price, suppor
   const retrainStart = buySkill(state, 'o-base', 0);
   assert.equal(retrainStart.ok, true);
   state = retrainStart.state;
-  assert.equal(state.gold, before - 2);
+  assert.equal(state.gold, before - 2 + 4, 'overwriting L4 (8g) refunds 4g');
   assert.deepEqual(state.roster[heroId].slots, [base.id, 'sk_l1_siege', 'sk_l1_reap', null]);
   assert.equal(state.shop.length, 1);
 
@@ -288,7 +301,7 @@ test('buySkill freely overwrites bound hero 4 equip slots for full price, suppor
   const climb = buySkill(state, 'o-l2', 0);
   assert.equal(climb.ok, true);
   state = climb.state;
-  assert.equal(state.gold, beforeL2 - 3);
+  assert.equal(state.gold, beforeL2 - 3 + 1, 'overwriting L1 (2g) refunds 1g');
   assert.equal(state.roster[heroId].slots[0], l2.id);
   assert.deepEqual(playerUnitSetups(state)[0].skills.map((skill) => skill?.id ?? null), [l2.id, 'sk_l1_siege', 'sk_l1_reap', null]);
   assert.equal(playerUnitSetups(state)[0].talent.id, MVP_HEROES.h04A.talent.id, 'talent stays in dedicated talent field');
@@ -315,12 +328,12 @@ test('battle uses real sim and economy has only life-zero and boss-win exits', (
   const result = runBattle(round.seed, round.setup);
   state = settleBattle(round.state, result);
   assert.equal(state.history.length, 1);
-  assert.equal(state.gold, result.winner === 0 ? 14 : 11, 'includes 10 startup gold and its 1 gold interest');
+  assert.equal(state.gold, result.winner === 0 ? 16 : 15, 'includes 12 startup gold and its 1 gold interest');
   if (!state.ended) {
     state = advanceAfterSettlement(state);
     assert.equal(state.mode, 'preparation');
     assert.ok(state.enemy);
-    assert.equal(state.shop.length, 4);
+    assert.equal(state.shop.length, 5);
     assert.ok(state.shop.filter((offer) => offer.kind === 'hero').length <= 1);
   }
   const bossWin = preparation(21);
@@ -346,7 +359,7 @@ test('same seed and automatic decisions replay the entire run bit for bit', () =
   assert.ok(report.traces.every((trace) => trace.outcome === 'victory' || trace.outcome === 'defeat'));
 });
 
-test('rolled hero offers allow buying all remaining heroes at 30/50/75 and allHeroesRound reachable', () => {
+test('rolled hero offers allow buying all remaining heroes at 18/32/48/60 and allHeroesRound reachable', () => {
   let state = preparation(1234);
   state.gold = 5000;
   assert.equal(state.heroShop.length, 21);
@@ -365,7 +378,7 @@ test('rolled hero offers allow buying all remaining heroes at 30/50/75 and allHe
     assert.equal(result.state.team.includes(heroOffer.heroId), false, 'hero offer purchase does not auto-field');
     state = result.state;
   }
-  assert.deepEqual(prices, [30, 50, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75]);
+  assert.deepEqual(prices, [18, 32, 48, ...Array(18).fill(60)]);
   assert.equal(Object.keys(state.roster).length, 22);
   assert.equal(state.heroShop.length, 0);
   assert.equal(state.stats.allHeroesRound, state.round);
@@ -660,5 +673,88 @@ test('rollShop only offers unowned heroes when current gold can afford the next 
     const high = { ...preparation(3000 + i), purchasedHeroes: 0, gold: heroPrice(0) };
     if (rollShop(high).shop.some((offer) => offer.kind === 'hero')) affordableCount++;
   }
-  assert.ok(affordableCount >= 40 && affordableCount <= 100, `expected ~35% hero offers when affordable, got ${affordableCount}/200`);
+  assert.ok(affordableCount >= 95 && affordableCount <= 165, `expected ~65% early hero offers when affordable, got ${affordableCount}/200`);
+});
+
+test('skillRefundPrice returns 50% floor and inspectSkillPurchase checks net cost on overwrite', () => {
+  const l1 = PLAYABLE_CATALOG.find((entry) => entry.chainLevel === 'L1').skill.id;
+  const l2 = MVP_HEROES.h04A.chain[0].id;
+  const l3 = MVP_HEROES.h04A.chain[1].id;
+  const l4 = MVP_HEROES.h04A.chain[2].id;
+  assert.equal(skillRefundPrice(null), 0);
+  assert.equal(skillRefundPrice(l1), 1);
+  assert.equal(skillRefundPrice(l2), 1);
+  assert.equal(skillRefundPrice(l3), 2);
+  assert.equal(skillRefundPrice(l4), 4);
+
+  const state = preparation(412, 'h04A');
+  state.roster.h04A.slots = [l3, null, null, null];
+  state.gold = 6; // L4 costs 8g, L3 refunds 2g => net 6g
+  state.shop = [skillOffer('buy-l4', 'h04A', l4, 8)];
+  assert.equal(inspectSkillPurchase(state, 'buy-l4', 0).ok, true, 'net cost 6g affordable when overwriting L3');
+  assert.equal(inspectSkillPurchase(state, 'buy-l4', 1).reason, '金币不足', 'empty slot requires full 8g');
+  const bought = buySkill(state, 'buy-l4', 0);
+  assert.equal(bought.ok, true);
+  assert.equal(bought.state.gold, 0);
+  assert.equal(bought.state.roster.h04A.slots[0], l4);
+});
+
+test('unrated exclusive-chain pity triggers after PITY_K dry rolls on PLAYABLE_CATALOG', () => {
+  const dry = { ...preparation(515, 'h04A'), heroShop: [], round: 3, pityDry: PITY_K };
+  const rolled = rollShop(dry, PLAYABLE_CATALOG);
+  const exclusiveOffers = rolled.shop.filter((offer) => {
+    if (offer.kind !== 'skill') return false;
+    const entry = PLAYABLE_CATALOG.find((item) => item.skill.id === offer.skillId);
+    return Boolean(entry?.skill.prerequisite);
+  });
+  assert.ok(exclusiveOffers.length >= 1, 'unrated pity guarantees at least one exclusive chain offer');
+  assert.equal(rolled.stats.pityTriggers, 1);
+  assert.equal(rolled.pityDry, 0);
+});
+
+test('unrated pool weighting prioritizes exclusive chains and scales L3/L4 up in late rounds', () => {
+  const base = { ...preparation(616, 'h04A'), heroShop: [] };
+  const hero = MVP_HEROES.h04A;
+  base.roster.h04A.slots = [hero.chain[1].id, null, null, null]; // exposes L2 + L4 exclusive plus generic/faction L1
+  const countHigh = (round) => {
+    let l4Hits = 0;
+    let total = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const rolled = rollShop({ ...base, round, runSeed: seed }, PLAYABLE_CATALOG, false);
+      for (const offer of rolled.shop) {
+        if (offer.kind !== 'skill') continue;
+        total++;
+        const entry = PLAYABLE_CATALOG.find((item) => item.skill.id === offer.skillId);
+        if (entry?.chainLevel === 'L4') l4Hits++;
+      }
+    }
+    return { l4Hits, total, rate: l4Hits / total };
+  };
+  const early = countHigh(3);
+  const late = countHigh(25);
+  assert.ok(late.rate > early.rate, `expected round 25 L4 rate (${late.rate.toFixed(3)}) > round 3 (${early.rate.toFixed(3)})`);
+
+  let exclusiveSeen = 0;
+  let skillTotal = 0;
+  const fresh = { ...preparation(717, 'h04A'), heroShop: [], round: 3 };
+  for (let seed = 1; seed <= 200; seed++) {
+    const rolled = rollShop({ ...fresh, runSeed: seed }, PLAYABLE_CATALOG, false);
+    for (const offer of rolled.shop) {
+      if (offer.kind !== 'skill') continue;
+      skillTotal++;
+      if (offer.skillId === hero.chain[0].id) exclusiveSeen++;
+    }
+  }
+  assert.ok(exclusiveSeen / skillTotal > 0.08, `expected boosted exclusive L2 rate > 8%, got ${(exclusiveSeen / skillTotal * 100).toFixed(1)}%`);
+});
+
+test('isValidRunState accepts 5-card shop and rejects 6-card shop', () => {
+  const valid = rollShop(preparation(818, 'h04A'));
+  assert.equal(valid.shop.length, 5);
+  assert.equal(isValidRunState(valid), true);
+  const tooMany = {
+    ...valid,
+    shop: [...valid.shop, skillOffer('extra-6', valid.team[0], 'sk_l1_probe', 2)],
+  };
+  assert.equal(isValidRunState(tooMany), false);
 });

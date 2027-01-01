@@ -74,7 +74,7 @@ const SEARCH_INDEX = [
   { title: "先定性：什么是闭集", page: "effects", anchor: "#closed-set", keywords: ["封闭枚举", "机制动词", "不抬倍率", "EffectSet"] },
   { title: "实装效果动词逐条", page: "effects", anchor: "#five-types", keywords: ["damage", "displace", "hex_zone", "mark", "mount_status", "gauge_shift", "heal", "reflect_dmg", "detonate_category", "swap", "九类"] },
   { title: "damage 伤害", page: "effects", anchor: "#damage", keywords: ["伤害", "HP", "结算期落账", "折价", "tick 边界失活"] },
-  { title: "displace 位移", page: "effects", anchor: "#displace", keywords: ["位移", "推拉", "目标格坐标", "六邻域", "格距", "下一 tick 移动阶段"] },
+  { title: "displace 位移", page: "effects", anchor: "#displace", keywords: ["位移", "推拉", "目标格坐标", "相邻六格", "格距", "下一 tick 移动阶段"] },
   { title: "hex_zone 格域", page: "effects", anchor: "#hex-zone", keywords: ["格域", "格集合", "剩余 tick", "不直接结算伤害", "in_zone"] },
   { title: "mark 标记", page: "effects", anchor: "#mark", keywords: ["标记", "状态标记", "未注册类别恒假", "has_category"] },
   { title: "gauge_shift 量表变化", page: "effects", anchor: "#gauge-shift", keywords: ["量表", "能量", "CD", "不写 HP", "受击回能"] },
