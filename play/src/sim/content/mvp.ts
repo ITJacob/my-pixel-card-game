@@ -27,14 +27,14 @@ export const MVP_HERO_DATA = {
       "effects": [
         {
           "type": "damage",
-          "dmg": 18
+          "dmg": 20
         },
         {
           "type": "displace",
           "n": 1,
           "dir": "push",
           "wallSlam": {
-            "dmg": 12,
+            "dmg": 14,
             "stunTicks": 4,
             "markCategory": "waybill",
             "markTicks": 6
@@ -64,7 +64,7 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "damage",
-            "dmg": 16
+            "dmg": 20
           },
           {
             "type": "displace",
@@ -104,7 +104,7 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "damage",
-            "dmg": 54
+            "dmg": 60
           },
           {
             "type": "mark",
@@ -562,7 +562,7 @@ export const MVP_HERO_DATA = {
         "chainLevel": "L2",
         "prerequisite": "t15A",
         "band": 2,
-        "cd": 11,
+        "cd": 12,
         "cost": 2,
         "shape": "ring",
         "radius": 2,
@@ -583,7 +583,7 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "damage",
-            "dmg": 36
+            "dmg": 30
           },
           {
             "type": "mark",
@@ -592,7 +592,7 @@ export const MVP_HERO_DATA = {
           },
           {
             "type": "shield",
-            "amount": 28,
+            "amount": 22,
             "ticks": 10,
             "onSelf": true
           }
@@ -604,7 +604,7 @@ export const MVP_HERO_DATA = {
         "chainLevel": "L3",
         "prerequisite": "sk_l2_15A",
         "band": 3,
-        "cd": 11,
+        "cd": 12,
         "cost": 3,
         "castTime": 0,
         "shape": "ring",
@@ -629,7 +629,7 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "damage",
-            "dmg": 48,
+            "dmg": 39,
             "bonusIfCategory": "taunt",
             "bonusDmg": 10
           },
@@ -639,7 +639,7 @@ export const MVP_HERO_DATA = {
             "radius": 1,
             "ticks": 12,
             "interval": 4,
-            "tickHeal": 12,
+            "tickHeal": 10,
             "onSelf": true
           }
         ]
@@ -2449,7 +2449,7 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "damage",
-            "dmg": 14
+            "dmg": 12
           },
           {
             "type": "mark",
@@ -2459,7 +2459,7 @@ export const MVP_HERO_DATA = {
           },
           {
             "type": "shield",
-            "amount": 26,
+            "amount": 22,
             "ticks": 8,
             "onOwnSummons": true
           },
@@ -2525,7 +2525,7 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "detonate_summon",
-            "dmg": 40,
+            "dmg": 36,
             "radius": 1,
             "limit": 3,
             "markCategory": "wound",
@@ -3117,10 +3117,10 @@ export const MVP_HERO_DATA = {
         {
           "type": "shield",
           "onSelf": true,
-          "amount": 22,
+          "amount": 18,
           "ticks": 8,
           "onBreak": {
-            "dmg": 16,
+            "dmg": 14,
             "radius": 1,
             "limit": 3,
             "gauge": -10
@@ -3217,7 +3217,7 @@ export const MVP_HERO_DATA = {
         "chainLevel": "L4",
         "prerequisite": "sk_l3_01A",
         "band": 0,
-        "cd": 17,
+        "cd": 18,
         "cost": 4,
         "castTime": 0,
         "shape": "single",
@@ -3245,10 +3245,10 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "shield",
-            "amount": 42,
+            "amount": 36,
             "ticks": 8,
             "onBreak": {
-              "dmg": 26,
+              "dmg": 22,
               "radius": 1,
               "limit": 3,
               "stunTicks": 3,
@@ -3299,7 +3299,7 @@ export const MVP_HERO_DATA = {
         {
           "type": "mark",
           "category": "debt_bank",
-          "ticks": 8,
+          "ticks": 14,
           "bankPct": 40,
           "bankMax": 160
         }
@@ -3333,7 +3333,7 @@ export const MVP_HERO_DATA = {
           {
             "type": "gauge_shift",
             "onSelf": true,
-            "gauge": 25,
+            "gauge": 45,
             "energy": 3
           },
           {
@@ -3385,7 +3385,7 @@ export const MVP_HERO_DATA = {
         "band": 0,
         "cd": 16,
         "cost": 4,
-        "castTime": 3,
+        "castTime": 2,
         "shape": "single",
         "target": {
           "side": "enemy",

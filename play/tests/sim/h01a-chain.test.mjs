@@ -44,7 +44,7 @@ test('h01A full chain literals, describe text, visual profile, shop progression,
   assert.equal(l3.cd, 9);
   assert.equal(l4.id, 'sk_l4_01A');
   assert.equal(l4.band, 0);
-  assert.equal(l4.cd, 17);
+  assert.equal(l4.cd, 18);
 
   const dTalent = describeSkill(hero.talent);
   const dL2 = describeSkill(l2);
@@ -52,14 +52,14 @@ test('h01A full chain literals, describe text, visual profile, shop progression,
   const dL4 = describeSkill(l4);
   assert.match(dTalent, /自身没有护盾/);
   assert.match(dTalent, /被伤害击破时/);
-  assert.match(dTalent, /反震 16 点伤害/);
+  assert.match(dTalent, /反震 14 点伤害/);
   assert.match(dL2, /近 4 拍内有其他队友受过直接伤害/);
   assert.match(dL2, /被伤害击破时/);
   assert.match(dL2, /反震 18 点伤害/);
   assert.match(dL3, /嘲讽/);
   assert.match(dL3, /碎甲/);
   assert.match(dL4, /至多 2 名队友/);
-  assert.match(dL4, /42 点护盾/);
+  assert.match(dL4, /36 点护盾/);
   assert.match(dL4, /3 拍眩晕/);
   for (const sk of [hero.talent, l2, l3, l4]) {
     const text = describeSkill(sk);
@@ -182,7 +182,7 @@ test('on_shield_break fires on damage break only, skips expire/strip/pierceShiel
   assert.ok(getStacks(eh1, 'stun') > 0, 'non-immune neighbor stunned by break');
 });
 
-test('sk_l3_01A interrupts cast with taunt+brittle and sk_l4_01A shields up to 2 lowest allies with 42 stun break shield+gauge', () => {
+test('sk_l3_01A interrupts cast with taunt+brittle and sk_l4_01A shields up to 2 lowest allies with 36 stun break shield+gauge', () => {
   const hero = MVP_HEROES.h01A;
   const [, l3, l4] = hero.chain;
 
@@ -222,8 +222,8 @@ test('sk_l3_01A interrupts cast with taunt+brittle and sk_l4_01A shields up to 2
   resolveAction(b4, h4, { band: 0, slot: 0, order: 0, kind: 'skill', skill: l4, label: l4.name, reason: 'test' }, ally);
   step(b4);
   assert.equal(getStacks(ally, 'undying'), 0, 'undying stripped from h01A L4');
-  assert.equal(ally.shields.reduce((s, sh) => s + sh.amount, 0), 42, 'lowest ally receives 42 break shield');
-  assert.equal(h4.shields.reduce((s, sh) => s + sh.amount, 0), 42, 'second lowest ally (self) also receives 42 break shield');
+  assert.equal(ally.shields.reduce((s, sh) => s + sh.amount, 0), 36, 'lowest ally receives 36 break shield');
+  assert.equal(h4.shields.reduce((s, sh) => s + sh.amount, 0), 36, 'second lowest ally (self) also receives 36 break shield');
   assert.equal(ally.gauge, 20, 'lowest ally gets gauge +20');
 
   // Massive hit breaks shield and triggers ShieldBroken

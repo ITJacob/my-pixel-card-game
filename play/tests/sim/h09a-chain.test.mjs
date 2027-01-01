@@ -47,7 +47,7 @@ test('h09A full chain literals, describe text, visual profile, shop progression,
   assert.equal(l4.id, 'sk_l4_09A');
   assert.equal(l4.band, 0);
   assert.equal(l4.cd, 16);
-  assert.equal(l4.castTime, 3);
+  assert.equal(l4.castTime, 2);
 
   const dTalent = describeSkill(hero.talent);
   const dL2 = describeSkill(l2);
@@ -62,7 +62,7 @@ test('h09A full chain literals, describe text, visual profile, shop progression,
   assert.match(dL3, /迟缓/);
   assert.match(dL4, /提前清算/);
   assert.match(dL4, /70%/);
-  assert.match(dL4, /吟唱 3 拍/);
+  assert.match(dL4, /吟唱 2 拍/);
   for (const sk of [hero.talent, l2, l3, l4]) {
     const text = describeSkill(sk);
     assert.ok(text.length <= 280, `${sk.id} describe length ${text.length}`);
@@ -166,7 +166,7 @@ test('debt_bank tracks direct dmg (including shielded) up to 160, ignores reflec
   assert.equal(eu.hp, 1, 'undying keeps target alive at 1 HP');
 });
 
-test('h09A L2+L3 combo lands inside tick 13 window and L4 settle_bank casts 3 ticks (interruptible) and pays 70% clearing mark', () => {
+test('h09A L2+L3 combo lands inside tick 13 window and L4 settle_bank casts 2 ticks (interruptible) and pays 70% clearing mark', () => {
   const hero = MVP_HEROES.h09A;
   const [l2, l3, l4] = hero.chain;
 
@@ -202,7 +202,7 @@ test('h09A L2+L3 combo lands inside tick 13 window and L4 settle_bank casts 3 ti
   for (let i = 0; i < 6; i++) step(b4);
   assert.equal(b4.log.filter((ev) => ev.type === 'DebtSettled').length, 1, 'no double payout after early settle');
 
-  // L4 castTime:3 interrupted by silence
+  // L4 castTime:2 interrupted by silence
   const bInt = createBattle(907, {
     teams: [
       [{ hero, col: 4, row: 7, line: 1, skills: [l4, null, null, null], policies: [null, null, null, null] }],
@@ -213,7 +213,7 @@ test('h09A L2+L3 combo lands inside tick 13 window and L4 settle_bank casts 3 ti
   bInt.casts.push({
     unitId: hi.id,
     choice: { band: 0, slot: 0, order: 0, kind: 'skill', skill: l4, label: l4.name, reason: 'test' },
-    targetId: ei.id, remain: 3, startedTick: 0,
+    targetId: ei.id, remain: 2, startedTick: 0,
   });
   mountLegacyMark(bInt, hi, 'silence', 4, ei.id);
   step(bInt);

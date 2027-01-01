@@ -220,13 +220,13 @@ test('L2 buffs summons & ally hero only, L3 scales with active summons + brittle
   const summons = b.units.filter((u) => u.isSummon && u.alive);
   assert.equal(summons.length, 2);
 
-  // L2 buffs both summons (haste + 26 shield) and grants self +1 energy (no ally haste)
+  // L2 buffs both summons (haste + 22 shield) and grants self +1 energy (no ally haste)
   h.energy = 4;
   resolveAction(b, h, { band: 2, slot: 0, order: 0, kind: 'skill', skill: l2, label: l2.name, reason: 'test' }, e0);
   flushEffects(b);
   for (const s of summons) {
     assert.equal(getStacks(s, 'haste'), 1);
-    assert.equal(s.shields.reduce((sum, sh) => sum + sh.amount, 0), 26);
+    assert.equal(s.shields.reduce((sum, sh) => sum + sh.amount, 0), 22);
   }
   assert.equal(getStacks(ally, 'haste'), 0, 'L2 no longer hastes ally');
   assert.equal(h.energy, 3, '4 - 2 + 1 = 3');
@@ -238,12 +238,12 @@ test('L2 buffs summons & ally hero only, L3 scales with active summons + brittle
   assert.equal(hpBeforeL3 - e0.hp, 32);
   assert.equal(getStacks(e0, 'brittle'), 1);
 
-  // L4 detonates 1 summon -> 40 + 4 brittle = 44 dmg, wound, +2 energy (net -2 after cost 4), leaves 1 summon
+  // L4 detonates 1 summon -> 36 + 4 brittle = 40 dmg, wound, +2 energy (net -2 after cost 4), leaves 1 summon
   h.energy = 6;
   const hpBeforeL4 = e0.hp;
   resolveAction(b, h, { band: 0, slot: 2, order: 0, kind: 'skill', skill: l4, label: l4.name, reason: 'test' }, e0);
   flushEffects(b);
-  assert.equal(hpBeforeL4 - e0.hp, 44, '40 detonate + 4 brittle = 44');
+  assert.equal(hpBeforeL4 - e0.hp, 40, '36 detonate + 4 brittle = 40');
   assert.equal(getStacks(e0, 'wound'), 1);
   assert.equal(h.energy, 4);
   assert.equal(b.units.filter((u) => u.isSummon && u.alive).length, 1);

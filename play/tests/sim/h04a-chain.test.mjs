@@ -30,7 +30,7 @@ test('h04A single-chain literals include wallSlam on talent, waybill spread on L
     type: 'displace',
     n: 1,
     dir: 'push',
-    wallSlam: { dmg: 12, stunTicks: 4, markCategory: 'waybill', markTicks: 6 },
+    wallSlam: { dmg: 14, stunTicks: 4, markCategory: 'waybill', markTicks: 6 },
   });
 
   assert.deepEqual(
@@ -39,7 +39,7 @@ test('h04A single-chain literals include wallSlam on talent, waybill spread on L
       chainLevel: 'L2', prerequisite: 't04A', band: 2, cd: 6, cost: 2,
       when: { type: 'target_displaced', window: 5 },
       effects: [
-        { type: 'damage', dmg: 16 },
+        { type: 'damage', dmg: 20 },
         { type: 'displace', n: 1, dir: 'swap' },
         { type: 'spread_status', categories: ['waybill'], radius: 1, limit: 2, ticks: 6 },
       ],
@@ -51,7 +51,7 @@ test('h04A single-chain literals include wallSlam on talent, waybill spread on L
       chainLevel: 'L3', prerequisite: 'sk_l2_04A', band: 3, cd: 8, cost: 3, shape: 'ring', radius: 1,
       target: { side: 'enemy', pick: 'nearest', limit: 3 },
       when: { type: 'target_displaced', window: 5 },
-      effects: [{ type: 'damage', dmg: 54 }, { type: 'mark', category: 'waybill', ticks: 6 }],
+      effects: [{ type: 'damage', dmg: 60 }, { type: 'mark', category: 'waybill', ticks: 6 }],
     },
   );
   assert.deepEqual(
@@ -68,7 +68,7 @@ test('h04A single-chain literals include wallSlam on talent, waybill spread on L
   assert.match(talent.describe, /壁咚/);
   assert.equal(l2.describe, describeSkill(l2));
   assert.equal(l3.describe, describeSkill(l3));
-  assert.match(l3.describe, /18 点伤害/);
+  assert.match(l3.describe, /20 点伤害/);
   assert.match(l3.describe, /至多 3 名/);
   assert.equal(l4.describe, '反制档 · 当目标带「面单」时：对环形范围内最近的至多 3 名敌人引爆面单标记（基础 12 + 每层 26 点伤害）（耗 4 能量，冷却 10 拍）。');
 
@@ -96,7 +96,7 @@ test('talent push wallSlam triggers on wall or blocking enemy, sets displacedTic
   pWall.targetId = eWall.id;
   resolveAction(wallBattle, pWall, { band: 2, slot: -2, order: 0, kind: 'skill', skill: talent, label: talent.name, reason: '测试' }, eWall);
   flushEffects(wallBattle);
-  assert.equal(eWall.hp, 500 - 18 - 12, 'wall slam deals base 18 + slam 12');
+  assert.equal(eWall.hp, 500 - 20 - 14, 'wall slam deals base 20 + slam 14');
   assert.equal(eWall.displacedTick, 10, 'blocked push still sets displacedTick so chain never stalls');
   assert.equal(getStacks(eWall, 'stun'), 1, 'wall slam applies stun');
   assert.equal(getStacks(eWall, 'waybill'), 1, 'wall slam applies waybill');
@@ -125,12 +125,12 @@ test('talent push wallSlam triggers on wall or blocking enemy, sets displacedTic
   resolveAction(swarmBattle, caster, { band: 2, slot: -2, order: 0, kind: 'skill', skill: talent, label: talent.name, reason: '测试' }, front);
   flushEffects(swarmBattle);
   assert.equal(front.displacedTick, 10, 'unit-blocked push still marks displacedTick');
-  assert.equal(front.hp, 500 - 18 - 12);
+  assert.equal(front.hp, 500 - 20 - 14);
   const slamEvent = swarmBattle.log.find((ev) => ev.type === 'WallSlam' && ev.data?.blockedBy === 'unit');
   assert.ok(slamEvent, 'unit-blocked push emits WallSlam with blockedBy=unit');
   const blocker = swarmBattle.units.find((u) => u.id === slamEvent.data?.blockerId);
   assert.ok(blocker && blocker.id !== front.id);
-  assert.equal(blocker.hp, 500 - 12, 'enemy blocking behind takes wall slam splash damage');
+  assert.equal(blocker.hp, 500 - 14, 'enemy blocking behind takes wall slam splash damage');
   assert.equal(getStacks(front, 'waybill'), 1);
   assert.equal(getStacks(blocker, 'waybill'), 1, 'blocker also receives waybill mark');
   assert.equal(getStacks(front, 'stun'), 1);
@@ -195,11 +195,11 @@ test('L3 ring waybill marks multiple adjacent enemies so L4 detonates all of the
   assert.equal(getStacks(e0, 'waybill'), 1);
   assert.equal(getStacks(e1, 'waybill'), 1);
   assert.equal(getStacks(e2, 'waybill'), 1, 'L3 ring marks up to 3 clustered enemies');
-  assert.deepEqual([e0.hp, e1.hp, e2.hp], [482, 482, 482], 'L3 deals 54/3 = 18 per target');
+  assert.deepEqual([e0.hp, e1.hp, e2.hp], [480, 480, 480], 'L3 deals 60/3 = 20 per target');
 
   resolveAction(battle, caster, { band: 3, slot: 1, order: 0, kind: 'skill', skill: l4, label: l4.name, reason: '测试' }, e0);
   flushEffects(battle);
-  assert.deepEqual([482 - e0.hp, 482 - e1.hp, 482 - e2.hp], [38, 38, 38], 'L4 detonates all three marked enemies for 38 each');
+  assert.deepEqual([480 - e0.hp, 480 - e1.hp, 480 - e2.hp], [38, 38, 38], 'L4 detonates all three marked enemies for 38 each');
   assert.equal(getStacks(e0, 'waybill'), 0);
   assert.equal(getStacks(e1, 'waybill'), 0);
   assert.equal(getStacks(e2, 'waybill'), 0);
