@@ -31,7 +31,7 @@ test('committed Wiki snapshot matches source-backed entities and full package se
   assert.equal(data.zones.filter((z) => z.implemented).length, 5);
   assert.equal(data.meta.zoneCount, 5);
   assert.equal(data.meta.totalStatusCodexCount, 38);
-  assert.equal(data.enemies.length, 21);
+  assert.equal(data.enemies.length, 31);
   assert.ok(data.statuses.some((s) => s.id === 'st_breach'));
   const byId = new Map(data.skills.map((s) => [s.id, s]));
   assert.match(byId.get('sk_f08_pasture').bandTag, /反制/);

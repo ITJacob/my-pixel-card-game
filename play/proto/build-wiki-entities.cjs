@@ -527,7 +527,7 @@ function buildEntitiesPayload() {
     const tierLabel = unit.id.startsWith('eb_final_') ? '终局 Boss'
       : unit.id.startsWith('eb_mid_') ? '中段 Boss'
         : unit.tier === 'elite' ? '精英' : '小怪';
-    const allUnitSkills = [unit.talent, ...(unit.extraSkills || [])];
+    const allUnitSkills = [unit.talent, ...(unit.extraSkills || []), ...(unit.passive ? [unit.passive] : [])];
     return {
       id: unit.id,
       name: unit.name || unit.id,
@@ -626,7 +626,7 @@ function runSelfChecks(payload, content) {
   assert(payload.skills.length === 125, `skills=${payload.skills.length} (expected 125)`);
   assert(payload.meta.shopSkillCount === 94 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 94 in shop + 31 outside shop');
   assert(payload.mvpHeroes.length === 22, 'mvpHeroes must be 22');
-  assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
+  assert(payload.enemies.length === 31, `enemies=${payload.enemies.length} (expected 31)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
     for (const sk of enemy.skills) {

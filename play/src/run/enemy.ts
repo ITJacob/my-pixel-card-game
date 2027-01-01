@@ -56,13 +56,19 @@ function scaleInt(value: number, pct: number): number {
 function scaleParamsForRound(round: number, risk: EncounterRisk): { hpPct: number; atkPct: number; dmgPct: number } {
   const t = Math.max(0, Math.min(1, (round - 1) / (ROUNDS - 1)));
   if (risk === 'boss') {
-    return round >= ROUNDS
-      ? { hpPct: 120, atkPct: 118, dmgPct: 115 }
-      : { hpPct: Math.round(80 + t * 48), atkPct: Math.round(82 + t * 38), dmgPct: Math.round(82 + t * 35) };
+    if (round >= ROUNDS) return { hpPct: 122, atkPct: 118, dmgPct: 115 };
+    return {
+      hpPct: Math.round(78 + t * 44),
+      atkPct: Math.round(80 + t * 34),
+      dmgPct: Math.round(80 + t * 32),
+    };
   }
-  const baseHp = round === 1 ? 62 : Math.round(68 + t * 62);
-  const baseAtk = round === 1 ? 66 : Math.round(72 + t * 50);
-  const baseDmg = round === 1 ? 65 : Math.round(72 + t * 48);
+  const lateT = round > 10 ? (round - 10) / 40 : 0;
+  const hpExtra = Math.round(lateT * 8);
+  const offExtra = Math.round(lateT * 6);
+  const baseHp = (round === 1 ? 62 : Math.round(68 + t * 62)) + hpExtra;
+  const baseAtk = (round === 1 ? 66 : Math.round(72 + t * 50)) + offExtra;
+  const baseDmg = (round === 1 ? 65 : Math.round(72 + t * 48)) + offExtra;
   if (risk === 'high') {
     return { hpPct: baseHp + 14, atkPct: baseAtk + 12, dmgPct: baseDmg + 12 };
   }
@@ -126,6 +132,7 @@ function placeUnits(
     const cell = takeCell(line);
     const extras = (def.extraSkills ?? []).slice(0, extraSkillCount(def.tier, round, risk));
     const skills = [def.talent, ...extras];
+    if (def.passive && skills.length < 5) skills.push(def.passive);
     return {
       heroId: def.id,
       tier: def.tier,
@@ -174,33 +181,39 @@ function buildSummary(formation: EnemyFormationKind, defs: EnemyUnitDef[], bonus
   return `${elites} 名精英率 ${minions} 名随从协同作战（${lead?.role ?? '混编'}）${bonus}。`;
 }
 
+const EARLY_MINION_IDS = MINION_IDS.slice(0, 8);
+const MID_MINION_IDS = MINION_IDS.slice(0, 10);
+const EARLY_ELITE_IDS = ELITE_IDS.slice(0, 6);
+
 function pickFormationIds(runSeed: number, round: number, risk: EncounterRisk, optionSalt: number): string[] {
   const roll = derive(runSeed, round, optionSalt) % 100;
+  const minionPool = round <= 5 ? EARLY_MINION_IDS : (round <= 10 ? MID_MINION_IDS : MINION_IDS);
+  const elitePool = round <= 10 ? EARLY_ELITE_IDS : ELITE_IDS;
   if (round === 1) {
-    if (risk === 'normal') return pickMany(MINION_IDS.slice(0, 4), 2, runSeed, round, optionSalt + 1);
+    if (risk === 'normal') return pickMany(EARLY_MINION_IDS.slice(0, 4), 2, runSeed, round, optionSalt + 1);
     return roll < 50
-      ? pickMany(MINION_IDS, 3, runSeed, round, optionSalt + 2)
-      : [pickMany(ELITE_IDS, 1, runSeed, round, optionSalt + 3)[0]];
+      ? pickMany(EARLY_MINION_IDS, 3, runSeed, round, optionSalt + 2)
+      : [pickMany(EARLY_ELITE_IDS, 1, runSeed, round, optionSalt + 3)[0]];
   }
   if (round <= 9) {
     if (risk === 'normal') {
-      if (roll < 55) return pickMany(MINION_IDS, round <= 4 ? 2 : 3, runSeed, round, optionSalt + 4);
-      if (roll < 82) return pickMany(ELITE_IDS, 1, runSeed, round, optionSalt + 5, true);
-      return [...pickMany(ELITE_IDS, 1, runSeed, round, optionSalt + 6, true), ...pickMany(MINION_IDS, 1, runSeed, round, optionSalt + 7)];
+      if (roll < 55) return pickMany(minionPool, round <= 4 ? 2 : 3, runSeed, round, optionSalt + 4);
+      if (roll < 82) return pickMany(elitePool, 1, runSeed, round, optionSalt + 5, true);
+      return [...pickMany(elitePool, 1, runSeed, round, optionSalt + 6, true), ...pickMany(minionPool, 1, runSeed, round, optionSalt + 7)];
     }
-    if (roll < 45) return [...pickMany(ELITE_IDS, 1, runSeed, round, optionSalt + 8, true), ...pickMany(MINION_IDS, round <= 5 ? 1 : 2, runSeed, round, optionSalt + 9)];
-    if (roll < 75) return pickMany(MINION_IDS, round <= 5 ? 4 : 5, runSeed, round, optionSalt + 10);
-    return pickMany(ELITE_IDS, 2, runSeed, round, optionSalt + 11, true);
+    if (roll < 45) return [...pickMany(elitePool, 1, runSeed, round, optionSalt + 8, true), ...pickMany(minionPool, round <= 5 ? 1 : 2, runSeed, round, optionSalt + 9)];
+    if (roll < 75) return pickMany(minionPool, round <= 5 ? 4 : 5, runSeed, round, optionSalt + 10);
+    return pickMany(elitePool, 2, runSeed, round, optionSalt + 11, true);
   }
   if (round <= 19) {
     if (risk === 'normal') {
-      if (roll < 45) return pickMany(MINION_IDS, 4, runSeed, round, optionSalt + 12);
-      if (roll < 80) return [...pickMany(ELITE_IDS, 1, runSeed, round, optionSalt + 13, true), ...pickMany(MINION_IDS, 2, runSeed, round, optionSalt + 14)];
-      return pickMany(ELITE_IDS, 2, runSeed, round, optionSalt + 15, true);
+      if (roll < 45) return pickMany(minionPool, 4, runSeed, round, optionSalt + 12);
+      if (roll < 80) return [...pickMany(elitePool, 1, runSeed, round, optionSalt + 13, true), ...pickMany(minionPool, 2, runSeed, round, optionSalt + 14)];
+      return pickMany(elitePool, 2, runSeed, round, optionSalt + 15, true);
     }
-    if (roll < 50) return [...pickMany(ELITE_IDS, 1, runSeed, round, optionSalt + 16, true), ...pickMany(MINION_IDS, 3, runSeed, round, optionSalt + 17)];
-    if (roll < 80) return pickMany(ELITE_IDS, 2, runSeed, round, optionSalt + 18, true);
-    return pickMany(MINION_IDS, 6, runSeed, round, optionSalt + 19);
+    if (roll < 50) return [...pickMany(elitePool, 1, runSeed, round, optionSalt + 16, true), ...pickMany(minionPool, 3, runSeed, round, optionSalt + 17)];
+    if (roll < 80) return pickMany(elitePool, 2, runSeed, round, optionSalt + 18, true);
+    return pickMany(minionPool, 6, runSeed, round, optionSalt + 19);
   }
   if (round <= 29) {
     if (risk === 'normal') {
@@ -231,6 +244,7 @@ function buildBossEncounter(runSeed: number, round: number): EnemyIntel {
     let escorts: string[];
     if (bossId === 'eb_final_colossus') escorts = ['ee_apothecary', 'em_shield', 'em_bomber'];
     else if (bossId === 'eb_final_eclipse') escorts = ['ee_nightblade', 'ee_alchemist', 'em_trapper'];
+    else if (bossId === 'eb_final_arbiter') escorts = ['ee_inquisitor', 'em_aegis', 'em_herald'];
     else escorts = ['ee_ram', 'em_scout', 'em_archer', 'em_shaman', 'em_leech'];
     const defs = [bossDef, ...escorts.map((id) => ENEMY_UNITS[id])];
     const bonusGold = bonusGoldFor(round, 'boss');
@@ -317,6 +331,9 @@ function scaleEffect(effect: Effect, pct: number): Effect {
   const next = { ...effect };
   if (effect.type === 'damage' && effect.dmg !== undefined) next.dmg = scaleInt(effect.dmg, pct);
   if (effect.type === 'heal' && effect.amount !== undefined) next.amount = scaleInt(effect.amount, pct);
+  if (effect.type === 'shield' && effect.amount !== undefined) next.amount = scaleInt(effect.amount, pct);
+  if (effect.type === 'reflect_dmg' && effect.amount !== undefined) next.amount = scaleInt(effect.amount, pct);
+  if (effect.type === 'hex_zone' && effect.tickDmg !== undefined) next.tickDmg = scaleInt(effect.tickDmg, pct);
   if (effect.type === 'detonate_category') {
     if (effect.baseDmg !== undefined) next.baseDmg = scaleInt(effect.baseDmg, pct);
     if (effect.perStackDmg !== undefined) next.perStackDmg = scaleInt(effect.perStackDmg, pct);
@@ -329,6 +346,12 @@ export function scaledEnemySkill(skillId: string, dmgScalePct?: number): SkillDe
   if (!dmgScalePct || dmgScalePct === 100) return base;
   const cloned = structuredClone(base);
   if (cloned.dmg !== undefined) cloned.dmg = scaleInt(cloned.dmg, dmgScalePct);
+  if (cloned.passive?.stats?.startShield?.amount !== undefined) {
+    cloned.passive.stats.startShield.amount = scaleInt(cloned.passive.stats.startShield.amount, dmgScalePct);
+  }
+  if (cloned.passive?.stats?.maxHpBonus !== undefined) {
+    cloned.passive.stats.maxHpBonus = scaleInt(cloned.passive.stats.maxHpBonus, dmgScalePct);
+  }
   cloned.effects = cloned.effects.map((effect) => scaleEffect(effect, dmgScalePct));
   cloned.describe = describeSkill(cloned);
   return cloned;

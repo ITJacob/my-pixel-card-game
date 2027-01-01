@@ -22,9 +22,9 @@ test('independent enemy roster and skills stay isolated from player catalog and 
   ]);
 
   assert.equal(STATUS_LIST.length, 11);
-  assert.ok(ENEMY_UNIT_LIST.length >= 21);
-  assert.equal(MID_BOSS_IDS.length, 4);
-  assert.equal(FINAL_BOSS_IDS.length, 3);
+  assert.equal(ENEMY_UNIT_LIST.length, 31);
+  assert.equal(MID_BOSS_IDS.length, 5);
+  assert.equal(FINAL_BOSS_IDS.length, 4);
 
   for (const unit of ENEMY_UNIT_LIST) {
     assert.equal(playerHeroIds.has(unit.id), false, `enemy ${unit.id} must not collide with player hero`);
@@ -46,7 +46,7 @@ test('regular rounds give two distinct risk/reward options and boss rounds give 
   const seenFormations = new Set();
   let sawSixUnits = false;
 
-  for (let s = 1; s <= 40; s++) {
+  for (let s = 1; s <= 60; s++) {
     const seed = 5000 + s * 131;
     const midThisRun = new Set();
     for (let round = 1; round <= 50; round++) {
@@ -85,8 +85,8 @@ test('regular rounds give two distinct risk/reward options and boss rounds give 
     }
   }
 
-  assert.equal(seenMidBoss.size, 4, 'all 4 mid bosses appear across seeds');
-  assert.equal(seenFinalBoss.size, 3, 'all 3 final bosses appear across seeds');
+  assert.equal(seenMidBoss.size, 5, 'all 5 mid bosses appear across seeds');
+  assert.equal(seenFinalBoss.size, 4, 'all 4 final bosses appear across seeds');
   assert.ok(seenFormations.has('swarm') && seenFormations.has('elite') && seenFormations.has('mixed'));
   assert.equal(sawSixUnits, true, 'swarm/mixed encounters reach 6 enemies');
 });
@@ -167,4 +167,80 @@ test('choose_enemy opening flow, prep switching and high-risk bonus gold settlem
   assert.equal(switched.state.enemy.id, prep.enemyChoices[1].id);
   const round = prepareBattle(switched.state);
   assert.ok(round.setup.teams[1].length >= 1);
+});
+
+test('reworked old enemies and new passive/mechanic enemies work in live combat and obey wave gating', async () => {
+  const { resolveAction, flushEffects } = await import('../../.test-dist/sim/effects.js');
+  const { getStacks } = await import('../../.test-dist/sim/statuses.js');
+  const { step } = await import('../../.test-dist/sim/battle.js');
+  const { evalWhen } = await import('../../.test-dist/sim/policy.js');
+  const { GAUGE } = await import('../../.test-dist/sim/constants.js');
+
+  // Wave gating: R1-5 never spawns new late enemies
+  const lateMinions = new Set(['em_aegis', 'em_herald', 'em_chant', 'em_hexer']);
+  const lateElites = new Set(['ee_bastion', 'ee_inquisitor', 'ee_pyromancer', 'ee_reaper']);
+  for (let s = 1; s <= 25; s++) {
+    for (let r = 1; r <= 5; r++) {
+      for (const ch of generateEnemyChoices(3000 + s * 41, r)) {
+        for (const u of ch.units) {
+          assert.equal(lateMinions.has(u.heroId), false, `R${r} leaked late minion ${u.heroId}`);
+          assert.equal(lateElites.has(u.heroId), false, `R${r} leaked late elite ${u.heroId}`);
+        }
+      }
+    }
+  }
+
+  // em_shield gives shield, em_leech drains energy, em_aegis starts with shield
+  const b1 = createBattle(4041, {
+    teams: [
+      [{ hero: MVP_HEROES.h15A, col: 4, row: 6, line: 0, skills: [null, null, null, null] }],
+      [
+        { hero: ENEMY_UNITS.em_shield, col: 4, row: 5, line: 0, skills: [] },
+        { hero: ENEMY_UNITS.em_leech, col: 4, row: 2, line: 1, skills: [] },
+        { hero: ENEMY_UNITS.em_aegis, col: 3, row: 5, line: 0, skills: [ENEMY_UNITS.em_aegis.passive] },
+      ],
+    ],
+  });
+  const [player, shUnit, leechUnit, aegisUnit] = b1.units;
+  assert.equal(aegisUnit.shields.reduce((s, sh) => s + sh.amount, 0), 22, 'em_aegis passive grants 22 start shield');
+  resolveAction(b1, shUnit, { band: 0, slot: -2, order: 0, kind: 'skill', skill: ENEMY_UNITS.em_shield.talent, label: '举盾', reason: 'test' }, shUnit);
+  flushEffects(b1);
+  assert.equal(shUnit.shields.reduce((s, sh) => s + sh.amount, 0), 24, 'em_shield grants 24 shield instead of heal');
+  player.energy = 5;
+  resolveAction(b1, leechUnit, { band: 2, slot: -2, order: 0, kind: 'skill', skill: ENEMY_UNITS.em_leech.talent, label: '汲条', reason: 'test' }, player);
+  flushEffects(b1);
+  assert.equal(player.energy, 4, 'em_leech drains 1 energy');
+
+  // ee_reaper leaps onto farthest enemy; ee_inquisitor checks enemy_cast_recent; eb_final_arbiter 3-tick cast interruptible
+  const b2 = createBattle(4042, {
+    teams: [
+      [
+        { hero: MVP_HEROES.h15A, col: 4, row: 6, line: 0, skills: [null, null, null, null] },
+        { hero: MVP_HEROES.h09A, col: 4, row: 10, line: 1, skills: [null, null, null, null] },
+      ],
+      [
+        { hero: ENEMY_UNITS.ee_reaper, col: 4, row: 5, line: 0, skills: [...ENEMY_UNITS.ee_reaper.extraSkills] },
+        { hero: ENEMY_UNITS.ee_inquisitor, col: 2, row: 2, line: 1, skills: [...ENEMY_UNITS.ee_inquisitor.extraSkills] },
+        { hero: ENEMY_UNITS.eb_final_arbiter, col: 6, row: 2, line: 1, skills: [...ENEMY_UNITS.eb_final_arbiter.extraSkills, ENEMY_UNITS.eb_final_arbiter.passive] },
+      ],
+    ],
+  });
+  const [front, back, reaper, inq, arbiter] = b2.units;
+  assert.equal(arbiter.shields.reduce((s, sh) => s + sh.amount, 0), 42, 'arbiter passive grants 42 start shield');
+  resolveAction(b2, reaper, { band: 1, slot: -2, order: 0, kind: 'skill', skill: ENEMY_UNITS.ee_reaper.talent, label: '跃迁', reason: 'test' }, back);
+  flushEffects(b2);
+  assert.ok(reaper.row >= 9, `reaper should leap near backline row 10 (landed row ${reaper.row})`);
+  b2.tick = 10;
+  front.lastSkillCastTick = 8;
+  inq.targetId = front.id;
+  assert.equal(evalWhen(b2, inq, ENEMY_UNITS.ee_inquisitor.talent.when), true, 'inquisitor reads recent cast');
+  b2.casts.push({
+    unitId: arbiter.id, targetId: front.id, remain: 3, startedTick: b2.tick,
+    choice: { band: 3, slot: 1, order: 0, kind: 'skill', skill: ENEMY_UNITS.eb_final_arbiter.extraSkills[1], label: '终律降罚', reason: 'test' },
+  });
+  resolveAction(b2, front, { band: 0, slot: 0, order: 0, kind: 'skill', skill: { id: 'test_int', name: '晕', cd: 1, cost: 0, band: 0, when: { type: 'always' }, effects: [{ type: 'mark', category: 'stun', ticks: 3 }] }, label: '晕', reason: 'test' }, arbiter);
+  arbiter.gauge = 0;
+  step(b2);
+  assert.equal(b2.casts.length, 0, 'arbiter 3-tick cast must be interruptible');
+  assert.ok(getStacks(arbiter, 'stun') > 0);
 });

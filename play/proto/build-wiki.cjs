@@ -123,7 +123,7 @@ function verifyWikiPackage(dir) {
   const entities = sandbox.window.WIKI_ENTITIES;
   assert(entities && entities.skills.length === 125 && entities.statuses.length === 11
     && entities.ruleStatuses.length === 27 && entities.zones.length === 5
-    && entities.mvpHeroes.length === 22 && entities.enemies.length === 21,
+    && entities.mvpHeroes.length === 22 && entities.enemies.length === 31,
     'generated entities parse/count check failed');
   assert(entities.meta.shopSkillCount === 94 && entities.statuses.some((s) => s.id === 'st_breach' && s.duration === 10), 'shop/st_breach check');
 
