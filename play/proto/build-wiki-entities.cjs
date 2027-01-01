@@ -323,6 +323,23 @@ function createBuilderHelpers(src) {
     const sourceEffects = skill.effects.length ? skill.effects : allEffects;
     const rendered = sourceEffects.map((effect) => compactEffect(effect, skill, batch));
     const playerDesc = describe.describeSkill(skill);
+    if (skill.passive) {
+      const steps = [];
+      const stats = skill.passive.stats;
+      if (stats?.maxHpBonus) steps.push(`生命 +${stats.maxHpBonus}`);
+      if (stats?.startShield?.amount) steps.push(`开局护盾 ${stats.startShield.amount}`);
+      if (stats?.startEnergy) steps.push(`开局能量 +${stats.startEnergy}`);
+      if (stats?.startGauge) steps.push(`开局量表 +${stats.startGauge}`);
+      if (stats?.rateBonus) steps.push(`增速 +${stats.rateBonus}`);
+      for (const item of rendered) steps.push(item.step);
+      if (!steps.length) steps.push('常驻被动');
+      return {
+        playerDesc,
+        effectSteps: steps,
+        perHitDamage: 0,
+        damageLabel: '被动',
+      };
+    }
     const firstDamage = allEffects.find((effect) => effect.type === 'damage');
     const firstStrip = allEffects.find((effect) => effect.type === 'strip' && (effect.baseDmg ?? 0) > 0);
     const detonate = allEffects.find((effect) => effect.type === 'detonate_category');
@@ -348,6 +365,8 @@ function createBuilderHelpers(src) {
 function skillFactionFamily(skill, chainLevel, mvpOwnerBySkillId) {
   const owner = mvpOwnerBySkillId.get(skill.id);
   if (owner) return { faction: owner.faction, family: `${owner.name.split('·')[0]}专属链` };
+  if (skill.faction) return { faction: skill.faction, family: skill.passive ? '派系被动' : '派系共用技能' };
+  if (skill.passive) return { faction: '通用被动', family: '通用被动技能' };
   const m = skill.id.match(/^sk_f(\d{2})_/);
   if (m) {
     const numerals = ['壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
@@ -388,7 +407,7 @@ function buildEntitiesPayload() {
       effects: s.effects.map((effect) => EFFECT_CN[effect.type] || '效果'),
       effectSteps: copy.effectSteps,
       band: describe.assertBand(band),
-      bandTag: `${describe.BAND_NAMES[band]}档`,
+      bandTag: s.passive ? '被动' : `${describe.BAND_NAMES[band]}档`,
       playerDesc: copy.playerDesc,
       policy: s.defaultPolicy ?? '技能条件',
       policyLabel: s.defaultPolicy ? (POLICY_NAMES[s.defaultPolicy] || labels.reasonLabel(s.defaultPolicy)) : '技能自带条件',
@@ -604,8 +623,8 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 106, `skills=${payload.skills.length} (expected 106)`);
-  assert(payload.meta.shopSkillCount === 75 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 75 in shop + 31 outside shop');
+  assert(payload.skills.length === 125, `skills=${payload.skills.length} (expected 125)`);
+  assert(payload.meta.shopSkillCount === 94 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 94 in shop + 31 outside shop');
   assert(payload.mvpHeroes.length === 22, 'mvpHeroes must be 22');
   assert(payload.enemies.length === 21, `enemies=${payload.enemies.length} (expected 21)`);
   for (const enemy of payload.enemies) {
@@ -650,23 +669,30 @@ function runSelfChecks(payload, content) {
     assert(s && s.band === 0 && s.bandTag.includes('反制'), `${id} bandTag must be 反制`);
   }
   const probe = skillById.get('sk_l1_probe');
-  assert(probe && probe.band === 1 && probe.bandTag.includes('布设') && probe.chainTag === '链层 L1' && probe.playerDesc.includes('易伤'), 'sk_l1_probe must be setup band vulnerable marker');
+  assert(probe && probe.band === 1 && probe.bandTag.includes('布设') && probe.chainTag === '链层 L1' && probe.playerDesc.includes('碎甲'), 'sk_l1_probe must be setup band brittle marker');
   const charge = skillById.get('sk_l1_charge');
   assert(charge && charge.inShop && charge.band === 0 && charge.bandTag.includes('反制') && charge.chainLevel === 'L2' && charge.chainTag === '链层 L2' && charge.price === 3 && charge.playerDesc.includes('眩晕') && charge.playerDesc.includes('量表 -20'), 'sk_l1_charge must be standalone L2 counter interrupt');
   const execute = skillById.get('sk_l1_execute');
-  assert(execute && execute.inShop && execute.band === 3 && execute.chainTag === '链层 L1' && execute.price === 2 && execute.playerDesc.includes('26 点伤害') && execute.playerDesc.includes('重伤'), 'sk_l1_execute must be L1 wound finisher');
+  assert(execute && execute.inShop && execute.band === 3 && execute.chainTag === '链层 L1' && execute.price === 2 && execute.playerDesc.includes('22 点伤害') && execute.playerDesc.includes('重伤'), 'sk_l1_execute must be L1 wound finisher');
   const lineSkill = skillById.get('sk_l1_line');
-  assert(lineSkill && lineSkill.inShop && lineSkill.band === 3 && lineSkill.chainTag === '链层 L1' && lineSkill.price === 2 && lineSkill.playerDesc.includes('15 点伤害') && lineSkill.playerDesc.includes('7 格直线上所有敌人') && lineSkill.playerDesc.includes('壁咚'), 'sk_l1_line must be L1 full-line pierce with wallSlam');
+  assert(lineSkill && lineSkill.inShop && lineSkill.band === 3 && lineSkill.chainTag === '链层 L1' && lineSkill.price === 2 && lineSkill.playerDesc.includes('14 点伤害') && lineSkill.playerDesc.includes('7 格直线上所有敌人') && lineSkill.playerDesc.includes('壁咚'), 'sk_l1_line must be L1 full-line pierce with wallSlam');
   const reapSkill = skillById.get('sk_l1_reap');
   assert(reapSkill && reapSkill.inShop && reapSkill.band === 2 && reapSkill.chainTag === '链层 L1' && reapSkill.price === 2 && reapSkill.playerDesc.includes('近 8 拍内击杀过敌人') && reapSkill.playerDesc.includes('回复 16 点生命') && reapSkill.playerDesc.includes('量表 +25'), 'sk_l1_reap must be L1 on_kill snowball');
   const siegeSkill = skillById.get('sk_l1_siege');
-  assert(siegeSkill && siegeSkill.inShop && siegeSkill.band === 3 && siegeSkill.chainTag === '链层 L1' && siegeSkill.price === 2 && siegeSkill.playerDesc.includes('18 点伤害') && siegeSkill.playerDesc.includes('围困') && siegeSkill.playerDesc.includes('量表 -15'), 'sk_l1_siege must be L1 cluster snare suppressor');
+  assert(siegeSkill && siegeSkill.inShop && siegeSkill.faction === '派系·贰' && siegeSkill.band === 3 && siegeSkill.chainLevel === 'L2' && siegeSkill.price === 3 && siegeSkill.playerDesc.includes('16 点伤害') && siegeSkill.playerDesc.includes('围困') && siegeSkill.playerDesc.includes('量表 -15'), 'sk_l1_siege must be faction 2 L2 cluster snare suppressor');
   const surgeSkill = skillById.get('sk_l1_surge');
   assert(surgeSkill && surgeSkill.inShop && surgeSkill.band === 2 && surgeSkill.chainLevel === 'L2' && surgeSkill.chainTag === '链层 L2' && surgeSkill.price === 3 && surgeSkill.playerDesc.includes('16 点伤害') && surgeSkill.playerDesc.includes('7 格直线上所有敌人') && surgeSkill.playerDesc.includes('量表 -15') && surgeSkill.playerDesc.includes('量表 +18'), 'sk_l1_surge must be standalone L2 full-line tempo steal');
   const phaseSkill = skillById.get('sk_l1_phase');
-  assert(phaseSkill && phaseSkill.inShop && phaseSkill.band === 1 && phaseSkill.bandTag.includes('布设') && phaseSkill.chainTag === '链层 L1' && phaseSkill.price === 2 && phaseSkill.playerDesc.includes('12 点伤害') && phaseSkill.playerDesc.includes('日耀格域') && phaseSkill.playerDesc.includes('24 点护盾'), 'sk_l1_phase must be L1 day shield + beacon zone setup');
+  assert(phaseSkill && phaseSkill.inShop && phaseSkill.faction === '派系·壹' && phaseSkill.band === 1 && phaseSkill.bandTag.includes('布设') && phaseSkill.chainLevel === 'L2' && phaseSkill.price === 3 && phaseSkill.playerDesc.includes('12 点伤害') && phaseSkill.playerDesc.includes('日耀格域') && phaseSkill.playerDesc.includes('20 点护盾') && phaseSkill.playerDesc.includes('免控护膜'), 'sk_l1_phase must be faction 1 L2 day break-shield + beacon zone setup');
   const nightfallSkill = skillById.get('sk_l1_nightfall');
-  assert(nightfallSkill && nightfallSkill.inShop && nightfallSkill.band === 3 && nightfallSkill.chainLevel === 'L3' && nightfallSkill.chainTag === '链层 L3' && nightfallSkill.price === 5 && nightfallSkill.playerDesc.includes('28 点伤害') && nightfallSkill.playerDesc.includes('易伤') && nightfallSkill.playerDesc.includes('夜晚') && nightfallSkill.playerDesc.includes('深夜') && !nightfallSkill.playerDesc.includes('影辉'), 'sk_l1_nightfall must be standalone L3 night ring nuke');
+  assert(nightfallSkill && nightfallSkill.inShop && nightfallSkill.faction === '派系·壹' && nightfallSkill.band === 3 && nightfallSkill.chainLevel === 'L3' && nightfallSkill.price === 5 && nightfallSkill.playerDesc.includes('24 点伤害') && nightfallSkill.playerDesc.includes('迟缓') && nightfallSkill.playerDesc.includes('吟唱 1 拍') && !nightfallSkill.playerDesc.includes('影辉'), 'sk_l1_nightfall must be faction 1 L3 night ring slow nuke');
+  const pArmor = skillById.get('sk_p_armor');
+  assert(pArmor && pArmor.inShop && pArmor.bandTag === '被动' && pArmor.playerDesc.includes('最大生命 +45'), 'sk_p_armor must be generic passive');
+  for (const num of ['壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖']) {
+    const fName = `派系·${num}`;
+    const count = payload.skills.filter((s) => s.inShop && !s.isMvpChain && s.faction === fName).length;
+    assert(count === 2, `${fName} must have 2 shared faction skills in shop, got ${count}`);
+  }
 
   for (const id of ['sk_f01_ledger']) {
     const s = skillById.get(id);

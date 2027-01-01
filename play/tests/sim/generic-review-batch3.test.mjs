@@ -22,8 +22,8 @@ function dummy(id, col, row, hp = 500, atk = 0, lineIdx = 0, skills = [null, nul
 }
 
 test('L10/L11 v2/L12 literals, describeSkill, shop pricing (2/2/3), standalone L2 visibility, and catalog counts (67/36/31/26)', () => {
-  assert.equal(CODEX_CATALOG.length, 106);
-  assert.equal(PLAYABLE_CATALOG.length, 75);
+  assert.equal(CODEX_CATALOG.length, 125);
+  assert.equal(PLAYABLE_CATALOG.length, 94);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
   assert.equal(STATUS_LIST.length, 11);
 
@@ -40,16 +40,17 @@ test('L10/L11 v2/L12 literals, describeSkill, shop pricing (2/2/3), standalone L
   assert.match(reap.describe, /自身回复 16 点生命/);
   assert.match(reap.describe, /自身量表 \+25，能量 \+2/);
 
-  assert.equal(siege.chainLevel, 'L1');
+  assert.equal(siege.chainLevel, 'L2');
+  assert.equal(siege.faction, '派系·贰');
   assert.equal(siege.prerequisite, null);
   assert.equal(siege.band, 3);
-  assert.equal(siege.cd, 11);
-  assert.equal(siege.cost, 3);
-  assert.equal(siege.dmg, 36);
+  assert.equal(siege.cd, 10);
+  assert.equal(siege.cost, 2);
+  assert.equal(siege.dmg, 32);
   assert.equal(siege.defaultPolicy, undefined);
   assert.equal(siege.describe, describeSkill(siege));
-  assert.match(siege.describe, /^兑现档 · 当目标周围 1 格内至少有 2 名敌人时：/);
-  assert.match(siege.describe, /18 点伤害/);
+  assert.match(siege.describe, /^兑现档 · 当目标周围 1 格内至少有 2 名敌人，或目标近 5 拍被位移时：/);
+  assert.match(siege.describe, /16 点伤害/);
   assert.match(siege.describe, /围困.*6 拍/);
   assert.match(siege.describe, /量表 -15/);
 
@@ -74,7 +75,7 @@ test('L10/L11 v2/L12 literals, describeSkill, shop pricing (2/2/3), standalone L
   const siegeEntry = PLAYABLE_CATALOG.find((e) => e.skill.id === 'sk_l1_siege');
   const surgeEntry = PLAYABLE_CATALOG.find((e) => e.skill.id === 'sk_l1_surge');
   assert.equal(catalogPrice(reapEntry), 2);
-  assert.equal(catalogPrice(siegeEntry), 2);
+  assert.equal(catalogPrice(siegeEntry), 3);
   assert.equal(chainLevelKey(surgeEntry), 'L2');
   assert.equal(catalogPrice(surgeEntry), 3);
   assert.equal(UNRATED_CHAIN_WEIGHTS.L2, 60);
@@ -85,8 +86,12 @@ test('L10/L11 v2/L12 literals, describeSkill, shop pricing (2/2/3), standalone L
   state.roster[heroId].slots = [null, null, null, null];
   const eligible = chainEligibleIds(state, heroId, PLAYABLE_CATALOG);
   assert.ok(eligible.has('sk_l1_reap'));
-  assert.ok(eligible.has('sk_l1_siege'));
   assert.ok(eligible.has('sk_l1_surge'), 'standalone L2 sk_l1_surge must be visible with empty slots');
+  state.roster.h04A = { heroId: 'h04A', col: 4, row: 6, line: 0, slots: [null, null, null, null], talentPolicy: null };
+  assert.ok(chainEligibleIds(state, 'h04A', PLAYABLE_CATALOG).has('sk_l1_siege'), 'faction 2 hero sees sk_l1_siege');
+  if (MVP_HEROES[heroId].faction !== '派系·贰') {
+    assert.ok(!eligible.has('sk_l1_siege'), 'non-faction-2 hero cannot see sk_l1_siege');
+  }
 });
 
 test('L10 sk_l1_reap stays idle without kill, fires 6 ticks after kill for slow hero, heals 16, nets +0 energy/+25 gauge, and cannot double-fire on same kill', () => {
@@ -156,11 +161,11 @@ test('L11 v2 sk_l1_siege uses enemies_clustered: skips isolated foe, fires on 2 
   assert.equal(choose(pair, caster)?.skill?.id, 'sk_l1_siege');
   caster.gauge = GAUGE;
   step(pair);
-  assert.equal(500 - f1.hp, 18);
-  assert.equal(500 - f2.hp, 18);
+  assert.equal(500 - f1.hp, 16);
+  assert.equal(500 - f2.hp, 16);
   assert.equal(f1.gauge, 15, 'primary enemy gauge shifted by -15');
   assert.ok(getStacks(f1, 'snare') > 0, 'primary enemy snared');
-  assert.equal(caster.cd[0], 11);
+  assert.equal(caster.cd[0], 10);
 });
 
 test('L12 sk_l1_surge skips below 40 gauge, pierces enemies before/at/behind target along 7-hex line for 16 dmg/-15 gauge each, and feeds lowest HP ally +18 gauge/+1 energy', () => {

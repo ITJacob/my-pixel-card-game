@@ -2,11 +2,11 @@ import { statusById, summonById } from './content/index.js';
 import { BASIC_ATTACK_ENERGY, COLS, ENERGY_MAX, ENERGY_START, GAUGE, HELL_DAMAGE_MULT, TALENT_SLOT } from './constants.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf, ringCells } from './geometry.js';
-import { activeWallKeys, farthestEnemy, nearestEnemy, unitById } from './policy.js';
+import { activeWallKeys, evalWhen, farthestEnemy, nearestEnemy, unitById } from './policy.js';
 import { MORPH_BLOCK, effectiveAtk, getStacks, mountLegacyMark, mountStatus, queueStatusTrigger } from './statuses.js';
 import { BUFF_PRIORITY, BUFF_SET, DEBUFF_PRIORITY, DEBUFF_SET, maxHits, narrowBatch, resolveBatch, selectVictims } from './targeting.js';
 import type {
-  BatchSpec, Battle, Cell, Choice, Effect, PendingEffect, PendingTrigger, Unit,
+  BatchSpec, Battle, Cell, Choice, Effect, PassiveTrigger, PendingEffect, PendingTrigger, Unit,
 } from './types.js';
 
 export const SLEEP_WAKE_BONUS = 12;
@@ -103,6 +103,9 @@ function applyResolvedDamage(
           statusId: status.id, stacks: status.stacks,
         });
       }
+    }
+    if (attacker.team !== target.team) {
+      triggerUnitPassives(battle, target, 'on_damaged', attacker);
     }
   }
   return hpDamage;
@@ -439,6 +442,7 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
   const target = unitById(battle, pending.targetId);
   const effect = pending.effect;
   if (!caster || !target?.alive) return;
+  if (effect.onlyIfSelfHpBelowPct !== undefined && !(caster.hp * 100 < caster.maxHp * effect.onlyIfSelfHpBelowPct)) return;
   if (effect.type === 'displace' || effect.type === 'leap') {
     commitDisplace(battle, pending, plan);
   } else if (effect.type === 'hex_zone') {
@@ -860,6 +864,9 @@ export function flushKillResets(battle: Battle): void {
     if (item.reset.refundEnergy) {
       unit.energy = Math.min(ENERGY_MAX, unit.energy + item.reset.refundEnergy);
     }
+    if (item.reset.refundGauge) {
+      unit.gauge += item.reset.refundGauge;
+    }
     if (item.reset.setCadence !== undefined) {
       unit.cadence = Math.max(0, item.reset.setCadence);
     }
@@ -1233,6 +1240,60 @@ function effectTargets(battle: Battle, unit: Unit, sticky: Unit, effect: Effect,
   return selectVictims(battle, unit, sticky, narrowed);
 }
 
+export function triggerUnitPassives(battle: Battle, unit: Unit, trigger: PassiveTrigger, attacker?: Unit | null): void {
+  if (!unit.alive || isDying(battle, unit)) return;
+  const slots: Array<{ skill: typeof unit.talent | null; slot: number }> = [
+    { skill: unit.talent, slot: TALENT_SLOT },
+    ...unit.skills.map((skill, slot) => ({ skill, slot })),
+  ];
+  for (const { skill, slot } of slots) {
+    if (!skill?.passive || skill.passive.trigger !== trigger) continue;
+    const cd = slot === TALENT_SLOT ? unit.talentCd : (unit.cd[slot] ?? 0);
+    if (cd > 0) continue;
+    if (skill.passive.when) {
+      const savedHpSnapshot = unit.hpSnapshot;
+      if (trigger === 'on_damaged') unit.hpSnapshot = unit.hp;
+      const matched = evalWhen(battle, unit, skill.passive.when);
+      unit.hpSnapshot = savedHpSnapshot;
+      if (!matched) continue;
+    }
+    if (skill.cd > 0) {
+      if (slot === TALENT_SLOT) unit.talentCd = skill.cd;
+      else unit.cd[slot] = skill.cd;
+    }
+    battle.metrics[unit.team].castsBySkill[skill.id] = (battle.metrics[unit.team].castsBySkill[skill.id] ?? 0) + 1;
+    emit(battle, {
+      type: 'PassiveTriggered', unitId: unit.id, targetId: attacker?.id, team: unit.team,
+      skillId: skill.id, data: { slot, trigger },
+    });
+    for (const effect of skill.effects) {
+      let targets: Unit[] = [];
+      if (effect.onAttacker) {
+        if (attacker?.alive && !isDying(battle, attacker)) targets = [attacker];
+      } else if (effect.onLowestAlly) {
+        targets = selectVictims(battle, unit, unit, {
+          shape: 'single', target: { side: 'ally', area: { center: 'self', n: 99 }, pick: 'lowest_hp_percent', limit: 1 },
+        });
+      } else if (effect.onSelf || effect.type === 'self_damage') {
+        targets = [unit];
+      } else {
+        targets = [unit];
+      }
+      for (const target of targets) {
+        const pending: PendingEffect = { unitId: unit.id, targetId: target.id, effect, sourceSlot: slot };
+        if (battle.immediateEffects) {
+          immediateEffect(battle, pending);
+          if (battle.pendingConduits.length) flushConduits(battle);
+          if (battle.pendingShieldBreaks.length) flushShieldBreaks(battle);
+          if (battle.pendingStripShields.length) flushStripShields(battle);
+        } else {
+          battle.pendingEffects.push(pending);
+        }
+      }
+    }
+  }
+}
+
 export function payChoice(battle: Battle, unit: Unit, choice: Choice): number {
   for (const status of new Set(choice.statusRefs ?? [])) {
     if (status.remain > 0) {
@@ -1283,12 +1344,14 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
   const spentEnergy = paid ? (spentEnergyOverride ?? skill?.cost ?? 0) : payChoice(battle, unit, choice);
   if (choice.kind === 'skill' && choice.skill) {
     for (const status of [...unit.statuses]) {
-      if (status.remain <= 0) continue;
-      const def = statusById(status.id);
-      if (def?.trigger === 'on_skill_cast') {
-        queueStatusTrigger(battle, unit.id, status.sourceId ?? null, status.id, 'on_skill_cast', status.stacks);
+      if (status.remain > 0) {
+        const def = statusById(status.id);
+        if (def?.trigger === 'on_skill_cast') {
+          queueStatusTrigger(battle, unit.id, status.sourceId ?? null, status.id, 'on_skill_cast', status.stacks);
+        }
       }
     }
+    triggerUnitPassives(battle, unit, 'on_skill_cast', target);
   }
   const effects = skill?.effects ?? [{ type: 'damage' as const }];
   const victims = skill ? selectVictims(battle, unit, target, batch) : [target];
@@ -1369,6 +1432,9 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
     }
   }
   if (battle.firstHit[unit.team] === null && total > 0) battle.firstHit[unit.team] = battle.tick;
+  if (choice.kind === 'basic' && total > 0) {
+    triggerUnitPassives(battle, unit, 'on_basic_attack', firstEnemyHit ?? target);
+  }
   if (!unit.isSummon && total > 0 && firstEnemyHit?.alive) {
     for (const holder of battle.units) {
       if (!holder.alive || holder.isSummon || holder.team !== unit.team || holder === unit) continue;

@@ -44,10 +44,14 @@ function chainRootId(entry: CatalogEntry, byId: Map<string, CatalogEntry>): stri
   return current.skill.id;
 }
 
-function isChainAdapted(heroTalentId: string, chainRoot: string, byId: Map<string, CatalogEntry>): boolean {
-  if (chainRoot === heroTalentId) return true;
+function isChainAdapted(heroId: string, chainRoot: string, byId: Map<string, CatalogEntry>): boolean {
+  const hero = MVP_HEROES[heroId];
+  if (!hero) return false;
+  if (chainRoot === hero.talent.id) return true;
   const rootEntry = byId.get(chainRoot);
-  return Boolean(rootEntry && (rootEntry.skill.prerequisite ?? null) === null);
+  if (!rootEntry || (rootEntry.skill.prerequisite ?? null) !== null) return false;
+  if (rootEntry.skill.faction && rootEntry.skill.faction !== hero.faction) return false;
+  return true;
 }
 
 export function chainEligibleIds(state: RunState, heroId: string, catalog: CatalogEntry[] = PLAYABLE_CATALOG): Set<string> {
@@ -68,7 +72,7 @@ export function chainEligibleIds(state: RunState, heroId: string, catalog: Catal
   if (!talentId) return result;
 
   for (const [root, rawGroup] of groups) {
-    if (!isChainAdapted(talentId, root, byId)) continue;
+    if (!isChainAdapted(heroId, root, byId)) continue;
     const group = [...rawGroup].sort((a, b) => LEVEL_RANK[chainLevelKey(a)] - LEVEL_RANK[chainLevelKey(b)] || a.skill.id.localeCompare(b.skill.id));
     const held = group.filter((entry) => equipped.has(entry.skill.id));
     const candidates = new Map<string, CatalogEntry>();

@@ -389,8 +389,8 @@ test('PLAYABLE_CATALOG isolates unreachable t1..t4 chains and legacy-excluded ca
     'sk_l2_t1_vanguard', 'sk_l2_t1_breaker', 'sk_l2_t2_bolt',
     'sk_l2_t3_arc', 'sk_l2_t4_ward', 'sk_l3_t1_finale',
   ];
-  assert.equal(CODEX_CATALOG.length, 106);
-  assert.equal(PLAYABLE_CATALOG.length, 75);
+  assert.equal(CODEX_CATALOG.length, 125);
+  assert.equal(PLAYABLE_CATALOG.length, 94);
   for (const id of [...unreachable, ...SHOP_EXCLUDED_SKILL_IDS]) {
     assert.equal(PLAYABLE_CATALOG.some((entry) => entry.skill.id === id), false, id);
     assert.equal(CODEX_CATALOG.some((entry) => entry.skill.id === id), true, id);

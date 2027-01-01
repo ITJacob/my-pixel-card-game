@@ -167,7 +167,7 @@ test('skillChainInfo returns each skill own chain instead of always returning he
   assert.equal(l3Info.currentIndex, 2);
   assert.equal(l3Info.prerequisiteId, hero.chain[0].id);
 
-  const generic = anySkillById('sk_l1_phase');
+  const generic = anySkillById('sk_l1_probe');
   const genericInfo = skillChainInfo(generic);
   assert.equal(genericInfo.kind, 'standalone');
   assert.equal(genericInfo.ownerHeroId, null);

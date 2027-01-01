@@ -1044,6 +1044,7 @@ export function describeBranch(branch: Pick<PolicyBranch, 'when' | 'band' | 'tar
     const resetParts: string[] = [];
     if (effSkill.onKillReset.resetCd) resetParts.push('重置本技能冷却');
     if (effSkill.onKillReset.refundEnergy) resetParts.push(`返还 ${effSkill.onKillReset.refundEnergy} 点能量`);
+    if (effSkill.onKillReset.refundGauge) resetParts.push(`自身量表 +${effSkill.onKillReset.refundGauge}`);
     if (effSkill.onKillReset.setCadence !== undefined) resetParts.push(`将节拍回填至 ${effSkill.onKillReset.setCadence} 层`);
     if (resetParts.length) {
       const joined = resetParts.length === 1
@@ -1060,7 +1061,47 @@ export function describeBranch(branch: Pick<PolicyBranch, 'when' | 'band' | 'tar
   return `${head}：${body}${cast}（${rangeNote}耗 ${effSkill.cost} 能量，冷却 ${effSkill.cd} 拍）。`;
 }
 
+const PASSIVE_TRIGGER_TEXT: Record<string, string> = {
+  on_battle_start: '开局时',
+  on_basic_attack: '普攻命中时',
+  on_damaged: '受到敌方直接伤害时',
+  on_skill_cast: '施放技能或天赋后',
+  on_kill: '击杀敌人时',
+};
+
+function describePassiveSkill(skill: SkillDef): string {
+  const passive = skill.passive!;
+  const clauses: string[] = [];
+  const stats = passive.stats;
+  if (stats) {
+    const parts: string[] = [];
+    if (stats.maxHpBonus) parts.push(`最大生命 +${stats.maxHpBonus}`);
+    if (stats.startShield && stats.startShield.amount > 0) parts.push(`开局获得 ${stats.startShield.amount} 点护盾（持续 ${stats.startShield.ticks} 拍）`);
+    if (stats.startEnergy) parts.push(`开局能量 +${stats.startEnergy}`);
+    if (stats.startGauge) parts.push(`开局量表 +${stats.startGauge}`);
+    if (stats.rateBonus) parts.push(`每拍行动条增速 +${stats.rateBonus}`);
+    if (parts.length) clauses.push(parts.join('，'));
+  }
+  if (passive.trigger) {
+    const batch = resolveBatch(skill);
+    const trigLabel = PASSIVE_TRIGGER_TEXT[passive.trigger] ?? '满足条件时';
+    const cond = passive.when && !isTrivialWhen(passive.when) ? `且${predicateText(passive.when)}` : '';
+    const effectParts = skill.effects.map((effect) => {
+      const { subj, verb } = effectSubjAndVerb(effect, skill, batch);
+      const raw = subj ? `${subj}${verb}` : verb;
+      return effect.onlyIfSelfHpBelowPct !== undefined
+        ? `若自身血量低于 ${effect.onlyIfSelfHpBelowPct}%，则${raw}`
+        : raw;
+    });
+    const effText = effectParts.join('；') || '无附加效果';
+    clauses.push(`${trigLabel}${cond}：${effText}`);
+  }
+  const tail = skill.cd > 0 ? `（冷却 ${skill.cd} 拍）` : '（全场生效）';
+  return `被动 · ${clauses.join('；') || '全场生效'}${tail}。`;
+}
+
 export function describeSkill(skill: SkillDef): string {
+  if (skill.passive) return describePassiveSkill(skill);
   if (skill.branches?.length) return skill.branches.map((branch) => describeBranch(branch, skill)).join(' / ');
   const band = skill.band !== undefined
     ? assertBand(skill.band)
@@ -1069,6 +1110,7 @@ export function describeSkill(skill: SkillDef): string {
 }
 
 export function skillCardText(skill: SkillDef): string {
+  if (skill.passive) return describePassiveSkill(skill).replace(/（(?:冷却 \d+ 拍|全场生效)）。$/, '。');
   const branches = policyBranchesForCard(skill);
   return branches.map((branch) => {
     const full = describeBranch(branch, skill);

@@ -8,6 +8,21 @@ export type TargetSide = 'enemy' | 'ally' | 'self';
 export type TargetPick = 'stable' | 'nearest' | 'farthest' | 'lowest_hp_percent' | 'highest_hp_percent' | 'debuffed_first';
 export type StackPolicy = 'refresh' | 'independent';
 export type StatusTrigger = 'on_applied' | 'on_opportunity' | 'on_damaged' | 'on_tick' | 'on_expire' | 'on_kill' | 'on_death' | 'on_skill_cast' | 'on_ally_attack' | 'on_ally_damaged';
+export type PassiveTrigger = 'on_battle_start' | 'on_basic_attack' | 'on_damaged' | 'on_skill_cast' | 'on_kill';
+
+export interface PassiveStats {
+  maxHpBonus?: number;
+  startShield?: { amount: number; ticks: number };
+  startEnergy?: number;
+  startGauge?: number;
+  rateBonus?: number;
+}
+
+export interface PassiveSpec {
+  stats?: PassiveStats;
+  trigger?: PassiveTrigger;
+  when?: Predicate | string;
+}
 export type Rarity = 'T1' | 'T2' | 'T3' | 'T4' | 'T5';
 export type Band = 0 | 1 | 2 | 3 | 4;
 export type SinkScope = 'unit' | 'battle';
@@ -109,6 +124,7 @@ export interface Effect {
   bankMax?: number;
   stance?: 'fury' | 'calm';
   perAllyCategory?: { category: string; bonus: number };
+  onlyIfSelfHpBelowPct?: number;
 }
 
 export type SubPhase = 'dawn' | 'morning' | 'noon' | 'dusk' | 'evening' | 'midnight';
@@ -193,10 +209,12 @@ export interface SkillDef {
   fx?: string;
   presentation?: { fx?: string };
   resetCadence?: boolean;
-  onKillReset?: { resetCd?: boolean; refundEnergy?: number; setCadence?: number };
+  onKillReset?: { resetCd?: boolean; refundEnergy?: number; refundGauge?: number; setCadence?: number };
   ignoreRange?: boolean;
   clearSelfCategory?: string;
   spendAllEnergy?: boolean;
+  faction?: string;
+  passive?: PassiveSpec;
 }
 
 export interface StatusDef {

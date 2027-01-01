@@ -250,6 +250,7 @@ const REASON_LABELS: Record<string, string> = {
 };
 
 export function bandLabel(skill: SkillDef): string {
+  if (skill.passive) return '被动';
   const band = skill.band ?? policyBandValue(skill.defaultPolicy);
   return `${SIM_BAND_NAMES[band]}档`;
 }

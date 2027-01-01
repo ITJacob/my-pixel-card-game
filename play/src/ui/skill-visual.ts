@@ -3,13 +3,14 @@ import { MVP_HEROES } from '../sim/content/index.js';
 import type { SkillDef } from '../sim/types.js';
 
 export type SkillVisualTier = 'l0' | 'l1' | 'l2' | 'l3' | 'l4';
-export type SkillVisualScope = 'exclusive' | 'generic';
+export type SkillVisualScope = 'exclusive' | 'faction' | 'generic';
 
 export interface SkillVisualMeta {
   tier: SkillVisualTier;
   tierLabel: string;
   scope: SkillVisualScope;
   scopeLabel: string;
+  isPassive: boolean;
   ownerHeroId: string | null;
   ownerHeroName: string | null;
   ownerFaction: string | null;
@@ -71,28 +72,35 @@ export function skillVisualMeta(skill: SkillDef): SkillVisualMeta {
   const tier = tierFromSkill(skill);
   const info = skillChainInfo(skill);
   const isExclusive = tier === 'l0' || info.kind === 'exclusive';
-  const scope: SkillVisualScope = isExclusive ? 'exclusive' : 'generic';
+  const isFaction = !isExclusive && Boolean(skill.faction);
+  const isPassive = Boolean(skill.passive);
+  const scope: SkillVisualScope = isExclusive ? 'exclusive' : (isFaction ? 'faction' : 'generic');
   const ownerHeroId = isExclusive ? info.ownerHeroId : null;
   const ownerHero = ownerHeroId ? MVP_HEROES[ownerHeroId] : undefined;
+  const ownerFaction = isExclusive ? (ownerHero?.faction ?? null) : (isFaction ? (skill.faction ?? null) : null);
+  const scopeLabel = isExclusive ? '专属' : (isFaction ? (skill.faction ?? '派系') : '通用');
   return {
     tier,
     tierLabel: TIER_LABELS[tier],
     scope,
-    scopeLabel: isExclusive ? '专属' : '通用',
+    scopeLabel,
+    isPassive,
     ownerHeroId,
     ownerHeroName: ownerHero?.name ?? ownerHero?.displayName ?? null,
-    ownerFaction: ownerHero?.faction ?? null,
-    cardClass: `skill-visual skill-tier-${tier} skill-scope-${scope}`,
+    ownerFaction,
+    cardClass: `skill-visual skill-tier-${tier} skill-scope-${scope}${isPassive ? ' skill-is-passive' : ''}`,
   };
 }
 
 export function applySkillVisual(el: HTMLElement, skill: SkillDef, options: { watermark?: boolean } = {}): SkillVisualMeta {
   const meta = skillVisualMeta(skill);
   el.classList.add('skill-visual', `skill-tier-${meta.tier}`, `skill-scope-${meta.scope}`);
+  if (meta.isPassive) el.classList.add('skill-is-passive');
   el.dataset.skillTier = meta.tier;
   el.dataset.skillScope = meta.scope;
+  if (meta.isPassive) el.dataset.skillPassive = '1';
   if (meta.ownerFaction) el.dataset.ownerFaction = meta.ownerFaction;
-  const shouldWatermark = options.watermark !== false && meta.scope === 'exclusive' && Boolean(meta.ownerFaction);
+  const shouldWatermark = options.watermark !== false && (meta.scope === 'exclusive' || meta.scope === 'faction') && Boolean(meta.ownerFaction);
   if (shouldWatermark) {
     applyFactionWatermark(el, meta.ownerFaction);
   }
@@ -122,5 +130,11 @@ export function skillIdentityPills(skill: SkillDef, compact = false): HTMLElemen
   }
 
   wrap.append(tierPill, scopePill);
+  if (meta.isPassive) {
+    const passivePill = document.createElement('span');
+    passivePill.className = `skill-passive-pill${compact ? ' is-compact' : ''}`;
+    passivePill.textContent = '被动';
+    wrap.append(passivePill);
+  }
   return wrap;
 }

@@ -28,7 +28,7 @@ test('catalog assets have unique ids, valid prerequisites, closed effect/band fi
       if (effect.target) assert.ok(['enemy', 'ally', 'self'].includes(effect.target.side));
     }
     assert.equal(skill.describe, describeSkill(skill));
-    assert.match(skill.describe, /档/);
+    assert.match(skill.describe, skill.passive ? /^被动 · / : /档/);
   }
 });
 

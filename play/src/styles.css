@@ -2050,10 +2050,32 @@ h1, h2, h3, p { margin-top: 0; }
   color: #f8f1e1;
   border-color: #282720;
 }
+.skill-scope-pill.scope-faction {
+  background: #dce7e3;
+  color: #1f4c45;
+  border-color: #356d63;
+}
 .skill-scope-pill.scope-generic {
   background: rgba(255, 250, 240, .86);
   color: #635b4c;
   border: 1.5px dashed #8f8675;
+}
+.skill-passive-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .68rem;
+  font-weight: 800;
+  padding: .1rem .36rem;
+  border-radius: 999px;
+  border: 1.5px solid #2b647d;
+  background: #d7ebf3;
+  color: #194457;
+}
+.skill-passive-pill.is-compact {
+  font-size: .6rem;
+  padding: .07rem .26rem;
+  border-width: 1px;
 }
 
 .faction-pill {
@@ -2191,6 +2213,9 @@ h1, h2, h3, p { margin-top: 0; }
 
 .skill-visual.skill-scope-generic {
   border-style: dashed;
+}
+.skill-visual.skill-is-passive {
+  box-shadow: inset 0 0 0 1px rgba(43, 100, 125, .28);
 }
 
 .unit-skill-btn.skill-visual {

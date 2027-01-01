@@ -121,7 +121,7 @@ test('G0-T: Run state has 4 empty equip slots, allows exclusive L2/L3/L4 plus a 
     { id: 'b-l2', kind: 'skill', heroId: 'h04A', skillId: l2.id, rarity: null, price: 3 },
     { id: 'b-l3', kind: 'skill', heroId: 'h04A', skillId: l3.id, rarity: null, price: 5 },
     { id: 'b-l4', kind: 'skill', heroId: 'h04A', skillId: l4.id, rarity: null, price: 8 },
-    { id: 'b-gen', kind: 'skill', heroId: 'h04A', skillId: 'sk_l1_siege', rarity: null, price: 2 },
+    { id: 'b-gen', kind: 'skill', heroId: 'h04A', skillId: 'sk_l1_siege', rarity: null, price: 3 },
   ];
   assert.equal(buySkill(state, 'b-l2', 0).ok, true);
   state = buySkill(state, 'b-l2', 0).state;

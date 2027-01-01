@@ -4,7 +4,7 @@ import {
 } from './constants.js';
 import { assertBand } from './describe.js';
 import {
-  dealDamage, flushEffects, flushTriggers, isPendingDeath, payChoice, resolveAction,
+  dealDamage, flushEffects, flushTriggers, isPendingDeath, payChoice, resolveAction, triggerUnitPassives,
 } from './effects.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf } from './geometry.js';
@@ -56,16 +56,31 @@ function createUnit(source: UnitSetup, team: Team, idx: number): Unit {
   const talent = source.talent ?? source.hero.talent;
   const input = source.skills ?? (source.hero.chain ?? []).slice(0, 4);
   const skills: Array<typeof source.hero.talent | null> = Array.from({ length: 4 }, (_, slot) => input[slot] ?? null);
+  let maxHp = source.hero.hp;
+  let energy = ENERGY_START;
+  let gauge = 0;
+  const shields: Array<{ amount: number; remain: number }> = [];
+  for (const skill of [talent, ...skills]) {
+    const stats = skill?.passive?.stats;
+    if (!stats) continue;
+    if (stats.maxHpBonus) maxHp += stats.maxHpBonus;
+    if (stats.startEnergy) energy = Math.min(ENERGY_MAX, energy + stats.startEnergy);
+    if (stats.startGauge) gauge += stats.startGauge;
+    if (stats.startShield && stats.startShield.amount > 0) {
+      shields.push({ amount: stats.startShield.amount, remain: stats.startShield.ticks });
+    }
+  }
+  const shieldSnapshot = shields.reduce((sum, sh) => sum + sh.amount, 0);
   return {
     id: `${team}-${source.hero.id}-${idx}`,
     team, idx, def: source.hero, col: source.col, row: source.row, line: source.line,
-    hp: source.hero.hp, maxHp: source.hero.hp, hpSnapshot: source.hero.hp, shieldSnapshot: 0,
-    gauge: 0, energy: ENERGY_START, cadence: 0,
+    hp: maxHp, maxHp, hpSnapshot: maxHp, shieldSnapshot,
+    gauge, energy, cadence: 0,
     talent, talentCd: 0, talentPolicy: source.talentPolicy ?? null,
     cd: [0, 0, 0, 0], skills,
     policies: Array.from({ length: 4 }, (_, slot) => source.policies?.[slot] ?? null),
     targetId: null, alive: true, lastKillTick: 0, displacedTick: -1, lastDirectDmgTick: -999, lastSkillCastTick: -999,
-    statuses: [], shields: [], casting: -1, moveDest: null,
+    statuses: [], shields, casting: -1, moveDest: null,
     intent: { action: 'wait', skillId: null, band: 4, reason: '尚未获得出手机会', targetId: null, moveDest: null, slot: -1, castTime: 0 },
   };
 }
@@ -260,6 +275,14 @@ function advanceClock(battle: Battle): void {
   }
 }
 
+function effectiveRate(unit: Unit): number {
+  let rate = unit.def.rate;
+  for (const skill of [unit.talent, ...unit.skills]) {
+    if (skill?.passive?.stats?.rateBonus) rate += skill.passive.stats.rateBonus;
+  }
+  return rate;
+}
+
 function advanceUnits(battle: Battle, order: Unit[]): void {
   let anyCoexist = false;
   for (const unit of order) {
@@ -272,10 +295,11 @@ function advanceUnits(battle: Battle, order: Unit[]): void {
     const frozen = unit.statuses.some((st) => st.remain > 0 && st.category === 'freeze_gauge');
     const slowed = unit.statuses.some((st) => st.remain > 0 && st.category === 'slow');
     const hasted = unit.statuses.some((st) => st.remain > 0 && st.category === 'haste');
+    const rate = effectiveRate(unit);
     const gain = frozen ? 0
-      : (slowed && !hasted) ? Math.max(1, Math.floor(unit.def.rate / 2))
-        : (hasted && !slowed) ? Math.ceil(unit.def.rate * 1.5)
-          : unit.def.rate;
+      : (slowed && !hasted) ? Math.max(1, Math.floor(rate / 2))
+        : (hasted && !slowed) ? Math.ceil(rate * 1.5)
+          : rate;
     unit.gauge += gain;
     if (battle.tick % ENERGY_REGEN_INTERVAL === 0) {
       unit.energy = Math.min(ENERGY_MAX, unit.energy + 1);
@@ -439,6 +463,7 @@ function processDeaths(battle: Battle): number {
         const def = statusById(status.id);
         if (def?.trigger === 'on_kill') queueStatusTrigger(battle, killer.id, unit.id, status.id, 'on_kill', status.stacks);
       }
+      triggerUnitPassives(battle, killer, 'on_kill', unit);
     }
     for (const status of [...unit.statuses]) {
       if (status.remain <= 0) continue;
@@ -557,6 +582,11 @@ export function step(battle: Battle): void {
   const first = firstTeam(battle.tick, battle.flip);
   const order = ordered(battle, first);
   advanceUnits(battle, order);
+  if (battle.tick === 1) {
+    for (const unit of order) {
+      if (unit.alive) triggerUnitPassives(battle, unit, 'on_battle_start');
+    }
+  }
   updateWard(battle);
   moveAll(battle, first);
 

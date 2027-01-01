@@ -62,8 +62,8 @@ test('h11A full chain literals, describe text, conduit/vulnerable/slow badges, v
 
   assert.deepEqual(unitVisualProfile('h11A', 0, 0), { color: 0x3b7a9e, shape: 'kite' });
 
-  assert.equal(CODEX_CATALOG.length, 106);
-  assert.equal(PLAYABLE_CATALOG.length, 75);
+  assert.equal(CODEX_CATALOG.length, 125);
+  assert.equal(PLAYABLE_CATALOG.length, 94);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
   assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 66);
   assert.equal(STATUS_LIST.length, 11);

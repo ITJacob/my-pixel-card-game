@@ -23,8 +23,8 @@ function dummy(id, col, row, hp = 500, atk = 0, lineIdx = 0, skills = [null, nul
 }
 
 test('L07/L08/L09 literals, describeSkill, standalone L2/L1 shop pricing and catalog counts (67/36/31/26)', () => {
-  assert.equal(CODEX_CATALOG.length, 106);
-  assert.equal(PLAYABLE_CATALOG.length, 75);
+  assert.equal(CODEX_CATALOG.length, 125);
+  assert.equal(PLAYABLE_CATALOG.length, 94);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
   assert.equal(STATUS_LIST.length, 11);
 
@@ -32,8 +32,8 @@ test('L07/L08/L09 literals, describeSkill, standalone L2/L1 shop pricing and cat
   assert.equal(charge.prerequisite, null);
   assert.equal(charge.band, 0);
   assert.equal(charge.dmg, 18);
-  assert.equal(charge.cd, 16);
-  assert.equal(charge.cost, 3);
+  assert.equal(charge.cd, 14);
+  assert.equal(charge.cost, 2);
   assert.equal(charge.defaultPolicy, undefined);
   assert.equal(charge.describe, describeSkill(charge));
   assert.match(charge.describe, /^反制档 · /);
@@ -44,27 +44,27 @@ test('L07/L08/L09 literals, describeSkill, standalone L2/L1 shop pricing and cat
   assert.equal(execute.chainLevel, 'L1');
   assert.equal(execute.prerequisite, null);
   assert.equal(execute.band, 3);
-  assert.equal(execute.dmg, 26);
+  assert.equal(execute.dmg, 22);
   assert.equal(execute.cd, 9);
-  assert.equal(execute.cost, 3);
+  assert.equal(execute.cost, 2);
   assert.equal(execute.defaultPolicy, undefined);
   assert.equal(execute.describe, describeSkill(execute));
-  assert.match(execute.describe, /26 点伤害/);
-  assert.match(execute.describe, /重伤.*8 拍/);
+  assert.match(execute.describe, /22 点伤害/);
+  assert.match(execute.describe, /重伤.*6 拍/);
 
   assert.equal(line.chainLevel, 'L1');
   assert.equal(line.prerequisite, null);
   assert.equal(line.band, 3);
-  assert.equal(line.dmg, 45);
+  assert.equal(line.dmg, 42);
   assert.equal(line.cd, 10);
-  assert.equal(line.cost, 3);
+  assert.equal(line.cost, 2);
   assert.equal(line.shape, 'line');
   assert.equal(line.length, 7);
   assert.equal(line.target.limit, 7);
   assert.equal(line.defaultPolicy, undefined);
   assert.equal(line.describe, describeSkill(line));
   assert.match(line.describe, /7 格直线上所有敌人/);
-  assert.match(line.describe, /15 点伤害/);
+  assert.match(line.describe, /14 点伤害/);
   assert.match(line.describe, /壁咚：追加 10 点撞伤/);
 
   const chargeEntry = PLAYABLE_CATALOG.find((e) => e.skill.id === 'sk_l1_charge');
@@ -126,7 +126,7 @@ test('L07 sk_l1_charge interrupts enemy cast via stun, deals 18 dmg, drains 20 g
   assert.equal(battle.castVoid, 1);
   assert.ok(battle.log.some((e) => e.type === 'CastVoided' && e.reason === '被眩晕打断'));
   assert.equal(foe.gauge, Math.max(0, foeGaugeBefore - 20), 'foe gauge shifted by -20');
-  assert.equal(caster.cd[0], 16, 'sk_l1_charge enters 16-tick cooldown');
+  assert.equal(caster.cd[0], 14, 'sk_l1_charge enters 14-tick cooldown');
 
   // Verify wallSlam.stunTicks also interrupts an active cast
   const wallTalent = MVP_HEROES.h04A.talent;
@@ -151,7 +151,7 @@ test('L07 sk_l1_charge interrupts enemy cast via stun, deals 18 dmg, drains 20 g
   assert.ok(wb.log.some((e) => e.type === 'CastVoided' && e.reason === '被眩晕打断'));
 });
 
-test('L08 sk_l1_execute stays idle above 50% HP and deals 26 dmg + 8-tick wound (halving heals) below 50%', () => {
+test('L08 sk_l1_execute stays idle above 50% HP and deals 22 dmg + 6-tick wound (halving heals) below 50%', () => {
   const battle = createBattle(201, {
     teams: [
       [dummy('caster', 4, 6, 500, 0, 0, [execute, null, null, null])],
@@ -173,7 +173,7 @@ test('L08 sk_l1_execute stays idle above 50% HP and deals 26 dmg + 8-tick wound 
   assert.equal(picked?.skill?.id, 'sk_l1_execute');
   caster.gauge = GAUGE;
   step(battle);
-  assert.equal(foe.hp, 99 - 26);
+  assert.equal(foe.hp, 99 - 22);
   assert.ok(getStacks(foe, 'wound') > 0);
 
   // Subsequent heal 20 should be halved to 10
@@ -191,7 +191,7 @@ test('L08 sk_l1_execute stays idle above 50% HP and deals 26 dmg + 8-tick wound 
   assert.equal(foe.hp - hpBeforeHeal, 10, 'wound halves heal from 20 to 10');
 });
 
-test('L09 sk_l1_line pierces collinear enemies for 15 dmg each, pushes 1 hex, sets displacedTick, and wallSlams blocked enemies', () => {
+test('L09 sk_l1_line pierces collinear enemies for 14 dmg each, pushes 1 hex, sets displacedTick, and wallSlams blocked enemies', () => {
   // Multi-target line pierce along axis (4,6) -> (4,5) -> (3,4)
   const b1 = createBattle(301, {
     teams: [
@@ -210,8 +210,8 @@ test('L09 sk_l1_line pierces collinear enemies for 15 dmg each, pushes 1 hex, se
   c1.energy = 10;
   c1.gauge = GAUGE;
   step(b1);
-  assert.equal(500 - e1.hp, 15, 'first enemy on line takes 15 dmg');
-  assert.equal(500 - e2.hp, 15, 'second enemy on line takes 15 dmg');
+  assert.equal(500 - e1.hp, 14, 'first enemy on line takes 14 dmg');
+  assert.equal(500 - e2.hp, 14, 'second enemy on line takes 14 dmg');
   assert.equal(e1.displacedTick, 1, 'e1 displacedTick recorded');
   assert.equal(e2.displacedTick, 1, 'e2 displacedTick recorded');
 
@@ -243,11 +243,11 @@ test('L09 sk_l1_line pierces collinear enemies for 15 dmg each, pushes 1 hex, se
   const slamCount = b2.log.filter((e) => e.type === 'WallSlam').length;
   assert.ok(slamCount >= 1, 'wall slam must trigger when pushed into blocked enemy/wall');
   assert.equal(front.displacedTick, 1, 'displacedTick still recorded on blocked push');
-  assert.ok(500 - front.hp >= 25, `front should take 15 + 10 wallSlam dmg (took ${500 - front.hp})`);
+  assert.ok(500 - front.hp >= 24, `front should take 14 + 10 wallSlam dmg (took ${500 - front.hp})`);
   assert.ok([blocker, side, side2].some((u) => 500 - u.hp >= 10), 'a blocking enemy should take at least 10 splash dmg');
 });
 
-test('L09 sk_l1_line on range-4 caster hits enemies before target (dist 2), at target (dist 4), and behind target (dist 6, 7) for 15 dmg each', () => {
+test('L09 sk_l1_line on range-4 caster hits enemies before target (dist 2), at target (dist 4), and behind target (dist 6, 7) for 14 dmg each', () => {
   // Exact axial ray q = -1: (4,9) -> (3,7)[d=2] -> (2,5)[d=4] -> (1,3)[d=6] -> (0,2)[d=7]
   const casterDummy = dummy('caster', 4, 9, 500, 0, 1, [line, null, null, null]);
   casterDummy.hero.range = 4;
@@ -273,8 +273,8 @@ test('L09 sk_l1_line on range-4 caster hits enemies before target (dist 2), at t
   caster.energy = 10;
   caster.gauge = GAUGE;
   step(b);
-  assert.equal(500 - before.hp, 15, 'enemy before target (dist 2) takes 15 dmg');
-  assert.equal(500 - target.hp, 15, 'target enemy (dist 4) takes 15 dmg');
-  assert.equal(500 - behind1.hp, 15, 'enemy behind target (dist 6) takes 15 dmg');
-  assert.equal(500 - behind2.hp, 15, 'enemy behind target (dist 7) takes 15 dmg');
+  assert.equal(500 - before.hp, 14, 'enemy before target (dist 2) takes 14 dmg');
+  assert.equal(500 - target.hp, 14, 'target enemy (dist 4) takes 14 dmg');
+  assert.equal(500 - behind1.hp, 14, 'enemy behind target (dist 6) takes 14 dmg');
+  assert.equal(500 - behind2.hp, 14, 'enemy behind target (dist 7) takes 14 dmg');
 });

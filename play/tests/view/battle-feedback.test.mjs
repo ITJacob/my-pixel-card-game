@@ -15,7 +15,7 @@ test('INV-11: every content skill has computed describe matching describeBranch 
   assert.ok(ALL_SKILLS.length >= 60);
   for (const skill of ALL_SKILLS) {
     assert.equal(typeof skill.describe, 'string', skill.id);
-    assert.match(skill.describe, /档/);
+    assert.match(skill.describe, skill.passive ? /^被动 · / : /档/);
     assert.match(skill.describe, /\d/);
     assert.equal(skill.describe, describeSkill(skill), skill.id);
   }

@@ -20,59 +20,62 @@ function dummy(id, col, row, hp = 500, atk = 0, lineIdx = 0, skills = [null, nul
   };
 }
 
-test('L13/L14 literals, describeSkill, 6 L1 + 2 L2 + 1 L3 generic pyramid, and catalog counts (67/36/31/26)', () => {
-  assert.equal(CODEX_CATALOG.length, 106);
-  assert.equal(PLAYABLE_CATALOG.length, 75);
+test('L13/L14 moved to faction 1 (L2/L3), 10 generic cards (6 L1 + 4 L2), and catalog counts (125/94/31)', () => {
+  assert.equal(CODEX_CATALOG.length, 125);
+  assert.equal(PLAYABLE_CATALOG.length, 94);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
   assert.equal(STATUS_LIST.length, 11);
 
-  assert.equal(phaseSkill.chainLevel, 'L1');
+  assert.equal(phaseSkill.chainLevel, 'L2');
+  assert.equal(phaseSkill.faction, '派系·壹');
   assert.equal(phaseSkill.prerequisite, null);
   assert.equal(phaseSkill.band, 1);
   assert.equal(phaseSkill.dmg, 12);
-  assert.equal(phaseSkill.cd, 11);
-  assert.equal(phaseSkill.cost, 3);
+  assert.equal(phaseSkill.cd, 10);
+  assert.equal(phaseSkill.cost, 2);
   assert.equal(phaseSkill.defaultPolicy, undefined);
   assert.equal(phaseSkill.describe, describeSkill(phaseSkill));
   assert.match(phaseSkill.describe, /^布设档 · 当当前是白天时：/);
   assert.match(phaseSkill.describe, /12 点伤害/);
   assert.match(phaseSkill.describe, /日耀格域/);
-  assert.match(phaseSkill.describe, /24 点护盾/);
+  assert.match(phaseSkill.describe, /20 点护盾/);
+  assert.match(phaseSkill.describe, /免控护膜/);
 
   assert.equal(nightfall.chainLevel, 'L3');
+  assert.equal(nightfall.faction, '派系·壹');
   assert.equal(nightfall.prerequisite, null);
   assert.equal(nightfall.band, 3);
-  assert.equal(nightfall.dmg, 84);
+  assert.equal(nightfall.dmg, 72);
   assert.equal(nightfall.cd, 12);
-  assert.equal(nightfall.cost, 4);
+  assert.equal(nightfall.cost, 3);
+  assert.equal(nightfall.castTime, 1);
   assert.equal(nightfall.shape, 'ring');
   assert.equal(nightfall.radius, 1);
   assert.equal(nightfall.defaultPolicy, undefined);
   assert.equal(nightfall.describe, describeSkill(nightfall));
-  assert.match(nightfall.describe, /^兑现档 · 当当前是夜晚，或当前是深夜时：/);
-  assert.match(nightfall.describe, /28 点伤害/);
-  assert.match(nightfall.describe, /易伤.*8 拍/);
+  assert.match(nightfall.describe, /24 点伤害/);
+  assert.match(nightfall.describe, /迟缓.*5 拍/);
+  assert.match(nightfall.describe, /吟唱 1 拍/);
 
-  const generic = PLAYABLE_CATALOG.filter((e) => (e.skill.prerequisite ?? null) === null);
-  assert.equal(generic.length, 9);
+  const generic = PLAYABLE_CATALOG.filter((e) => (e.skill.prerequisite ?? null) === null && !e.skill.faction);
+  assert.equal(generic.length, 10);
   const counts = { L1: 0, L2: 0, L3: 0, L4: 0 };
   for (const e of generic) counts[chainLevelKey(e)]++;
-  assert.deepEqual(counts, { L1: 6, L2: 2, L3: 1, L4: 0 });
+  assert.deepEqual(counts, { L1: 6, L2: 4, L3: 0, L4: 0 });
 
   const phaseEntry = PLAYABLE_CATALOG.find((e) => e.skill.id === 'sk_l1_phase');
   const nightEntry = PLAYABLE_CATALOG.find((e) => e.skill.id === 'sk_l1_nightfall');
-  assert.equal(catalogPrice(phaseEntry), 2);
-  assert.equal(UNRATED_CHAIN_WEIGHTS.L1, 100);
+  assert.equal(catalogPrice(phaseEntry), 3);
+  assert.equal(UNRATED_CHAIN_WEIGHTS.L2, 60);
   assert.equal(catalogPrice(nightEntry), 5);
   assert.equal(UNRATED_CHAIN_WEIGHTS.L3, 30);
 
   const created = createRun(909);
   const state = chooseOpeningHero(created, created.opening[0]).state;
-  const heroId = state.team[0];
-  state.roster[heroId].slots = [null, null, null, null];
-  const eligible = chainEligibleIds(state, heroId, PLAYABLE_CATALOG);
-  assert.ok(eligible.has('sk_l1_phase'));
-  assert.ok(eligible.has('sk_l1_nightfall'), 'standalone L3 sk_l1_nightfall must be visible with empty slots');
+  state.roster.h01A = { heroId: 'h01A', col: 4, row: 6, line: 0, slots: [null, null, null, null], talentPolicy: null };
+  const eligible = chainEligibleIds(state, 'h01A', PLAYABLE_CATALOG);
+  assert.ok(eligible.has('sk_l1_phase'), 'faction 1 hero sees sk_l1_phase');
+  assert.ok(eligible.has('sk_l1_nightfall'), 'faction 1 hero sees sk_l1_nightfall');
 });
 
 test('L13 sk_l1_phase triggers in day phase (12 dmg, 8-tick zone, 24 shield on lowest HP% ally) and skips at night', () => {
@@ -99,8 +102,9 @@ test('L13 sk_l1_phase triggers in day phase (12 dmg, 8-tick zone, 24 shield on l
   assert.equal(500 - foe.hp, 12);
   assert.equal(b.zones.length, 1);
   assert.equal(b.zones[0].remain, 8);
-  assert.equal(ally.shields.reduce((s, x) => s + x.amount, 0), 24, 'lowest HP% ally gets 24 shield');
-  assert.equal(caster.cd[0], 11);
+  assert.equal(ally.shields.reduce((s, x) => s + x.amount, 0), 20, 'lowest HP% ally gets 20 break shield');
+  assert.ok(getStacks(ally, 'immune') > 0, 'lowest HP% ally gets immune');
+  assert.equal(caster.cd[0], 10);
 
   // Night phase skips sk_l1_phase
   b.tick = 151;
@@ -140,11 +144,13 @@ test('L14 sk_l1_nightfall skips in dawn/morning/noon/dusk, and blasts up to 3 fo
   assert.equal(choose(b, caster)?.skill?.id, 'sk_l1_nightfall');
   caster.gauge = GAUGE;
   step(b);
+  assert.equal(b.casts.length, 1, 'castTime:1 starts cast on tick 202');
+  step(b);
   for (const f of foes) {
-    assert.equal(500 - f.hp, 28, `${f.id} takes 28 dmg`);
-    assert.ok(getStacks(f, 'vulnerable') > 0, `${f.id} receives vulnerable`);
+    assert.equal(500 - f.hp, 24, `${f.id} takes 24 dmg`);
+    assert.ok(getStacks(f, 'slow') > 0, `${f.id} receives slow`);
   }
-  assert.equal(caster.cd[0], 12);
+  assert.equal(caster.cd[0], 11, 'castTime:1 ticks cd 12 -> 11 while casting');
 
   // Midnight also satisfies sk_l1_nightfall
   b.tick = 251;

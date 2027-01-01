@@ -22,8 +22,8 @@ test('committed Wiki snapshot matches source-backed entities and full package se
   const sandbox = { window: {} };
   new Function('window', entitiesText)(sandbox.window);
   const data = sandbox.window.WIKI_ENTITIES;
-  assert.equal(data.skills.length, 106);
-  assert.equal(data.meta.shopSkillCount, 75);
+  assert.equal(data.skills.length, 125);
+  assert.equal(data.meta.shopSkillCount, 94);
   assert.equal(data.skills.filter((s) => s.isMvpChain && s.inShop).length, 66);
   assert.equal(data.statuses.length, 11);
   assert.equal(data.ruleStatuses.length, 27);
@@ -36,7 +36,7 @@ test('committed Wiki snapshot matches source-backed entities and full package se
   const byId = new Map(data.skills.map((s) => [s.id, s]));
   assert.match(byId.get('sk_f08_pasture').bandTag, /反制/);
   assert.match(byId.get('sk_l1_siege').bandTag, /兑现/);
-  assert.match(byId.get('sk_l1_siege').chainTag, /L1/);
+  assert.match(byId.get('sk_l1_siege').chainTag, /L2/);
 });
 
 test('buildWiki replaces the whole target directory and produces byte-identical package', () => {

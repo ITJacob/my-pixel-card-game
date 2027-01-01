@@ -21,8 +21,8 @@ function dummyHero(id = 'legacy_dummy') {
 }
 
 test('L01/L02/L03 + legacy sk_f* cleanup + H02..H09 batches: catalog shopPool split is 36 in shop and 31 outside while codex stays 67', () => {
-  assert.equal(CODEX_CATALOG.length, 106);
-  assert.equal(PLAYABLE_CATALOG.length, 75);
+  assert.equal(CODEX_CATALOG.length, 125);
+  assert.equal(PLAYABLE_CATALOG.length, 94);
   assert.equal(CODEX_CATALOG.filter((entry) => !entry.shopPool).length, 31);
   assert.equal(SHOP_EXCLUDED_SKILL_IDS.size, 25);
   assert.ok(SHOP_EXCLUDED_SKILL_IDS.has('sk_f04_courier') && SHOP_EXCLUDED_SKILL_IDS.has('sk_f09_bank'));
@@ -42,9 +42,9 @@ test('L01/L02/L03 + legacy sk_f* cleanup + H02..H09 batches: catalog shopPool sp
   assert.equal(UNRATED_CHAIN_WEIGHTS.L1, 100);
 
   const nullRoots = PLAYABLE_CATALOG.filter((entry) => (entry.skill.prerequisite ?? null) === null);
-  assert.equal(nullRoots.length, 9, '9 generic sk_l1_* null-prereq roots remain in shop pool');
+  assert.equal(nullRoots.length, 28, '10 generic + 18 faction null-prereq roots remain in shop pool');
   for (const entry of nullRoots) {
-    assert.ok(entry.skill.id.startsWith('sk_l1_'), `expected generic sk_l1_* root, got ${entry.skill.id}`);
+    assert.ok(entry.skill.id.startsWith('sk_l1_') || entry.skill.id.startsWith('sk_p_') || entry.skill.id.startsWith('sk_f'), `expected generic/faction root, got ${entry.skill.id}`);
   }
 });
 
@@ -79,13 +79,13 @@ test('L01/L03 fields unchanged and excluded cards never enter shop candidates or
   assert.equal(inspectSkillPurchase(state, 'forged-bank', 0).reason, '技能不在当前池');
 });
 
-test('reworked sk_l1_probe is band 1 vulnerable setup with clean Chinese describe and zero defaultPolicy', () => {
+test('reworked sk_l1_probe is band 1 brittle setup with clean Chinese describe and zero defaultPolicy', () => {
   assert.equal(probe.chainLevel, 'L1');
   assert.equal(probe.prerequisite, null);
   assert.equal(probe.band, 1);
-  assert.equal(probe.dmg, 12);
+  assert.equal(probe.dmg, 14);
   assert.equal(probe.cd, 10);
-  assert.equal(probe.cost, 3);
+  assert.equal(probe.cost, 2);
   assert.equal(probe.castTime, 0);
   assert.equal(probe.shape, 'single');
   assert.deepEqual(probe.target, { side: 'enemy', pick: 'stable', limit: 1 });
@@ -93,24 +93,24 @@ test('reworked sk_l1_probe is band 1 vulnerable setup with clean Chinese describ
     type: 'all_of',
     conditions: [
       { type: 'target_not_displaced', window: 5 },
-      { type: 'missing_category', category: 'vulnerable' },
+      { type: 'missing_category', category: 'brittle' },
     ],
   });
   assert.deepEqual(probe.effects, [
-    { type: 'damage', dmg: 12 },
-    { type: 'mark', category: 'vulnerable', ticks: 8 },
+    { type: 'damage', dmg: 14 },
+    { type: 'mark', category: 'brittle', ticks: 6 },
   ]);
   assert.equal(probe.defaultPolicy, undefined);
   assert.equal(probe.describe, describeSkill(probe));
   assert.match(probe.describe, /^布设档 · /);
-  assert.match(probe.describe, /易伤/);
-  assert.match(probe.describe, /25%/);
+  assert.match(probe.describe, /碎甲/);
+  assert.match(probe.describe, /\+4/);
 
   const branch = policyBranches(probe, null)[0];
   assert.equal(branch.band, 1);
 });
 
-test('sk_l1_probe applies vulnerable (+25% non-reflect damage), respects window boundary, and stops when already vulnerable', () => {
+test('sk_l1_probe applies brittle (+4 flat non-reflect damage), respects window boundary, and stops when already brittle', () => {
   const e = dummyHero();
   for (const [diff, shouldFire] of [[0, false], [5, false], [6, true], [10, true]]) {
     const battle = createBattle(50, {
@@ -140,22 +140,22 @@ test('sk_l1_probe applies vulnerable (+25% non-reflect damage), respects window 
   const hp0 = target.hp;
   resolveAction(battle, unit, { band: 1, slot: 0, order: 0, kind: 'skill', skill: probe, label: probe.displayName, reason: '测试' }, target);
   flushEffects(battle);
-  assert.equal(hp0 - target.hp, 12, 'first hit applies base 12 before vulnerable mounts');
-  assert.equal(getStacks(target, 'vulnerable'), 1);
+  assert.equal(hp0 - target.hp, 14, 'first hit applies base 14 before brittle mounts');
+  assert.equal(getStacks(target, 'brittle'), 1);
 
   unit.cd[0] = 0;
   unit.energy = 10;
   unit.talentCd = 99;
-  assert.equal(choose(battle, unit)?.skill?.id === 'sk_l1_probe', false, 'does not recast while target already vulnerable');
+  assert.equal(choose(battle, unit)?.skill?.id === 'sk_l1_probe', false, 'does not recast while target already brittle');
 
   const strike = {
-    id: 'test_vuln_strike', name: '重斩', band: 2, cd: 2, cost: 0, shape: 'single',
+    id: 'test_brittle_strike', name: '重斩', band: 2, cd: 2, cost: 0, shape: 'single',
     target: { side: 'enemy', pick: 'stable', limit: 1 }, when: { type: 'always' },
     effects: [{ type: 'damage', dmg: 40 }],
   };
   const hp1 = target.hp;
   resolveAction(battle, unit, { band: 2, slot: 1, order: 0, kind: 'skill', skill: strike, label: strike.name, reason: '测试' }, target);
-  assert.equal(hp1 - target.hp, 50, 'vulnerable amplifies 40 damage by 25% to 50');
+  assert.equal(hp1 - target.hp, 44, 'brittle adds flat +4 damage to 40 -> 44');
 });
 
 test('sk_l1_probe in slot 0 no longer starves h14A exclusive L3 because probe is band 1 with cd 10 and self-stopping vulnerable condition', () => {

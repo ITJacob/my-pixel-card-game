@@ -87,7 +87,20 @@ export function unitStatsBar(
   return iconStatRow(items, `unit-stats-bar${extraClass ? ` ${extraClass}` : ''}`);
 }
 
-export function skillMetaBar(skill: Pick<SkillDef, 'cd' | 'cost' | 'castTime'>, extraClass = ''): HTMLElement {
+export function skillMetaBar(skill: Pick<SkillDef, 'cd' | 'cost' | 'castTime' | 'passive'>, extraClass = ''): HTMLElement {
+  if (skill.passive) {
+    const row = document.createElement('div');
+    row.className = `icon-stat-row skill-meta-bar${extraClass ? ` ${extraClass}` : ''}`;
+    if (skill.cd > 0) {
+      row.append(iconStat('cd', skill.cd, '冷却'));
+    } else {
+      const badge = document.createElement('span');
+      badge.className = 'icon-stat icon-stat-passive';
+      badge.textContent = '常驻生效';
+      row.append(badge);
+    }
+    return row;
+  }
   const items: Array<{ kind: IconKind; value: string | number; label: string }> = [
     { kind: 'cd', value: skill.cd, label: '冷却' },
     { kind: 'cost', value: skill.cost, label: '能耗' },

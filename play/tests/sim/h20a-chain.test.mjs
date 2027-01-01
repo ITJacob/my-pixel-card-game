@@ -67,8 +67,8 @@ test('h20A full chain literals, describe text, visual profile, status codex, sho
   assert.equal(heroes.length, 22);
   assert.equal(heroes.filter((h) => h.line === 0).length, 11, 'front line must be 11');
   assert.equal(heroes.filter((h) => h.line === 1).length, 11, 'back line must be 11');
-  assert.equal(CODEX_CATALOG.length, 106);
-  assert.equal(PLAYABLE_CATALOG.length, 75);
+  assert.equal(CODEX_CATALOG.length, 125);
+  assert.equal(PLAYABLE_CATALOG.length, 94);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
   assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 66);
   assert.equal(STATUS_LIST.length, 11);

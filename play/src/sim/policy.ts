@@ -474,7 +474,7 @@ export function choose(battle: Battle, unit: Unit, consumedSinks?: Set<string>):
   ];
   for (const entry of skillSlots) {
     const { skill, slot, cd, pick } = entry;
-    if (!skill) continue;
+    if (!skill || skill.passive) continue;
     if (!skill.ignoreRange && !inBasicRange) continue;
     if (slot === unit.casting || battle.casts.some((cast) => cast.unitId === unit.id && cast.choice.slot === slot)) continue;
     if (cd > 0 || unit.energy < skill.cost) continue;

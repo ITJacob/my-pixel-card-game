@@ -35,9 +35,24 @@ test('skillVisualMeta reports tier, scope, ownerHeroName, and ownerFaction witho
   assert.equal(genericL2.tier, 'l2');
   assert.equal(genericL2.scope, 'generic');
 
-  const genericL3 = skillVisualMeta(skillById('sk_l1_nightfall'));
-  assert.equal(genericL3.tier, 'l3');
-  assert.equal(genericL3.scope, 'generic');
+  const factionL3 = skillVisualMeta(skillById('sk_l1_nightfall'));
+  assert.equal(factionL3.tier, 'l3');
+  assert.equal(factionL3.scope, 'faction');
+  assert.equal(factionL3.scopeLabel, '派系·壹');
+  assert.equal(factionL3.ownerFaction, '派系·壹');
+  assert.equal(factionL3.isPassive, false);
+
+  const passiveMeta = skillVisualMeta(skillById('sk_p_armor'));
+  assert.equal(passiveMeta.tier, 'l1');
+  assert.equal(passiveMeta.scope, 'generic');
+  assert.equal(passiveMeta.isPassive, true);
+  assert.match(passiveMeta.cardClass, /skill-is-passive/);
+
+  const factionPassive = skillVisualMeta(skillById('sk_f9_interest'));
+  assert.equal(factionPassive.tier, 'l3');
+  assert.equal(factionPassive.scope, 'faction');
+  assert.equal(factionPassive.scopeLabel, '派系·玖');
+  assert.equal(factionPassive.isPassive, true);
 });
 
 test('factionEmblemSvg covers all 9 factions with valid inline SVG markup', () => {
@@ -59,7 +74,9 @@ test('styles.css and app.ts unify hero/skill cards with faction watermarks and r
     '.skill-tier-pill.tier-l3',
     '.skill-tier-pill.tier-l4',
     '.skill-scope-pill.scope-exclusive',
+    '.skill-scope-pill.scope-faction',
     '.skill-scope-pill.scope-generic',
+    '.skill-passive-pill',
     '.game-hero-card',
     '.game-skill-card',
     '.card-faction-watermark',

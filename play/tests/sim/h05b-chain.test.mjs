@@ -85,8 +85,8 @@ test('h05B reworked literals restore pull on L2, 4 distinct bands 1/2/3/0, and s
   assert.equal(predicateSummary(l2.when), '目标处于己方格域内 且 目标缺少「围困」');
   assert.doesNotMatch(predicateSummary(l2.when), /[A-Za-z]/);
 
-  assert.equal(CODEX_CATALOG.length, 106);
-  assert.equal(PLAYABLE_CATALOG.length, 75);
+  assert.equal(CODEX_CATALOG.length, 125);
+  assert.equal(PLAYABLE_CATALOG.length, 94);
   assert.equal(STATUS_LIST.length, 11);
   assert.equal(statusById('st_prey'), undefined);
   assert.equal(catalogPrice(PLAYABLE_CATALOG.find((entry) => entry.skill.id === l2.id)), 3);

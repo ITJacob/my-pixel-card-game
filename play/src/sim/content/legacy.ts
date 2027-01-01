@@ -1472,9 +1472,9 @@ export const LEGACY_SKILLS = [
     "id": "sk_l1_probe",
     "displayName": "斥候探针",
     "chainLevel": "L1",
-    "dmg": 12,
+    "dmg": 14,
     "cd": 10,
-    "cost": 3,
+    "cost": 2,
     "castTime": 0,
     "prerequisite": null,
     "band": 1,
@@ -1493,22 +1493,21 @@ export const LEGACY_SKILLS = [
         },
         {
           "type": "missing_category",
-          "category": "vulnerable"
+          "category": "brittle"
         }
       ]
     },
     "effects": [
       {
         "type": "damage",
-        "dmg": 12
+        "dmg": 14
       },
       {
         "type": "mark",
-        "category": "vulnerable",
-        "ticks": 8
+        "category": "brittle",
+        "ticks": 6
       }
     ],
-    "describe": "布设档 · 当目标站稳了 5 拍，且目标没有「易伤」时：对目标敌人造成 12 点伤害，并施加「易伤」标记 8 拍（受到的非反伤伤害提高 25%）（耗 3 能量，冷却 10 拍）。",
     "presentation": {
       "fx": "bolt"
     }
@@ -1561,9 +1560,9 @@ export const LEGACY_SKILLS = [
     "id": "sk_l1_line",
     "displayName": "列阵穿刺",
     "chainLevel": "L1",
-    "dmg": 45,
+    "dmg": 42,
     "cd": 10,
-    "cost": 3,
+    "cost": 2,
     "castTime": 0,
     "prerequisite": null,
     "band": 3,
@@ -1580,7 +1579,7 @@ export const LEGACY_SKILLS = [
     "effects": [
       {
         "type": "damage",
-        "dmg": 45
+        "dmg": 42
       },
       {
         "type": "displace",
@@ -1645,9 +1644,9 @@ export const LEGACY_SKILLS = [
     "id": "sk_l1_execute",
     "displayName": "残局处决",
     "chainLevel": "L1",
-    "dmg": 26,
+    "dmg": 22,
     "cd": 9,
-    "cost": 3,
+    "cost": 2,
     "castTime": 0,
     "prerequisite": null,
     "band": 3,
@@ -1664,12 +1663,12 @@ export const LEGACY_SKILLS = [
     "effects": [
       {
         "type": "damage",
-        "dmg": 26
+        "dmg": 22
       },
       {
         "type": "mark",
         "category": "wound",
-        "ticks": 8
+        "ticks": 6
       }
     ],
     "presentation": {
@@ -1681,8 +1680,8 @@ export const LEGACY_SKILLS = [
     "displayName": "乘预告发",
     "chainLevel": "L2",
     "dmg": 18,
-    "cd": 16,
-    "cost": 3,
+    "cd": 14,
+    "cost": 2,
     "castTime": 0,
     "prerequisite": null,
     "band": 0,
@@ -1716,11 +1715,12 @@ export const LEGACY_SKILLS = [
   },
   {
     "id": "sk_l1_phase",
-    "displayName": "正午烙印",
-    "chainLevel": "L1",
+    "displayName": "晨昏灯标",
+    "faction": "派系·壹",
+    "chainLevel": "L2",
     "dmg": 12,
-    "cd": 11,
-    "cost": 3,
+    "cd": 10,
+    "cost": 2,
     "castTime": 0,
     "prerequisite": null,
     "band": 1,
@@ -1747,8 +1747,19 @@ export const LEGACY_SKILLS = [
       },
       {
         "type": "shield",
-        "amount": 24,
+        "amount": 20,
         "ticks": 8,
+        "onLowestAlly": true,
+        "onBreak": {
+          "dmg": 12,
+          "radius": 1,
+          "limit": 3
+        }
+      },
+      {
+        "type": "mark",
+        "category": "immune",
+        "ticks": 5,
         "onLowestAlly": true
       }
     ],
@@ -1759,10 +1770,11 @@ export const LEGACY_SKILLS = [
   {
     "id": "sk_l1_siege",
     "displayName": "合围压制",
-    "chainLevel": "L1",
-    "dmg": 36,
-    "cd": 11,
-    "cost": 3,
+    "faction": "派系·贰",
+    "chainLevel": "L2",
+    "dmg": 32,
+    "cd": 10,
+    "cost": 2,
     "castTime": 0,
     "prerequisite": null,
     "band": 3,
@@ -1778,13 +1790,22 @@ export const LEGACY_SKILLS = [
     "shape": "ring",
     "radius": 1,
     "when": {
-      "type": "enemies_clustered",
-      "min": 2
+      "type": "any_of",
+      "conditions": [
+        {
+          "type": "enemies_clustered",
+          "min": 2
+        },
+        {
+          "type": "target_displaced",
+          "window": 5
+        }
+      ]
     },
     "effects": [
       {
         "type": "damage",
-        "dmg": 36
+        "dmg": 32
       },
       {
         "type": "mark",
@@ -1864,11 +1885,12 @@ export const LEGACY_SKILLS = [
   {
     "id": "sk_l1_nightfall",
     "displayName": "夜幕落印",
+    "faction": "派系·壹",
     "chainLevel": "L3",
-    "dmg": 84,
+    "dmg": 72,
     "cd": 12,
-    "cost": 4,
-    "castTime": 0,
+    "cost": 3,
+    "castTime": 1,
     "prerequisite": null,
     "band": 3,
     "target": {
@@ -1892,18 +1914,22 @@ export const LEGACY_SKILLS = [
         {
           "type": "phase_is",
           "phase": "midnight"
+        },
+        {
+          "type": "any_death_recent",
+          "window": 8
         }
       ]
     },
     "effects": [
       {
         "type": "damage",
-        "dmg": 84
+        "dmg": 72
       },
       {
         "type": "mark",
-        "category": "vulnerable",
-        "ticks": 8
+        "category": "slow",
+        "ticks": 5
       }
     ],
     "presentation": {
@@ -2107,6 +2133,804 @@ export const LEGACY_SKILLS = [
     "describe": "兑现档（夜晚或深夜），批级取目标 1 环内最近的最多 3 名敌方 → 按定义序 18 点折价伤害 → 沿六邻域推 1 格；量表成员覆盖为粘滞敌方单体 −8 量表（只收窄）；耗能量 6、间隔 10 tick。L3 通用后继，仅先遣锋卫在位进池，买进其所在装配槽并覆盖之。",
     "presentation": {
       "fx": "lightning"
+    }
+  },
+  {
+    "id": "sk_p_armor",
+    "displayName": "铁壁护心",
+    "chainLevel": "L1",
+    "cd": 0,
+    "cost": 0,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 4,
+    "passive": {
+      "stats": {
+        "maxHpBonus": 45,
+        "startShield": {
+          "amount": 20,
+          "ticks": 10
+        }
+      }
+    },
+    "effects": [],
+    "presentation": {
+      "fx": "ward"
+    }
+  },
+  {
+    "id": "sk_p_battery",
+    "displayName": "蓄电核心",
+    "chainLevel": "L1",
+    "cd": 4,
+    "cost": 0,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 4,
+    "passive": {
+      "stats": {
+        "startEnergy": 2
+      },
+      "trigger": "on_basic_attack"
+    },
+    "effects": [
+      {
+        "type": "gauge_shift",
+        "onSelf": true,
+        "energy": 1
+      }
+    ],
+    "presentation": {
+      "fx": "lightning"
+    }
+  },
+  {
+    "id": "sk_p_tempo",
+    "displayName": "疾步发条",
+    "chainLevel": "L2",
+    "cd": 0,
+    "cost": 0,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 4,
+    "passive": {
+      "stats": {
+        "rateBonus": 2,
+        "startGauge": 15
+      }
+    },
+    "effects": [],
+    "presentation": {
+      "fx": "bolt"
+    }
+  },
+  {
+    "id": "sk_p_resolve",
+    "displayName": "逆境承压",
+    "chainLevel": "L2",
+    "cd": 8,
+    "cost": 0,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 4,
+    "passive": {
+      "trigger": "on_damaged",
+      "when": {
+        "type": "self_hp_below",
+        "pct": 65
+      }
+    },
+    "effects": [
+      {
+        "type": "shield",
+        "onSelf": true,
+        "amount": 22,
+        "ticks": 6
+      },
+      {
+        "type": "gauge_shift",
+        "onSelf": true,
+        "energy": 1
+      }
+    ],
+    "presentation": {
+      "fx": "ward"
+    }
+  },
+  {
+    "id": "sk_f2_ram",
+    "displayName": "重撞清道",
+    "faction": "派系·贰",
+    "chainLevel": "L3",
+    "dmg": 22,
+    "cd": 11,
+    "cost": 3,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 2,
+    "target": {
+      "side": "enemy",
+      "pick": "stable",
+      "limit": 1
+    },
+    "shape": "single",
+    "when": {
+      "type": "any_of",
+      "conditions": [
+        {
+          "type": "has_category",
+          "category": "snare"
+        },
+        {
+          "type": "facing_is"
+        }
+      ]
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dmg": 22
+      },
+      {
+        "type": "displace",
+        "dir": "push",
+        "n": 2,
+        "wallSlam": {
+          "dmg": 16,
+          "stunTicks": 4
+        }
+      },
+      {
+        "type": "mark",
+        "category": "brittle",
+        "ticks": 6
+      }
+    ],
+    "presentation": {
+      "fx": "spikes"
+    }
+  },
+  {
+    "id": "sk_f3_strip",
+    "displayName": "律令剥离",
+    "faction": "派系·叁",
+    "chainLevel": "L2",
+    "cd": 11,
+    "cost": 2,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 3,
+    "target": {
+      "side": "enemy",
+      "pick": "stable",
+      "limit": 1
+    },
+    "shape": "single",
+    "when": {
+      "type": "all_of",
+      "conditions": [
+        {
+          "type": "target_has_buff"
+        },
+        {
+          "type": "missing_category",
+          "category": "sleep"
+        }
+      ]
+    },
+    "effects": [
+      {
+        "type": "strip",
+        "count": 1,
+        "stripShield": true,
+        "baseDmg": 18
+      },
+      {
+        "type": "gauge_shift",
+        "gauge": 0,
+        "energy": -1
+      }
+    ],
+    "presentation": {
+      "fx": "slash"
+    }
+  },
+  {
+    "id": "sk_f3_gag",
+    "displayName": "违令查封",
+    "faction": "派系·叁",
+    "chainLevel": "L3",
+    "cd": 14,
+    "cost": 3,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 0,
+    "target": {
+      "side": "enemy",
+      "pick": "stable",
+      "limit": 1
+    },
+    "shape": "single",
+    "when": {
+      "type": "all_of",
+      "conditions": [
+        {
+          "type": "enemy_cast_recent",
+          "window": 6
+        },
+        {
+          "type": "missing_category",
+          "category": "sleep"
+        }
+      ]
+    },
+    "effects": [
+      {
+        "type": "strip",
+        "count": 1,
+        "stripShield": false,
+        "baseDmg": 22
+      },
+      {
+        "type": "mark",
+        "category": "silence",
+        "ticks": 5
+      }
+    ],
+    "presentation": {
+      "fx": "lightning"
+    }
+  },
+  {
+    "id": "sk_f4_loan",
+    "displayName": "透支典期",
+    "faction": "派系·肆",
+    "chainLevel": "L2",
+    "cd": 12,
+    "cost": 1,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 2,
+    "target": {
+      "side": "self",
+      "limit": 1
+    },
+    "shape": "single",
+    "when": {
+      "type": "any_of",
+      "conditions": [
+        {
+          "type": "self_energy_below",
+          "max": 4
+        },
+        {
+          "type": "has_category",
+          "category": "debt_bank"
+        }
+      ]
+    },
+    "effects": [
+      {
+        "type": "self_damage",
+        "amount": 10
+      },
+      {
+        "type": "gauge_shift",
+        "onSelf": true,
+        "gauge": 25,
+        "energy": 2
+      },
+      {
+        "type": "gauge_shift",
+        "onSelf": true,
+        "gauge": 0,
+        "cd": -1,
+        "skipSelfSlot": true
+      }
+    ],
+    "presentation": {
+      "fx": "bolt"
+    }
+  },
+  {
+    "id": "sk_f4_hedge",
+    "displayName": "借期止损",
+    "faction": "派系·肆",
+    "chainLevel": "L3",
+    "cd": 10,
+    "cost": 0,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 4,
+    "passive": {
+      "trigger": "on_skill_cast",
+      "when": {
+        "type": "self_energy_below",
+        "max": 3
+      }
+    },
+    "effects": [
+      {
+        "type": "shield",
+        "onSelf": true,
+        "amount": 18,
+        "ticks": 6
+      },
+      {
+        "type": "gauge_shift",
+        "onSelf": true,
+        "gauge": 15
+      }
+    ],
+    "presentation": {
+      "fx": "ward"
+    }
+  },
+  {
+    "id": "sk_f5_phalanx",
+    "displayName": "拓扑壁垒",
+    "faction": "派系·伍",
+    "chainLevel": "L2",
+    "cd": 12,
+    "cost": 2,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 2,
+    "target": {
+      "side": "ally",
+      "area": {
+        "center": "self",
+        "n": 1
+      },
+      "pick": "lowest_hp_percent",
+      "limit": 3
+    },
+    "shape": "single",
+    "when": {
+      "type": "any_of",
+      "conditions": [
+        {
+          "type": "adjacent_ally_count",
+          "min": 1
+        },
+        {
+          "type": "has_zone",
+          "zoneKind": "wall",
+          "zoneSide": "ally"
+        }
+      ]
+    },
+    "effects": [
+      {
+        "type": "shield",
+        "amount": 16,
+        "ticks": 6
+      },
+      {
+        "type": "mark",
+        "category": "guard",
+        "ticks": 6
+      },
+      {
+        "type": "gauge_shift",
+        "onSelf": true,
+        "gauge": 0,
+        "cd": -1,
+        "skipSelfSlot": true
+      }
+    ],
+    "presentation": {
+      "fx": "ward"
+    }
+  },
+  {
+    "id": "sk_f5_breach",
+    "displayName": "构型击穿",
+    "faction": "派系·伍",
+    "chainLevel": "L3",
+    "dmg": 54,
+    "cd": 11,
+    "cost": 3,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 3,
+    "target": {
+      "side": "enemy",
+      "pick": "nearest",
+      "limit": 3
+    },
+    "shape": "chain",
+    "radius": 2,
+    "when": {
+      "type": "any_of",
+      "conditions": [
+        {
+          "type": "target_has_shield"
+        },
+        {
+          "type": "enemies_clustered",
+          "min": 2
+        }
+      ]
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dmg": 54,
+        "pierceShield": true
+      },
+      {
+        "type": "mark",
+        "category": "brittle",
+        "ticks": 6
+      }
+    ],
+    "presentation": {
+      "fx": "lightning"
+    }
+  },
+  {
+    "id": "sk_f6_pierce",
+    "displayName": "破门一刺",
+    "faction": "派系·陆",
+    "chainLevel": "L2",
+    "dmg": 22,
+    "cd": 10,
+    "cost": 2,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 3,
+    "target": {
+      "side": "enemy",
+      "pick": "stable",
+      "limit": 1
+    },
+    "shape": "single",
+    "when": {
+      "type": "any_of",
+      "conditions": [
+        {
+          "type": "target_has_shield"
+        },
+        {
+          "type": "hp_percent",
+          "pct": 60
+        }
+      ]
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dmg": 22,
+        "pierceShield": true
+      },
+      {
+        "type": "cadence_shift",
+        "onSelf": true,
+        "amount": 1
+      }
+    ],
+    "presentation": {
+      "fx": "bolt"
+    }
+  },
+  {
+    "id": "sk_f6_wager",
+    "displayName": "定数押注",
+    "faction": "派系·陆",
+    "chainLevel": "L3",
+    "dmg": 36,
+    "cd": 12,
+    "cost": 3,
+    "castTime": 1,
+    "prerequisite": null,
+    "band": 3,
+    "target": {
+      "side": "enemy",
+      "pick": "stable",
+      "limit": 1
+    },
+    "shape": "single",
+    "when": {
+      "type": "any_of",
+      "conditions": [
+        {
+          "type": "meter_compare",
+          "tier": "normal"
+        },
+        {
+          "type": "hp_percent",
+          "pct": 55
+        }
+      ]
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dmg": 36,
+        "pierceShield": true
+      }
+    ],
+    "onKillReset": {
+      "refundEnergy": 3,
+      "refundGauge": 25
+    },
+    "presentation": {
+      "fx": "slash"
+    }
+  },
+  {
+    "id": "sk_f7_purify",
+    "displayName": "草木清障",
+    "faction": "派系·柒",
+    "chainLevel": "L2",
+    "cd": 12,
+    "cost": 2,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 0,
+    "target": {
+      "side": "ally",
+      "area": {
+        "center": "self",
+        "n": 99
+      },
+      "pick": "debuffed_first",
+      "limit": 1
+    },
+    "shape": "single",
+    "when": {
+      "type": "ally_has_debuff"
+    },
+    "effects": [
+      {
+        "type": "cleanse",
+        "count": 1,
+        "healPerCleanse": 14
+      },
+      {
+        "type": "shield",
+        "amount": 16,
+        "ticks": 8
+      }
+    ],
+    "presentation": {
+      "fx": "ward"
+    }
+  },
+  {
+    "id": "sk_f7_nourish",
+    "displayName": "生息沃土",
+    "faction": "派系·柒",
+    "chainLevel": "L3",
+    "cd": 12,
+    "cost": 3,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 2,
+    "target": {
+      "side": "ally",
+      "area": {
+        "center": "self",
+        "n": 99
+      },
+      "pick": "lowest_hp_percent",
+      "limit": 2
+    },
+    "shape": "single",
+    "when": {
+      "type": "any_of",
+      "conditions": [
+        {
+          "type": "ally_hp_below",
+          "pct": 75
+        },
+        {
+          "type": "has_zone",
+          "zoneKind": "sanctuary",
+          "zoneSide": "ally"
+        }
+      ]
+    },
+    "effects": [
+      {
+        "type": "heal",
+        "amount": 18
+      },
+      {
+        "type": "shield",
+        "amount": 18,
+        "ticks": 8
+      },
+      {
+        "type": "gauge_shift",
+        "gauge": 12
+      }
+    ],
+    "presentation": {
+      "fx": "ward"
+    }
+  },
+  {
+    "id": "sk_f8_cadence",
+    "displayName": "序律共鸣",
+    "faction": "派系·捌",
+    "chainLevel": "L2",
+    "cd": 12,
+    "cost": 2,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 2,
+    "target": {
+      "side": "ally",
+      "area": {
+        "center": "self",
+        "n": 99
+      },
+      "pick": "lowest_hp_percent",
+      "limit": 2
+    },
+    "shape": "single",
+    "when": {
+      "type": "any_of",
+      "conditions": [
+        {
+          "type": "enemies_in_range",
+          "min": 2
+        },
+        {
+          "type": "self_energy_at",
+          "min": 5
+        }
+      ]
+    },
+    "effects": [
+      {
+        "type": "mark",
+        "category": "haste",
+        "ticks": 6
+      },
+      {
+        "type": "gauge_shift",
+        "gauge": 0,
+        "energy": 1,
+        "onLowestAlly": true
+      },
+      {
+        "type": "gauge_shift",
+        "gauge": 0,
+        "energy": 1,
+        "onSelf": true
+      }
+    ],
+    "presentation": {
+      "fx": "lightning"
+    }
+  },
+  {
+    "id": "sk_f8_banner",
+    "displayName": "创世号角",
+    "faction": "派系·捌",
+    "chainLevel": "L3",
+    "cd": 10,
+    "cost": 0,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 4,
+    "passive": {
+      "trigger": "on_skill_cast"
+    },
+    "effects": [
+      {
+        "type": "mark",
+        "category": "empower",
+        "ticks": 6,
+        "onLowestAlly": true
+      },
+      {
+        "type": "gauge_shift",
+        "gauge": 12,
+        "onLowestAlly": true
+      }
+    ],
+    "presentation": {
+      "fx": "flame"
+    }
+  },
+  {
+    "id": "sk_f9_spread",
+    "displayName": "苦债转嫁",
+    "faction": "派系·玖",
+    "chainLevel": "L2",
+    "dmg": 20,
+    "cd": 11,
+    "cost": 2,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 3,
+    "target": {
+      "side": "enemy",
+      "pick": "stable",
+      "limit": 1
+    },
+    "shape": "single",
+    "when": {
+      "type": "any_of",
+      "conditions": [
+        {
+          "type": "ally_damaged_recent",
+          "window": 4
+        },
+        {
+          "type": "has_category",
+          "category": "sewage"
+        }
+      ]
+    },
+    "effects": [
+      {
+        "type": "self_damage",
+        "amount": 10
+      },
+      {
+        "type": "damage",
+        "dmg": 20
+      },
+      {
+        "type": "mark",
+        "category": "wound",
+        "ticks": 6
+      },
+      {
+        "type": "spread_status",
+        "categories": [
+          "sewage",
+          "wound",
+          "vulnerable"
+        ],
+        "radius": 1,
+        "limit": 2,
+        "ticks": 6
+      }
+    ],
+    "presentation": {
+      "fx": "flame"
+    }
+  },
+  {
+    "id": "sk_f9_interest",
+    "displayName": "复利反噬",
+    "faction": "派系·玖",
+    "chainLevel": "L3",
+    "cd": 8,
+    "cost": 0,
+    "castTime": 0,
+    "prerequisite": null,
+    "band": 4,
+    "passive": {
+      "trigger": "on_damaged"
+    },
+    "effects": [
+      {
+        "type": "reflect_dmg",
+        "amount": 12,
+        "onAttacker": true
+      },
+      {
+        "type": "gauge_shift",
+        "onSelf": true,
+        "energy": 1
+      },
+      {
+        "type": "shield",
+        "onSelf": true,
+        "amount": 14,
+        "ticks": 6,
+        "onlyIfSelfHpBelowPct": 60
+      }
+    ],
+    "presentation": {
+      "fx": "spikes"
     }
   }
 ] as const;
