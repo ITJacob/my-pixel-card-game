@@ -88,16 +88,16 @@ test('h09B full chain literals, 空间锚 rename, describe text, badges, visual 
 
   assert.deepEqual(unitVisualProfile('h09B', 0, 0), { color: 0x5677b8, shape: 'portal' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 27);
-  assert.equal(CODEX_CATALOG.length, 140);
-  assert.equal(PLAYABLE_CATALOG.length, 109);
+  assert.equal(Object.keys(MVP_HEROES).length, 28);
+  assert.equal(CODEX_CATALOG.length, 143);
+  assert.equal(PLAYABLE_CATALOG.length, 112);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 81);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 84);
   assert.equal(STATUS_LIST.length, 12);
 
   const frontline = Object.values(MVP_HEROES).filter((h) => h.line === 0).length;
   const backline = Object.values(MVP_HEROES).filter((h) => h.line === 1).length;
-  assert.equal(frontline, 13);
+  assert.equal(frontline, 14);
   assert.equal(backline, 14);
 
   const run = createRun(1090);

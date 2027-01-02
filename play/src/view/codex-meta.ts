@@ -197,6 +197,17 @@ const RULE_STATUS_TEMPLATES: readonly RuleStatusTemplate[] = [
     detail: '仇恨控制：施加瞬间打断目标吟唱，迫使其在持续期内锁定存活的嘲讽者并封锁主动技能与天赋、仅能普攻；嘲讽者阵亡后提前失效，可被净化。',
   },
   {
+    id: 'rule_charm',
+    category: 'charm',
+    name: '魅惑',
+    group: 'control',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '可被净化 · 免控护膜可挡',
+    summary: '打断吟唱，强制普攻最近存活友方（孤立时反噬自身 50% 攻击力）。',
+    detail: '倒戈控制：施加瞬间打断目标吟唱，持续期间禁用技能并强制以普攻打击最近存活队友（不改变阵营归属；衍生伤不触发反伤/连线递归，也不回能、不重置天赋冷却）。无其他存活队友时改为反噬自身 50% 攻击力（向下取整保底 1 点）。缴械期间无法出手，可被净化或免控护膜抵挡。',
+  },
+  {
     id: 'rule_silence',
     category: 'silence',
     name: '沉默',

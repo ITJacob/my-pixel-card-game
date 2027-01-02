@@ -522,6 +522,8 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
     if (markCategory === 'taunt' && caster.alive && caster.team !== target.team) {
       target.targetId = caster.id;
       interruptUnitCasts(battle, target, '被嘲讽打断');
+    } else if (markCategory === 'charm') {
+      interruptUnitCasts(battle, target, '被魅惑打断');
     } else if (markCategory === 'stun') {
       interruptUnitCasts(battle, target, '被眩晕打断');
     } else if (markCategory === 'sleep') {
@@ -981,6 +983,8 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
           if (st.category === 'taunt' && caster.alive && caster.team !== target.team) {
             target.targetId = caster.id;
             interruptUnitCasts(battle, target, '被嘲讽打断');
+          } else if (st.category === 'charm') {
+            interruptUnitCasts(battle, target, '被魅惑打断');
           } else if (st.category === 'stun') {
             interruptUnitCasts(battle, target, '被眩晕打断');
           } else if (st.category === 'sleep') {
@@ -1556,6 +1560,43 @@ export function payChoice(battle: Battle, unit: Unit, choice: Choice): number {
 }
 
 export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTarget?: Unit | null, paid = false, spentEnergyOverride?: number): void {
+  if (choice.kind === 'basic' && getStacks(unit, 'charm') > 0) {
+    if (!unit.alive || isDying(battle, unit)) return;
+    const allyTarget = battle.units
+      .filter((other) => other.alive && !isDying(battle, other) && other.team === unit.team && other !== unit)
+      .sort((a, b) => hexDist(a, unit) - hexDist(b, unit)
+        || lrow(unit.team, a.row) - lrow(unit.team, b.row)
+        || lcol(unit.team, a.col) - lcol(unit.team, b.col)
+        || a.idx - b.idx)[0];
+    if (allyTarget) {
+      const dealt = dealDamage(battle, unit, allyTarget, effectiveAtk(unit), false, false, true);
+      emit(battle, {
+        type: 'CharmAttack', unitId: unit.id, targetId: allyTarget.id, team: unit.team, value: dealt,
+        data: { friendlyFire: true },
+      });
+      emit(battle, {
+        type: 'ActionResolved', unitId: unit.id, targetId: allyTarget.id, team: unit.team,
+        from: { col: unit.col, row: unit.row }, to: { col: allyTarget.col, row: allyTarget.row },
+        cells: [{ col: allyTarget.col, row: allyTarget.row }], value: dealt,
+        reason: choice.reason, data: { action: '魅惑攻击', band: choice.band, slot: choice.slot, charmed: true },
+      });
+    } else {
+      const backlash = Math.max(1, Math.floor(effectiveAtk(unit) / 2));
+      const dealt = dealDamage(battle, unit, unit, backlash, false, false, true);
+      emit(battle, {
+        type: 'CharmAttack', unitId: unit.id, targetId: unit.id, team: unit.team, value: dealt,
+        data: { selfBacklash: true },
+      });
+      emit(battle, {
+        type: 'ActionResolved', unitId: unit.id, targetId: unit.id, team: unit.team,
+        from: { col: unit.col, row: unit.row }, to: { col: unit.col, row: unit.row },
+        cells: [{ col: unit.col, row: unit.row }], value: dealt,
+        reason: choice.reason, data: { action: '魅惑反噬', band: choice.band, slot: choice.slot, charmed: true },
+      });
+    }
+    unit.cadence += 1;
+    return;
+  }
   const skill = choice.skill;
   const batch = resolveBatch(skill);
   const pickedEnemy = !castTarget && batch.target.side === 'enemy' && batch.target.pick === 'farthest'

@@ -20,6 +20,7 @@ export const FACTION_COLORS = [0x4f7f75, 0xb45b48, 0x9b7435, 0x687b9e, 0x84658e,
 
 export const HERO_COLORS: Record<string, number> = {
   h04A: 0xc06a45,
+  h04B: 0xb54b7a,
   h05A: 0xa64b35,
   h05B: 0x8f493d,
   h14A: 0x4f8c80,

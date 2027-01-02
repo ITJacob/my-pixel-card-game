@@ -156,6 +156,214 @@ export const MVP_HERO_DATA = {
       }
     ]
   },
+  "h04B": {
+    "id": "h04B",
+    "faction": "派系·贰",
+    "name": "灾祸影刃·魅心",
+    "line": 0,
+    "hp": 250,
+    "atk": 12,
+    "rate": 16,
+    "range": 2,
+    "talent": {
+      "id": "t04B",
+      "name": "迷心低语",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 9,
+      "cost": 2,
+      "castTime": 0,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "missing_category",
+        "category": "charm"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 12
+        },
+        {
+          "type": "mark",
+          "category": "charm",
+          "ticks": 6
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 0,
+          "energy": 1,
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_04B",
+        "name": "镜影脱身",
+        "chainLevel": "L2",
+        "prerequisite": "t04B",
+        "band": 2,
+        "cd": 10,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "charm"
+            },
+            {
+              "type": "self_hp_below",
+              "pct": 75
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 16
+          },
+          {
+            "type": "mark",
+            "category": "untargetable",
+            "ticks": 4,
+            "onSelf": true
+          },
+          {
+            "type": "shield",
+            "amount": 20,
+            "ticks": 6,
+            "onSelf": true
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 15,
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_04B",
+        "name": "煽风点火",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_04B",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "charm"
+            },
+            {
+              "type": "enemies_clustered",
+              "min": 2
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 22,
+            "bonusIfCategory": "charm",
+            "bonusDmg": 10
+          },
+          {
+            "type": "mark",
+            "category": "charm",
+            "ticks": 5
+          },
+          {
+            "type": "mark",
+            "category": "vulnerable",
+            "ticks": 6
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 18
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_04B",
+        "name": "欢愉狂宴",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_04B",
+        "band": 0,
+        "cd": 16,
+        "cost": 4,
+        "castTime": 1,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "enemy",
+          "area": {
+            "center": "target",
+            "n": 1
+          },
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "charm"
+            },
+            {
+              "type": "enemies_clustered",
+              "min": 2
+            },
+            {
+              "type": "self_hp_below",
+              "pct": 60
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 72,
+            "bonusIfCategory": "charm",
+            "bonusDmg": 12
+          },
+          {
+            "type": "mark",
+            "category": "charm",
+            "ticks": 5
+          },
+          {
+            "type": "mark",
+            "category": "brittle",
+            "ticks": 6
+          }
+        ]
+      }
+    ]
+  },
   "h05A": {
     "id": "h05A",
     "faction": "派系·贰",

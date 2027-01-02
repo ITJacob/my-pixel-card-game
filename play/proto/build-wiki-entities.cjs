@@ -94,6 +94,7 @@ const POLICY_FAMILY = {
 
 const HERO_SUMMARY = {
   h04A: '前排跃迁刺客链（刺客归位）：天赋影步切入无视射程直跳最远敌人身旁并锁定；L2 匿影脱身进入 6 拍潜行（敌方单体索敌跳过自身并作废锁定自身的吟唱，仍受范围伤害）并自拉条 20；L3 卸刃断势施加 6 拍缴械（禁止普攻）并抽能 -2；L4 孤影绝杀在潜行或目标缴械时破隐背刺（孤立 +16、缴械 +10）并解除自身潜行。',
+  h04B: '前排魅惑控制链（启用备选区 T3-02「魅惑」）：射程 2，天赋迷心低语挂 6 拍魅惑并自回能 +1；L2 镜影脱身在目标已魅惑或自身血量低于 75% 时进入 4 拍潜行、获 20 盾并自拉条 +15；L3 煽风点火对已魅惑目标打出 32 伤并挂魅惑 5 拍、易伤 6 拍、主动给敌方拉条 +18 逼其更快误伤队友；L4 欢愉狂宴公开吟唱 1 拍环爆至多 3 敌（魅惑 +12），群体挂魅惑 5 拍与碎甲 6 拍。',
   h05A: '后排四响穿盾狙击链（启用备选区 §八 #9 节拍收割）：射程 4，天赋测距校准挂 6 拍易伤并额外推进节拍 +1；L2 后撤卡距击退近敌 1 格并自拉条 +18、回能 +1；L3 第四响·穿甲在满 3 层节拍或目标被围困时打出 34 点无视护盾伤害（易伤 +12）并挂 6 拍重伤；L4 终幕点杀公开吟唱 1 拍轰出 46 点无视护盾伤害（孤立 +12），若击杀敌人立即重置本技能冷却、返还 3 点能量、自拉条 +35 并回填节拍至 2 层。',
   h05B: '中距猎场围困链（4 独立档位，去除易伤）：天赋圈定猎场 2 费铺格域；L2 合围绞索 2 费拉拽 1 格并围困定身；L3 猎场贯刺在目标被围困或共轴时 7 格直线均摊 72 伤并退条 -12；L4 终幕围杀（b:0，吟唱 2 拍）在围困或射程内 ≥2 敌时环爆 84（围困 +24）、群体围困并回能 +1。',
   h14A: '远程养命单链（昼夜双形态）：st_dawn 独立计时不重置救命倒计时；天赋与 L2 降至 2 费适配紧凑能量，L2 护药温汤治疗 18 并套盾 24 护过成熟窗，L3 月华药矢打 28 并挂 6 拍虚弱压制敌方输出、自拉条 10 与回能 +1，L4 满月反哺白天压制反哺最低血队友、黑夜给至多 3 名队友套群盾推条并供能（炼狱环境内仍照常昼夜切换）。',
@@ -226,6 +227,8 @@ function createBuilderHelpers(src) {
                       ? '（造成的非反伤伤害降低 25%）'
                       : effect.category === 'taunt'
               ? '（打断吟唱，强制锁目标且只用普攻）'
+              : effect.category === 'charm'
+                ? '（打断吟唱，强制普攻最近友方；孤立时反噬 50% 攻击）'
               : effect.category === 'wound'
                 ? '（持有期间治疗量减半）'
                 : effect.category === 'cover'
@@ -647,9 +650,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 140, `skills=${payload.skills.length} (expected 140)`);
-  assert(payload.meta.shopSkillCount === 109 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 109 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 27, 'mvpHeroes must be 27');
+  assert(payload.skills.length === 143, `skills=${payload.skills.length} (expected 143)`);
+  assert(payload.meta.shopSkillCount === 112 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 112 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 28, 'mvpHeroes must be 28');
   assert(payload.enemies.length === 31, `enemies=${payload.enemies.length} (expected 31)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -662,7 +665,7 @@ function runSelfChecks(payload, content) {
   }
   assert(payload.statuses.length === 12, 'statuses must be 12 active autonomous StatusDefs');
   assert(payload.statuses.filter((s) => s.mvpImplemented).length === 12, '12 active MVP statuses expected');
-  assert(payload.ruleStatuses.length === 27, `ruleStatuses=${payload.ruleStatuses.length} (expected 27)`);
+  assert(payload.ruleStatuses.length === 28, `ruleStatuses=${payload.ruleStatuses.length} (expected 28)`);
   assert(payload.zones.length === 5, `zones=${payload.zones.length} (expected 5)`);
   assert(payload.zones.filter((z) => z.implemented).length === 5, '5 implemented zones expected');
   for (const rs of payload.ruleStatuses) {
@@ -822,6 +825,12 @@ function runSelfChecks(payload, content) {
   assert(h12aL2 && h12aL2.inShop && h12aL2.price === 3 && h12aL2.chainLevel === 'L2' && h12aL2.playerDesc.includes('坚壁') && h12aL2.playerDesc.includes('阻挡地形'), 'sk_l2_12A guard + wall check in shop at 3 expected');
   assert(h12aL3 && h12aL3.inShop && h12aL3.price === 5 && h12aL3.chainLevel === 'L3' && h12aL3.playerDesc.includes('击退 2 格') && h12aL3.playerDesc.includes('眩晕'), 'sk_l3_12A push 2 wall slam stun in shop at 5 expected');
   assert(h12aL4 && h12aL4.inShop && h12aL4.price === 8 && h12aL4.chainLevel === 'L4' && h12aL4.playerDesc.includes('7 格直线上所有敌人') && h12aL4.playerDesc.includes('眩晕') && h12aL4.playerDesc.includes('吟唱 2 拍'), 'sk_l4_12A full-line wall slam castTime 2 in shop at 8 expected');
+  const h04bL2 = skillById.get('sk_l2_04B');
+  const h04bL3 = skillById.get('sk_l3_04B');
+  const h04bL4 = skillById.get('sk_l4_04B');
+  assert(h04bL2 && h04bL2.inShop && h04bL2.price === 3 && h04bL2.chainLevel === 'L2' && h04bL2.playerDesc.includes('潜行') && h04bL2.playerDesc.includes('护盾'), 'sk_l2_04B untargetable + shield in shop at 3 expected');
+  assert(h04bL3 && h04bL3.inShop && h04bL3.price === 5 && h04bL3.chainLevel === 'L3' && h04bL3.playerDesc.includes('魅惑') && h04bL3.playerDesc.includes('易伤') && h04bL3.playerDesc.includes('量表 +18'), 'sk_l3_04B charm + vulnerable + enemy gauge +18 in shop at 5 expected');
+  assert(h04bL4 && h04bL4.inShop && h04bL4.price === 8 && h04bL4.chainLevel === 'L4' && h04bL4.playerDesc.includes('魅惑') && h04bL4.playerDesc.includes('碎甲') && h04bL4.playerDesc.includes('吟唱 1 拍'), 'sk_l4_04B castTime 1 ring charm + brittle in shop at 8 expected');
   const h06bL2 = skillById.get('sk_l2_06B');
   const h06bL3 = skillById.get('sk_l3_06B');
   const h06bL4 = skillById.get('sk_l4_06B');

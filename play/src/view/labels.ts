@@ -41,6 +41,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   haste: '迅捷',
   brittle: '碎甲',
   taunt: '嘲讽',
+  charm: '魅惑',
   wound: '重伤',
   debt_bank: '期票记账',
   stance_fury: '狂怒姿态',
@@ -115,6 +116,7 @@ const CATEGORY_HINTS: Record<string, string> = {
   guard: '坚壁：受到的非反伤直接伤害降低 25%（含无视护盾直伤，可被驱散）',
   sleep: '沉睡：打断吟唱，禁移禁攻，受非反伤非持续直接伤害立即惊醒并额外 +12 点伤害（毒伤与反伤不惊醒）',
   taunt: '嘲讽：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻',
+  charm: '魅惑：打断吟唱，强制普攻最近友方（孤立时反噬 50% 攻击，不回能不重置天赋冷却）',
   wound: '重伤：持有期间受到的所有回血效果治疗量减半',
   debt_bank: '期票记账：记录期间承受的敌方直接伤害（默认封顶 160 点），到期按比例无视护盾清算，被净化则直接作废',
   stance_fury: '狂怒姿态（不可驱散、与静谧互斥）：非反伤直接伤害造伤与承伤均提高 35%',
@@ -487,6 +489,8 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
                     ? '（造成的非反伤伤害降低 25%）'
                     : effect.category === 'taunt'
             ? '（打断吟唱，强制锁目标且只用普攻）'
+            : effect.category === 'charm'
+              ? '（打断吟唱，强制普攻最近友方；孤立时反噬 50% 攻击）'
             : effect.category === 'wound'
               ? '（治疗量减半）'
               : effect.category === 'cover'

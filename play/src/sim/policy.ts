@@ -449,6 +449,12 @@ export function primaryCastTarget(battle: Battle, unit: Unit, choice: Choice): U
 export function choose(battle: Battle, unit: Unit, consumedSinks?: Set<string>): Choice | null {
   if (unit.statuses.some((st) => st.remain > 0 && (st.category === 'stun' || st.category === 'sleep'))) return null;
   const disarmed = unit.statuses.some((st) => st.remain > 0 && st.category === 'disarm');
+  if (unit.statuses.some((st) => st.remain > 0 && st.category === 'charm')) {
+    return disarmed ? null : {
+      band: 4, slot: -1, slotOrder: -1, order: 0, kind: 'basic', skill: null,
+      label: '普攻', reason: `${BAND_NAMES[4]}档·被魅惑强制攻击友方`, sink: null, sinkScope: 'unit',
+    };
+  }
   const target = unitById(battle, unit.targetId);
   const inBasicRange = Boolean(isSelectableBy(battle, unit.team, target) && hexDist(unit, target) <= effectiveRange(unit));
   const choices: Choice[] = [];
