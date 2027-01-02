@@ -583,6 +583,78 @@ export class BattleView {
     } else if (event.type === 'StatusTriggered' && event.data?.statusId === 'st_guard_counter' && event.unitId) {
       const view = this.views.get(event.unitId);
       if (view) this.spawnFloat(view.x, view.y - 48, '守护反击!', PALETTE.enemy);
+    } else if (event.type === 'StatusTriggered' && event.data?.statusId === 'st_seal_order' && event.unitId) {
+      const view = this.views.get(event.unitId);
+      if (view) this.spawnFloat(view.x, view.y - 48, '查封反噬!', PALETTE.enemy);
+    } else if (event.type === 'TotemPulse' && event.from) {
+      const pt = hexToPixel(event.from);
+      const radius = Number(event.data?.radius ?? 2);
+      const pulled = Number(event.data?.pulled ?? 0);
+      this.spawnPulseRing(pt, radius * 44, PALETTE.totem, 520);
+      this.spawnFloat(pt.x, pt.y - 44, pulled > 0 ? `磁塔拉扯×${pulled}` : '磁塔脉冲!', PALETTE.totem);
+    } else if (event.type === 'ClockAdvanced' && event.unitId) {
+      const view = this.views.get(event.unitId);
+      if (view) {
+        this.spawnPulseRing({ x: view.x, y: view.y }, 46, PALETTE.night, 520);
+        this.spawnFloat(view.x, view.y - 54, `催钟 +${event.value ?? 0}拍`, PALETTE.gold);
+      }
+    } else if (event.type === 'PhaseChanged' && event.data?.phase === 'night') {
+      const center = hexToPixel({ col: 4, row: 5 });
+      this.spawnFloat(center.x, center.y - 24, '☾ 进入黑夜', PALETTE.night);
+    } else if (event.type === 'HellEntered') {
+      const center = hexToPixel({ col: 4, row: 5 });
+      this.spawnFloat(center.x, center.y - 24, '🔥 进入炼狱', PALETTE.enemy);
+    } else if (event.type === 'FatalLinkTriggered' && event.unitId) {
+      const victimView = this.views.get(event.unitId);
+      if (victimView) {
+        const targets = Array.isArray(event.data?.targets) ? event.data.targets : [];
+        for (const tid of targets) {
+          if (typeof tid !== 'string') continue;
+          const targetView = this.views.get(tid);
+          if (targetView) this.spawnBeam({ x: victimView.x, y: victimView.y }, { x: targetView.x, y: targetView.y }, 0xa83b84, 3, 460);
+        }
+        this.spawnFloat(victimView.x, victimView.y - 48, `连坐传导! -${event.value ?? 0}`, 0xa83b84);
+      }
+    } else if (event.type === 'CharmAttack' && event.unitId) {
+      const view = this.views.get(event.unitId);
+      const targetView = event.targetId ? this.views.get(event.targetId) : undefined;
+      if (view && targetView && targetView !== view) {
+        this.spawnBeam({ x: view.x, y: view.y }, { x: targetView.x, y: targetView.y }, 0xd94f8c, 3, 420);
+      }
+      if (view) this.spawnFloat(view.x, view.y - 48, event.data?.selfBacklash ? '魅惑反噬!' : '魅惑攻友!', 0xd94f8c);
+    } else if (event.type === 'ConduitArc' && event.targetId) {
+      const pivotId = typeof event.data?.pivotId === 'string' ? event.data.pivotId : event.unitId;
+      const pivotView = pivotId ? this.views.get(pivotId) : undefined;
+      const targetView = this.views.get(event.targetId);
+      if (pivotView && targetView) {
+        this.spawnSkillFx('lightning', { x: pivotView.x, y: pivotView.y }, { x: targetView.x, y: targetView.y });
+      }
+      if (targetView) this.spawnFloat(targetView.x, targetView.y - 46, `导电! -${event.value ?? 0}`, PALETTE.gold);
+    } else if (event.type === 'DamageRedirected' && event.unitId && event.targetId) {
+      const victimView = this.views.get(event.unitId);
+      const guardView = this.views.get(event.targetId);
+      if (victimView && guardView) {
+        this.spawnBeam({ x: victimView.x, y: victimView.y }, { x: guardView.x, y: guardView.y }, 0x5da9c8, 2.8, 420);
+      }
+      if (guardView) this.spawnFloat(guardView.x, guardView.y - 48, '援护代承', 0x5da9c8);
+    } else if (event.type === 'StatusMounted' && event.data?.category === 'exile' && event.unitId) {
+      const view = this.views.get(event.unitId);
+      if (view) {
+        this.spawnPulseRing({ x: view.x, y: view.y }, 34, 0x7b63c9, 480);
+        this.spawnFloat(view.x, view.y - 52, '放逐离场!', 0x7b63c9);
+      }
+    } else if (event.type === 'ImmuneBlocked' && event.unitId) {
+      const view = this.views.get(event.unitId);
+      if (view) this.spawnFloat(view.x, view.y - 46, '免控抵挡', 0x5da9c8);
+    } else if (event.type === 'BuffStolen' && event.unitId) {
+      const view = this.views.get(event.unitId);
+      if (view) this.spawnFloat(view.x, view.y - 46, '窃取增益!', PALETTE.gold);
+    } else if (event.type === 'DebuffTransferred' && event.unitId) {
+      const view = this.views.get(event.unitId);
+      if (view) this.spawnFloat(view.x, view.y - 46, '转嫁负面!', 0xa83b84);
+    } else if (event.type === 'AtkStolen' && event.unitId) {
+      const view = this.views.get(event.unitId);
+      if (view) this.spawnFloat(view.x, view.y - 46, `窃攻+${event.value ?? 0}`, PALETTE.gold);
     } else if (event.type === 'WallSlam' && (event.value ?? 0) > 0) {
       const view = event.targetId ? this.views.get(event.targetId) : undefined;
       if (view) {
@@ -618,6 +690,23 @@ export class BattleView {
       }
       this.spawnSkillFx(fx, hexToPixel(event.from), hexToPixel(event.to));
     }
+  }
+
+  private spawnPulseRing(center: Point, radiusPx: number, color: number, maxLife = 480): void {
+    const graphics = new Graphics();
+    graphics.circle(center.x, center.y, radiusPx).stroke({ color, width: 3, alpha: 0.85 });
+    graphics.circle(center.x, center.y, Math.max(8, radiusPx * 0.55)).stroke({ color, width: 1.8, alpha: 0.48 });
+    this.fxLayer.addChild(graphics);
+    this.skillEffects.push({ graphics, life: 1, maxLife });
+  }
+
+  private spawnBeam(from: Point, to: Point, color: number, width = 3, maxLife = 420): void {
+    const graphics = new Graphics();
+    graphics.moveTo(from.x, from.y).lineTo(to.x, to.y).stroke({ color, width, alpha: 0.88 });
+    graphics.circle(from.x, from.y, 4).fill({ color, alpha: 0.9 });
+    graphics.circle(to.x, to.y, 5).fill({ color, alpha: 0.9 });
+    this.fxLayer.addChild(graphics);
+    this.skillEffects.push({ graphics, life: 1, maxLife });
   }
 
   private spawnFloat(x: number, y: number, text: string, color: number): void {

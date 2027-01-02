@@ -345,9 +345,13 @@ export class UnitView {
       this.drawBody(nextMorphed);
       if (nextMorphed) this.spawnRing(PALETTE.gold);
     }
+    const exiled = !this.previewMode && unit.alive && unit.statuses.some((s) => s.remain > 0 && s.category === 'exile');
+    const charmed = !this.previewMode && unit.alive && unit.statuses.some((s) => s.remain > 0 && s.category === 'charm');
+    const fatalLinked = !this.previewMode && unit.alive && unit.statuses.some((s) => s.remain > 0 && s.category === 'fatal_link');
+    const undying = !this.previewMode && unit.alive && unit.statuses.some((s) => s.remain > 0 && s.category === 'undying');
     if (unit.alive) {
       this.container.visible = true;
-      this.container.alpha = 1;
+      this.container.alpha = exiled ? 0.38 : 1;
       this.deathLife = 0;
       this.deathStarted = false;
     } else if (!this.deathStarted) {
@@ -379,6 +383,18 @@ export class UnitView {
     if (shieldTotal > 0) {
       this.bars.roundRect(-25, -42, 50 * Math.min(1, shieldTotal / unit.maxHp), 3.5, 1.5).fill(0x5da9c8);
     }
+    if (undying) {
+      this.bars.roundRect(-26, -38, 52, 7, 2.5).stroke({ color: 0xfff2a6, width: 1.8 });
+    }
+    if (fatalLinked) {
+      this.bars.circle(0, -2, 23).stroke({ color: 0xa83b84, width: 2, alpha: 0.78 });
+    }
+    if (charmed) {
+      this.bars.circle(0, -2, 26).stroke({ color: 0xd94f8c, width: 2.6, alpha: 0.88 });
+    }
+    if (exiled) {
+      this.bars.poly([0, -30, 28, -2, 0, 26, -28, -2], true).stroke({ color: 0x7b63c9, width: 2.5, alpha: 0.9 });
+    }
     this.bars.roundRect(-25, 33, 50, 3, 1).fill(PALETTE.paperDark);
     this.bars.roundRect(-25, 33, 50 * Math.min(1, unit.gauge / 75), 3, 1).fill(PALETTE.gold);
 
@@ -386,6 +402,8 @@ export class UnitView {
       this.bars.roundRect(-25, -64, 50 * Math.min(1, castRemain / 2), 3, 1).fill(PALETTE.night);
       const slotText = castSlot === TALENT_SLOT ? '天赋' : `槽${castSlot + 1}`;
       this.castText.text = `吟唱${castSkillName ? `「${castSkillName}」` : ''} ${slotText} · 剩${castRemain}拍`;
+    } else if (exiled) {
+      this.castText.text = '放逐离场';
     } else {
       this.castText.text = '';
     }

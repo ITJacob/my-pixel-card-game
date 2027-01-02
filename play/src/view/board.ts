@@ -1,11 +1,72 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import { COLS, ROWS } from '../sim/constants.js';
-import { cellKey, neighbors } from '../sim/geometry.js';
+import { cellKey, neighbors, ringCells } from '../sim/geometry.js';
+import { getStacks } from '../sim/statuses.js';
 import { resolveBatch, selectVictims, shapeKeys } from '../sim/targeting.js';
 import { unitById } from '../sim/policy.js';
-import type { Battle, Cell } from '../sim/types.js';
+import type { Battle, Cell, Team } from '../sim/types.js';
 import { hexPoints, hexToPixel } from './coordinates.js';
 import { PALETTE } from './palette.js';
+
+export interface BoardLink {
+  kind: 'fatal_link' | 'soul_link' | 'cover';
+  from: Cell;
+  to: Cell;
+  team: Team;
+}
+
+export function collectBoardLinks(battle: Battle): BoardLink[] {
+  const links: BoardLink[] = [];
+  for (const team of [0, 1] as Team[]) {
+    for (const kind of ['fatal_link', 'soul_link'] as const) {
+      const members = battle.units
+        .filter((u) => u.alive && u.team === team && getStacks(u, kind) > 0)
+        .sort((a, b) => a.idx - b.idx);
+      for (let i = 0; i < members.length; i++) {
+        for (let j = i + 1; j < members.length; j++) {
+          links.push({
+            kind,
+            from: { col: members[i].col, row: members[i].row },
+            to: { col: members[j].col, row: members[j].row },
+            team,
+          });
+        }
+      }
+    }
+  }
+  for (const unit of battle.units) {
+    if (!unit.alive) continue;
+    const coverSt = unit.statuses.find((st) => st.remain > 0 && st.category === 'cover' && st.sourceId);
+    if (!coverSt?.sourceId) continue;
+    const guardian = unitById(battle, coverSt.sourceId);
+    if (guardian?.alive && guardian !== unit && guardian.team === unit.team) {
+      links.push({
+        kind: 'cover',
+        from: { col: guardian.col, row: guardian.row },
+        to: { col: unit.col, row: unit.row },
+        team: unit.team,
+      });
+    }
+  }
+  return links;
+}
+
+export function collectTotemRangeCells(battle: Battle): Array<{ key: number; team: Team }> {
+  const out: Array<{ key: number; team: Team }> = [];
+  for (const zone of battle.zones) {
+    if (zone.remain <= 0 || zone.kind !== 'totem') continue;
+    const firstKey = [...zone.cells][0];
+    if (firstKey === undefined) continue;
+    const center = { col: firstKey % COLS, row: Math.floor(firstKey / COLS) };
+    const radius = zone.pulseRadius ?? 2;
+    for (const cell of ringCells(center, radius)) {
+      const key = cellKey(cell.col, cell.row);
+      if (key === firstKey) continue;
+      out.push({ key, team: zone.team });
+    }
+  }
+  return out;
+}
 
 export function intentPreviewCells(battle: Battle, team: 0 | 1): Cell[] {
   const keys = new Set<number>();
@@ -131,12 +192,34 @@ export class HexBoard {
       this.overlay.moveTo(point.x - 12, point.y - 6).lineTo(point.x + 12, point.y - 6).stroke({ color: PALETTE.ink, alpha: 0.45, width: 1.6 });
       this.overlay.moveTo(point.x - 12, point.y + 6).lineTo(point.x + 12, point.y + 6).stroke({ color: PALETTE.ink, alpha: 0.45, width: 1.6 });
     }
+    for (const item of collectTotemRangeCells(battle)) {
+      const cell = { col: item.key % COLS, row: Math.floor(item.key / COLS) };
+      const point = hexToPixel(cell);
+      this.overlay.poly(hexPoints(point.x, point.y, 24)).fill({ color: PALETTE.totem, alpha: 0.09 });
+      this.overlay.poly(hexPoints(point.x, point.y, 24)).stroke({ color: PALETTE.totem, alpha: 0.36, width: 1.2 });
+    }
     for (const [key, border] of totemCells) {
       const cell = { col: key % COLS, row: Math.floor(key / COLS) };
       const point = hexToPixel(cell);
       this.overlay.poly(hexPoints(point.x, point.y, 24)).fill({ color: PALETTE.totem, alpha: 0.46 });
       this.overlay.poly(hexPoints(point.x, point.y, 24)).stroke({ color: border, alpha: 0.9, width: 2.2 });
       this.overlay.circle(point.x, point.y, 8).stroke({ color: PALETTE.white, alpha: 0.78, width: 1.8 });
+    }
+    for (const link of collectBoardLinks(battle)) {
+      const p1 = hexToPixel(link.from);
+      const p2 = hexToPixel(link.to);
+      if (link.kind === 'fatal_link') {
+        this.overlay.moveTo(p1.x, p1.y).lineTo(p2.x, p2.y).stroke({ color: 0xa83b84, alpha: 0.78, width: 2.6 });
+        this.overlay.circle(p1.x, p1.y, 3.5).fill({ color: 0xa83b84, alpha: 0.85 });
+        this.overlay.circle(p2.x, p2.y, 3.5).fill({ color: 0xa83b84, alpha: 0.85 });
+      } else if (link.kind === 'soul_link') {
+        this.overlay.moveTo(p1.x, p1.y).lineTo(p2.x, p2.y).stroke({ color: PALETTE.sanctuary, alpha: 0.68, width: 2.4 });
+        this.overlay.circle(p1.x, p1.y, 3.5).fill({ color: PALETTE.sanctuary, alpha: 0.82 });
+        this.overlay.circle(p2.x, p2.y, 3.5).fill({ color: PALETTE.sanctuary, alpha: 0.82 });
+      } else {
+        this.overlay.moveTo(p1.x, p1.y).lineTo(p2.x, p2.y).stroke({ color: 0x5da9c8, alpha: 0.75, width: 2.4 });
+        this.overlay.circle(p2.x, p2.y, 5).stroke({ color: 0x5da9c8, alpha: 0.9, width: 2 });
+      }
     }
     for (const unit of battle.units) {
       if (!unit.alive || !unit.intent.moveDest) continue;

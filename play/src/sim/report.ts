@@ -60,7 +60,13 @@ export function buildReport(battle: Battle): BattleReport {
       ...battle.log.filter((event) => event.type === 'ResonanceActivated'),
       ...battle.log.filter((event) => [
         'WardBroken', 'UnitDisplaced', 'StatusTriggered', 'CastVoided',
-      ].includes(event.type)).slice(-30),
+        'TotemPulse', 'ClockAdvanced', 'HellEntered', 'FatalLinkTriggered',
+        'CharmAttack', 'DamageRedirected', 'DamageShared', 'ShieldBroken',
+        'DebtSettled', 'DeathLegacy', 'DeathBillDetonated', 'BuffStolen',
+        'DebuffTransferred', 'AtkStolen',
+      ].includes(event.type)
+        || (event.type === 'PhaseChanged' && event.data?.phase === 'night')
+        || (event.type === 'StatusMounted' && event.data?.category === 'exile')).slice(-36),
     ],
   };
 }
