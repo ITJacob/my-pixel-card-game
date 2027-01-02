@@ -1,3 +1,5 @@
+import type { FactionResonanceTier } from './resonances.js';
+
 export type Team = 0 | 1;
 export type Winner = Team | 2;
 export type Line = 0 | 1;
@@ -276,6 +278,7 @@ export interface BattleSetup {
   immediateEffects?: boolean;
   noCdReset?: boolean;
   enemyWard?: { breachCategory: string } | null;
+  resonances?: boolean;
 }
 
 export interface StatusInstance {
@@ -358,6 +361,9 @@ export interface Unit {
   maxHp: number;
   hpSnapshot: number;
   shieldSnapshot: number;
+  energySnapshot: number;
+  resCastCount: number;
+  resActionCount: number;
   gauge: number;
   energy: number;
   cadence: number;
@@ -519,6 +525,8 @@ export interface Battle {
   assistFiredThisTick: Set<string>;
   counterFiredThisTick: Set<string>;
   sealFiredThisTick: Set<string>;
+  resReflectFiredThisTick: Set<string>;
+  activeResonances: [Record<string, FactionResonanceTier>, Record<string, FactionResonanceTier>];
   casts: CastInstance[];
   consumedSinks: Set<string>;
   deathAttackers: Map<string, string>;

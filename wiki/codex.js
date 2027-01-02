@@ -229,7 +229,10 @@
   function factionCard(f) {
     var art = el('article', 'codex-card codex-card--flat');
     art.appendChild(el('h3', 'codex-card__title', f.name));
-    [['命题', f.thesis], ['信号', f.signal], ['代价', f.cost], ['分叉', f.branch], ['输面', f.lose]].forEach(function (r) {
+    var rows = [['命题', f.thesis], ['信号', f.signal], ['代价', f.cost], ['分叉', f.branch], ['输面', f.lose]];
+    if (f.resonance2) rows.push(['2人共鸣', f.resonance2]);
+    if (f.resonance3) rows.push(['3人共鸣', f.resonance3]);
+    rows.forEach(function (r) {
       var p = el('p', 'codex-card__kv');
       p.appendChild(el('strong', null, r[0] + '：'));
       p.appendChild(document.createTextNode(r[1]));

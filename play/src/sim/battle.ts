@@ -5,13 +5,14 @@ import {
 export { phaseForTick, subPhaseForTick };
 import { assertBand } from './describe.js';
 import {
-  dealDamage, flushEffects, flushTriggers, isPendingDeath, notifySustain, payChoice, resolveAction, triggerUnitPassives,
+  dealDamage, flushEffects, flushTriggers, isPendingDeath, notifySustain, payChoice, resolveAction, scaleSustainAmount, triggerPhaseResonances, triggerUnitPassives,
 } from './effects.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf } from './geometry.js';
 import { activeTaunter, activeWallKeys, choose, intentFor, nearestEnemy, primaryCastTarget, targetLost, totalShield, unitById } from './policy.js';
 import { lcg } from './rng.js';
-import { effectiveRange, getStacks, queueStatusTrigger } from './statuses.js';
+import { effectiveRange, getStacks, mountLegacyMark, queueStatusTrigger } from './statuses.js';
+import { evaluateFactionResonances, unitResonanceTier } from './resonances.js';
 import { statusById } from './content/index.js';
 import type {
   Battle, BattleSetup, BattleSummary, Cell, Choice, Intent, SubPhase, Team, TeamMetrics, Unit, UnitSetup,
@@ -76,6 +77,7 @@ function createUnit(source: UnitSetup, team: Team, idx: number): Unit {
     id: `${team}-${source.hero.id}-${idx}`,
     team, idx, def: source.hero, col: source.col, row: source.row, line: source.line,
     hp: maxHp, maxHp, hpSnapshot: maxHp, shieldSnapshot,
+    energySnapshot: energy, resCastCount: 0, resActionCount: 0,
     gauge, energy, cadence: 0,
     talent, talentCd: 0, talentPolicy: source.talentPolicy ?? null,
     cd: [0, 0, 0, 0], skills,
@@ -113,7 +115,7 @@ export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
     occ: new Set(units.map((unit) => cellKey(unit.col, unit.row))), zones: [], log: [], ended: null,
     flip: setup.flip ?? false, killMode: setup.killMode ?? 'deferred',
     immediateEffects: setup.immediateEffects ?? false,
-    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], pendingStripShields: [], pendingConduits: [], pendingShieldBreaks: [], pendingBankPayouts: [], conduitFiredThisTick: new Set(), wokenThisTick: new Set(), assistFiredThisTick: new Set(), counterFiredThisTick: new Set(), sealFiredThisTick: new Set(), casts: [],
+    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], pendingStripShields: [], pendingConduits: [], pendingShieldBreaks: [], pendingBankPayouts: [], conduitFiredThisTick: new Set(), wokenThisTick: new Set(), assistFiredThisTick: new Set(), counterFiredThisTick: new Set(), sealFiredThisTick: new Set(), resReflectFiredThisTick: new Set(), activeResonances: [{}, {}], casts: [],
     consumedSinks: new Set(), deathAttackers: new Map(), lastDeathTick: -999,
     ward: setup.enemyWard ? {
       active: true, breachCategory: setup.enemyWard.breachCategory, brokenTick: null, blockedHits: 0,
@@ -127,6 +129,41 @@ export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
     type: 'BattleCreated', tick: 0,
     data: { seed, jitter, setup: structuredClone(setup) },
   });
+  if (setup.resonances) {
+    for (const team of [0, 1] as Team[]) {
+      const teamUnits = battle.units.filter((u) => u.team === team && !u.isSummon);
+      const active = evaluateFactionResonances(teamUnits.map((u) => u.def.faction))
+        .filter((res) => res.activeTier !== null);
+      for (const res of active) {
+        const tier = res.activeTier!;
+        battle.activeResonances[team][res.faction] = tier;
+        const affected = teamUnits.filter((u) => u.def.faction === res.faction);
+        for (const u of affected) {
+          if (tier.maxHpBonus) {
+            u.maxHp += tier.maxHpBonus;
+            u.hp += tier.maxHpBonus;
+            u.hpSnapshot = u.hp;
+          }
+          for (const mark of tier.startMarks ?? []) {
+            mountLegacyMark(battle, u, mark.category, mark.ticks, u.id);
+          }
+        }
+        emit(battle, {
+          type: 'ResonanceActivated',
+          tick: 0,
+          team,
+          value: tier.threshold,
+          data: {
+            faction: res.faction,
+            title: res.title,
+            count: res.count,
+            summary: tier.summary,
+            unitIds: affected.map((u) => u.id),
+          },
+        });
+      }
+    }
+  }
   return battle;
 }
 
@@ -265,13 +302,16 @@ function advanceClock(battle: Battle): void {
       data: { hell: true, phase: battle.phase, subPhase: battle.subPhase },
     });
   }
+  triggerPhaseResonances(battle, previousPhase !== 'night' && battle.phase === 'night', enteredHell);
 }
 
-function effectiveRate(unit: Unit): number {
+function effectiveRate(battle: Battle, unit: Unit): number {
   let rate = unit.def.rate;
   for (const skill of [unit.talent, ...unit.skills]) {
     if (skill?.passive?.stats?.rateBonus) rate += skill.passive.stats.rateBonus;
   }
+  const resRate = unitResonanceTier(battle, unit)?.rateBonus;
+  if (resRate) rate += resRate;
   return rate;
 }
 
@@ -287,7 +327,7 @@ function advanceUnits(battle: Battle, order: Unit[]): void {
     const frozen = unit.statuses.some((st) => st.remain > 0 && (st.category === 'freeze_gauge' || st.category === 'exile'));
     const slowed = unit.statuses.some((st) => st.remain > 0 && st.category === 'slow');
     const hasted = unit.statuses.some((st) => st.remain > 0 && st.category === 'haste');
-    const rate = effectiveRate(unit);
+    const rate = effectiveRate(battle, unit);
     const gain = frozen ? 0
       : (slowed && !hasted) ? Math.max(1, Math.floor(rate / 2))
         : (hasted && !slowed) ? Math.ceil(rate * 1.5)
@@ -296,6 +336,11 @@ function advanceUnits(battle: Battle, order: Unit[]): void {
     if (battle.tick % ENERGY_REGEN_INTERVAL === 0) {
       unit.energy = Math.min(ENERGY_MAX, unit.energy + 1);
     }
+    const pEnergy = unitResonanceTier(battle, unit)?.periodicEnergy;
+    if (pEnergy && battle.tick % pEnergy.interval === 0) {
+      unit.energy = Math.min(ENERGY_MAX, unit.energy + pEnergy.amount);
+    }
+    unit.energySnapshot = unit.energy;
     unit.talentCd = Math.max(0, unit.talentCd - 1);
     for (let slot = 0; slot < unit.cd.length; slot++) unit.cd[slot] = Math.max(0, unit.cd[slot] - 1);
   }
@@ -323,7 +368,8 @@ function processStatusBoundary(battle: Battle, order: Unit[]): void {
       if (!unit.alive || unit.hp <= 0 || isPendingDeath(battle, unit.id)) continue;
       if (unit.team !== zone.team || !zone.cells.has(cellKey(unit.col, unit.row))) continue;
       zone.used = true;
-      const effectiveHeal = getStacks(unit, 'wound') > 0 ? Math.floor(rawHeal / 2) : rawHeal;
+      const scaledHeal = scaleSustainAmount(battle, unit, rawHeal);
+      const effectiveHeal = getStacks(unit, 'wound') > 0 ? Math.floor(scaledHeal / 2) : scaledHeal;
       const gain = Math.min(unit.maxHp - unit.hp, effectiveHeal);
       if (gain > 0) {
         unit.hp += gain;
@@ -437,6 +483,21 @@ function processStatusBoundary(battle: Battle, order: Unit[]): void {
 
   for (const unit of order) {
     if (!unit.alive) continue;
+    const regen = unitResonanceTier(battle, unit)?.periodicRegen;
+    if (regen && battle.tick % regen.interval === 0 && unit.hp > 0 && unit.hp < unit.maxHp && !isPendingDeath(battle, unit.id)) {
+      const baseHeal = Math.max(regen.minHeal, Math.round((unit.maxHp - unit.hp) * regen.missingHpPct / 100));
+      const effectiveHeal = getStacks(unit, 'wound') > 0 ? Math.floor(baseHeal / 2) : baseHeal;
+      const gain = Math.min(unit.maxHp - unit.hp, effectiveHeal);
+      if (gain > 0) {
+        unit.hp += gain;
+        battle.metrics[unit.team].healing += gain;
+        emit(battle, {
+          type: 'HealApplied', unitId: unit.id, targetId: unit.id, team: unit.team, value: gain,
+          data: { resonance: '派系·柒' },
+        });
+        notifySustain(battle, unit);
+      }
+    }
     if (unit.isSummon && unit.summonRemain !== undefined) {
       unit.summonRemain--;
       if (unit.summonRemain <= 0) {
@@ -542,6 +603,16 @@ function processDeaths(battle: Battle): number {
         if (def?.trigger === 'on_kill') queueStatusTrigger(battle, killer.id, unit.id, status.id, 'on_kill', status.stacks);
       }
       triggerUnitPassives(battle, killer, 'on_kill', unit);
+      const killRes = unitResonanceTier(battle, killer)?.onKill;
+      if (killRes) {
+        if (killRes.gauge) killer.gauge = Math.min(GAUGE, killer.gauge + killRes.gauge);
+        if (killRes.energy) killer.energy = Math.min(ENERGY_MAX, killer.energy + killRes.energy);
+        if (killRes.mark) mountLegacyMark(battle, killer, killRes.mark.category, killRes.mark.ticks, killer.id);
+        emit(battle, {
+          type: 'GaugeShifted', unitId: killer.id, team: killer.team, value: killRes.gauge,
+          data: { energy: killRes.energy, cd: 0, resonance: '派系·贰' },
+        });
+      }
     }
     for (const status of [...unit.statuses]) {
       if (status.remain <= 0) continue;
@@ -657,6 +728,7 @@ export function step(battle: Battle): void {
   battle.assistFiredThisTick.clear();
   battle.counterFiredThisTick.clear();
   battle.sealFiredThisTick.clear();
+  battle.resReflectFiredThisTick.clear();
   advanceClock(battle);
   const first = firstTeam(battle.tick, battle.flip);
   const order = ordered(battle, first);

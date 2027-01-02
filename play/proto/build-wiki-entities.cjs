@@ -41,13 +41,14 @@ function loadRuntimeSources() {
     const labels = require(path.join(PLAY_ROOT, 'src/view/labels.ts'));
     const codexMeta = require(path.join(PLAY_ROOT, 'src/view/codex-meta.ts'));
     const heroTaxonomyMod = require(path.join(PLAY_ROOT, 'src/view/hero-taxonomy.ts'));
+    const resonances = require(path.join(PLAY_ROOT, 'src/sim/resonances.ts'));
     const policy = require(path.join(PLAY_ROOT, 'src/sim/policy.ts'));
     const describe = require(path.join(PLAY_ROOT, 'src/sim/describe.ts'));
     const statuses = require(path.join(PLAY_ROOT, 'src/sim/statuses.ts'));
     const targeting = require(path.join(PLAY_ROOT, 'src/sim/targeting.ts'));
     const runCatalog = require(path.join(PLAY_ROOT, 'src/run/catalog.ts'));
     const runConfig = require(path.join(PLAY_ROOT, 'src/run/config.ts'));
-    return { content, mvpRaw, labels, codexMeta, heroTaxonomyMod, policy, describe, statuses, targeting, runCatalog, runConfig };
+    return { content, mvpRaw, labels, codexMeta, heroTaxonomyMod, resonances, policy, describe, statuses, targeting, runCatalog, runConfig };
   } finally {
     if (oldTsLoader) require.extensions['.ts'] = oldTsLoader;
     else delete require.extensions['.ts'];
@@ -427,9 +428,17 @@ function skillFactionFamily(skill, chainLevel, mvpOwnerBySkillId) {
 
 function buildEntitiesPayload() {
   const src = loadRuntimeSources();
-  const { content, mvpRaw, labels, codexMeta, heroTaxonomyMod, policy, describe, statuses: statusRuntime, runCatalog, runConfig } = src;
+  const { content, mvpRaw, labels, codexMeta, heroTaxonomyMod, resonances, policy, describe, statuses: statusRuntime, runCatalog, runConfig } = src;
   const { buildSkillCopy, compactEffect } = createBuilderHelpers(src);
-  const { factions, families } = parseDoc08();
+  const { factions: rawFactions, families } = parseDoc08();
+  const factions = rawFactions.map((f) => {
+    const resDef = resonances.factionResonanceById(f.name);
+    return {
+      ...f,
+      resonance2: resDef ? resDef.tiers[0].summary : '',
+      resonance3: resDef ? resDef.tiers[1].summary : '',
+    };
+  });
 
   const mvpChainIds = new Set(Object.values(content.MVP_HEROES).flatMap((hero) => (hero.chain ?? []).map((skill) => skill.id)));
   const mvpOwnerBySkillId = new Map();
@@ -677,6 +686,7 @@ function buildEntitiesPayload() {
     families,
     heroFactions: heroTaxonomyMod.HERO_FACTIONS,
     heroFamilies: heroTaxonomyMod.HERO_FAMILIES,
+    factionResonances: resonances.FACTION_RESONANCES,
   };
 
   runSelfChecks(payload, content);

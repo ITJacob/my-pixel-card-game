@@ -8,6 +8,9 @@ import {
   statusFullText,
 } from '../view/labels.js';
 import {
+  FACTION_RESONANCES, evaluateFactionResonances,
+} from '../sim/resonances.js';
+import {
   STATUS_CODEX_LIST, ZONE_CODEX_LIST,
   type CodexStatusEntry, type CodexZoneEntry, type StatusCodexGroup,
 } from '../view/codex-meta.js';
@@ -1520,6 +1523,24 @@ export class App {
       }
 
       const sideBody = node('div', 'sidebar-panel-body');
+      const teamResonances = evaluateFactionResonances(this.run.team.map((id) => MVP_HEROES[id]?.faction));
+      if (teamResonances.length) {
+        const resBar = node('div', 'formation-resonance-bar');
+        resBar.append(node('span', 'resonance-label', '共鸣:'));
+        for (const res of teamResonances) {
+          const isActive = res.activeTier !== null;
+          const pillText = isActive
+            ? `${res.faction} ${res.count}/${res.activeTier!.threshold}`
+            : `${res.faction} ${res.count}/2`;
+          const pill = button(pillText, () => this.openResonanceModal(), false, `resonance-pill${isActive ? ' is-active' : ' is-pending'}`);
+          pill.title = isActive
+            ? `${res.title}：${res.activeTier!.summary}`
+            : `再上阵 1 名同派系：${res.def.tiers[0].summary}`;
+          resBar.append(pill);
+        }
+        resBar.append(helpDot(() => this.resonanceGuideContent(), '派系共鸣说明'));
+        sideBody.append(resBar);
+      }
       const selector = node('div', 'unit-selector-strip formation-roster-strip');
       selector.setAttribute('role', 'tablist');
       selector.setAttribute('aria-label', '切换己方英雄');
@@ -1751,6 +1772,35 @@ export class App {
     box.append(slotsGrid);
     panel.append(box);
     return panel;
+  }
+
+  private resonanceGuideContent(): HTMLElement {
+    const activeMap = new Map(
+      evaluateFactionResonances(this.run.team.map((id) => MVP_HEROES[id]?.faction))
+        .map((r) => [r.faction, r]),
+    );
+    const box = node('div', 'modal-section resonance-modal-list');
+    box.append(node('p', 'modal-meta-line', '同一派系上阵 2 名 / 3 名英雄时，整场生效的确定性被动与触发增益（零随机，敌我双方对称生效）。'));
+    for (const def of FACTION_RESONANCES) {
+      const state = activeMap.get(def.faction);
+      const row = node('div', `resonance-modal-row${state?.activeTier ? ' is-active' : ''}`);
+      row.append(node('strong', '', `${def.faction} · ${def.title}${state ? `（已上阵 ${state.count} 人）` : ''}`));
+      for (const tier of def.tiers) {
+        const isHit = state?.activeTier?.threshold === tier.threshold;
+        const line = node('p', `resonance-modal-tier${isHit ? ' is-hit' : ''}`, `${tier.threshold} 人：${tier.summary}`);
+        row.append(line);
+      }
+      box.append(row);
+    }
+    return box;
+  }
+
+  private openResonanceModal(): void {
+    showContentModal({
+      title: '派系共鸣',
+      subtitle: '上阵 2 / 3 名同派系英雄激活整场被动增益',
+      content: this.resonanceGuideContent(),
+    });
   }
 
   private shopRulesTipContent(): HTMLElement {

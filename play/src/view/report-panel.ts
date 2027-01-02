@@ -97,7 +97,14 @@ export class ReportPanel {
   private keyEventRow(event: BattleEvent, unitLabel: (id: string | undefined) => string): HTMLElement {
     const row = document.createElement('p');
     row.className = 'report-key-event';
-    if (event.type === 'WardBroken') {
+    if (event.type === 'ResonanceActivated') {
+      const side = event.team === 0 ? '我方' : '敌方';
+      const faction = typeof event.data?.faction === 'string' ? event.data.faction : '';
+      const title = typeof event.data?.title === 'string' ? event.data.title : '';
+      const count = typeof event.data?.count === 'number' ? event.data.count : (event.value ?? 2);
+      const summary = typeof event.data?.summary === 'string' ? event.data.summary : '';
+      row.textContent = `开局 · 派系共鸣（${side}）：${faction}（${count}人）激活「${title}」— ${summary}`;
+    } else if (event.type === 'WardBroken') {
       row.textContent = `第 ${event.tick} 拍 · 破防：敌方绝对护壁失效`;
     } else if (event.type === 'UnitDisplaced') {
       const dir = event.data?.dir === 'swap' ? '交换位置' : event.data?.dir === 'pull' ? '拉拽' : '击退';

@@ -56,8 +56,11 @@ export function buildReport(battle: Battle): BattleReport {
       slot: typeof event.data?.slot === 'number' ? event.data.slot : undefined,
       cells: (event.cells ?? []).map((cell) => ({ ...cell })),
     })),
-    keyEvents: battle.log.filter((event) => [
-      'WardBroken', 'UnitDisplaced', 'StatusTriggered', 'CastVoided',
-    ].includes(event.type)).slice(-30),
+    keyEvents: [
+      ...battle.log.filter((event) => event.type === 'ResonanceActivated'),
+      ...battle.log.filter((event) => [
+        'WardBroken', 'UnitDisplaced', 'StatusTriggered', 'CastVoided',
+      ].includes(event.type)).slice(-30),
+    ],
   };
 }

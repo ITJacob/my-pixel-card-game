@@ -8,11 +8,57 @@ import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf, ringCells } from './g
 import { activeWallKeys, evalWhen, farthestEnemy, nearestEnemy, unitById } from './policy.js';
 import { MORPH_BLOCK, effectiveAtk, getStacks, mountLegacyMark, mountStatus, queueStatusTrigger } from './statuses.js';
 import { BUFF_PRIORITY, BUFF_SET, DEBUFF_PRIORITY, DEBUFF_SET, maxHits, narrowBatch, resolveBatch, selectVictims } from './targeting.js';
+import { unitResonanceTier } from './resonances.js';
 import type {
   BatchSpec, Battle, Cell, Choice, Effect, PassiveTrigger, PendingEffect, PendingTrigger, Unit,
 } from './types.js';
 
 export const SLEEP_WAKE_BONUS = 12;
+
+export function scaleSustainAmount(battle: Battle, target: Unit, raw: number): number {
+  if (raw <= 0) return raw;
+  const pct = unitResonanceTier(battle, target)?.sustainBonusPct ?? 0;
+  return pct > 0 ? Math.max(1, Math.round(raw * (100 + pct) / 100)) : raw;
+}
+
+export function triggerPhaseResonances(battle: Battle, enteredNight: boolean, enteredHell: boolean): void {
+  if (!enteredNight && !enteredHell) return;
+  for (const unit of battle.units) {
+    if (!unit.alive || unit.isSummon || isDying(battle, unit)) continue;
+    const shift = unitResonanceTier(battle, unit)?.onPhaseShift;
+    if (!shift) continue;
+    if (shift.shield > 0) {
+      const amount = scaleSustainAmount(battle, unit, shift.shield);
+      unit.shields.push({ amount, remain: shift.shieldTicks });
+      emit(battle, {
+        type: 'ShieldApplied', unitId: unit.id, targetId: unit.id, team: unit.team, value: amount,
+        data: { ticks: shift.shieldTicks, resonance: '派系·壹' },
+      });
+      notifySustain(battle, unit);
+    }
+    if (shift.energy > 0) {
+      unit.energy = Math.min(ENERGY_MAX, unit.energy + shift.energy);
+    }
+    if (shift.gauge && shift.gauge > 0) {
+      unit.gauge = Math.min(GAUGE, unit.gauge + shift.gauge);
+      emit(battle, {
+        type: 'GaugeShifted', unitId: unit.id, team: unit.team, value: shift.gauge,
+        data: { energy: shift.energy, cd: 0, resonance: '派系·壹' },
+      });
+    }
+  }
+}
+
+function enqueueResonanceEffect(battle: Battle, pending: PendingEffect): void {
+  if (battle.immediateEffects) {
+    immediateEffect(battle, pending);
+    if (battle.pendingConduits.length) flushConduits(battle);
+    if (battle.pendingShieldBreaks.length) flushShieldBreaks(battle);
+    if (battle.pendingStripShields.length) flushStripShields(battle);
+  } else {
+    battle.pendingEffects.push(pending);
+  }
+}
 
 export function isPendingDeath(battle: Battle, unitId: string): boolean {
   return battle.pendingDeaths.includes(unitId);
@@ -117,6 +163,15 @@ function applyResolvedDamage(
     }
     if (attacker.team !== target.team) {
       triggerUnitPassives(battle, target, 'on_damaged', attacker);
+      const reflectAmt = unitResonanceTier(battle, target)?.onDamagedReflect ?? 0;
+      if (reflectAmt > 0 && !battle.resReflectFiredThisTick.has(target.id)) {
+        battle.resReflectFiredThisTick.add(target.id);
+        enqueueResonanceEffect(battle, {
+          unitId: target.id,
+          targetId: attacker.id,
+          effect: { type: 'reflect_dmg', amount: reflectAmt },
+        });
+      }
     }
   }
   return hpDamage;
@@ -165,11 +220,37 @@ export function dealDamage(
   const furyDealMult = !passiveDmg && getStacks(attacker, 'stance_fury') > 0 ? 1.35 : 1;
   const furyTakeMult = !passiveDmg && getStacks(victim, 'stance_fury') > 0 ? 1.35 : 1;
   const calmTakeMult = !passiveDmg && getStacks(victim, 'stance_calm') > 0 ? 0.75 : 1;
+  let resDealMult = 1;
+  let resTakeMult = 1;
+  if (!passiveDmg) {
+    const atkRes = unitResonanceTier(battle, attacker);
+    if (atkRes) {
+      if (atkRes.nightHellDmgPct && (battle.phase === 'night' || battle.hell || victim.hpSnapshot * 100 < victim.maxHp * 50)) {
+        resDealMult *= 1 + atkRes.nightHellDmgPct / 100;
+      }
+      if (atkRes.closeRangeDmgPct && hexDist(attacker, victim) <= atkRes.closeRangeDmgPct.maxDist) {
+        resDealMult *= 1 + atkRes.closeRangeDmgPct.pct / 100;
+      }
+      if (atkRes.debuffedTargetDmgPct && victim.statuses.some((st) => st.remain > 0 && DEBUFF_SET.has(st.category))) {
+        resDealMult *= 1 + atkRes.debuffedTargetDmgPct / 100;
+      }
+      if (atkRes.allyZoneDmgPct && battle.zones.some((z) => z.remain > 0 && z.team === attacker.team)) {
+        resDealMult *= 1 + atkRes.allyZoneDmgPct / 100;
+      }
+      if (atkRes.highEnergyDmgPct && attacker.energySnapshot >= atkRes.highEnergyDmgPct.minEnergy) {
+        resDealMult *= 1 + atkRes.highEnergyDmgPct.pct / 100;
+      }
+    }
+    const defRes = unitResonanceTier(battle, victim);
+    if (defRes?.lowHpDmgReducePct && victim.hpSnapshot * 100 < victim.maxHp * defRes.lowHpDmgReducePct.belowPct) {
+      resTakeMult *= 1 - defRes.lowHpDmgReducePct.pct / 100;
+    }
+  }
   const brittleBonus = !passiveDmg && getStacks(victim, 'brittle') > 0 ? 4 : 0;
   const wakeSleep = !passiveDmg && damage > 0 && getStacks(victim, 'sleep') > 0 && !battle.wokenThisTick.has(victim.id);
   const wakeBonus = wakeSleep ? SLEEP_WAKE_BONUS : 0;
   if (wakeSleep) battle.wokenThisTick.add(victim.id);
-  const scaled = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult * weakMult * empowerMult * guardMult * furyDealMult * furyTakeMult * calmTakeMult)) + brittleBonus + wakeBonus : damage;
+  const scaled = damage > 0 ? Math.max(1, Math.round(damage * hellMult * vulnMult * weakMult * empowerMult * guardMult * furyDealMult * furyTakeMult * calmTakeMult * resDealMult * resTakeMult)) + brittleBonus + wakeBonus : damage;
   const morphBlock = !passiveDmg && getStacks(victim, 'morph') > 0 ? MORPH_BLOCK : 0;
   const applied = scaled > 0 ? Math.max(1, scaled - morphBlock) : scaled;
   if (battle.ward?.active && victim.team === 1) {
@@ -611,7 +692,7 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
     });
   } else if (effect.type === 'heal') {
     if (isDying(battle, target)) return;
-    const rawHeal = effect.amount ?? 0;
+    const rawHeal = scaleSustainAmount(battle, target, effect.amount ?? 0);
     const effectiveHeal = getStacks(target, 'wound') > 0 ? Math.floor(rawHeal / 2) : rawHeal;
     const gain = Math.min(target.maxHp - target.hp, effectiveHeal);
     target.hp += gain;
@@ -673,7 +754,7 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
     emit(battle, { type: 'SelfDamageApplied', unitId: caster.id, team: caster.team, value: loss });
   } else if (effect.type === 'shield') {
     if (isDying(battle, target)) return;
-    const amount = Math.max(0, Math.round(effect.amount ?? 0));
+    const amount = scaleSustainAmount(battle, target, Math.max(0, Math.round(effect.amount ?? 0)));
     const ticks = Math.max(1, effect.ticks ?? 8);
     if (amount > 0) {
       target.shields.push({ amount, remain: ticks, ...(effect.onBreak ? { onBreak: effect.onBreak } : {}) });
@@ -731,7 +812,7 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
         data: { categories },
       });
       if (effect.healPerCleanse) {
-        const rawHeal = cleansed * effect.healPerCleanse;
+        const rawHeal = scaleSustainAmount(battle, target, cleansed * effect.healPerCleanse);
         const effectiveHeal = getStacks(target, 'wound') > 0 ? Math.floor(rawHeal / 2) : rawHeal;
         const gain = Math.min(target.maxHp - target.hp, effectiveHeal);
         target.hp += gain;
@@ -853,6 +934,9 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
       maxHp: def.hp,
       hpSnapshot: def.hp,
       shieldSnapshot: 0,
+      energySnapshot: ENERGY_START,
+      resCastCount: 0,
+      resActionCount: 0,
       gauge: 0,
       energy: ENERGY_START,
       cadence: 0,
@@ -1144,6 +1228,7 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
         data: { hell: true, phase: battle.phase, subPhase: battle.subPhase },
       });
     }
+    triggerPhaseResonances(battle, previousPhase !== 'night' && battle.phase === 'night', enteredHell);
   }
 }
 
@@ -1199,9 +1284,10 @@ export function flushStripShields(battle: Battle): void {
   for (const item of items) {
     const unit = unitById(battle, item.unitId);
     if (!unit?.alive || isDying(battle, unit) || item.amount <= 0) continue;
-    unit.shields.push({ amount: item.amount, remain: item.ticks });
+    const scaledAmt = scaleSustainAmount(battle, unit, item.amount);
+    unit.shields.push({ amount: scaledAmt, remain: item.ticks });
     emit(battle, {
-      type: 'ShieldApplied', unitId: unit.id, targetId: unit.id, team: unit.team, value: item.amount,
+      type: 'ShieldApplied', unitId: unit.id, targetId: unit.id, team: unit.team, value: scaledAmt,
       data: { ticks: item.ticks },
     });
     notifySustain(battle, unit);
@@ -1774,6 +1860,67 @@ export function resolveAction(battle: Battle, unit: Unit, choice: Choice, castTa
   }
   if (skill?.resetCadence) unit.cadence = 0;
   else unit.cadence += 1;
+  const resTier = unitResonanceTier(battle, unit);
+  if (resTier) {
+    if (choice.kind === 'skill' && choice.skill) {
+      unit.resCastCount += 1;
+      if (resTier.onSkillCastTargetGaugeDrain) {
+        const drainTarget = firstEnemyHit;
+        if (drainTarget?.alive && !isDying(battle, drainTarget)) {
+          enqueueResonanceEffect(battle, {
+            unitId: unit.id,
+            targetId: drainTarget.id,
+            effect: { type: 'gauge_shift', gauge: -resTier.onSkillCastTargetGaugeDrain },
+          });
+        }
+      }
+      if (resTier.everyNCasts && unit.resCastCount % resTier.everyNCasts.every === 0 && unit.alive && !isDying(battle, unit)) {
+        enqueueResonanceEffect(battle, {
+          unitId: unit.id,
+          targetId: unit.id,
+          sourceSlot: choice.slot,
+          effect: {
+            type: 'gauge_shift',
+            gauge: resTier.everyNCasts.gauge,
+            energy: resTier.everyNCasts.energy,
+            ...(resTier.everyNCasts.cdDelta ? { cd: resTier.everyNCasts.cdDelta, skipSelfSlot: true } : {}),
+          },
+        });
+      }
+      if (resTier.onSkillCastSelfShield && unit.alive && !isDying(battle, unit)) {
+        enqueueResonanceEffect(battle, {
+          unitId: unit.id,
+          targetId: unit.id,
+          effect: { type: 'shield', amount: resTier.onSkillCastSelfShield.amount, ticks: resTier.onSkillCastSelfShield.ticks },
+        });
+      }
+    }
+    unit.resActionCount += 1;
+    if (resTier.everyNActions && unit.resActionCount % resTier.everyNActions.every === 0 && unit.alive && !isDying(battle, unit)) {
+      const boon = resTier.everyNActions;
+      if (boon.heal > 0) {
+        enqueueResonanceEffect(battle, {
+          unitId: unit.id,
+          targetId: unit.id,
+          effect: { type: 'heal', amount: boon.heal },
+        });
+      }
+      if (boon.shield && boon.shield > 0) {
+        enqueueResonanceEffect(battle, {
+          unitId: unit.id,
+          targetId: unit.id,
+          effect: { type: 'shield', amount: boon.shield, ticks: boon.shieldTicks ?? 6 },
+        });
+      }
+      if (boon.gauge > 0 || boon.energy > 0) {
+        enqueueResonanceEffect(battle, {
+          unitId: unit.id,
+          targetId: unit.id,
+          effect: { type: 'gauge_shift', gauge: boon.gauge, energy: boon.energy },
+        });
+      }
+    }
+  }
   if (skill?.clearSelfCategory) {
     battle.pendingClearStatuses.push({ unitId: unit.id, category: skill.clearSelfCategory });
     if (battle.immediateEffects) flushClearStatuses(battle);

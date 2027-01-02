@@ -9,5 +9,6 @@ export * from './policy.js';
 export * from './targeting.js';
 export * from './describe.js';
 export * from './statuses.js';
+export * from './resonances.js';
 export * from './content/index.js';
 export * from './content/fixtures.js';

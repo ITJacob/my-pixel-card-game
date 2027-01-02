@@ -88,7 +88,7 @@ export function prepareBattle(source: RunState): RoundBattle {
   return {
     state,
     seed: derive(state.runSeed, state.round, SALT.battle),
-    setup: { teams: [playerUnitSetups(state), enemyUnitSetups(state.enemy!)] },
+    setup: { teams: [playerUnitSetups(state), enemyUnitSetups(state.enemy!)], resonances: true },
   };
 }
 
