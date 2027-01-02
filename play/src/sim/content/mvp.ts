@@ -2196,6 +2196,224 @@ export const MVP_HERO_DATA = {
       }
     ]
   },
+  "h13B": {
+    "id": "h13B",
+    "faction": "派系·陆",
+    "name": "星轨庄家·借运",
+    "line": 0,
+    "hp": 290,
+    "atk": 12,
+    "rate": 15,
+    "range": 2,
+    "talent": {
+      "id": "t13B",
+      "name": "借运顺手",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "castTime": 0,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "any_of",
+        "conditions": [
+          {
+            "type": "meter_compare",
+            "tier": "common"
+          },
+          {
+            "type": "cadence_below",
+            "max": 2
+          }
+        ]
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 14
+        },
+        {
+          "type": "steal_gauge",
+          "pct": 40,
+          "minAmount": 10,
+          "maxAmount": 24
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 0,
+          "energy": 1,
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_13B",
+        "name": "吉凶护持",
+        "chainLevel": "L2",
+        "prerequisite": "t13B",
+        "band": 2,
+        "cd": 10,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "ally_hp_below",
+              "pct": 85
+            },
+            {
+              "type": "self_hp_below",
+              "pct": 80
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 14
+          },
+          {
+            "type": "mark",
+            "category": "cover",
+            "ticks": 7,
+            "onLowestOtherAlly": true
+          },
+          {
+            "type": "shield",
+            "amount": 24,
+            "ticks": 6,
+            "onSelf": true,
+            "onBreak": {
+              "dmg": 16,
+              "radius": 1,
+              "limit": 3,
+              "gauge": -12
+            }
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_13B",
+        "name": "转厄承运",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_13B",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "meter_compare",
+              "tier": "normal"
+            },
+            {
+              "type": "hp_percent",
+              "tier": "common"
+            },
+            {
+              "type": "cadence_at",
+              "min": 2
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 26
+          },
+          {
+            "type": "transfer_debuff",
+            "count": 2,
+            "fallbackCategory": "brittle",
+            "fallbackTicks": 6
+          },
+          {
+            "type": "mark",
+            "category": "immune",
+            "ticks": 6,
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_13B",
+        "name": "命运天平",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_13B",
+        "band": 0,
+        "cd": 16,
+        "cost": 4,
+        "castTime": 1,
+        "resetCadence": true,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "enemy_charging"
+            },
+            {
+              "type": "self_hp_below",
+              "pct": 60
+            },
+            {
+              "type": "hp_percent",
+              "tier": "normal"
+            },
+            {
+              "type": "cadence_at",
+              "min": 3
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 30,
+            "pierceShield": true,
+            "perMissingHpPct": 30
+          },
+          {
+            "type": "steal_buff",
+            "count": 1,
+            "stealShield": true
+          },
+          {
+            "type": "heal",
+            "amount": 22,
+            "onSelf": true
+          }
+        ]
+      }
+    ]
+  },
   "h08A": {
     "id": "h08A",
     "faction": "派系·肆",

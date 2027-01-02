@@ -179,6 +179,13 @@ function chimePoints(): number[] {
   ];
 }
 
+function dicePoints(): number[] {
+  return [
+    -11, -21, -4, -17, 4, -17, 11, -21, 20, -12, 16, -5, 16, 3, 20, 10,
+    11, 19, 4, 15, -4, 15, -11, 19, -20, 10, -16, 3, -16, -5, -20, -12,
+  ];
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -276,6 +283,7 @@ export class UnitView {
       else if (shape === 'prism') this.body.poly(prismPoints()).fill(color);
       else if (shape === 'coil') this.body.poly(coilPoints()).fill(color);
       else if (shape === 'chime') this.body.poly(chimePoints()).fill(color);
+      else if (shape === 'dice') this.body.poly(dicePoints()).fill(color);
       else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
       this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
       this.body.scale.set(this.unit.isSummon ? 0.78 : 1);
@@ -325,6 +333,7 @@ export class UnitView {
     if (shape === 'prism') return prismPoints();
     if (shape === 'coil') return coilPoints();
     if (shape === 'chime') return chimePoints();
+    if (shape === 'dice') return dicePoints();
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 

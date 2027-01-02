@@ -104,6 +104,7 @@ const HERO_SUMMARY = {
   h22A: '前排双形态狼首吸血战士（启用备选区 §八 #10 自治变身态，11/11 自治状态全现役回归）：常态 3 格链枷控距；天赋解枷化狼变身 18 拍（射程 1 格、攻 +7、受直伤固定减 3，到期归契 10 拍并回能 +2）并自拉条 +12；L2 血爪与链枷兽态环扫回血 / 人态重伤拉拽；L3 撕喉与缚锁兽态重伤追伤挂碎甲 / 人态围困自套盾；L4 满月狂嚎变身态扇面重伤眩晕 4 拍并自回血 22。',
   h22B: '前排援护卖血反照链（独占自保锁血不死）：天赋与 L2 降至 2 费；L2 代偿援护仅在近 4 拍有其他队友受直伤时叠层并替最低血队友分担 50% 直伤；L3 放血记账自扣 24 血叠满反甲并重击推条；L4 本息反照半血以下开启 6 拍锁血不死并按已损生命 25% 反照清算。',
   h13A: '后排三签命轮与宿命重启命运操控者（光之匙/命运之轮重塑）：天赋拨动命轮按节拍循环吉签（护盾/迅捷/拉条）→厄签（穿盾/易伤/迟缓/推条）→启签（重击/回能/归吉）；L2 积攒好运（专属被动，开局能+1/条+15，受击获盾/拉条/快转命轮）；L3 盛极必衰剥离敌方增益或护盾反噬虚弱退条；L4 命运重启 1 拍吟唱，残血触发绝境重启（净化/回血/厚盾/减冷/拉条），健康满轮触发宿命清算（穿盾重击/眩晕/抽能/推条）。',
+  h13B: '前排借运护持与厄运转嫁斗士（补齐派系·陆首位前排与 17:17 前后排平衡）：天赋借运顺手窃取目标 40% 量表（10–24 点）并自回能 +1；L2 吉凶护持在队友或自身损血时为最低血其他友方挂 7 拍「援护」（分担 50% 直伤）并自获 24 点爆裂护盾（被击破震伤周围 1 格至多 3 敌 16 点并推条 -12）；L3 转厄承运转嫁自身至多 2 个负面状态（无负面改挂 6 拍碎甲）并自套 6 拍免控护膜；L4 命运天平公开吟唱 1 拍轰出 30 + 自身已损失生命 30% 穿盾重击，窃取 1 项护盾或正面增益并自回 22 血、清空节拍重启循环。',
   h08A: '后排提线秘偶召唤师（愚者/秘偶归位）：天赋秘偶提线维持至多 2 具前排近战「提线秘偶」（持续 26 拍，本体阵亡同步消散，不触发敌方击杀刷新）；L2 灵线共鸣为全部秘偶挂「迅捷」并套 22 盾、自身回能 +1；L3 傀儡齐演按存活秘偶数追伤并挂「碎甲」；L4 替身爆幕在满 2 具时公开吟唱 2 拍引爆最早秘偶周围 1 格 36 伤挂重伤并回能 +2。',
   h18A: '中距能量打火机与扇面重炮链：天赋充能中继在能量低于 8 时 0 费自充 +3 并喂最低血队友 +12 条与 +2 能；L2 冻流滞拍双目标 8 拍迟缓（行动条增速减半）并自充 +3；L3 逆流抽薪抽敌 3 能反哺自身与队友并对迟缓目标追伤 +10；L4 全能超载耗尽全部能量轰出目标及身后 2 格扇面重炮（每实耗 1 能 +3 伤）。',
   h07A: '前排 2 格净化驱散斗士链（去假保底，专注反增益/反护盾/反蓄力）：天赋律纹探针挂 8 拍虚弱并自回 1 能；L2 越权清洗仅在有队友带负面时净化至多 2 个负面（每项回血 16）并套 24 盾推条 15；L3 逆向拆解仅在目标带护盾或增益时剥离至多 2 项（基伤 28、每拆 +12 并窃 18 盾）；L4 法条覆写在敌方蓄力或带至少 2 项增益时环形群拆 1 项（基伤 78）并施加 5 拍沉默。',
@@ -668,9 +669,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 158, `skills=${payload.skills.length} (expected 158)`);
-  assert(payload.meta.shopSkillCount === 127 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 127 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 33, 'mvpHeroes must be 33');
+  assert(payload.skills.length === 161, `skills=${payload.skills.length} (expected 161)`);
+  assert(payload.meta.shopSkillCount === 130 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 130 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 34, 'mvpHeroes must be 34');
   assert(payload.enemies.length === 31, `enemies=${payload.enemies.length} (expected 31)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -795,6 +796,12 @@ function runSelfChecks(payload, content) {
   assert(h13aL2 && h13aL2.inShop && h13aL2.price === 3 && h13aL2.chainLevel === 'L2' && h13aL2.bandTag === '被动' && h13aL2.playerDesc.includes('开局能量 +1') && h13aL2.playerDesc.includes('节拍 +1'), 'sk_l2_13A passive startEnergy + cadence in shop at 3 expected');
   assert(h13aL3 && h13aL3.inShop && h13aL3.price === 5 && h13aL3.chainLevel === 'L3' && h13aL3.playerDesc.includes('剥离') && h13aL3.playerDesc.includes('虚弱') && h13aL3.playerDesc.includes('量表 -20'), 'sk_l3_13A strip weaken gauge -20 in shop at 5 expected');
   assert(h13aL4 && h13aL4.inShop && h13aL4.price === 8 && h13aL4.chainLevel === 'L4' && h13aL4.playerDesc.includes('净化') && h13aL4.playerDesc.includes('45 点生命') && h13aL4.playerDesc.includes('无视护盾') && h13aL4.playerDesc.includes('吟唱 1 拍'), 'sk_l4_13A fate reboot & verdict castTime 1 in shop at 8 expected');
+  const h13bL2 = skillById.get('sk_l2_13B');
+  const h13bL3 = skillById.get('sk_l3_13B');
+  const h13bL4 = skillById.get('sk_l4_13B');
+  assert(h13bL2 && h13bL2.inShop && h13bL2.price === 3 && h13bL2.chainLevel === 'L2' && h13bL2.playerDesc.includes('援护') && h13bL2.playerDesc.includes('被伤害击破时'), 'sk_l2_13B cover + break shield in shop at 3 expected');
+  assert(h13bL3 && h13bL3.inShop && h13bL3.price === 5 && h13bL3.chainLevel === 'L3' && h13bL3.playerDesc.includes('转嫁') && h13bL3.playerDesc.includes('碎甲') && h13bL3.playerDesc.includes('免控护膜'), 'sk_l3_13B transfer_debuff + brittle + immune in shop at 5 expected');
+  assert(h13bL4 && h13bL4.inShop && h13bL4.price === 8 && h13bL4.chainLevel === 'L4' && h13bL4.playerDesc.includes('无视护盾') && h13bL4.playerDesc.includes('已损失生命') && h13bL4.playerDesc.includes('窃取') && h13bL4.playerDesc.includes('吟唱 1 拍'), 'sk_l4_13B castTime 1 pierceShield missing-hp steal_buff in shop at 8 expected');
   const h08aL2 = skillById.get('sk_l2_08A');
   const h08aL3 = skillById.get('sk_l3_08A');
   const h08aL4 = skillById.get('sk_l4_08A');
