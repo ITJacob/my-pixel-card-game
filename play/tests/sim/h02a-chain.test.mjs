@@ -64,15 +64,15 @@ test('h02A full chain literals, describe text, visual profile, status codex, sho
 
   assert.deepEqual(unitVisualProfile('h02A', 0, 0), { color: 0x5d4c6e, shape: 'seal' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 29);
-  assert.equal(CODEX_CATALOG.length, 146);
-  assert.equal(PLAYABLE_CATALOG.length, 115);
+  assert.equal(Object.keys(MVP_HEROES).length, 30);
+  assert.equal(CODEX_CATALOG.length, 149);
+  assert.equal(PLAYABLE_CATALOG.length, 118);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 87);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 90);
   assert.equal(STATUS_LIST.length, 12);
   assert.equal(AUTONOMOUS_STATUS_CODEX_LIST.length, 12);
-  assert.equal(RULE_STATUS_CODEX_LIST.length, 28);
-  assert.equal(STATUS_CODEX_LIST.length, 40);
+  assert.equal(RULE_STATUS_CODEX_LIST.length, 29);
+  assert.equal(STATUS_CODEX_LIST.length, 41);
 
   const willEntry = AUTONOMOUS_STATUS_CODEX_LIST.find((e) => e.id === 'st_will_pact');
   const taxEntry = AUTONOMOUS_STATUS_CODEX_LIST.find((e) => e.id === 'st_cast_tax');

@@ -57,9 +57,9 @@ test('h11A full chain literals, exclusive passive L2, beacon zone (5/5 active), 
   assert.ok(relatedInfoForSkill(l4).some((item) => item.name === '沉默' && item.role === 'apply'));
   assert.deepEqual(unitVisualProfile('h11A', 0, 0), { color: 3898014, shape: 'kite' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 29);
-  assert.equal(CODEX_CATALOG.length, 146);
-  assert.equal(PLAYABLE_CATALOG.length, 115);
+  assert.equal(Object.keys(MVP_HEROES).length, 30);
+  assert.equal(CODEX_CATALOG.length, 149);
+  assert.equal(PLAYABLE_CATALOG.length, 118);
   assert.equal(STATUS_LIST.length, 12);
   assert.equal(ZONE_CODEX_LIST.filter((z) => z.implemented).length, 5);
 

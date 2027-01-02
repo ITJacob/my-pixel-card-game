@@ -2683,6 +2683,212 @@ export const MVP_HERO_DATA = {
       }
     ]
   },
+  "h07B": {
+    "id": "h07B",
+    "faction": "派系·叁",
+    "name": "秩序黑客·连坐",
+    "line": 0,
+    "hp": 265,
+    "atk": 12,
+    "rate": 16,
+    "range": 2,
+    "talent": {
+      "id": "t07B",
+      "name": "植入连坐",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "castTime": 0,
+      "shape": "chain",
+      "radius": 2,
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 2
+      },
+      "when": {
+        "type": "missing_category",
+        "category": "fatal_link"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 24
+        },
+        {
+          "type": "mark",
+          "category": "fatal_link",
+          "ticks": 10
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 0,
+          "energy": 1,
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_07B",
+        "name": "链路扩编",
+        "chainLevel": "L2",
+        "prerequisite": "t07B",
+        "band": 2,
+        "cd": 9,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "fatal_link"
+            },
+            {
+              "type": "self_hp_below",
+              "pct": 75
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 16
+          },
+          {
+            "type": "spread_status",
+            "categories": [
+              "fatal_link"
+            ],
+            "radius": 2,
+            "limit": 2,
+            "ticks": 10
+          },
+          {
+            "type": "shield",
+            "amount": 22,
+            "ticks": 6,
+            "onSelf": true
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 12,
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_07B",
+        "name": "单点重罚",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_07B",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "fatal_link"
+            },
+            {
+              "type": "enemy_has_category",
+              "category": "fatal_link"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 28,
+            "bonusIfCategory": "fatal_link",
+            "bonusDmg": 14
+          },
+          {
+            "type": "mark",
+            "category": "vulnerable",
+            "ticks": 6
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": -12
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_07B",
+        "name": "全网连诛",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_07B",
+        "band": 0,
+        "cd": 16,
+        "cost": 4,
+        "castTime": 1,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "enemy",
+          "area": {
+            "center": "target",
+            "n": 1
+          },
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "fatal_link"
+            },
+            {
+              "type": "enemies_clustered",
+              "min": 2
+            },
+            {
+              "type": "enemy_charging"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 78,
+            "bonusIfCategory": "fatal_link",
+            "bonusDmg": 12
+          },
+          {
+            "type": "mark",
+            "category": "fatal_link",
+            "ticks": 10
+          },
+          {
+            "type": "mark",
+            "category": "weaken",
+            "ticks": 6
+          }
+        ]
+      }
+    ]
+  },
   "h11A": {
     "id": "h11A",
     "faction": "派系·伍",

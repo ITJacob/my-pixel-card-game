@@ -107,6 +107,7 @@ const HERO_SUMMARY = {
   h08A: '后排提线秘偶召唤师（愚者/秘偶归位）：天赋秘偶提线维持至多 2 具前排近战「提线秘偶」（持续 26 拍，本体阵亡同步消散，不触发敌方击杀刷新）；L2 灵线共鸣为全部秘偶挂「迅捷」并套 22 盾、自身回能 +1；L3 傀儡齐演按存活秘偶数追伤并挂「碎甲」；L4 替身爆幕在满 2 具时公开吟唱 2 拍引爆最早秘偶周围 1 格 36 伤挂重伤并回能 +2。',
   h18A: '中距能量打火机与扇面重炮链：天赋充能中继在能量低于 8 时 0 费自充 +3 并喂最低血队友 +12 条与 +2 能；L2 冻流滞拍双目标 8 拍迟缓（行动条增速减半）并自充 +3；L3 逆流抽薪抽敌 3 能反哺自身与队友并对迟缓目标追伤 +10；L4 全能超载耗尽全部能量轰出目标及身后 2 格扇面重炮（每实耗 1 能 +3 伤）。',
   h07A: '前排 2 格净化驱散斗士链（去假保底，专注反增益/反护盾/反蓄力）：天赋律纹探针挂 8 拍虚弱并自回 1 能；L2 越权清洗仅在有队友带负面时净化至多 2 个负面（每项回血 16）并套 24 盾推条 15；L3 逆向拆解仅在目标带护盾或增益时剥离至多 2 项（基伤 28、每拆 +12 并窃 18 盾）；L4 法条覆写在敌方蓄力或带至少 2 项增益时环形群拆 1 项（基伤 78）并施加 5 拍沉默。',
+  h07B: '前排 2 格连坐传导链（启用备选区 T2-01 敌方传导「连坐」）：天赋植入连坐以 2 格链弹连起至多 2 敌挂 10 拍连坐并自回能 +1；L2 链路扩编将连坐向周围 2 格内至多 2 敌传染并自获 22 盾与量表 +12；L3 单点重罚对已连坐目标打出 42 伤（同步向其他连坐敌传导 15 点衍生伤）并挂易伤退条 -12；L4 全网连诛公开吟唱 1 拍环爆至多 3 敌挂连坐 10 拍与虚弱 6 拍。',
   h11A: '后排窥秘隐者（启用首张专属被动与日耀格域）：天赋星象布阵铺设 14 拍「日耀格域」并挂 6 拍碎甲；L2 隐秘注视（专属被动，开局能量 +1，每次施放技能或天赋后自拉条 14、回能 +1 并缩短其余冷却 1 拍）；L3 知识税单在日耀圈/敌方带增益或近 6 拍施法时打出穿盾伤害（碎甲 +10）、挂虚弱并抽能 -2；L4 星穹终解公开吟唱 2 拍轰出穿盾环爆 96（碎甲 +14）、沉默 5 拍并退条 -15。',
   h03A: '前排昼夜双形态守夜判官（全池标志性 5 费 4 拍公开长吟唱终钟）：天赋晨昏叩钟白天自套免控护膜、黑夜冻停行动条；L2 定更护幕给血量最低至多 2 友套免控护膜与强击（造伤 +25%）；L3 停摆敲击白天打 24 伤套 20 盾并退条 -15，黑夜打 32 伤抽能 -2 并退条 -20；L4 子夜终钟耗 5 能量、公开吟唱 4 拍敲响周围 1 格内至多 3 敌重伤（白天 105 / 黑夜 138）并群体凝滞 5–6 拍。',
   h10A: '前排当铺窃命盗贼（偷窃/错误途径归位，第 3b 批重塑）：天赋顺手牵势窃取敌方护盾或正面增益并偷 1 点能量；L2 惯窃本能（专属被动，开局能 +1、增速 +1，普攻命中窃取 3 点攻击、偷 1 能量与 10 点量表）；L3 厄运转嫁把自身至多 2 个负面状态甩给敌人（无负面改挂易伤）并套 20 盾；L4 窃时漏洞穿盾 36 伤、窃 2 项增益或盾、窃 5 点攻击、偷 60% 量表（20–45）、延迟敌方冷却 +4 并自获迅捷与能量 +2。',
@@ -218,6 +219,8 @@ function createBuilderHelpers(src) {
                               ? '（受到的非反伤直伤降低 25%）'
                               : effect.category === 'sleep'
                                 ? '（打断吟唱，禁移禁攻，受直接伤害惊醒并额外 +12 伤害）'
+                                : effect.category === 'fatal_link'
+                                  ? '（受直接伤害时向其他连坐队友各传导 35% 衍生伤害）'
                         : effect.category === 'morph_rest'
                           ? '（不可驱散，期间无法再次变身）'
                         : effect.category === 'empower'
@@ -651,9 +654,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 146, `skills=${payload.skills.length} (expected 146)`);
-  assert(payload.meta.shopSkillCount === 115 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 115 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 29, 'mvpHeroes must be 29');
+  assert(payload.skills.length === 149, `skills=${payload.skills.length} (expected 149)`);
+  assert(payload.meta.shopSkillCount === 118 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 118 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 30, 'mvpHeroes must be 30');
   assert(payload.enemies.length === 31, `enemies=${payload.enemies.length} (expected 31)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -666,7 +669,7 @@ function runSelfChecks(payload, content) {
   }
   assert(payload.statuses.length === 12, 'statuses must be 12 active autonomous StatusDefs');
   assert(payload.statuses.filter((s) => s.mvpImplemented).length === 12, '12 active MVP statuses expected');
-  assert(payload.ruleStatuses.length === 28, `ruleStatuses=${payload.ruleStatuses.length} (expected 28)`);
+  assert(payload.ruleStatuses.length === 29, `ruleStatuses=${payload.ruleStatuses.length} (expected 29)`);
   assert(payload.zones.length === 5, `zones=${payload.zones.length} (expected 5)`);
   assert(payload.zones.filter((z) => z.implemented).length === 5, '5 implemented zones expected');
   for (const rs of payload.ruleStatuses) {
@@ -790,6 +793,12 @@ function runSelfChecks(payload, content) {
   assert(h18aL2 && h18aL2.inShop && h18aL2.price === 3 && h18aL2.chainLevel === 'L2' && h18aL2.playerDesc.includes('迟缓') && h18aL2.playerDesc.includes('能量 +3'), 'sk_l2_18A slow + energy in shop at 3 expected');
   assert(h18aL3 && h18aL3.inShop && h18aL3.price === 5 && h18aL3.chainLevel === 'L3' && h18aL3.playerDesc.includes('迟缓') && h18aL3.playerDesc.includes('能量 -3'), 'sk_l3_18A energy siphon in shop at 5 expected');
   assert(h18aL4 && h18aL4.inShop && h18aL4.price === 8 && h18aL4.chainLevel === 'L4' && h18aL4.playerDesc.includes('扇面') && h18aL4.playerDesc.includes('耗尽自身全部能量'), 'sk_l4_18A cone overload in shop at 8 expected');
+  const h07bL2 = skillById.get('sk_l2_07B');
+  const h07bL3 = skillById.get('sk_l3_07B');
+  const h07bL4 = skillById.get('sk_l4_07B');
+  assert(h07bL2 && h07bL2.inShop && h07bL2.price === 3 && h07bL2.chainLevel === 'L2' && h07bL2.playerDesc.includes('连坐') && h07bL2.playerDesc.includes('传染') && h07bL2.playerDesc.includes('护盾'), 'sk_l2_07B spread fatal_link + shield in shop at 3 expected');
+  assert(h07bL3 && h07bL3.inShop && h07bL3.price === 5 && h07bL3.chainLevel === 'L3' && h07bL3.playerDesc.includes('连坐') && h07bL3.playerDesc.includes('易伤'), 'sk_l3_07B fatal_link bonus + vulnerable in shop at 5 expected');
+  assert(h07bL4 && h07bL4.inShop && h07bL4.price === 8 && h07bL4.chainLevel === 'L4' && h07bL4.playerDesc.includes('连坐') && h07bL4.playerDesc.includes('虚弱') && h07bL4.playerDesc.includes('吟唱 1 拍'), 'sk_l4_07B castTime 1 ring fatal_link + weaken in shop at 8 expected');
   const h07aL2 = skillById.get('sk_l2_07A');
   const h07aL3 = skillById.get('sk_l3_07A');
   const h07aL4 = skillById.get('sk_l4_07A');

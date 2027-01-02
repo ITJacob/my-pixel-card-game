@@ -73,10 +73,10 @@ test('h21A full chain literals, describe text, st_sewage upgrade, and catalog co
   assert.match(describeSkill(l4), /至少 3 层.*污水/);
   assert.match(describeSkill(l4), /引爆.*基础 12 \+ 每层 14/);
 
-  assert.equal(CODEX_CATALOG.length, 146);
-  assert.equal(PLAYABLE_CATALOG.length, 115);
+  assert.equal(CODEX_CATALOG.length, 149);
+  assert.equal(PLAYABLE_CATALOG.length, 118);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 87);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 90);
   assert.equal(STATUS_LIST.length, 12);
 
   const run = createRun(321);

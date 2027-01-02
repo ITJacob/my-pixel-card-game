@@ -20,7 +20,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '空间锚',
   snare: '围困', vulnerable: '易伤', weaken: '虚弱', stun: '眩晕', taunt: '嘲讽', charm: '魅惑', wound: '重伤',
   cover: '援护', undying: '锁血不死', silence: '沉默', untargetable: '潜行', disarm: '缴械', slow: '迟缓', conduit: '导雷',
-  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲', guard: '坚壁', sleep: '沉睡', debt_bank: '期票记账', stance_fury: '狂怒姿态', stance_calm: '静谧姿态', will_pact: '遗嘱契约', cast_tax: '违约罚单', seal_order: '查封令', death_bill: '催命账单', soul_link: '涓流连线', assist_oath: '圣歌协战', guard_counter: '牧羊反击',
+  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲', guard: '坚壁', sleep: '沉睡', debt_bank: '期票记账', fatal_link: '连坐', stance_fury: '狂怒姿态', stance_calm: '静谧姿态', will_pact: '遗嘱契约', cast_tax: '违约罚单', seal_order: '查封令', death_bill: '催命账单', soul_link: '涓流连线', assist_oath: '圣歌协战', guard_counter: '牧羊反击',
 };
 
 export const ZONE_KIND_NAMES: Record<string, string> = {
@@ -554,6 +554,13 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
         full: `「涓流连线」持续 ${t} 拍（可被驱散）：队内至少 2 名存活单位持有时，任何一名受非反伤非持续直接伤害，伤害按存活连线人数均分（余数归主受击者、总伤害守恒；分摊份额标衍生不触发二次分摊或守护反击）。`,
       };
     }
+    if (category === 'fatal_link') {
+      return {
+        key: `cat:${category}`, name: '连坐', kind: 'mark', role: 'apply',
+        inline: '受直接伤害时向其他连坐队友各传导 35% 衍生伤害',
+        full: `「连坐」持续 ${t} 拍（可被净化、免控护膜可挡）：持有者受到敌方非反伤、非持续、非衍生直接伤害时，主目标仍承受全额伤害，同队其余每名存活且带「连坐」的单位额外受到该次伤害 35%（四舍五入保底 1 点）的衍生传导伤害（护盾可吸收，不二次触发传导、反伤或惊醒沉睡）。`,
+      };
+    }
     if (category === 'brittle') {
       return {
         key: `cat:${category}`, name: '碎甲', kind: 'mark', role: 'apply',
@@ -692,6 +699,8 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
                                       ? `「静谧姿态」（不可驱散、与狂怒姿态互斥）：受到的非反伤直接伤害降低 25%；由静谧切入狂怒时能量 +2、量表 +20。`
                                       : category === 'soul_link'
                                         ? `「涓流连线」（可被驱散）：所受非反伤直接伤害按存活连线人数均分，总伤害守恒。`
+                                        : category === 'fatal_link'
+                                          ? `「连坐」（可被净化、免控护膜可挡）：受直接伤害时，其余每名存活且带「连坐」的队友额外受到该次伤害 35% 的衍生传导伤害。`
                 : def && hasRealTriggerEffects(def)
           ? `「${name}」本身效果：${statusExplainFull(def)}`
           : `「${name}」本身说明：${pureMarkUseNote(category, def).detail}。`;
@@ -859,7 +868,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
         return join(`施加「期票记账」${effect.ticks ?? 8} 拍（记录期间承受的直接伤害，最高 ${cap} 点，到期按 ${pct}% 无视护盾清算，被净化则作废）`);
       }
       if (related) {
-        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '潜行' || related.name === '缴械' || related.name === '迟缓' || related.name === '导雷' || related.name === '虚弱' || related.name === '嘲讽' || related.name === '魅惑' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死' || related.name === '免控护膜' || related.name === '强击' || related.name === '凝滞' || related.name === '迅捷' || related.name === '碎甲' || related.name === '涓流连线') {
+        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '潜行' || related.name === '缴械' || related.name === '迟缓' || related.name === '导雷' || related.name === '虚弱' || related.name === '嘲讽' || related.name === '魅惑' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死' || related.name === '免控护膜' || related.name === '强击' || related.name === '凝滞' || related.name === '迅捷' || related.name === '碎甲' || related.name === '涓流连线' || related.name === '连坐') {
           return join(`施加「${related.name}」${effect.ticks ?? 1} 拍（${related.inline}）`);
         }
         if (effect.category && templateForMarkCategory(effect.category)?.effects.length) {

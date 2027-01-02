@@ -72,14 +72,14 @@ test('h17A full chain literals, describe text, visual profile, shop progression,
 
   assert.deepEqual(unitVisualProfile('h17A', 0, 0), { color: 0xb53838, shape: 'pillar' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 29);
-  assert.equal(CODEX_CATALOG.length, 146);
-  assert.equal(PLAYABLE_CATALOG.length, 115);
+  assert.equal(Object.keys(MVP_HEROES).length, 30);
+  assert.equal(CODEX_CATALOG.length, 149);
+  assert.equal(PLAYABLE_CATALOG.length, 118);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 87);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 90);
   assert.equal(STATUS_LIST.length, 12);
-  assert.equal(RULE_STATUS_CODEX_LIST.length, 28);
-  assert.equal(STATUS_CODEX_LIST.length, 40);
+  assert.equal(RULE_STATUS_CODEX_LIST.length, 29);
+  assert.equal(STATUS_CODEX_LIST.length, 41);
   assert.equal(ZONE_CODEX_LIST.length, 5);
   assert.equal(ZONE_CODEX_LIST.filter((z) => z.implemented).length, 5);
 

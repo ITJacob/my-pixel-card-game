@@ -155,6 +155,12 @@ function vialPoints(): number[] {
   ];
 }
 
+function linkPoints(): number[] {
+  return [
+    0, -21, 16, -14, 16, -4, 7, 0, 16, 4, 16, 14, 0, 21, -16, 14, -16, 4, -7, 0, -16, -4, -16, -14,
+  ];
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -248,6 +254,7 @@ export class UnitView {
       else if (shape === 'gavel') this.body.poly(gavelPoints()).fill(color);
       else if (shape === 'mask') this.body.poly(maskPoints()).fill(color);
       else if (shape === 'vial') this.body.poly(vialPoints()).fill(color);
+      else if (shape === 'link') this.body.poly(linkPoints()).fill(color);
       else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
       this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
       this.body.scale.set(this.unit.isSummon ? 0.78 : 1);
@@ -293,6 +300,7 @@ export class UnitView {
     if (shape === 'gavel') return gavelPoints();
     if (shape === 'mask') return maskPoints();
     if (shape === 'vial') return vialPoints();
+    if (shape === 'link') return linkPoints();
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 

@@ -44,6 +44,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   charm: '魅惑',
   wound: '重伤',
   debt_bank: '期票记账',
+  fatal_link: '连坐',
   stance_fury: '狂怒姿态',
   stance_calm: '静谧姿态',
   will_pact: '遗嘱契约',
@@ -119,6 +120,7 @@ const CATEGORY_HINTS: Record<string, string> = {
   charm: '魅惑：打断吟唱，强制普攻最近友方（孤立时反噬 50% 攻击，不回能不重置天赋冷却）',
   wound: '重伤：持有期间受到的所有回血效果治疗量减半',
   debt_bank: '期票记账：记录期间承受的敌方直接伤害（默认封顶 160 点），到期按比例无视护盾清算，被净化则直接作废',
+  fatal_link: '连坐：受直接伤害时，其余每名存活且带「连坐」的队友额外受到 35% 衍生传导伤害（可被净化、免控护膜可挡）',
   stance_fury: '狂怒姿态（不可驱散、与静谧互斥）：非反伤直接伤害造伤与承伤均提高 35%',
   stance_calm: '静谧姿态（不可驱散、与狂怒互斥）：受非反伤直接伤害降低 25%；由静谧切入狂怒时能量 +2、量表 +20',
   will_pact: '遗嘱契约（不可净化 / 不可驱散）：己方非召唤物英雄阵亡时，为同队存活非召唤物队友提供 24 点护盾、量表 +15 与能量 +2',
@@ -505,7 +507,9 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
                         ? '（受到的非反伤直接伤害降低 25%）'
                         : effect.category === 'sleep'
                           ? '（打断吟唱，禁移禁攻，受直接伤害惊醒并额外 +12 伤害）'
-                          : '';
+                          : effect.category === 'fatal_link'
+                            ? '（受直接伤害时向其他连坐队友各传导 35% 衍生伤害）'
+                            : '';
       text = `施加「${categoryLabel(effect.category ?? 'mark')}」标记（持续 ${effect.ticks ?? 1} 拍）${note}`;
       break;
     }

@@ -84,21 +84,21 @@ test('h04B full chain literals, describe text, badges, visual profile, shop prog
 
   assert.deepEqual(unitVisualProfile('h04B', 0, 0), { color: 0xb54b7a, shape: 'mask' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 29);
-  assert.equal(CODEX_CATALOG.length, 146);
-  assert.equal(PLAYABLE_CATALOG.length, 115);
+  assert.equal(Object.keys(MVP_HEROES).length, 30);
+  assert.equal(CODEX_CATALOG.length, 149);
+  assert.equal(PLAYABLE_CATALOG.length, 118);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 87);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 90);
   assert.equal(STATUS_LIST.length, 12);
   assert.equal(AUTONOMOUS_STATUS_CODEX_LIST.length, 12);
-  assert.equal(RULE_STATUS_CODEX_LIST.length, 28);
-  assert.equal(STATUS_CODEX_LIST.length, 40);
+  assert.equal(RULE_STATUS_CODEX_LIST.length, 29);
+  assert.equal(STATUS_CODEX_LIST.length, 41);
   const charmEntry = RULE_STATUS_CODEX_LIST.find((e) => e.id === 'rule_charm');
   assert.ok(charmEntry && charmEntry.group === 'control' && charmEntry.name === '魅惑' && /可被净化/.test(charmEntry.dispelText));
 
   const frontline = Object.values(MVP_HEROES).filter((h) => h.line === 0).length;
   const backline = Object.values(MVP_HEROES).filter((h) => h.line === 1).length;
-  assert.equal(frontline, 14);
+  assert.equal(frontline, 15);
   assert.equal(backline, 15);
 
   const run = createRun(1040);

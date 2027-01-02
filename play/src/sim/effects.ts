@@ -119,6 +119,29 @@ function applyResolvedDamage(
   return hpDamage;
 }
 
+function applyFatalLink(battle: Battle, attacker: Unit, victim: Unit, applied: number): number {
+  if (applied <= 0 || attacker.team === victim.team || getStacks(victim, 'fatal_link') <= 0) return 0;
+  const others = battle.units
+    .filter((u) => u.alive && u.team === victim.team && u !== victim && getStacks(u, 'fatal_link') > 0)
+    .sort((a, b) => lrow(victim.team, a.row) - lrow(victim.team, b.row)
+      || lcol(victim.team, a.col) - lcol(victim.team, b.col)
+      || a.idx - b.idx);
+  if (!others.length) return 0;
+  const conducted = Math.max(1, Math.round(applied * 35 / 100));
+  let total = 0;
+  for (const linked of others) {
+    total += applyResolvedDamage(battle, attacker, linked, conducted, false, false, false, true);
+  }
+  emit(battle, {
+    type: 'FatalLinkTriggered',
+    unitId: victim.id,
+    team: attacker.team,
+    value: conducted,
+    data: { targets: others.map((u) => u.id), count: others.length, attackerId: attacker.id },
+  });
+  return total;
+}
+
 export function dealDamage(
   battle: Battle,
   attacker: Unit,
@@ -186,6 +209,7 @@ export function dealDamage(
             value: applied,
             data: { count: linked.length, share, victimShare, attackerId: attacker.id },
           });
+          totalTaken += applyFatalLink(battle, attacker, victim, applied);
           return totalTaken;
         }
       }
@@ -203,11 +227,15 @@ export function dealDamage(
           data: { attackerId: attacker.id },
         });
         const guardTaken = applyResolvedDamage(battle, attacker, guardian, redirected, false, false, pierceShield, isDerived);
-        return selfTaken + guardTaken;
+        return selfTaken + guardTaken + applyFatalLink(battle, attacker, victim, applied);
       }
     }
   }
-  return applyResolvedDamage(battle, attacker, victim, applied, isReflect, isDot, pierceShield, isDerived);
+  const taken = applyResolvedDamage(battle, attacker, victim, applied, isReflect, isDot, pierceShield, isDerived);
+  if (!passiveDmg && !isDerived && applied > 0) {
+    return taken + applyFatalLink(battle, attacker, victim, applied);
+  }
+  return taken;
 }
 
 type DisplacePlan =
