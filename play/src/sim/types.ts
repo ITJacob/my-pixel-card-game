@@ -53,7 +53,7 @@ export type EffectType = 'damage' | 'displace' | 'hex_zone' | 'mark' | 'mount_st
   | 'gauge_shift' | 'heal' | 'reflect_dmg' | 'detonate_category' | 'shield'
   | 'spread_status' | 'amplify_stacks' | 'self_damage' | 'cadence_shift' | 'leap'
   | 'cleanse' | 'strip' | 'summon' | 'detonate_summon' | 'settle_bank' | 'switch_stance'
-  | 'steal_buff' | 'transfer_debuff' | 'steal_gauge' | 'steal_atk';
+  | 'steal_buff' | 'transfer_debuff' | 'steal_gauge' | 'steal_atk' | 'advance_clock';
 
 export interface ShieldOnBreak {
   dmg: number;
@@ -492,6 +492,7 @@ export interface Battle {
   seed: number;
   setup: BattleSetup;
   tick: number;
+  clockBonus: number;
   jitter: number;
   phase: 'day' | 'night';
   subPhase: SubPhase;

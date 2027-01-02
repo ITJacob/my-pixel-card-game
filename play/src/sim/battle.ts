@@ -1,7 +1,8 @@
 import {
-  BASE_PATTERN, COLS, ENERGY_MAX, ENERGY_REGEN_INTERVAL, ENERGY_START, GAUGE, isHellTick, MAX_ENEMY_UNITS, MAX_TICKS, PHASE_SEGMENT_TICKS, PHASE_SEQUENCE, PHASE_VALUES,
-  ROWS, SUBPHASE_SEQUENCE, SUBPHASE_TICKS, TICK_MS,
+  BASE_PATTERN, COLS, ENERGY_MAX, ENERGY_REGEN_INTERVAL, ENERGY_START, GAUGE, isHellTick, MAX_ENEMY_UNITS, MAX_TICKS,
+  phaseForTick, PHASE_VALUES, ROWS, subPhaseForTick, TICK_MS,
 } from './constants.js';
+export { phaseForTick, subPhaseForTick };
 import { assertBand } from './describe.js';
 import {
   dealDamage, flushEffects, flushTriggers, isPendingDeath, notifySustain, payChoice, resolveAction, triggerUnitPassives,
@@ -108,7 +109,7 @@ export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
     ...setup.teams[1].map((unit, idx) => createUnit(unit, 1, idx)),
   ];
   const battle: Battle = {
-    seed, setup, tick: 0, jitter, phase: 'day', subPhase: 'dawn', hell: false, units,
+    seed, setup, tick: 0, clockBonus: 0, jitter, phase: 'day', subPhase: 'dawn', hell: false, units,
     occ: new Set(units.map((unit) => cellKey(unit.col, unit.row))), zones: [], log: [], ended: null,
     flip: setup.flip ?? false, killMode: setup.killMode ?? 'deferred',
     immediateEffects: setup.immediateEffects ?? false,
@@ -243,23 +244,14 @@ function moveAll(battle: Battle, first: Team): void {
   }
 }
 
-export function phaseForTick(tick: number): Battle['phase'] {
-  const index = Math.min(PHASE_SEQUENCE.length - 1, Math.max(0, Math.floor((tick - 1) / PHASE_SEGMENT_TICKS)));
-  return PHASE_SEQUENCE[index];
-}
-
-export function subPhaseForTick(tick: number): SubPhase {
-  const index = Math.floor(Math.max(0, tick - 1) / SUBPHASE_TICKS) % SUBPHASE_SEQUENCE.length;
-  return SUBPHASE_SEQUENCE[index];
-}
-
 function advanceClock(battle: Battle): void {
   battle.consumedSinks.clear();
   battle.tick++;
+  const clockTick = battle.tick + battle.clockBonus;
   const previousPhase = battle.phase;
-  battle.phase = phaseForTick(battle.tick);
-  battle.subPhase = subPhaseForTick(battle.tick);
-  const enteredHell = !battle.hell && isHellTick(battle.tick);
+  battle.phase = phaseForTick(clockTick);
+  battle.subPhase = subPhaseForTick(clockTick);
+  const enteredHell = !battle.hell && isHellTick(clockTick);
   if (enteredHell) battle.hell = true;
   if (battle.phase !== previousPhase) {
     emit(battle, {
@@ -769,6 +761,7 @@ export function canonicalSignature(battle: Battle): string {
 export function getSnapshot(battle: Battle) {
   return structuredClone({
     tick: battle.tick,
+    clockBonus: battle.clockBonus,
     phase: battle.phase,
     subPhase: battle.subPhase,
     hell: battle.hell,

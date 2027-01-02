@@ -82,10 +82,10 @@ test('h07A full chain literals, describe text, weaken/silence badges, visual pro
 
   assert.deepEqual(unitVisualProfile('h07A', 0, 0), { color: 0x5b4b8a, shape: 'octa' });
 
-  assert.equal(CODEX_CATALOG.length, 155);
-  assert.equal(PLAYABLE_CATALOG.length, 124);
+  assert.equal(CODEX_CATALOG.length, 158);
+  assert.equal(PLAYABLE_CATALOG.length, 127);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 96);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 99);
   assert.equal(STATUS_LIST.length, 12);
 
   const run = createRun(1010);

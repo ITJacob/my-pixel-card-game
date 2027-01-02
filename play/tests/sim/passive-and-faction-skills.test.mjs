@@ -20,8 +20,8 @@ function dummy(id, col, row, hp = 500, atk = 0, rate = 0, skills = [null, null, 
 }
 
 test('catalog holds 10 generic (6 active + 4 passive) and 18 faction skills (9 factions x 2: L2 + L3) with clean Chinese copy', () => {
-  assert.equal(CODEX_CATALOG.length, 155);
-  assert.equal(PLAYABLE_CATALOG.length, 124);
+  assert.equal(CODEX_CATALOG.length, 158);
+  assert.equal(PLAYABLE_CATALOG.length, 127);
   const nonMvp = PLAYABLE_CATALOG.filter((e) => (e.skill.prerequisite ?? null) === null);
   const generic = nonMvp.filter((e) => !e.skill.faction);
   const faction = nonMvp.filter((e) => Boolean(e.skill.faction));

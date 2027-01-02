@@ -1,5 +1,8 @@
 import { statusById, summonById } from './content/index.js';
-import { BASIC_ATTACK_ENERGY, COLS, ENERGY_MAX, ENERGY_START, GAUGE, HELL_DAMAGE_MULT, ROWS, TALENT_SLOT } from './constants.js';
+import {
+  BASIC_ATTACK_ENERGY, COLS, ENERGY_MAX, ENERGY_START, GAUGE, HELL_DAMAGE_MULT,
+  isHellTick, phaseForTick, PHASE_VALUES, ROWS, subPhaseForTick, TALENT_SLOT,
+} from './constants.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf, ringCells } from './geometry.js';
 import { activeWallKeys, evalWhen, farthestEnemy, nearestEnemy, unitById } from './policy.js';
@@ -1116,6 +1119,31 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
         data: { loss, ticks },
       });
     }
+  } else if (effect.type === 'advance_clock') {
+    const delta = Math.max(1, Math.round(effect.amount ?? 50));
+    battle.clockBonus += delta;
+    const clockTick = battle.tick + battle.clockBonus;
+    const previousPhase = battle.phase;
+    battle.phase = phaseForTick(clockTick);
+    battle.subPhase = subPhaseForTick(clockTick);
+    const enteredHell = !battle.hell && isHellTick(clockTick);
+    if (enteredHell) battle.hell = true;
+    emit(battle, {
+      type: 'ClockAdvanced', unitId: caster.id, team: caster.team, value: delta,
+      data: { clockTick, phase: battle.phase, subPhase: battle.subPhase, hell: battle.hell },
+    });
+    if (battle.phase !== previousPhase) {
+      emit(battle, {
+        type: 'PhaseChanged', value: PHASE_VALUES[battle.phase],
+        data: { phase: battle.phase, subPhase: battle.subPhase, hell: battle.hell },
+      });
+    }
+    if (enteredHell) {
+      emit(battle, {
+        type: 'HellEntered', value: 1,
+        data: { hell: true, phase: battle.phase, subPhase: battle.subPhase },
+      });
+    }
   }
 }
 
@@ -1504,7 +1532,7 @@ function effectTargets(battle: Battle, unit: Unit, sticky: Unit, effect: Effect,
       .filter((other) => other.alive && other.summonerId === unit.id)
       .sort((a, b) => a.idx - b.idx);
   }
-  if (effect.type === 'summon' || effect.type === 'detonate_summon') return [unit];
+  if (effect.type === 'summon' || effect.type === 'detonate_summon' || effect.type === 'advance_clock') return [unit];
   if (effect.onLowestOtherAlly) {
     const others = battle.units
       .filter((other) => other.alive && !other.isSummon && other.team === unit.team && other !== unit)

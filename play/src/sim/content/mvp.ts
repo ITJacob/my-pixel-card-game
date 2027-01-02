@@ -3557,6 +3557,399 @@ export const MVP_HERO_DATA = {
       }
     ]
   },
+  "h03B": {
+    "id": "h03B",
+    "faction": "派系·壹",
+    "name": "长夜值守·催钟",
+    "line": 1,
+    "hp": 205,
+    "atk": 11,
+    "rate": 16,
+    "range": 3,
+    "talent": {
+      "id": "t03B",
+      "name": "拨针催更",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "castTime": 0,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "branches": [
+        {
+          "id": "hell_chime",
+          "when": {
+            "type": "phase_is",
+            "phase": "hell"
+          },
+          "band": 1,
+          "sink": "skill",
+          "sinkScope": "unit",
+          "order": 0,
+          "effects": [
+            {
+              "type": "damage",
+              "dmg": 22,
+              "pierceShield": true
+            },
+            {
+              "type": "gauge_shift",
+              "gauge": 15,
+              "energy": 1,
+              "onSelf": true
+            }
+          ]
+        },
+        {
+          "id": "wind_clock",
+          "when": {
+            "type": "always"
+          },
+          "band": 1,
+          "sink": "skill",
+          "sinkScope": "unit",
+          "order": 1,
+          "effects": [
+            {
+              "type": "damage",
+              "dmg": 14
+            },
+            {
+              "type": "advance_clock",
+              "amount": 50
+            },
+            {
+              "type": "gauge_shift",
+              "gauge": 0,
+              "energy": 1,
+              "onSelf": true
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 14
+        },
+        {
+          "type": "advance_clock",
+          "amount": 50
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 0,
+          "energy": 1,
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_03B",
+        "name": "入夜借钟",
+        "chainLevel": "L2",
+        "prerequisite": "t03B",
+        "band": 2,
+        "cd": 10,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "branches": [
+          {
+            "id": "hell_aegis",
+            "when": {
+              "type": "phase_is",
+              "phase": "hell"
+            },
+            "band": 2,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 0,
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 20
+              },
+              {
+                "type": "shield",
+                "amount": 26,
+                "ticks": 6,
+                "onSelf": true
+              },
+              {
+                "type": "mark",
+                "category": "haste",
+                "ticks": 6,
+                "onSelf": true
+              }
+            ]
+          },
+          {
+            "id": "rush_night",
+            "when": {
+              "type": "always"
+            },
+            "band": 2,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 1,
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 16
+              },
+              {
+                "type": "advance_clock",
+                "amount": 75
+              },
+              {
+                "type": "shield",
+                "amount": 20,
+                "ticks": 6,
+                "onSelf": true
+              },
+              {
+                "type": "gauge_shift",
+                "gauge": 15,
+                "onSelf": true
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 16
+          },
+          {
+            "type": "advance_clock",
+            "amount": 75
+          },
+          {
+            "type": "shield",
+            "amount": 20,
+            "ticks": 6,
+            "onSelf": true
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 15,
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_03B",
+        "name": "炼狱共鸣",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_03B",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "branches": [
+          {
+            "id": "hell_reap",
+            "when": {
+              "type": "phase_is",
+              "phase": "hell"
+            },
+            "band": 3,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 0,
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 36,
+                "pierceShield": true
+              },
+              {
+                "type": "mark",
+                "category": "brittle",
+                "ticks": 6
+              },
+              {
+                "type": "gauge_shift",
+                "gauge": -15
+              }
+            ]
+          },
+          {
+            "id": "night_toll",
+            "when": {
+              "type": "any_of",
+              "conditions": [
+                {
+                  "type": "phase_is",
+                  "phase": "night"
+                },
+                {
+                  "type": "self_energy_at",
+                  "min": 5
+                }
+              ]
+            },
+            "band": 3,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 1,
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 26
+              },
+              {
+                "type": "advance_clock",
+                "amount": 50
+              },
+              {
+                "type": "gauge_shift",
+                "gauge": -12,
+                "energy": -1
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 26
+          },
+          {
+            "type": "advance_clock",
+            "amount": 50
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": -12,
+            "energy": -1
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_03B",
+        "name": "末钟叩狱",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_03B",
+        "band": 0,
+        "cd": 16,
+        "cost": 4,
+        "castTime": 1,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "enemy",
+          "area": {
+            "center": "target",
+            "n": 1
+          },
+          "pick": "stable",
+          "limit": 3
+        },
+        "branches": [
+          {
+            "id": "hell_judgment",
+            "when": {
+              "type": "phase_is",
+              "phase": "hell"
+            },
+            "band": 0,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 0,
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 96,
+                "pierceShield": true
+              },
+              {
+                "type": "mark",
+                "category": "freeze_gauge",
+                "ticks": 4
+              },
+              {
+                "type": "gauge_shift",
+                "gauge": -18
+              }
+            ]
+          },
+          {
+            "id": "summon_hell",
+            "when": {
+              "type": "any_of",
+              "conditions": [
+                {
+                  "type": "phase_is",
+                  "phase": "night"
+                },
+                {
+                  "type": "enemy_charging"
+                },
+                {
+                  "type": "self_hp_below",
+                  "pct": 70
+                }
+              ]
+            },
+            "band": 0,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 1,
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 72
+              },
+              {
+                "type": "advance_clock",
+                "amount": 150
+              },
+              {
+                "type": "mark",
+                "category": "freeze_gauge",
+                "ticks": 3
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 72
+          },
+          {
+            "type": "advance_clock",
+            "amount": 150
+          },
+          {
+            "type": "mark",
+            "category": "freeze_gauge",
+            "ticks": 3
+          }
+        ]
+      }
+    ]
+  },
   "h10A": {
     "id": "h10A",
     "faction": "派系·肆",

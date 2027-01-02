@@ -25,6 +25,14 @@ export const HELL_DAMAGE_MULT = 1.25;
 export const PHASE_VALUES = { day: 0, night: 1 } as const;
 export const isHellTick = (tick: number): boolean => tick >= HELL_START_TICK;
 export const isHellPhase = (phase: string): boolean => phase === 'hell' || phase === 'hell_day' || phase === 'hell_night';
+export const phaseForTick = (tick: number): 'day' | 'night' => {
+  const index = Math.min(PHASE_SEQUENCE.length - 1, Math.max(0, Math.floor((tick - 1) / PHASE_SEGMENT_TICKS)));
+  return PHASE_SEQUENCE[index];
+};
+export const subPhaseForTick = (tick: number): (typeof SUBPHASE_SEQUENCE)[number] => {
+  const index = Math.floor(Math.max(0, tick - 1) / SUBPHASE_TICKS) % SUBPHASE_SEQUENCE.length;
+  return SUBPHASE_SEQUENCE[index];
+};
 export const EVENT_WINDOW = 3;
 export const DISTANCE_BAND = [2, 4] as const;
 export const SURROUND_MIN = 2;

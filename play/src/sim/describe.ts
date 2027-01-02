@@ -935,6 +935,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
     case 'detonate_category': return join(`引爆${catName(effect.category)}标记（基础 ${effect.baseDmg ?? 0} + 每层 ${effect.perStackDmg ?? 0} 点伤害）`);
     case 'summon': return `召唤 1 具「提线秘偶」（至多同时 ${effect.maxActive ?? 2} 具，持续 ${effect.duration ?? 26} 拍）`;
     case 'detonate_summon': return `引爆最早的 1 台己方召唤物，对其周围 ${effect.radius ?? 1} 格内至多 ${effect.limit ?? 3} 名敌人造成 ${effect.dmg ?? 0} 点伤害${effect.markCategory ? `并施加「${catName(effect.markCategory)}」${effect.markTicks ?? 6} 拍` : ''}`;
+    case 'advance_clock': return `将昼夜时钟单向快进 ${effect.amount ?? 50} 拍`;
     case 'cleanse': return join(`净化至多 ${effect.count ?? 1} 个负面状态${effect.healPerCleanse ? `（每净化 1 个额外回复 ${effect.healPerCleanse} 点生命）` : ''}`);
     case 'strip': {
       const raw = effect.baseDmg ?? 0;
@@ -1021,7 +1022,7 @@ function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<ty
   if (effect.onOwnSummons) {
     return { subj: '给自身全部存活召唤物', verb: bareEffectVerb(effect, skill, batch) };
   }
-  if (effect.type === 'summon' || effect.type === 'detonate_summon') {
+  if (effect.type === 'summon' || effect.type === 'detonate_summon' || effect.type === 'advance_clock') {
     return { subj: '', verb: effectNumberText(effect, skill, batch) };
   }
   if (effect.onLowestOtherAlly) {

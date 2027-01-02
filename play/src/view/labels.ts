@@ -15,7 +15,7 @@ const EFFECT_NAMES: Record<string, string> = {
   gauge_shift: '量表', heal: '治疗', shield: '护盾', reflect_dmg: '反震', detonate_category: '引爆',
   spread_status: '传染', amplify_stacks: '催化', self_damage: '自损', cadence_shift: '节拍', leap: '跃迁',
   cleanse: '净化', strip: '驱散', summon: '召唤', detonate_summon: '引爆召唤物', settle_bank: '贴现清算', switch_stance: '切换姿态',
-  steal_buff: '窃取增益', transfer_debuff: '转嫁负面', steal_gauge: '窃取量表', steal_atk: '窃取攻击',
+  steal_buff: '窃取增益', transfer_debuff: '转嫁负面', steal_gauge: '窃取量表', steal_atk: '窃取攻击', advance_clock: '催钟',
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -599,6 +599,9 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       break;
     case 'switch_stance':
       text = `切换至「${effect.stance === 'fury' ? '狂怒姿态' : '静谧姿态'}」`;
+      break;
+    case 'advance_clock':
+      text = `将昼夜时钟单向快进 ${effect.amount ?? 50} 拍`;
       break;
     default:
       text = EFFECT_NAMES[effect.type] ?? '技能效果';
