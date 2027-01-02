@@ -98,6 +98,7 @@ const HERO_SUMMARY = {
   h05A: '后排四响穿盾狙击链（启用备选区 §八 #9 节拍收割）：射程 4，天赋测距校准挂 6 拍易伤并额外推进节拍 +1；L2 后撤卡距击退近敌 1 格并自拉条 +18、回能 +1；L3 第四响·穿甲在满 3 层节拍或目标被围困时打出 34 点无视护盾伤害（易伤 +12）并挂 6 拍重伤；L4 终幕点杀公开吟唱 1 拍轰出 46 点无视护盾伤害（孤立 +12），若击杀敌人立即重置本技能冷却、返还 3 点能量、自拉条 +35 并回填节拍至 2 层。',
   h05B: '中距猎场围困链（4 独立档位，去除易伤）：天赋圈定猎场 2 费铺格域；L2 合围绞索 2 费拉拽 1 格并围困定身；L3 猎场贯刺在目标被围困或共轴时 7 格直线均摊 72 伤并退条 -12；L4 终幕围杀（b:0，吟唱 2 拍）在围困或射程内 ≥2 敌时环爆 84（围困 +24）、群体围困并回能 +1。',
   h14A: '远程养命单链（昼夜双形态）：st_dawn 独立计时不重置救命倒计时；天赋与 L2 降至 2 费适配紧凑能量，L2 护药温汤治疗 18 并套盾 24 护过成熟窗，L3 月华药矢打 28 并挂 6 拍虚弱压制敌方输出、自拉条 10 与回能 +1，L4 满月反哺白天压制反哺最低血队友、黑夜给至多 3 名队友套群盾推条并供能（炼狱环境内仍照常昼夜切换）。',
+  h14B: '远程薄葬急救链（以血养命·友方锁血）：天赋放血熬药自扣 14 血换对敌 14 伤、最低血队友 16 盾与自身量表 +10/能量 +1；L2 净血回春先净化 1 个负面（额外回 10 血）再回 22 血并挂 5 拍坚壁；L3 血月借命打 22 + 已损生命 25% 并给最低血队友回 18 血与 6 拍强击；L4 薄葬续命瞬发净化并挂 7 拍锁血不死（最低锁 1 血）、量表 +25 与能量 +2。',
   h15A: '前排护盾嘲讽与沃土庇护坦（正式接收「庇护格域」，补齐派系·柒友方滋养）：天赋 2 费扎根套 18 盾；L2 根墙引火 2 费震伤 2 格至多 3 敌、嘲讽 8 拍并套 22 盾；L3 沃土生根在场上无己方庇护格域时震伤周围 1 格（39 均摊，嘲讽 +10）并在自身脚下铺设持续 12 拍的庇护格域（每 4 拍回血 10，重伤减半）；L4 磐石盾撞在护盾至少 20 点时轰出 20 + 护盾 100% 重击并眩晕 4 拍。',
   h21A: '中距欲望毒燃传染链（接入敌方施法计价）：天赋与 L2 降至 2 费；L2 腐水漫溢叠层并传染周围 1 格至多 2 敌；L3 贪欲发酵仅在目标带污水且近 6 拍施放过技能或天赋时打 18 伤、令污水翻倍（封顶 5 层）并抽能 -1、自回能 +1；L4 仓爆清算在至少 3 层污水时环形引爆（12 + 每层 14）。',
   h22A: '前排双形态狼首吸血战士（启用备选区 §八 #10 自治变身态，11/11 自治状态全现役回归）：常态 3 格链枷控距；天赋解枷化狼变身 18 拍（射程 1 格、攻 +7、受直伤固定减 3，到期归契 10 拍并回能 +2）并自拉条 +12；L2 血爪与链枷兽态环扫回血 / 人态重伤拉拽；L3 撕喉与缚锁兽态重伤追伤挂碎甲 / 人态围困自套盾；L4 满月狂嚎变身态扇面重伤眩晕 4 拍并自回血 22。',
@@ -650,9 +651,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 143, `skills=${payload.skills.length} (expected 143)`);
-  assert(payload.meta.shopSkillCount === 112 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 112 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 28, 'mvpHeroes must be 28');
+  assert(payload.skills.length === 146, `skills=${payload.skills.length} (expected 146)`);
+  assert(payload.meta.shopSkillCount === 115 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 115 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 29, 'mvpHeroes must be 29');
   assert(payload.enemies.length === 31, `enemies=${payload.enemies.length} (expected 31)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -825,6 +826,12 @@ function runSelfChecks(payload, content) {
   assert(h12aL2 && h12aL2.inShop && h12aL2.price === 3 && h12aL2.chainLevel === 'L2' && h12aL2.playerDesc.includes('坚壁') && h12aL2.playerDesc.includes('阻挡地形'), 'sk_l2_12A guard + wall check in shop at 3 expected');
   assert(h12aL3 && h12aL3.inShop && h12aL3.price === 5 && h12aL3.chainLevel === 'L3' && h12aL3.playerDesc.includes('击退 2 格') && h12aL3.playerDesc.includes('眩晕'), 'sk_l3_12A push 2 wall slam stun in shop at 5 expected');
   assert(h12aL4 && h12aL4.inShop && h12aL4.price === 8 && h12aL4.chainLevel === 'L4' && h12aL4.playerDesc.includes('7 格直线上所有敌人') && h12aL4.playerDesc.includes('眩晕') && h12aL4.playerDesc.includes('吟唱 2 拍'), 'sk_l4_12A full-line wall slam castTime 2 in shop at 8 expected');
+  const h14bL2 = skillById.get('sk_l2_14B');
+  const h14bL3 = skillById.get('sk_l3_14B');
+  const h14bL4 = skillById.get('sk_l4_14B');
+  assert(h14bL2 && h14bL2.inShop && h14bL2.price === 3 && h14bL2.chainLevel === 'L2' && h14bL2.playerDesc.includes('净化') && h14bL2.playerDesc.includes('坚壁'), 'sk_l2_14B cleanse + guard in shop at 3 expected');
+  assert(h14bL3 && h14bL3.inShop && h14bL3.price === 5 && h14bL3.chainLevel === 'L3' && h14bL3.playerDesc.includes('已损失生命') && h14bL3.playerDesc.includes('强击'), 'sk_l3_14B missing-hp dmg + empower in shop at 5 expected');
+  assert(h14bL4 && h14bL4.inShop && h14bL4.price === 8 && h14bL4.chainLevel === 'L4' && h14bL4.playerDesc.includes('锁血不死') && h14bL4.playerDesc.includes('能量 +2'), 'sk_l4_14B undying + energy +2 in shop at 8 expected');
   const h04bL2 = skillById.get('sk_l2_04B');
   const h04bL3 = skillById.get('sk_l3_04B');
   const h04bL4 = skillById.get('sk_l4_04B');

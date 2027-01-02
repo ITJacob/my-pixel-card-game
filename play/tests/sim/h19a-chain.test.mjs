@@ -70,11 +70,11 @@ test('h19A full chain literals, describe text, sleep badges, visual profile, sho
 
   assert.deepEqual(unitVisualProfile('h19A', 0, 0), { color: 0xb85d3b, shape: 'stage' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 28);
-  assert.equal(CODEX_CATALOG.length, 143);
-  assert.equal(PLAYABLE_CATALOG.length, 112);
+  assert.equal(Object.keys(MVP_HEROES).length, 29);
+  assert.equal(CODEX_CATALOG.length, 146);
+  assert.equal(PLAYABLE_CATALOG.length, 115);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 84);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 87);
   assert.equal(STATUS_LIST.length, 12);
   assert.equal(ZONE_CODEX_LIST.length, 5);
   assert.equal(ZONE_CODEX_LIST.filter((z) => z.implemented).length, 5);

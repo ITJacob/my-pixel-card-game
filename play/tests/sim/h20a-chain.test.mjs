@@ -64,13 +64,13 @@ test('h20A full chain literals, describe text, visual profile, status codex, sho
   assert.deepEqual(unitVisualProfile('h20A', 0, 0), { color: 0x4a7c59, shape: 'bell' });
 
   const heroes = Object.values(MVP_HEROES);
-  assert.equal(heroes.length, 28);
+  assert.equal(heroes.length, 29);
   assert.equal(heroes.filter((h) => h.line === 0).length, 14, 'front line must be 11');
-  assert.equal(heroes.filter((h) => h.line === 1).length, 14, 'back line must be 11');
-  assert.equal(CODEX_CATALOG.length, 143);
-  assert.equal(PLAYABLE_CATALOG.length, 112);
+  assert.equal(heroes.filter((h) => h.line === 1).length, 15, 'back line must be 11');
+  assert.equal(CODEX_CATALOG.length, 146);
+  assert.equal(PLAYABLE_CATALOG.length, 115);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 84);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 87);
   assert.equal(STATUS_LIST.length, 12);
   assert.equal(AUTONOMOUS_STATUS_CODEX_LIST.length, 12);
   assert.equal(RULE_STATUS_CODEX_LIST.length, 28);

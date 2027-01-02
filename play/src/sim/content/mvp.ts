@@ -918,6 +918,195 @@ export const MVP_HERO_DATA = {
       }
     ]
   },
+  "h14B": {
+    "id": "h14B",
+    "faction": "派系·柒",
+    "name": "月圆药房·续命",
+    "line": 1,
+    "hp": 185,
+    "atk": 11,
+    "rate": 16,
+    "range": 3,
+    "talent": {
+      "id": "t14B",
+      "name": "放血熬药",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "castTime": 0,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "ally_missing_category",
+        "category": "undying"
+      },
+      "effects": [
+        {
+          "type": "self_damage",
+          "amount": 14
+        },
+        {
+          "type": "damage",
+          "dmg": 14
+        },
+        {
+          "type": "shield",
+          "amount": 16,
+          "ticks": 6,
+          "onLowestAlly": true
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 10,
+          "energy": 1,
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_14B",
+        "name": "净血回春",
+        "chainLevel": "L2",
+        "prerequisite": "t14B",
+        "band": 2,
+        "cd": 9,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "ally",
+          "pick": "lowest_hp_percent",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "ally_hp_below",
+              "pct": 80
+            },
+            {
+              "type": "ally_has_debuff"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "cleanse",
+            "count": 1,
+            "healPerCleanse": 10
+          },
+          {
+            "type": "heal",
+            "amount": 22
+          },
+          {
+            "type": "mark",
+            "category": "guard",
+            "ticks": 5
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_14B",
+        "name": "血月借命",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_14B",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_ally_category",
+              "category": "undying"
+            },
+            {
+              "type": "ally_hp_below",
+              "pct": 75
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 22,
+            "perMissingHpPct": 25
+          },
+          {
+            "type": "heal",
+            "amount": 18,
+            "onLowestAlly": true
+          },
+          {
+            "type": "mark",
+            "category": "empower",
+            "ticks": 6,
+            "onLowestAlly": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_14B",
+        "name": "薄葬续命",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_14B",
+        "band": 0,
+        "cd": 18,
+        "cost": 4,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "ally",
+          "pick": "lowest_hp_percent",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "ally_hp_below",
+              "pct": 55
+            },
+            {
+              "type": "enemy_charging"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "cleanse",
+            "count": 1
+          },
+          {
+            "type": "mark",
+            "category": "undying",
+            "ticks": 7
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 25,
+            "energy": 2
+          }
+        ]
+      }
+    ]
+  },
   "h15A": {
     "id": "h15A",
     "faction": "派系·柒",
