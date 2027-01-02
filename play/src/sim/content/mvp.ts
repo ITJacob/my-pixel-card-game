@@ -3910,6 +3910,254 @@ export const MVP_HERO_DATA = {
       }
     ]
   },
+  "h01B": {
+    "id": "h01B",
+    "faction": "派系·壹",
+    "name": "黄昏剑誓·双契",
+    "line": 1,
+    "hp": 225,
+    "atk": 13,
+    "rate": 16,
+    "range": 3,
+    "talent": {
+      "id": "t01B",
+      "name": "守誓·入静",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 9,
+      "cost": 2,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "all_of",
+        "conditions": [
+          {
+            "type": "self_category_below",
+            "category": "stance_calm",
+            "maxStacks": 1
+          },
+          {
+            "type": "any_of",
+            "conditions": [
+              {
+                "type": "self_category_below",
+                "category": "stance_fury",
+                "maxStacks": 1
+              },
+              {
+                "type": "self_hp_below",
+                "pct": 60
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 14
+        },
+        {
+          "type": "switch_stance",
+          "stance": "calm",
+          "onSelf": true
+        },
+        {
+          "type": "shield",
+          "amount": 22,
+          "ticks": 6,
+          "onSelf": true
+        },
+        {
+          "type": "cleanse",
+          "count": 1,
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_01B",
+        "name": "破誓·燃狂",
+        "chainLevel": "L2",
+        "prerequisite": "t01B",
+        "band": 2,
+        "cd": 9,
+        "cost": 2,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "self_has_category",
+          "category": "stance_calm",
+          "minStacks": 1
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 20
+          },
+          {
+            "type": "mark",
+            "category": "vulnerable",
+            "ticks": 6
+          },
+          {
+            "type": "switch_stance",
+            "stance": "fury",
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_01B",
+        "name": "黄昏双刃",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_01B",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "branches": [
+          {
+            "id": "fury_line",
+            "when": {
+              "type": "self_has_category",
+              "category": "stance_fury",
+              "minStacks": 1
+            },
+            "band": 3,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 0,
+            "shape": "line",
+            "length": 7,
+            "target": {
+              "side": "enemy",
+              "pick": "stable",
+              "limit": 3
+            },
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 66
+              },
+              {
+                "type": "gauge_shift",
+                "gauge": 12,
+                "onSelf": true
+              }
+            ]
+          },
+          {
+            "id": "calm_guard",
+            "when": {
+              "type": "self_has_category",
+              "category": "stance_calm",
+              "minStacks": 1
+            },
+            "band": 3,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 1,
+            "shape": "single",
+            "target": {
+              "side": "enemy",
+              "pick": "stable",
+              "limit": 1
+            },
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 22
+              },
+              {
+                "type": "mark",
+                "category": "weaken",
+                "ticks": 6
+              },
+              {
+                "type": "shield",
+                "amount": 22,
+                "ticks": 6,
+                "onLowestAlly": true
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 22
+          },
+          {
+            "type": "mark",
+            "category": "weaken",
+            "ticks": 6
+          },
+          {
+            "type": "shield",
+            "amount": 22,
+            "ticks": 6,
+            "onLowestAlly": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_01B",
+        "name": "暮光终裁",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_01B",
+        "band": 0,
+        "cd": 16,
+        "cost": 4,
+        "castTime": 1,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "lowest_hp_percent",
+          "limit": 1
+        },
+        "when": {
+          "type": "self_has_category",
+          "category": "stance_fury",
+          "minStacks": 1
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 42,
+            "pierceShield": true,
+            "perMissingHpPct": 20
+          },
+          {
+            "type": "switch_stance",
+            "stance": "calm",
+            "onSelf": true
+          },
+          {
+            "type": "shield",
+            "amount": 24,
+            "ticks": 6,
+            "onSelf": true
+          }
+        ]
+      }
+    ]
+  },
   "h09A": {
     "id": "h09A",
     "name": "时空行商·期票",

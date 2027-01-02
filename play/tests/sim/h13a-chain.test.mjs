@@ -72,9 +72,9 @@ test('h13A Wheel of Fortune literals, describe text, passive L2, visual profile,
   assert.ok(relatedInfoForSkill(l4).some((item) => item.name === '眩晕' && item.role === 'apply'));
   assert.deepEqual(unitVisualProfile('h13A', 0, 0), { color: 0x3e628f, shape: 'star' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 25);
-  assert.equal(CODEX_CATALOG.length, 134);
-  assert.equal(PLAYABLE_CATALOG.length, 103);
+  assert.equal(Object.keys(MVP_HEROES).length, 26);
+  assert.equal(CODEX_CATALOG.length, 137);
+  assert.equal(PLAYABLE_CATALOG.length, 106);
   assert.equal(STATUS_LIST.length, 11);
 
   const run = createRun(701);
