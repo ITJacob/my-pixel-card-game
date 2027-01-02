@@ -1,6 +1,7 @@
 import {
   HERO_OFFER_CHANCE_PERCENT, HERO_OFFER_EARLY_CHANCE_PERCENT, MAX_TEAM, MIN_ROUND, PRICES, PITY_K, QUOTAS,
-  REFRESH_COST, SHOP_SCOPE_MULTIPLIERS, SHOP_SLOTS, UNRATED_CHAIN_PRICES, UNRATED_CHAIN_WEIGHTS, WEIGHTS, heroPrice,
+  REFRESH_COST, SHOP_ACTIVE_TEAM_MULTIPLIER, SHOP_FOCUS_MULTIPLIER, SHOP_SCOPE_MULTIPLIERS, SHOP_SLOTS,
+  UNRATED_CHAIN_PRICES, UNRATED_CHAIN_WEIGHTS, WEIGHTS, heroPrice,
 } from './config.js';
 import { PLAYABLE_CATALOG } from './catalog.js';
 import { derive, SALT } from './seed.js';
@@ -152,14 +153,19 @@ function unratedRoundMultiplier(level: PoolLevel, round: number): number {
   return 1.0;
 }
 
-function unratedCandidateWeight(candidate: ShopSkillCandidate, round: number): number {
+function unratedCandidateWeight(candidate: ShopSkillCandidate, round: number, state?: RunState): number {
   const level = chainLevelKey(candidate.entry);
   const scope = candidateScope(candidate.entry);
-  return Math.max(1, Math.round(UNRATED_CHAIN_WEIGHTS[level] * SHOP_SCOPE_MULTIPLIERS[scope] * unratedRoundMultiplier(level, round)));
+  let weight = UNRATED_CHAIN_WEIGHTS[level] * SHOP_SCOPE_MULTIPLIERS[scope] * unratedRoundMultiplier(level, round);
+  if (state) {
+    if (state.team.includes(candidate.heroId)) weight *= SHOP_ACTIVE_TEAM_MULTIPLIER;
+    if (state.shopFocusHeroId && state.shopFocusHeroId === candidate.heroId) weight *= SHOP_FOCUS_MULTIPLIER;
+  }
+  return Math.max(1, Math.round(weight));
 }
 
-function drawUnratedCandidate(pool: ShopSkillCandidate[], salt: number, runSeed: number, round: number): ShopSkillCandidate {
-  const weights = pool.map((candidate) => unratedCandidateWeight(candidate, round));
+function drawUnratedCandidate(pool: ShopSkillCandidate[], salt: number, runSeed: number, round: number, state?: RunState): ShopSkillCandidate {
+  const weights = pool.map((candidate) => unratedCandidateWeight(candidate, round, state));
   const total = weights.reduce((sum, weight) => sum + weight, 0);
   let value = derive(runSeed, round, salt) % total;
   for (let index = 0; index < pool.length; index++) {
@@ -228,7 +234,7 @@ export function rollShop(source: RunState, catalog: CatalogEntry[] = PLAYABLE_CA
     const isForcedSkill = forceHigh && skillDraws === 0;
     const drawUnratedNow = isUnratedPool || !pool.some((item) => item.entry.rarity !== null);
     const candidate = drawUnratedNow
-      ? drawUnratedCandidate(isUnratedPool && isForcedSkill ? highPool : pool, salt, state.runSeed, state.round)
+      ? drawUnratedCandidate(isUnratedPool && isForcedSkill ? highPool : pool, salt, state.runSeed, state.round, state)
       : drawRatedCandidate(pool, salt, state.runSeed, state.round, isForcedSkill);
     skillDraws++;
     if (isUnratedPool ? candidateScope(candidate.entry) === 'exclusive' : (candidate.entry.rarity === 'T4' || candidate.entry.rarity === 'T5')) {
@@ -256,6 +262,22 @@ export function refreshShop(source: RunState, catalog: CatalogEntry[] = PLAYABLE
   const state = structuredClone(source);
   state.gold -= REFRESH_COST;
   state.shopRefresh += 1;
+  state.shopLocked = false;
   state.stats.refreshes++;
   return { ok: true, state: rollShop(state, catalog, false) };
+}
+
+export function toggleShopLock(source: RunState, locked?: boolean): CommandResult {
+  if (source.mode !== 'preparation') return { ok: false, state: source, reason: '当前不在整备期' };
+  const state = structuredClone(source);
+  state.shopLocked = locked !== undefined ? locked : !Boolean(source.shopLocked);
+  return { ok: true, state };
+}
+
+export function setShopFocusHero(source: RunState, heroId: string | null): CommandResult {
+  if (source.mode !== 'preparation') return { ok: false, state: source, reason: '当前不在整备期' };
+  if (heroId !== null && !source.roster[heroId]) return { ok: false, state: source, reason: '英雄不在名册' };
+  const state = structuredClone(source);
+  state.shopFocusHeroId = heroId;
+  return { ok: true, state };
 }

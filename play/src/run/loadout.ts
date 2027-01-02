@@ -10,7 +10,7 @@ import type { Line, SkillDef } from '../sim/types.js';
 
 const POSITION_COLS = [4, 2, 6, 3];
 
-export function createHeroState(heroId: string, index: number): HeroRunState {
+export function createHeroState(heroId: string, index: number, purchasePrice = 0): HeroRunState {
   const hero = MVP_HEROES[heroId];
   const line = (hero.line ?? 0) as Line;
   return {
@@ -20,7 +20,16 @@ export function createHeroState(heroId: string, index: number): HeroRunState {
     line,
     slots: [null, null, null, null],
     talentPolicy: null,
+    purchasePrice,
   };
+}
+
+export function heroSellRefund(source: RunState, heroId: string, catalog: CatalogEntry[] = PLAYABLE_CATALOG): number {
+  const hero = source.roster[heroId];
+  if (!hero) return 0;
+  const heroRefund = Math.floor((hero.purchasePrice ?? 0) / 2);
+  const skillsRefund = hero.slots.reduce((sum, skillId) => sum + skillRefundPrice(skillId, catalog), 0);
+  return heroRefund + skillsRefund;
 }
 
 export function buyHero(source: RunState, offerId: string): CommandResult {
@@ -34,12 +43,30 @@ export function buyHero(source: RunState, offerId: string): CommandResult {
   state.gold -= offer.price;
   state.purchasedHeroes++;
   state.stats.heroPurchases++;
-  state.roster[heroId] = createHeroState(heroId, Object.keys(state.roster).length);
+  state.roster[heroId] = createHeroState(heroId, Object.keys(state.roster).length, offer.price);
   state.heroShop = state.heroShop.filter((id) => id !== heroId);
   state.shop = state.shop.filter((item) => item.id !== offerId);
   if (Object.keys(state.roster).length === Object.keys(MVP_HEROES).length && state.stats.allHeroesRound === null) {
     state.stats.allHeroesRound = state.round;
   }
+  return { ok: true, state };
+}
+
+export function sellHero(source: RunState, heroId: string, catalog: CatalogEntry[] = PLAYABLE_CATALOG): CommandResult {
+  if (source.mode !== 'preparation') return { ok: false, state: source, reason: '当前不在整备期' };
+  if (!source.roster[heroId]) return { ok: false, state: source, reason: '英雄不在名册' };
+  if (Object.keys(source.roster).length <= 1) return { ok: false, state: source, reason: '至少保留 1 名英雄' };
+  if (source.team.includes(heroId) && source.team.length <= 1) {
+    return { ok: false, state: source, reason: '至少保留 1 名出战英雄' };
+  }
+  const state = structuredClone(source);
+  state.gold += heroSellRefund(source, heroId, catalog);
+  delete state.roster[heroId];
+  delete state.policies[heroId];
+  state.team = state.team.filter((id) => id !== heroId);
+  state.shop = state.shop.filter((item) => !(item.kind === 'skill' && item.heroId === heroId));
+  if (state.shopFocusHeroId === heroId) state.shopFocusHeroId = null;
+  if (!state.heroShop.includes(heroId) && MVP_HEROES[heroId]) state.heroShop.push(heroId);
   return { ok: true, state };
 }
 

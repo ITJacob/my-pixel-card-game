@@ -694,6 +694,37 @@ h1, h2, h3, p { margin-top: 0; }
   color: #282720;
 }
 .codex-group-sub { font-size: .72rem; color: #615b4f; }
+.lock-shop-btn, .loadout-sell-btn {
+  padding: .24rem .5rem;
+  font-size: .74rem;
+  border: 2px solid #282720;
+  border-radius: 4px;
+  background: #fffaf0;
+  box-shadow: 1px 1px 0 #282720;
+  white-space: nowrap;
+}
+.lock-shop-btn.active { background: #f3dc9a; font-weight: 700; }
+.loadout-sell-btn { color: #8c2d24; border-color: #8c2d24; }
+.shop-focus-bar {
+  display: flex;
+  align-items: center;
+  gap: .24rem;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: .18rem .05rem .28rem;
+  margin-bottom: .18rem;
+}
+.shop-focus-label { font-size: .72rem; color: #615b4f; flex: 0 0 auto; white-space: nowrap; }
+.shop-focus-btn {
+  padding: .16rem .42rem;
+  font-size: .7rem;
+  border: 1.5px solid #282720;
+  border-radius: 999px;
+  background: #fffaf0;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.shop-focus-btn.active { background: #c6dbcc; font-weight: 700; }
 .codex-search { flex: 0 1 14rem; min-width: 7rem; width: 100%; font-size: .78rem; padding: .28rem .5rem; }
 
 .codex-results { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }

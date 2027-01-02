@@ -82,6 +82,7 @@ function isHeroRunState(value: unknown, key: string): boolean {
   if (value.line !== 0 && value.line !== 1) return false;
   if (!Array.isArray(value.slots) || value.slots.length !== 4) return false;
   if (value.talentPolicy !== undefined && value.talentPolicy !== null && !isPolicyId(value.talentPolicy)) return false;
+  if (value.purchasePrice !== undefined && (!isFiniteNumber(value.purchasePrice) || value.purchasePrice < 0)) return false;
   return value.slots.every((slot) => slot === null || (isKnownSkillId(slot) && slot !== MVP_HEROES[key].talent.id));
 }
 
@@ -165,6 +166,10 @@ export function isValidRunState(value: unknown): value is RunState {
     return false;
   })) return false;
   if (!Number.isInteger(value.shopRefresh) || (value.shopRefresh as number) < 0) return false;
+  if (value.shopLocked !== undefined && typeof value.shopLocked !== 'boolean') return false;
+  if (value.shopFocusHeroId !== undefined && value.shopFocusHeroId !== null) {
+    if (typeof value.shopFocusHeroId !== 'string' || !Object.prototype.hasOwnProperty.call(value.roster, value.shopFocusHeroId)) return false;
+  }
   if (!Array.isArray(value.enemyChoices) || value.enemyChoices.length > 2 || !value.enemyChoices.every(isEnemyIntel)) return false;
   if (value.selectedEnemyId !== null && typeof value.selectedEnemyId !== 'string') return false;
   if (value.enemy !== null && !isEnemyIntel(value.enemy)) return false;

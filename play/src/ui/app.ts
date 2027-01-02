@@ -15,10 +15,11 @@ import {
   HERO_FACTIONS, familiesForFaction, heroTaxonomy, sortHeroesByTaxonomy,
 } from '../view/hero-taxonomy.js';
 import {
-  HERO_OFFER_CHANCE_PERCENT, HERO_OFFER_EARLY_CHANCE_PERCENT, HERO_PRICES, MAX_TEAM, PITY_K, PLAYABLE_CATALOG, QUOTAS, REFRESH_COST, SHOP_SLOTS,
+  HERO_OFFER_CHANCE_PERCENT, HERO_OFFER_EARLY_CHANCE_PERCENT, HERO_PRICES, MAX_TEAM, PITY_K, PLAYABLE_CATALOG, QUOTAS, REFRESH_COST,
+  SHOP_ACTIVE_TEAM_MULTIPLIER, SHOP_FOCUS_MULTIPLIER, SHOP_SLOTS,
   advanceAfterSettlement, buyHero, buySkill, catalogPrice, chainDepthProgress, chooseEnemy, chooseOpeningHero, createRun,
-  heroPrice, inspectSkillPurchase, prepareBattle, refreshShop, scaledEnemySkill, setHeroActive, setHeroPosition,
-  settleBattle, skillChainInfo, skillRefundPrice, swapHeroPositions, swapHeroSlots, playerUnitSetups, enemyUnitSetups,
+  heroPrice, heroSellRefund, inspectSkillPurchase, prepareBattle, refreshShop, scaledEnemySkill, sellHero, setHeroActive, setHeroPosition,
+  setShopFocusHero, settleBattle, skillChainInfo, skillRefundPrice, swapHeroPositions, swapHeroSlots, toggleShopLock, playerUnitSetups, enemyUnitSetups,
 } from '../run/index.js';
 import { describeSkill } from '../sim/describe.js';
 import type { CommandResult, EnemyIntel, RunState, ShopOffer } from '../run/types.js';
@@ -1629,9 +1630,27 @@ export class App {
       `loadout-swap-btn${this.loadoutReorderMode ? ' active' : ''}`,
     );
     swapBtn.setAttribute('aria-pressed', String(this.loadoutReorderMode));
+    const refund = heroSellRefund(this.run, heroId);
+    const cannotSell = Object.keys(this.run.roster).length <= 1
+      || (this.run.team.includes(heroId) && this.run.team.length <= 1);
+    const sellBtn = button(
+      `遣散 · 返 ${refund}金`,
+      () => {
+        void confirmDialog({
+          title: `遣散「${heroName(heroId)}」`,
+          message: `确认遣散该英雄？将返还 ${refund} 金（含英雄身价与已装技能各 50%），并退回招募池。已计入招募阶梯的购买次数不会回退。`,
+          confirmText: '确认遣散',
+        }).then((confirmed) => {
+          if (confirmed) this.apply(sellHero(this.run, heroId));
+        });
+      },
+      cannotSell || this.run.mode !== 'preparation',
+      'loadout-sell-btn',
+    );
     headActions.append(
       swapBtn,
-      helpDot('点技能卡看完整说明与该技能自身进阶链；同档位技能按槽位顺序（槽 1 优先于槽 4）出手，点「换槽」可自由调换 4 个装配槽的位置。', '装配说明'),
+      ...(this.run.mode === 'preparation' ? [sellBtn] : []),
+      helpDot('点技能卡看完整说明与该技能自身进阶链；同档位技能按槽位顺序（槽 1 优先于槽 4）出手，点「换槽」可自由调换 4 个装配槽的位置；点「遣散」可返还身价与已装技能各 50%。', '装配说明'),
     );
     head.append(headActions);
     box.append(head);
@@ -1736,8 +1755,9 @@ export class App {
 
   private shopRulesTipContent(): HTMLElement {
     const box = node('div', 'modal-section');
-    box.append(node('p', 'modal-meta-line', `${SHOP_SLOTS} 槽商店，每次刷新 ${REFRESH_COST} 金；金币足够时有 ${HERO_OFFER_EARLY_CHANCE_PERCENT}%（未满 ${MAX_TEAM} 人）/ ${HERO_OFFER_CHANCE_PERCENT}%（满员后）概率出现 1 名未拥有英雄（至多 1 名），英雄价 ${HERO_PRICES.join('/')} 金（第 ${HERO_PRICES.length + 1} 笔起 ${HERO_PRICES[HERO_PRICES.length - 1]} 金），下次招募 ${heroPrice(this.run.purchasedHeroes)} 金。买到进名册不自动上阵。`));
-    box.append(node('p', 'modal-meta-line', '技能绑定刷给归属英雄，按（英雄，技能）对去重：同一技能可被不同英雄同批刷出，本人已装备的不会再刷。覆盖已有槽位自动返还旧技能 50% 金币（向下取整）。'));
+    box.append(node('p', 'modal-meta-line', `${SHOP_SLOTS} 槽商店，每次刷新 ${REFRESH_COST} 金；免费「锁定」可保留当前货架至下轮整备（自动解锁），手动刷新也会解除锁定。`));
+    box.append(node('p', 'modal-meta-line', `金币足够时有 ${HERO_OFFER_EARLY_CHANCE_PERCENT}%（未满 ${MAX_TEAM} 人）/ ${HERO_OFFER_CHANCE_PERCENT}%（满员后）概率出现 1 名未拥有英雄（至多 1 名），英雄价 ${HERO_PRICES.join('/')} 金（第 ${HERO_PRICES.length + 1} 笔起 ${HERO_PRICES[HERO_PRICES.length - 1]} 金），下次招募 ${heroPrice(this.run.purchasedHeroes)} 金。买到进名册不自动上阵；可在「装配」页遣散（返还英雄与已装技能各 50%）。`));
+    box.append(node('p', 'modal-meta-line', `技能绑定刷给归属英雄，按（英雄，技能）对去重：出战英雄权重 ×${SHOP_ACTIVE_TEAM_MULTIPLIER}，主推聚焦英雄额外 ×${SHOP_FOCUS_MULTIPLIER}。覆盖已有槽位自动返还旧技能 50% 金币（向下取整）。`));
     box.append(node('p', 'modal-meta-line', '可见链层 = 该英雄已装节点「更低层 + 直接后继」并集（没装则刷入口层）。未定档链层价 L1/L2/L3/L4 = 2/3/5/8 金，基础权重 100/60/30/12（专属 ×2.5 / 派系 ×1.4，第 15/25 轮提升高层权重）。'));
     box.append(node('p', 'modal-meta-line', `专属保底进度 ${this.run.pityDry}/${PITY_K} · 配额 T3 ${this.run.quotaUsed.T3}/${QUOTAS.T3} · T4 ${this.run.quotaUsed.T4}/${QUOTAS.T4} · T5 ${this.run.quotaUsed.T5}/${QUOTAS.T5}`));
     return box;
@@ -1751,6 +1771,14 @@ export class App {
     head.append(node('h2', '', '商店'));
     head.append(node('span', 'tag skill-shop-count', shopAvailable ? `${offers.length}/${SHOP_SLOTS}` : '首战后开启'));
     head.append(helpDot(() => this.shopRulesTipContent(), '商店规则'));
+    const lockBtn = button(
+      this.run.shopLocked ? '已锁定' : '锁定',
+      () => this.apply(toggleShopLock(this.run)),
+      !shopAvailable,
+      `lock-shop-btn${this.run.shopLocked ? ' active' : ''}`,
+    );
+    lockBtn.setAttribute('aria-pressed', String(Boolean(this.run.shopLocked)));
+    head.append(lockBtn);
     head.append(button(
       `刷新 · ${REFRESH_COST} 金`,
       () => this.apply(refreshShop(this.run)),
@@ -1758,6 +1786,32 @@ export class App {
       'refresh-shop-btn',
     ));
     panel.append(head);
+
+    if (shopAvailable && Object.keys(this.run.roster).length >= 2) {
+      const focusBar = node('div', 'shop-focus-bar');
+      focusBar.setAttribute('role', 'group');
+      focusBar.setAttribute('aria-label', '主推聚焦英雄');
+      focusBar.append(node('span', 'shop-focus-label', '聚焦:'));
+      const activeFocus = this.run.shopFocusHeroId ?? null;
+      focusBar.append(button(
+        '均衡',
+        () => this.apply(setShopFocusHero(this.run, null)),
+        false,
+        `shop-focus-btn${activeFocus === null ? ' active' : ''}`,
+      ));
+      for (const hid of Object.keys(this.run.roster)) {
+        const isBench = !this.run.team.includes(hid);
+        const btn = button(
+          `${heroName(hid)}${isBench ? '·替' : ''}`,
+          () => this.apply(setShopFocusHero(this.run, activeFocus === hid ? null : hid)),
+          false,
+          `shop-focus-btn${activeFocus === hid ? ' active' : ''}`,
+        );
+        btn.title = `刷新技能时该英雄权重 ×${SHOP_FOCUS_MULTIPLIER}`;
+        focusBar.append(btn);
+      }
+      panel.append(focusBar);
+    }
 
     if (!shopAvailable) {
       const locked = node('div', 'shop-unavailable-box');

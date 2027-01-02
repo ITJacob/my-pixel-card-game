@@ -21,7 +21,7 @@ export function createRun(runSeed: number): RunState {
     opening, roster: {}, team: [], policies: {}, heroShop: [...HERO_IDS], shop: [],
     enemyChoices: [], selectedEnemyId: null, enemy: null,
     quotaUsed: { T1: 0, T2: 0, T3: 0, T4: 0, T5: 0 },
-    purchasedHeroes: 0, shopRefresh: 0, pityDry: 0, streakWin: 0, streakLoss: 0,
+    purchasedHeroes: 0, shopRefresh: 0, shopLocked: false, shopFocusHeroId: null, pityDry: 0, streakWin: 0, streakLoss: 0,
     history: [], lastSettlement: null,
     stats: {
       skillPurchases: 0, heroPurchases: 0, refreshes: 0, pityTriggers: 0,
@@ -151,7 +151,11 @@ export function advanceAfterSettlement(source: RunState): RunState {
     }
   }
   state.mode = 'preparation';
-  state = rollShop(state);
+  if (state.shopLocked) {
+    state.shopLocked = false;
+  } else {
+    state = rollShop(state);
+  }
   return state;
 }
 

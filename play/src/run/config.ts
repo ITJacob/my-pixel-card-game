@@ -13,10 +13,12 @@ export const GOLD_LOSS = 2;
 export const STREAK_BONUS = 1;
 export const INTEREST_RATE = 0.1;
 export const INTEREST_CAP = 5;
-export const HERO_PRICES = [18, 32, 48, 60] as const;
+export const HERO_PRICES = [14, 24, 36, 48] as const;
 export const HERO_OFFER_CHANCE_PERCENT = 40;
 export const HERO_OFFER_EARLY_CHANCE_PERCENT = 65;
 export const SHOP_SCOPE_MULTIPLIERS = { exclusive: 2.5, faction: 1.4, generic: 1.0 } as const;
+export const SHOP_ACTIVE_TEAM_MULTIPLIER = 1.5;
+export const SHOP_FOCUS_MULTIPLIER = 1.8;
 
 export function heroPrice(purchasedCount: number): number {
   const index = Math.min(Math.max(0, Math.floor(purchasedCount)), HERO_PRICES.length - 1);

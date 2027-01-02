@@ -7,7 +7,7 @@ import {
   refreshShop, buySkill, setHeroPosition, swapHeroPositions, setPolicy, setTalentPolicy, prepareBattle, playerUnitSetups,
   settleBattle, advanceAfterSettlement, serializeRun, simulateAutoRun, benchmarkRun, autoPrepare,
   chainDepthProgress, inspectSkillPurchase, chainEligibleIds, shopSkillCandidates, visibleCatalogForHero,
-  heroPrice, skillRefundPrice, HERO_OFFER_CHANCE_PERCENT, HERO_OFFER_EARLY_CHANCE_PERCENT, SHOP_SLOTS, START_GOLD,
+  heroPrice, heroSellRefund, sellHero, setShopFocusHero, toggleShopLock, skillRefundPrice, HERO_OFFER_CHANCE_PERCENT, HERO_OFFER_EARLY_CHANCE_PERCENT, SHOP_SLOTS, START_GOLD,
 } from '../../.test-dist/run/index.js';
 import { isValidRunState } from '../../.test-dist/persistence.js';
 import { createBattle } from '../../.test-dist/sim/battle.js';
@@ -359,7 +359,7 @@ test('same seed and automatic decisions replay the entire run bit for bit', () =
   assert.ok(report.traces.every((trace) => trace.outcome === 'victory' || trace.outcome === 'defeat'));
 });
 
-test('rolled hero offers allow buying all remaining heroes at 18/32/48/60 and allHeroesRound reachable', () => {
+test('rolled hero offers allow buying all remaining heroes at 14/24/36/48 and allHeroesRound reachable', () => {
   let state = preparation(1234);
   state.gold = 5000;
   assert.equal(state.heroShop.length, 33);
@@ -378,7 +378,7 @@ test('rolled hero offers allow buying all remaining heroes at 18/32/48/60 and al
     assert.equal(result.state.team.includes(heroOffer.heroId), false, 'hero offer purchase does not auto-field');
     state = result.state;
   }
-  assert.deepEqual(prices, [18, 32, 48, ...Array(30).fill(60)]);
+  assert.deepEqual(prices, [14, 24, 36, ...Array(30).fill(48)]);
   assert.equal(Object.keys(state.roster).length, 34);
   assert.equal(state.heroShop.length, 0);
   assert.equal(state.stats.allHeroesRound, state.round);
@@ -757,4 +757,122 @@ test('isValidRunState accepts 5-card shop and rejects 6-card shop', () => {
     shop: [...valid.shop, skillOffer('extra-6', valid.team[0], 'sk_l1_probe', 2)],
   };
   assert.equal(isValidRunState(tooMany), false);
+});
+
+test('toggleShopLock preserves shop across win/loss settlement, auto-unlocks, and clears on manual refresh', () => {
+  let state = rollShop(preparation(901, 'h04A'));
+  const savedShop = state.shop.map((o) => o.id);
+  const locked = toggleShopLock(state);
+  assert.equal(locked.ok, true);
+  assert.equal(locked.state.shopLocked, true);
+  assert.equal(isValidRunState(locked.state), true);
+
+  // Win keeps shop & auto-unlocks
+  const roundWin = prepareBattle(locked.state);
+  const settledWin = settleBattle(roundWin.state, summary(0, 80, 'lock-win'));
+  const nextWin = advanceAfterSettlement(settledWin);
+  assert.deepEqual(nextWin.shop.map((o) => o.id), savedShop);
+  assert.equal(nextWin.shopLocked, false);
+
+  // Loss keeps shop & auto-unlocks
+  const relocked = toggleShopLock(nextWin, true).state;
+  const roundLoss = prepareBattle(relocked);
+  const settledLoss = settleBattle(roundLoss.state, summary(1, 90, 'lock-loss'));
+  const nextLoss = advanceAfterSettlement(settledLoss);
+  assert.deepEqual(nextLoss.shop.map((o) => o.id), savedShop);
+  assert.equal(nextLoss.shopLocked, false);
+
+  // Manual refresh clears lock and re-rolls
+  const lockAgain = toggleShopLock(nextLoss, true).state;
+  const refreshed = refreshShop(lockAgain);
+  assert.equal(refreshed.ok, true);
+  assert.equal(refreshed.state.shopLocked, false);
+  assert.notDeepEqual(refreshed.state.shop.map((o) => o.id), savedShop);
+  assert.equal(toggleShopLock({ ...nextLoss, mode: 'battle' }).ok, false);
+});
+
+test('sellHero refunds 50% of hero + skills, returns to heroShop, cleans up shop/focus, and blocks last-hero or arbitrage', () => {
+  let state = { ...preparation(902, 'h04A'), gold: 100 };
+  const starterId = state.team[0];
+  assert.equal(sellHero(state, starterId).reason, '至少保留 1 名英雄');
+
+  const secondId = state.heroShop[0];
+  const bought = buyHeroDirect(state, secondId, 14);
+  assert.equal(bought.ok, true);
+  state = bought.state;
+  assert.equal(state.purchasedHeroes, 1);
+  assert.equal(state.gold, 86);
+
+  // Equip a 2-gold skill on bench hero -> refund floor(14/2) + floor(2/2) = 7 + 1 = 8
+  state = {
+    ...state,
+    shop: [
+      skillOffer('s-bench-1', secondId, 'sk_l1_probe', 2),
+      skillOffer('s-bench-2', secondId, 'sk_l1_charge', 3),
+    ],
+  };
+  const equipRes = buySkill(state, 's-bench-1', 0);
+  assert.equal(equipRes.ok, true);
+  state = equipRes.state;
+  state = setShopFocusHero(state, secondId).state;
+  assert.equal(state.shopFocusHeroId, secondId);
+  assert.equal(heroSellRefund(state, secondId), 8);
+
+  const goldBeforeSell = state.gold;
+  const sold = sellHero(state, secondId);
+  assert.equal(sold.ok, true);
+  state = sold.state;
+  assert.equal(state.gold, goldBeforeSell + 8);
+  assert.equal(state.roster[secondId], undefined);
+  assert.equal(state.policies[secondId], undefined);
+  assert.equal(state.team.includes(secondId), false);
+  assert.equal(state.heroShop.includes(secondId), true);
+  assert.equal(state.shopFocusHeroId, null);
+  assert.ok(state.shop.every((o) => !(o.kind === 'skill' && o.heroId === secondId)));
+  assert.equal(state.purchasedHeroes, 1, 'purchasedHeroes must not decrement on sell');
+
+  // Cannot sell last active hero even when bench hero exists
+  const thirdId = state.heroShop.find((id) => id !== secondId);
+  state = buyHeroDirect(state, thirdId, 24).state;
+  assert.equal(sellHero(state, starterId).reason, '至少保留 1 名出战英雄');
+  // Starter is free (purchasePrice 0), selling after fielding third refunds 0
+  state = setHeroActive(state, thirdId, true).state;
+  assert.equal(heroSellRefund(state, starterId), 0);
+  const soldStarter = sellHero(state, starterId);
+  assert.equal(soldStarter.ok, true);
+  assert.equal(soldStarter.state.team.length, 1);
+  assert.equal(soldStarter.state.team[0], thirdId);
+});
+
+test('active team (x1.5) and shopFocusHeroId (x1.8) bias shop skill draws deterministically and persist cleanly', () => {
+  let state = { ...preparation(903, 'h04A'), heroShop: [] };
+  const activeId = state.team[0];
+  const benchId = MVP_HEROES.h05A ? 'h05A' : Object.keys(MVP_HEROES).find((id) => id !== activeId);
+  state.roster[benchId] = createHeroState(benchId, 1, 14);
+  state.policies[benchId] = [null, null, null, null];
+
+  const countFor = (focusId, samples = 200) => {
+    let activeHits = 0;
+    let benchHits = 0;
+    const base = { ...state, shopFocusHeroId: focusId };
+    for (let seed = 1; seed <= samples; seed++) {
+      const rolled = rollShop({ ...base, runSeed: seed }, PLAYABLE_CATALOG, false);
+      for (const offer of rolled.shop) {
+        if (offer.kind !== 'skill') continue;
+        if (offer.heroId === activeId) activeHits++;
+        else if (offer.heroId === benchId) benchHits++;
+      }
+    }
+    return { activeHits, benchHits };
+  };
+
+  const balanced = countFor(null);
+  const focusedBench = countFor(benchId);
+  assert.ok(balanced.activeHits > balanced.benchHits, `active hero should outdraw bench (${balanced.activeHits} vs ${balanced.benchHits})`);
+  assert.ok(focusedBench.benchHits > balanced.benchHits, `focusing bench hero must raise its draw rate (${focusedBench.benchHits} > ${balanced.benchHits})`);
+
+  const withFocus = setShopFocusHero(state, benchId).state;
+  assert.equal(isValidRunState(withFocus), true);
+  const badFocus = { ...withFocus, shopFocusHeroId: 'h99Z' };
+  assert.equal(isValidRunState(badFocus), false);
 });

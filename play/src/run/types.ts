@@ -11,6 +11,7 @@ export interface HeroRunState {
   line: Line;
   slots: [string | null, string | null, string | null, string | null];
   talentPolicy?: string | null;
+  purchasePrice?: number;
 }
 
 export interface CatalogEntry {
@@ -117,6 +118,8 @@ export interface RunState {
   quotaUsed: Record<Rarity, number>;
   purchasedHeroes: number;
   shopRefresh: number;
+  shopLocked?: boolean;
+  shopFocusHeroId?: string | null;
   pityDry: number;
   streakWin: number;
   streakLoss: number;
