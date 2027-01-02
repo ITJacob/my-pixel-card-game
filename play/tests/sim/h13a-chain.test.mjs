@@ -26,7 +26,7 @@ test('h13A Wheel of Fortune literals, describe text, passive L2, visual profile,
   assert.equal(hero.id, 'h13A');
   assert.equal(hero.name, '星轨庄家·命轮');
   assert.equal(hero.faction, '派系·陆');
-  assert.equal(hero.hp, 215);
+  assert.equal(hero.hp, 200);
   assert.equal(hero.atk, 12);
   assert.equal(hero.rate, 15);
   assert.equal(hero.range, 4);
@@ -63,7 +63,7 @@ test('h13A Wheel of Fortune literals, describe text, passive L2, visual profile,
   assert.match(describeSkill(l3), /虚弱/);
   assert.match(describeSkill(l3), /量表 -20/);
   assert.match(describeSkill(l4), /净化/);
-  assert.match(describeSkill(l4), /45 点生命/);
+  assert.match(describeSkill(l4), /34 点生命/);
   assert.match(describeSkill(l4), /无视护盾/);
   assert.match(describeSkill(l4), /吟唱 1 拍/);
 
@@ -109,7 +109,7 @@ test('t13A cycles 3 signs (吉签 -> 厄签 -> 启签 -> reset to 0) and passive
   resolveAction(b, h, c0, e);
   flushEffects(b);
   assert.equal(getStacks(h, 'haste'), 1);
-  assert.equal(h.shields.reduce((s, sh) => s + sh.amount, 0), 24);
+  assert.equal(h.shields.reduce((s, sh) => s + sh.amount, 0), 20);
   assert.equal(h.cadence, 1);
 
   // Sign 2: cadence 1 -> omen_ill
@@ -137,18 +137,18 @@ test('t13A cycles 3 signs (吉签 -> 厄签 -> 启签 -> reset to 0) and passive
   const hp2 = e.hp;
   resolveAction(b, h, c2, e);
   flushEffects(b);
-  assert.equal(hp2 - e.hp, Math.round(28 * 1.25), 'vulnerable bonus on omen_fate');
+  assert.equal(hp2 - e.hp, Math.round(24 * 1.25), 'vulnerable bonus on omen_fate');
   assert.equal(h.energy, 4, '4 - 2 + 2 = 4');
   assert.equal(h.cadence, 0, 'branch resetCadence clears cadence back to 0');
 
-  // Passive on_damaged grants 20 shield + 20 gauge + 1 cadence
+  // Passive on_damaged grants 16 shield + 14 gauge + 1 cadence
   h.cd[0] = 0;
   h.shields = [];
   h.gauge = 10;
   dealDamage(b, e, h, 10);
   flushEffects(b);
-  assert.equal(h.shields.reduce((s, sh) => s + sh.amount, 0), 20);
-  assert.equal(h.gauge, 30);
+  assert.equal(h.shields.reduce((s, sh) => s + sh.amount, 0), 16);
+  assert.equal(h.gauge, 24);
   assert.equal(h.cadence, 1);
 });
 
@@ -185,15 +185,15 @@ test('sk_l3_13A strips shield for 36 + weaken + gauge -20; sk_l4_13A runs both f
   resolveAction(b, h, { band: 0, slot: 2, order: 0, kind: 'skill', skill: rebootSkill, label: l4.name, reason: 'test' }, h);
   flushEffects(b);
   assert.equal(getStacks(h, 'vulnerable'), 0, 'reboot cleanses debuff');
-  assert.equal(h.hp, 135, '90 + 45 heal');
-  assert.equal(h.shields.reduce((s, sh) => s + sh.amount, 0), 36);
-  assert.equal(h.gauge, 55);
-  assert.equal(h.talentCd, 2, 'talent cd reduced by 6');
-  assert.equal(h.cd[1], 2, 'L3 cd reduced by 6');
+  assert.equal(h.hp, 124, '90 + 34 heal');
+  assert.equal(h.shields.reduce((s, sh) => s + sh.amount, 0), 28);
+  assert.equal(h.gauge, 40);
+  assert.equal(h.talentCd, 4, 'talent cd reduced by 4');
+  assert.equal(h.cd[1], 4, 'L3 cd reduced by 4');
   assert.equal(h.cadence, 0, 'reboot resets cadence');
 
   // L4 branch 2: fate_verdict when healthy and cadence >= 2
-  h.hp = 215;
+  h.hp = 200;
   h.cadence = 2;
   e.energy = 5;
   e.gauge = 45;
@@ -203,10 +203,10 @@ test('sk_l3_13A strips shield for 36 + weaken + gauge -20; sk_l4_13A runs both f
   const hpV = e.hp;
   resolveAction(b, h, { band: 0, slot: 2, order: 1, kind: 'skill', skill: verdictSkill, label: l4.name, reason: 'test' }, e);
   flushEffects(b);
-  assert.equal(hpV - e.hp, Math.round((48 + 14) * 1.25), 'verdict deals vulnerable bonus + multiplier piercing shield');
+  assert.equal(hpV - e.hp, Math.round((40 + 14) * 1.25), 'verdict deals vulnerable bonus + multiplier piercing shield');
   assert.equal(e.shields[0].amount, 50);
-  assert.equal(e.gauge, 10);
-  assert.equal(e.energy, 2);
+  assert.equal(e.gauge, 20);
+  assert.equal(e.energy, 3);
   assert.equal(getStacks(e, 'stun'), 1);
   assert.equal(h.cadence, 0);
 });

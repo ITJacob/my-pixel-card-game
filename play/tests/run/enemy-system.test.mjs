@@ -226,7 +226,7 @@ test('reworked old enemies and new passive/mechanic enemies work in live combat 
     ],
   });
   const [front, back, reaper, inq, arbiter] = b2.units;
-  assert.equal(arbiter.shields.reduce((s, sh) => s + sh.amount, 0), 42, 'arbiter passive grants 42 start shield');
+  assert.equal(arbiter.shields.reduce((s, sh) => s + sh.amount, 0), 32, 'arbiter passive grants 32 start shield');
   resolveAction(b2, reaper, { band: 1, slot: -2, order: 0, kind: 'skill', skill: ENEMY_UNITS.ee_reaper.talent, label: '跃迁', reason: 'test' }, back);
   flushEffects(b2);
   assert.ok(reaper.row >= 9, `reaper should leap near backline row 10 (landed row ${reaper.row})`);

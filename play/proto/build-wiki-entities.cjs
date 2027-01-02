@@ -95,7 +95,7 @@ const POLICY_FAMILY = {
 
 const HERO_SUMMARY = {
   h04A: '前排跃迁刺客链（刺客归位）：天赋影步切入无视射程直跳最远敌人身旁并锁定；L2 匿影脱身进入 6 拍潜行（敌方单体索敌跳过自身并作废锁定自身的吟唱，仍受范围伤害）并自拉条 20；L3 卸刃断势施加 6 拍缴械（禁止普攻）并抽能 -2；L4 孤影绝杀在潜行或目标缴械时破隐背刺（孤立 +16、缴械 +10）并解除自身潜行。',
-  h04B: '前排魅惑控制链（启用备选区 T3-02「魅惑」）：射程 2，天赋迷心低语挂 6 拍魅惑并自回能 +1；L2 镜影脱身在目标已魅惑或自身血量低于 75% 时进入 4 拍潜行、获 20 盾并自拉条 +15；L3 煽风点火对已魅惑目标打出 32 伤并挂魅惑 5 拍、易伤 6 拍、主动给敌方拉条 +18 逼其更快误伤队友；L4 欢愉狂宴公开吟唱 1 拍环爆至多 3 敌（魅惑 +12），群体挂魅惑 5 拍与碎甲 6 拍。',
+  h04B: '前排魅惑控制链（启用备选区 T3-02「魅惑」）：射程 2，天赋迷心低语挂 4 拍魅惑并自回能 +1；L2 镜影脱身在目标已魅惑或自身血量低于 75% 时进入 4 拍潜行、获 20 盾并自拉条 +15；L3 煽风点火对已魅惑目标打出 32 伤并挂魅惑 4 拍、易伤 6 拍、主动给敌方拉条 +18 逼其更快误伤队友；L4 欢愉狂宴公开吟唱 1 拍环爆至多 3 敌（魅惑 +12），群体挂魅惑 4 拍与碎甲 6 拍。',
   h05A: '后排四响穿盾狙击链（启用备选区 §八 #9 节拍收割）：射程 4，天赋测距校准挂 6 拍易伤并额外推进节拍 +1；L2 后撤卡距击退近敌 1 格并自拉条 +18、回能 +1；L3 第四响·穿甲在满 3 层节拍或目标被围困时打出 34 点无视护盾伤害（易伤 +12）并挂 6 拍重伤；L4 终幕点杀公开吟唱 1 拍轰出 46 点无视护盾伤害（孤立 +12），若击杀敌人立即重置本技能冷却、返还 3 点能量、自拉条 +35 并回填节拍至 2 层。',
   h05B: '中距猎场围困链（4 独立档位，去除易伤）：天赋圈定猎场 2 费铺格域；L2 合围绞索 2 费拉拽 1 格并围困定身；L3 猎场贯刺在目标被围困或共轴时 7 格直线均摊 72 伤并退条 -12；L4 终幕围杀（b:0，吟唱 2 拍）在围困或射程内 ≥2 敌时环爆 84（围困 +24）、群体围困并回能 +1。',
   h14A: '远程养命单链（昼夜双形态）：st_dawn 独立计时不重置救命倒计时；天赋与 L2 降至 2 费适配紧凑能量，L2 护药温汤治疗 18 并套盾 24 护过成熟窗，L3 月华药矢打 28 并挂 6 拍虚弱压制敌方输出、自拉条 10 与回能 +1，L4 满月反哺白天压制反哺最低血队友、黑夜给至多 3 名队友套群盾推条并供能（炼狱环境内仍照常昼夜切换）。',
@@ -812,7 +812,7 @@ function runSelfChecks(payload, content) {
   const h13aL4 = skillById.get('sk_l4_13A');
   assert(h13aL2 && h13aL2.inShop && h13aL2.price === 3 && h13aL2.chainLevel === 'L2' && h13aL2.bandTag === '被动' && h13aL2.playerDesc.includes('开局能量 +1') && h13aL2.playerDesc.includes('节拍 +1'), 'sk_l2_13A passive startEnergy + cadence in shop at 3 expected');
   assert(h13aL3 && h13aL3.inShop && h13aL3.price === 5 && h13aL3.chainLevel === 'L3' && h13aL3.playerDesc.includes('剥离') && h13aL3.playerDesc.includes('虚弱') && h13aL3.playerDesc.includes('量表 -20'), 'sk_l3_13A strip weaken gauge -20 in shop at 5 expected');
-  assert(h13aL4 && h13aL4.inShop && h13aL4.price === 8 && h13aL4.chainLevel === 'L4' && h13aL4.playerDesc.includes('净化') && h13aL4.playerDesc.includes('45 点生命') && h13aL4.playerDesc.includes('无视护盾') && h13aL4.playerDesc.includes('吟唱 1 拍'), 'sk_l4_13A fate reboot & verdict castTime 1 in shop at 8 expected');
+  assert(h13aL4 && h13aL4.inShop && h13aL4.price === 8 && h13aL4.chainLevel === 'L4' && h13aL4.playerDesc.includes('净化') && h13aL4.playerDesc.includes('34 点生命') && h13aL4.playerDesc.includes('无视护盾') && h13aL4.playerDesc.includes('吟唱 1 拍'), 'sk_l4_13A fate reboot & verdict castTime 1 in shop at 8 expected');
   const h13bL2 = skillById.get('sk_l2_13B');
   const h13bL3 = skillById.get('sk_l3_13B');
   const h13bL4 = skillById.get('sk_l4_13B');

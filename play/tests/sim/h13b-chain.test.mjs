@@ -28,7 +28,7 @@ test('h13B full chain literals, describe text, badges, visual profile, shop prog
   assert.equal(hero.name, '星轨庄家·借运');
   assert.equal(hero.faction, '派系·陆');
   assert.equal(hero.line, 0);
-  assert.equal(hero.hp, 290);
+  assert.equal(hero.hp, 275);
   assert.equal(hero.atk, 12);
   assert.equal(hero.rate, 15);
   assert.equal(hero.range, 2);
@@ -199,14 +199,14 @@ test('h13B mechanics: steal_gauge clamp, cover redirection + onBreak burst, tran
   e0.shields = [{ amount: 40, remain: 8 }];
   h.shields = [];
   h.statuses = [];
-  h.hp = h.hpSnapshot = 190;
+  h.hp = h.hpSnapshot = 175;
   h.cadence = 3;
   resolveAction(b, h, { band: 0, slot: 2, order: 0, kind: 'skill', skill: l4, label: l4.name, reason: 'test' }, e0);
   flushEffects(b);
   assert.equal(800 - e0.hp, 60, '30 base + round(100 * 30 / 100) = 60 pierced');
   assert.equal(e0.shields.length, 0, 'enemy shield stolen');
   assert.equal(h.shields.reduce((s, sh) => s + sh.amount, 0), 40, 'caster gained stolen shield');
-  assert.equal(h.hp, 212, '190 + 22 self heal');
+  assert.equal(h.hp, 197, '175 + 22 self heal');
   assert.equal(h.cadence, 0, 'resetCadence clears cadence');
 });
 

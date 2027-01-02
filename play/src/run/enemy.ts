@@ -58,14 +58,14 @@ function scaleParamsForRound(round: number, risk: EncounterRisk): { hpPct: numbe
   if (risk === 'boss') {
     if (round >= ROUNDS) return { hpPct: 122, atkPct: 118, dmgPct: 115 };
     return {
-      hpPct: Math.round(78 + t * 44),
-      atkPct: Math.round(80 + t * 34),
-      dmgPct: Math.round(80 + t * 32),
+      hpPct: Math.round(86 + t * 48),
+      atkPct: Math.round(86 + t * 36),
+      dmgPct: Math.round(86 + t * 34),
     };
   }
   const lateT = round > 10 ? (round - 10) / 40 : 0;
-  const hpExtra = Math.round(lateT * 8);
-  const offExtra = Math.round(lateT * 6);
+  const hpExtra = Math.round(lateT * 14);
+  const offExtra = Math.round(lateT * 10);
   const baseHp = (round === 1 ? 62 : Math.round(68 + t * 62)) + hpExtra;
   const baseAtk = (round === 1 ? 66 : Math.round(72 + t * 50)) + offExtra;
   const baseDmg = (round === 1 ? 65 : Math.round(72 + t * 48)) + offExtra;
@@ -242,7 +242,7 @@ function buildBossEncounter(runSeed: number, round: number): EnemyIntel {
     const bossId = FINAL_BOSS_IDS[derive(runSeed, ROUNDS, SALT.bossOrder) % FINAL_BOSS_IDS.length];
     const bossDef = ENEMY_UNITS[bossId];
     let escorts: string[];
-    if (bossId === 'eb_final_colossus') escorts = ['ee_apothecary', 'em_shield', 'em_bomber'];
+    if (bossId === 'eb_final_colossus') escorts = ['ee_apothecary', 'ee_bastion', 'em_aegis', 'em_bomber'];
     else if (bossId === 'eb_final_eclipse') escorts = ['ee_nightblade', 'ee_alchemist', 'em_trapper'];
     else if (bossId === 'eb_final_arbiter') escorts = ['ee_inquisitor', 'em_aegis', 'em_herald'];
     else escorts = ['ee_ram', 'em_scout', 'em_archer', 'em_shaman', 'em_leech'];
@@ -265,8 +265,8 @@ function buildBossEncounter(runSeed: number, round: number): EnemyIntel {
   const idx = Math.min(midOrder.length - 1, Math.max(0, Math.floor(round / BOSS_INTERVAL) - 1));
   const bossId = midOrder[idx];
   const bossDef = ENEMY_UNITS[bossId];
-  const minionCount = round <= 10 ? 2 : round <= 20 ? 3 : 3;
-  const includeElite = round >= 30;
+  const minionCount = round <= 10 ? 2 : round <= 20 ? 2 : 3;
+  const includeElite = round >= 20;
   const escortIds: string[] = [];
   if (includeElite) {
     const elitePick = ELITE_IDS[derive(runSeed, round, SALT.enemy + 9) % ELITE_IDS.length];

@@ -161,7 +161,7 @@ export const MVP_HERO_DATA = {
     "faction": "派系·贰",
     "name": "灾祸影刃·魅心",
     "line": 0,
-    "hp": 250,
+    "hp": 235,
     "atk": 12,
     "rate": 16,
     "range": 2,
@@ -192,7 +192,7 @@ export const MVP_HERO_DATA = {
         {
           "type": "mark",
           "category": "charm",
-          "ticks": 6
+          "ticks": 4
         },
         {
           "type": "gauge_shift",
@@ -293,7 +293,7 @@ export const MVP_HERO_DATA = {
           {
             "type": "mark",
             "category": "charm",
-            "ticks": 5
+            "ticks": 4
           },
           {
             "type": "mark",
@@ -353,7 +353,7 @@ export const MVP_HERO_DATA = {
           {
             "type": "mark",
             "category": "charm",
-            "ticks": 5
+            "ticks": 4
           },
           {
             "type": "mark",
@@ -1885,7 +1885,7 @@ export const MVP_HERO_DATA = {
     "faction": "派系·陆",
     "name": "星轨庄家·命轮",
     "line": 1,
-    "hp": 215,
+    "hp": 200,
     "atk": 12,
     "rate": 15,
     "range": 4,
@@ -1895,7 +1895,7 @@ export const MVP_HERO_DATA = {
       "chainLevel": "L0",
       "prerequisite": null,
       "band": 1,
-      "cd": 6,
+      "cd": 7,
       "cost": 2,
       "castTime": 0,
       "shape": "single",
@@ -1924,7 +1924,7 @@ export const MVP_HERO_DATA = {
             },
             {
               "type": "shield",
-              "amount": 24,
+              "amount": 20,
               "ticks": 8,
               "onLowestAlly": true
             },
@@ -1936,7 +1936,7 @@ export const MVP_HERO_DATA = {
             },
             {
               "type": "gauge_shift",
-              "gauge": 18,
+              "gauge": 14,
               "onLowestAlly": true
             }
           ]
@@ -1998,7 +1998,7 @@ export const MVP_HERO_DATA = {
           "effects": [
             {
               "type": "damage",
-              "dmg": 28,
+              "dmg": 24,
               "pierceShield": true
             },
             {
@@ -2018,7 +2018,7 @@ export const MVP_HERO_DATA = {
         "chainLevel": "L2",
         "prerequisite": "t13A",
         "band": 4,
-        "cd": 8,
+        "cd": 10,
         "cost": 0,
         "castTime": 0,
         "passive": {
@@ -2031,13 +2031,13 @@ export const MVP_HERO_DATA = {
         "effects": [
           {
             "type": "shield",
-            "amount": 20,
+            "amount": 16,
             "ticks": 6,
             "onSelf": true
           },
           {
             "type": "gauge_shift",
-            "gauge": 20,
+            "gauge": 14,
             "onSelf": true
           },
           {
@@ -2137,24 +2137,24 @@ export const MVP_HERO_DATA = {
               },
               {
                 "type": "heal",
-                "amount": 45,
+                "amount": 34,
                 "onSelf": true
               },
               {
                 "type": "shield",
-                "amount": 36,
+                "amount": 28,
                 "ticks": 8,
                 "onSelf": true
               },
               {
                 "type": "gauge_shift",
-                "gauge": 45,
+                "gauge": 30,
                 "onSelf": true
               },
               {
                 "type": "gauge_shift",
                 "gauge": 0,
-                "cd": -6,
+                "cd": -4,
                 "onSelf": true,
                 "skipSelfSlot": true
               }
@@ -2175,15 +2175,15 @@ export const MVP_HERO_DATA = {
             "effects": [
               {
                 "type": "damage",
-                "dmg": 48,
+                "dmg": 40,
                 "pierceShield": true,
                 "bonusIfCategory": "vulnerable",
                 "bonusDmg": 14
               },
               {
                 "type": "gauge_shift",
-                "gauge": -35,
-                "energy": -3
+                "gauge": -25,
+                "energy": -2
               },
               {
                 "type": "mark",
@@ -2201,7 +2201,7 @@ export const MVP_HERO_DATA = {
     "faction": "派系·陆",
     "name": "星轨庄家·借运",
     "line": 0,
-    "hp": 290,
+    "hp": 275,
     "atk": 12,
     "rate": 15,
     "range": 2,

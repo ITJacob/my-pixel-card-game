@@ -28,7 +28,7 @@ test('h04B full chain literals, describe text, badges, visual profile, shop prog
   assert.equal(hero.name, '灾祸影刃·魅心');
   assert.equal(hero.faction, '派系·贰');
   assert.equal(hero.line, 0);
-  assert.equal(hero.hp, 250);
+  assert.equal(hero.hp, 235);
   assert.equal(hero.atk, 12);
   assert.equal(hero.rate, 16);
   assert.equal(hero.range, 2);
