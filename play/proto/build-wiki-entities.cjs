@@ -98,6 +98,7 @@ const HERO_SUMMARY = {
   h14A: '远程养命单链（昼夜双形态）：st_dawn 独立计时不重置救命倒计时；天赋与 L2 降至 2 费适配紧凑能量，L2 护药温汤治疗 18 并套盾 24 护过成熟窗，L3 月华药矢打 28 并挂 6 拍虚弱压制敌方输出、自拉条 10 与回能 +1，L4 满月反哺白天压制反哺最低血队友、黑夜给至多 3 名队友套群盾推条并供能（炼狱环境内仍照常昼夜切换）。',
   h15A: '前排护盾嘲讽与沃土庇护坦（正式接收「庇护格域」，补齐派系·柒友方滋养）：天赋 2 费扎根套 18 盾；L2 根墙引火 2 费震伤 2 格至多 3 敌、嘲讽 8 拍并套 22 盾；L3 沃土生根在场上无己方庇护格域时震伤周围 1 格（39 均摊，嘲讽 +10）并在自身脚下铺设持续 12 拍的庇护格域（每 4 拍回血 10，重伤减半）；L4 磐石盾撞在护盾至少 20 点时轰出 20 + 护盾 100% 重击并眩晕 4 拍。',
   h21A: '中距欲望毒燃传染链（接入敌方施法计价）：天赋与 L2 降至 2 费；L2 腐水漫溢叠层并传染周围 1 格至多 2 敌；L3 贪欲发酵仅在目标带污水且近 6 拍施放过技能或天赋时打 18 伤、令污水翻倍（封顶 5 层）并抽能 -1、自回能 +1；L4 仓爆清算在至少 3 层污水时环形引爆（12 + 每层 14）。',
+  h22A: '前排双形态狼首吸血战士（启用备选区 §八 #10 自治变身态，11/11 自治状态全现役回归）：常态 3 格链枷控距；天赋解枷化狼变身 18 拍（射程 1 格、攻 +7、受直伤固定减 3，到期归契 10 拍并回能 +2）并自拉条 +12；L2 血爪与链枷兽态环扫回血 / 人态重伤拉拽；L3 撕喉与缚锁兽态重伤追伤挂碎甲 / 人态围困自套盾；L4 满月狂嚎变身态扇面重伤眩晕 4 拍并自回血 22。',
   h22B: '前排援护卖血反照链（独占自保锁血不死）：天赋与 L2 降至 2 费；L2 代偿援护仅在近 4 拍有其他队友受直伤时叠层并替最低血队友分担 50% 直伤；L3 放血记账自扣 24 血叠满反甲并重击推条；L4 本息反照半血以下开启 6 拍锁血不死并按已损生命 25% 反照清算。',
   h13A: '后排三签命轮与宿命重启命运操控者（光之匙/命运之轮重塑）：天赋拨动命轮按节拍循环吉签（护盾/迅捷/拉条）→厄签（穿盾/易伤/迟缓/推条）→启签（重击/回能/归吉）；L2 积攒好运（专属被动，开局能+1/条+15，受击获盾/拉条/快转命轮）；L3 盛极必衰剥离敌方增益或护盾反噬虚弱退条；L4 命运重启 1 拍吟唱，残血触发绝境重启（净化/回血/厚盾/减冷/拉条），健康满轮触发宿命清算（穿盾重击/眩晕/抽能/推条）。',
   h08A: '后排提线秘偶召唤师（愚者/秘偶归位）：天赋秘偶提线维持至多 2 具前排近战「提线秘偶」（持续 26 拍，本体阵亡同步消散，不触发敌方击杀刷新）；L2 灵线共鸣为全部秘偶挂「迅捷」并套 22 盾、自身回能 +1；L3 傀儡齐演按存活秘偶数追伤并挂「碎甲」；L4 替身爆幕在满 2 具时公开吟唱 2 拍引爆最早秘偶周围 1 格 36 伤挂重伤并回能 +2。',
@@ -642,9 +643,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 128, `skills=${payload.skills.length} (expected 128)`);
-  assert(payload.meta.shopSkillCount === 97 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 97 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 23, 'mvpHeroes must be 23');
+  assert(payload.skills.length === 131, `skills=${payload.skills.length} (expected 131)`);
+  assert(payload.meta.shopSkillCount === 100 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 100 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 24, 'mvpHeroes must be 24');
   assert(payload.enemies.length === 31, `enemies=${payload.enemies.length} (expected 31)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -676,6 +677,7 @@ function runSelfChecks(payload, content) {
 
   const statusById = new Map(payload.statuses.map((s) => [s.id, s]));
   assert(statusById.has('st_breach'), 'st_breach missing');
+  assert(statusById.get('st_morph')?.producedBy.includes('解枷化狼'), 'st_morph must be actively produced by 解枷化狼');
   for (const def of content.STATUS_LIST) {
     const row = statusById.get(def.id);
     assert(row && row.duration === def.duration && row.maxStacks === def.maxStacks
@@ -749,6 +751,12 @@ function runSelfChecks(payload, content) {
   assert(h21aL2 && h21aL2.inShop && h21aL2.price === 3 && h21aL2.chainLevel === 'L2' && h21aL2.playerDesc.includes('传染') && h21aL2.playerDesc.includes('重伤'), 'sk_l2_21A spread + wound in shop at 3 expected');
   assert(h21aL3 && h21aL3.inShop && h21aL3.price === 5 && h21aL3.chainLevel === 'L3' && h21aL3.playerDesc.includes('翻倍'), 'sk_l3_21A amplify in shop at 5 expected');
   assert(h21aL4 && h21aL4.inShop && h21aL4.price === 8 && h21aL4.chainLevel === 'L4' && h21aL4.playerDesc.includes('引爆'), 'sk_l4_21A detonate in shop at 8 expected');
+  const h22aL2 = skillById.get('sk_l2_22A');
+  const h22aL3 = skillById.get('sk_l3_22A');
+  const h22aL4 = skillById.get('sk_l4_22A');
+  assert(h22aL2 && h22aL2.inShop && h22aL2.price === 3 && h22aL2.chainLevel === 'L2' && h22aL2.playerDesc.includes('巨兽变身') && h22aL2.playerDesc.includes('重伤') && h22aL2.playerDesc.includes('拉拽'), 'sk_l2_22A morph claw/flail in shop at 3 expected');
+  assert(h22aL3 && h22aL3.inShop && h22aL3.price === 5 && h22aL3.chainLevel === 'L3' && h22aL3.playerDesc.includes('碎甲') && h22aL3.playerDesc.includes('围困') && h22aL3.playerDesc.includes('护盾'), 'sk_l3_22A morph bite/bind in shop at 5 expected');
+  assert(h22aL4 && h22aL4.inShop && h22aL4.price === 8 && h22aL4.chainLevel === 'L4' && h22aL4.playerDesc.includes('扇面') && h22aL4.playerDesc.includes('眩晕'), 'sk_l4_22A morph cone stun in shop at 8 expected');
   const h22bL2 = skillById.get('sk_l2_22B');
   const h22bL3 = skillById.get('sk_l3_22B');
   const h22bL4 = skillById.get('sk_l4_22B');

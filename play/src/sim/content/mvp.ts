@@ -1042,6 +1042,302 @@ export const MVP_HERO_DATA = {
       }
     ]
   },
+  "h22A": {
+    "id": "h22A",
+    "faction": "派系·玖",
+    "name": "链枷狼首·借形",
+    "line": 0,
+    "hp": 280,
+    "atk": 11,
+    "rate": 15,
+    "range": 3,
+    "talent": {
+      "id": "t22A",
+      "name": "解枷化狼",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 10,
+      "cost": 2,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "all_of",
+        "conditions": [
+          {
+            "type": "self_category_below",
+            "category": "morph",
+            "maxStacks": 1
+          },
+          {
+            "type": "self_category_below",
+            "category": "morph_rest",
+            "maxStacks": 1
+          }
+        ]
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 14
+        },
+        {
+          "type": "mount_status",
+          "statusId": "st_morph",
+          "onSelf": true
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 12,
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_22A",
+        "name": "血爪与链枷",
+        "chainLevel": "L2",
+        "prerequisite": "t22A",
+        "band": 2,
+        "cd": 9,
+        "cost": 2,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "branches": [
+          {
+            "id": "beast_claw",
+            "when": {
+              "type": "self_has_category",
+              "category": "morph",
+              "minStacks": 1
+            },
+            "band": 2,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 0,
+            "shape": "ring",
+            "radius": 1,
+            "target": {
+              "side": "enemy",
+              "area": {
+                "center": "self",
+                "n": 1
+              },
+              "pick": "stable",
+              "limit": 3
+            },
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 54
+              },
+              {
+                "type": "heal",
+                "amount": 20,
+                "onSelf": true
+              }
+            ]
+          },
+          {
+            "id": "human_flail",
+            "when": {
+              "type": "self_category_below",
+              "category": "morph",
+              "maxStacks": 1
+            },
+            "band": 2,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 1,
+            "shape": "single",
+            "target": {
+              "side": "enemy",
+              "pick": "stable",
+              "limit": 1
+            },
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 20
+              },
+              {
+                "type": "mark",
+                "category": "wound",
+                "ticks": 6
+              },
+              {
+                "type": "displace",
+                "n": 1,
+                "dir": "pull"
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 20
+          },
+          {
+            "type": "mark",
+            "category": "wound",
+            "ticks": 6
+          },
+          {
+            "type": "displace",
+            "n": 1,
+            "dir": "pull"
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_22A",
+        "name": "撕喉与缚锁",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_22A",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "branches": [
+          {
+            "id": "beast_bite",
+            "when": {
+              "type": "self_has_category",
+              "category": "morph",
+              "minStacks": 1
+            },
+            "band": 3,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 0,
+            "shape": "single",
+            "target": {
+              "side": "enemy",
+              "pick": "stable",
+              "limit": 1
+            },
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 32,
+                "bonusIfCategory": "wound",
+                "bonusDmg": 12
+              },
+              {
+                "type": "mark",
+                "category": "brittle",
+                "ticks": 6
+              }
+            ]
+          },
+          {
+            "id": "human_bind",
+            "when": {
+              "type": "self_category_below",
+              "category": "morph",
+              "maxStacks": 1
+            },
+            "band": 3,
+            "sink": "skill",
+            "sinkScope": "unit",
+            "order": 1,
+            "shape": "single",
+            "target": {
+              "side": "enemy",
+              "pick": "stable",
+              "limit": 1
+            },
+            "effects": [
+              {
+                "type": "damage",
+                "dmg": 22
+              },
+              {
+                "type": "mark",
+                "category": "snare",
+                "ticks": 6
+              },
+              {
+                "type": "shield",
+                "amount": 22,
+                "ticks": 6,
+                "onSelf": true
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 22
+          },
+          {
+            "type": "mark",
+            "category": "snare",
+            "ticks": 6
+          },
+          {
+            "type": "shield",
+            "amount": 22,
+            "ticks": 6,
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_22A",
+        "name": "满月狂嚎",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_22A",
+        "band": 0,
+        "cd": 18,
+        "cost": 4,
+        "shape": "cone",
+        "length": 2,
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "self_has_category",
+          "category": "morph",
+          "minStacks": 1
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 84
+          },
+          {
+            "type": "mark",
+            "category": "stun",
+            "ticks": 4
+          },
+          {
+            "type": "heal",
+            "amount": 22,
+            "onSelf": true
+          }
+        ]
+      }
+    ]
+  },
   "h22B": {
     "id": "h22B",
     "faction": "派系·玖",

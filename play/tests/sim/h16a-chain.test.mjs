@@ -53,9 +53,9 @@ test('h16A full chain literals, describe text, storm conduit/chain badges, visua
   assert.ok(relatedInfoForSkill(l3).some((item) => item.name === '碎甲' && item.role === 'apply'));
   assert.deepEqual(unitVisualProfile('h16A', 0, 0), { color: 8219470, shape: 'gear' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 23);
-  assert.equal(CODEX_CATALOG.length, 128);
-  assert.equal(PLAYABLE_CATALOG.length, 97);
+  assert.equal(Object.keys(MVP_HEROES).length, 24);
+  assert.equal(CODEX_CATALOG.length, 131);
+  assert.equal(PLAYABLE_CATALOG.length, 100);
   assert.equal(STATUS_LIST.length, 11);
 
   const run = createRun(1616);

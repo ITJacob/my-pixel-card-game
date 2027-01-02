@@ -57,9 +57,9 @@ test('h08A full chain literals, describe text, marionette summon, visual profile
   assert.deepEqual(unitVisualProfile('h08A', 0, 0), { color: 0x465266, shape: 'chevron' });
   assert.deepEqual(unitVisualProfile('sm_automaton', 0, 0), { color: 0x9c8259, shape: 'diamond' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 23);
-  assert.equal(CODEX_CATALOG.length, 128);
-  assert.equal(PLAYABLE_CATALOG.length, 97);
+  assert.equal(Object.keys(MVP_HEROES).length, 24);
+  assert.equal(CODEX_CATALOG.length, 131);
+  assert.equal(PLAYABLE_CATALOG.length, 100);
   assert.equal(STATUS_LIST.length, 11);
 
   const run = createRun(808);

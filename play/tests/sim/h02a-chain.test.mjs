@@ -64,11 +64,11 @@ test('h02A full chain literals, describe text, visual profile, status codex, sho
 
   assert.deepEqual(unitVisualProfile('h02A', 0, 0), { color: 0x5d4c6e, shape: 'seal' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 23);
-  assert.equal(CODEX_CATALOG.length, 128);
-  assert.equal(PLAYABLE_CATALOG.length, 97);
+  assert.equal(Object.keys(MVP_HEROES).length, 24);
+  assert.equal(CODEX_CATALOG.length, 131);
+  assert.equal(PLAYABLE_CATALOG.length, 100);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 69);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 72);
   assert.equal(STATUS_LIST.length, 11);
   assert.equal(AUTONOMOUS_STATUS_CODEX_LIST.length, 11);
   assert.equal(RULE_STATUS_CODEX_LIST.length, 27);
