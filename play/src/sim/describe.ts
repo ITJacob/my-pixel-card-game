@@ -20,7 +20,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '空间锚',
   snare: '围困', vulnerable: '易伤', weaken: '虚弱', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
   cover: '援护', undying: '锁血不死', silence: '沉默', untargetable: '潜行', disarm: '缴械', slow: '迟缓', conduit: '导雷',
-  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲', guard: '坚壁', sleep: '沉睡', debt_bank: '期票记账', stance_fury: '狂怒姿态', stance_calm: '静谧姿态', will_pact: '遗嘱契约', cast_tax: '违约罚单', death_bill: '催命账单', soul_link: '涓流连线', assist_oath: '圣歌协战', guard_counter: '牧羊反击',
+  immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲', guard: '坚壁', sleep: '沉睡', debt_bank: '期票记账', stance_fury: '狂怒姿态', stance_calm: '静谧姿态', will_pact: '遗嘱契约', cast_tax: '违约罚单', seal_order: '查封令', death_bill: '催命账单', soul_link: '涓流连线', assist_oath: '圣歌协战', guard_counter: '牧羊反击',
 };
 
 export const ZONE_KIND_NAMES: Record<string, string> = {
@@ -34,7 +34,7 @@ export const ZONE_KIND_NAMES: Record<string, string> = {
 const STATUS_NAMES: Record<string, string> = {
   st_dawn: '预服药', st_root: '根须', st_sewage: '污水',
   st_affliction: '苦难反照', st_breach: '破壁', st_morph: '巨兽变身',
-  st_will_pact: '遗嘱契约', st_cast_tax: '违约罚单', st_death_bill: '催命账单',
+  st_will_pact: '遗嘱契约', st_cast_tax: '违约罚单', st_seal_order: '查封令', st_death_bill: '催命账单',
   st_assist_oath: '圣歌协战', st_guard_counter: '牧羊反击',
 };
 
@@ -330,6 +330,7 @@ function triggerPhrase(def: StatusDef, ticksOverride?: number): string {
     case 'on_kill': return '击杀敌人后';
     case 'on_death': return '持有者阵亡时';
     case 'on_skill_cast': return '持有者每次施放技能或天赋时';
+    case 'on_sustain': return '持有者每次获得有效治疗或护盾时';
     case 'on_ally_attack': return '其他队友攻击时';
     case 'on_ally_damaged': return '其他队友受敌方直伤时';
     default: return `持续 ${dur} 拍`;
@@ -373,6 +374,9 @@ function inlineStatusText(def: StatusDef, ticksOverride?: number): string {
   if (def.id === 'st_cast_tax') {
     return `施法受 20 穿盾伤、条 -15，${ticksOverride ?? def.duration} 拍`;
   }
+  if (def.id === 'st_seal_order') {
+    return `回血或套盾受 18 穿盾伤、能 -1（每拍限 1 次），${ticksOverride ?? def.duration} 拍`;
+  }
   if (def.id === 'st_death_bill') {
     return `阵亡炸周围 1 格至多 3 敌各 28，挂出方全队 16 盾、能 +2，${ticksOverride ?? def.duration} 拍`;
   }
@@ -412,6 +416,9 @@ export function statusExplainFull(def: StatusDef, displayName?: string): string 
   }
   if (def.id === 'st_cast_tax') {
     return `「${name}」持续 ${def.duration} 拍（可被净化、免控护膜可挡）：持有者每次施放主动技能或天赋时（普攻不触发），受到 20 点无视护盾衍生伤害并使量表 -15（不触发反甲递归、不惊醒沉睡）。${stackRuleNote(def)}。`;
+  }
+  if (def.id === 'st_seal_order') {
+    return `「${name}」持续 ${def.duration} 拍（可被净化、免控护膜可挡）：持有者每次获得有效治疗或护盾时（每拍每单位限 1 次），受到 18 点无视护盾衍生伤害并使能量 -1（不触发反甲递归、不惊醒沉睡）。${stackRuleNote(def)}。`;
   }
   if (def.id === 'st_death_bill') {
     return `「${name}」持续 ${def.duration} 拍（可被净化、免控护膜可挡）：持有者阵亡时，炸伤其周围 1 格内至多 3 名同阵营单位各 28 点衍生伤害，并使挂出方全部存活非召唤物队友获得 16 点护盾（持续 6 拍）与能量 +2。${stackRuleNote(def)}。`;

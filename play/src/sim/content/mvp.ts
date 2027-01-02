@@ -3547,6 +3547,199 @@ export const MVP_HERO_DATA = {
       }
     ]
   },
+  "h06B": {
+    "id": "h06B",
+    "faction": "派系·叁",
+    "name": "秩序法庭·查封",
+    "line": 1,
+    "hp": 215,
+    "atk": 12,
+    "rate": 16,
+    "range": 3,
+    "talent": {
+      "id": "t06B",
+      "name": "签发查封令",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "missing_category",
+        "category": "seal_order"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 12
+        },
+        {
+          "type": "mount_status",
+          "statusId": "st_seal_order"
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 0,
+          "energy": 1,
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_06B",
+        "name": "冻结资产",
+        "chainLevel": "L2",
+        "prerequisite": "t06B",
+        "band": 2,
+        "cd": 9,
+        "cost": 2,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "seal_order"
+            },
+            {
+              "type": "target_has_shield",
+              "min": 1
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 18
+          },
+          {
+            "type": "mark",
+            "category": "wound",
+            "ticks": 8
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": -14
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_06B",
+        "name": "强拆清算",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_06B",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "target_has_shield",
+              "min": 1
+            },
+            {
+              "type": "target_has_buff"
+            },
+            {
+              "type": "has_category",
+              "category": "seal_order"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "strip",
+            "count": 2,
+            "stripShield": true,
+            "baseDmg": 22,
+            "bonusIfCategory": "seal_order",
+            "bonusDmg": 10,
+            "perStripDmg": 10
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 0,
+            "energy": -1
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_06B",
+        "name": "全额罚没",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_06B",
+        "band": 0,
+        "cd": 16,
+        "cost": 4,
+        "castTime": 1,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "enemy",
+          "area": {
+            "center": "target",
+            "n": 1
+          },
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "seal_order"
+            },
+            {
+              "type": "target_has_shield",
+              "min": 1
+            },
+            {
+              "type": "enemies_clustered",
+              "min": 2
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 84,
+            "pierceShield": true,
+            "bonusIfCategory": "seal_order",
+            "bonusDmg": 14
+          },
+          {
+            "type": "mount_status",
+            "statusId": "st_seal_order"
+          },
+          {
+            "type": "mark",
+            "category": "wound",
+            "ticks": 6
+          }
+        ]
+      }
+    ]
+  },
   "h19A": {
     "id": "h19A",
     "name": "观众席·催眠",
@@ -5229,6 +5422,26 @@ export const MVP_STATUS_DATA = {
       {
         "type": "gauge_shift",
         "gauge": -15
+      }
+    ]
+  },
+  "st_seal_order": {
+    "id": "st_seal_order",
+    "category": "seal_order",
+    "duration": 10,
+    "maxStacks": 1,
+    "stackPolicy": "refresh",
+    "trigger": "on_sustain",
+    "effects": [
+      {
+        "type": "damage",
+        "dmg": 18,
+        "pierceShield": true
+      },
+      {
+        "type": "gauge_shift",
+        "gauge": 0,
+        "energy": -1
       }
     ]
   },

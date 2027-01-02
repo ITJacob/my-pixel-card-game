@@ -66,12 +66,12 @@ test('h06A full chain literals, describe text, cast_tax/disarm/silence badges, v
 
   assert.deepEqual(unitVisualProfile('h06A', 0, 0), { color: 0x5a638c, shape: 'scales' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 26);
-  assert.equal(CODEX_CATALOG.length, 137);
-  assert.equal(PLAYABLE_CATALOG.length, 106);
+  assert.equal(Object.keys(MVP_HEROES).length, 27);
+  assert.equal(CODEX_CATALOG.length, 140);
+  assert.equal(PLAYABLE_CATALOG.length, 109);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 78);
-  assert.equal(STATUS_LIST.length, 11);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 81);
+  assert.equal(STATUS_LIST.length, 12);
 
   const run = createRun(606);
   run.roster.h06A = createHeroState('h06A', 1);

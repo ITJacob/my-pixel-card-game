@@ -19,6 +19,14 @@ function isDying(battle: Battle, unit: Unit): boolean {
   return !unit.alive || unit.hp <= 0 || isPendingDeath(battle, unit.id);
 }
 
+export function notifySustain(battle: Battle, unit: Unit): void {
+  if (!unit.alive || isDying(battle, unit) || battle.sealFiredThisTick.has(unit.id)) return;
+  const st = unit.statuses.find((s) => s.remain > 0 && statusById(s.id)?.trigger === 'on_sustain');
+  if (!st) return;
+  battle.sealFiredThisTick.add(unit.id);
+  queueStatusTrigger(battle, unit.id, st.sourceId ?? null, st.id, 'on_sustain', st.stacks);
+}
+
 function queueDeath(battle: Battle, attacker: Unit | null, victim: Unit): void {
   if (victim.hp > 0 || !victim.alive) return;
   if (!battle.pendingDeaths.includes(victim.id)) {
@@ -546,6 +554,7 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
     target.hp += gain;
     battle.metrics[caster.team].healing += gain;
     emit(battle, { type: 'HealApplied', unitId: caster.id, targetId: target.id, team: caster.team, value: gain });
+    if (gain > 0) notifySustain(battle, target);
   } else if (effect.type === 'spread_status') {
     const cats = effect.categories?.length ? effect.categories : (effect.category ? [effect.category] : []);
     if (!cats.length) return;
@@ -609,6 +618,7 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
         type: 'ShieldApplied', unitId: caster.id, targetId: target.id, team: caster.team, value: amount,
         data: { ticks, ...(effect.onBreak ? { onBreak: true } : {}) },
       });
+      notifySustain(battle, target);
     }
   } else if (effect.type === 'reflect_dmg') {
     dealDamage(battle, caster, target, effect.amount ?? effect.dmg ?? 0, true);
@@ -664,6 +674,7 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
         target.hp += gain;
         battle.metrics[caster.team].healing += gain;
         emit(battle, { type: 'HealApplied', unitId: caster.id, targetId: target.id, team: caster.team, value: gain });
+        if (gain > 0) notifySustain(battle, target);
         if (pending.actionEvent) pending.actionEvent.value = (pending.actionEvent.value ?? 0) + gain;
       }
     }
@@ -917,6 +928,7 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
             type: 'ShieldApplied', unitId: caster.id, targetId: caster.id, team: caster.team, value: sh.amount,
             data: { ticks: sh.remain, stolen: true },
           });
+          if (sh.amount > 0) notifySustain(battle, caster);
         }
         for (const st of stolenStatuses) {
           const def = statusById(st.id);
@@ -1102,6 +1114,7 @@ export function flushStripShields(battle: Battle): void {
       type: 'ShieldApplied', unitId: unit.id, targetId: unit.id, team: unit.team, value: item.amount,
       data: { ticks: item.ticks },
     });
+    notifySustain(battle, unit);
   }
 }
 
@@ -1277,8 +1290,9 @@ function triggerTargets(battle: Battle, holder: Unit, attacker: Unit | null, def
 }
 
 export function flushTriggers(battle: Battle): void {
-  const triggers = battle.pendingTriggers.splice(0);
-  for (const trigger of triggers) {
+  for (let pass = 0; pass < 4 && battle.pendingTriggers.length > 0; pass++) {
+    const triggers = battle.pendingTriggers.splice(0);
+    for (const trigger of triggers) {
     const holder = unitById(battle, trigger.holderId);
     if (!holder || (!holder.alive && trigger.kind !== 'on_death')) continue;
     const def = statusById(trigger.statusId);
@@ -1322,6 +1336,7 @@ export function flushTriggers(battle: Battle): void {
           ally.gauge = Math.max(0, ally.gauge + 15);
           ally.energy = Math.min(ENERGY_MAX, ally.energy + 2);
           emit(battle, { type: 'ShieldApplied', unitId: holder.id, targetId: ally.id, team: ally.team, value: 24 });
+          notifySustain(battle, ally);
         }
         if (survivors.length > 0) {
           emit(battle, {
@@ -1352,6 +1367,7 @@ export function flushTriggers(battle: Battle): void {
           ally.shields.push({ amount: 16, remain: 6 });
           ally.energy = Math.min(ENERGY_MAX, ally.energy + 2);
           emit(battle, { type: 'ShieldApplied', unitId: dmgAttacker.id, targetId: ally.id, team: ally.team, value: 16 });
+          notifySustain(battle, ally);
         }
         emit(battle, {
           type: 'DeathBillDetonated',
@@ -1396,7 +1412,7 @@ export function flushTriggers(battle: Battle): void {
           if (trigger.kind === 'on_tick') {
             const dmgSource = attacker ?? holder;
             dealDamage(battle, dmgSource, target, (effect.dmg ?? effect.amount ?? 0) * trigger.stacks, false, true);
-          } else if (trigger.kind === 'on_skill_cast') {
+          } else if (trigger.kind === 'on_skill_cast' || trigger.kind === 'on_sustain') {
             const dmgSource = attacker ?? holder;
             dealDamage(battle, dmgSource, target, (effect.dmg ?? effect.amount ?? 0) * trigger.stacks, true, false, true, Boolean(effect.pierceShield));
           } else {
@@ -1409,8 +1425,9 @@ export function flushTriggers(battle: Battle): void {
         }
       }
     }
+    }
+    if (!battle.immediateEffects && battle.pendingEffects.length) flushEffects(battle);
   }
-  if (!battle.immediateEffects && battle.pendingEffects.length) flushEffects(battle);
 }
 
 function effectTargets(battle: Battle, unit: Unit, sticky: Unit, effect: Effect, batch: BatchSpec, victims: Unit[],

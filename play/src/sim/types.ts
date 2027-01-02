@@ -7,7 +7,7 @@ export type CubeAxis = 'q' | 'r' | 's';
 export type TargetSide = 'enemy' | 'ally' | 'self';
 export type TargetPick = 'stable' | 'nearest' | 'farthest' | 'lowest_hp_percent' | 'highest_hp_percent' | 'debuffed_first';
 export type StackPolicy = 'refresh' | 'independent';
-export type StatusTrigger = 'on_applied' | 'on_opportunity' | 'on_damaged' | 'on_tick' | 'on_expire' | 'on_kill' | 'on_death' | 'on_skill_cast' | 'on_ally_attack' | 'on_ally_damaged';
+export type StatusTrigger = 'on_applied' | 'on_opportunity' | 'on_damaged' | 'on_tick' | 'on_expire' | 'on_kill' | 'on_death' | 'on_skill_cast' | 'on_ally_attack' | 'on_ally_damaged' | 'on_sustain';
 export type PassiveTrigger = 'on_battle_start' | 'on_basic_attack' | 'on_damaged' | 'on_skill_cast' | 'on_kill';
 
 export interface PassiveStats {
@@ -514,6 +514,7 @@ export interface Battle {
   wokenThisTick: Set<string>;
   assistFiredThisTick: Set<string>;
   counterFiredThisTick: Set<string>;
+  sealFiredThisTick: Set<string>;
   casts: CastInstance[];
   consumedSinks: Set<string>;
   deathAttackers: Map<string, string>;

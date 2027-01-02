@@ -61,10 +61,10 @@ test('h04A full chain literals, describe text, stealth/disarm badges, visual pro
   assert.ok(relatedInfoForSkill(l3).some((item) => item.name === '缴械' && item.role === 'apply'));
   assert.deepEqual(unitVisualProfile('h04A', 0, 0), { color: 12610117, shape: 'diamond' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 26);
-  assert.equal(CODEX_CATALOG.length, 137);
-  assert.equal(PLAYABLE_CATALOG.length, 106);
-  assert.equal(STATUS_LIST.length, 11);
+  assert.equal(Object.keys(MVP_HEROES).length, 27);
+  assert.equal(CODEX_CATALOG.length, 140);
+  assert.equal(PLAYABLE_CATALOG.length, 109);
+  assert.equal(STATUS_LIST.length, 12);
 
   const run = createRun(404);
   run.roster.h04A = createHeroState('h04A', 0);

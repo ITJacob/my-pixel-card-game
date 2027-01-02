@@ -21,10 +21,10 @@ function dummy(id, col, row, hp = 500, atk = 0, lineIdx = 0, skills = [null, nul
 }
 
 test('L13/L14 moved to faction 1 (L2/L3), 10 generic cards (6 L1 + 4 L2), and catalog counts (125/94/31)', () => {
-  assert.equal(CODEX_CATALOG.length, 137);
-  assert.equal(PLAYABLE_CATALOG.length, 106);
+  assert.equal(CODEX_CATALOG.length, 140);
+  assert.equal(PLAYABLE_CATALOG.length, 109);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(STATUS_LIST.length, 11);
+  assert.equal(STATUS_LIST.length, 12);
 
   assert.equal(phaseSkill.chainLevel, 'L2');
   assert.equal(phaseSkill.faction, '派系·壹');

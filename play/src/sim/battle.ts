@@ -4,7 +4,7 @@ import {
 } from './constants.js';
 import { assertBand } from './describe.js';
 import {
-  dealDamage, flushEffects, flushTriggers, isPendingDeath, payChoice, resolveAction, triggerUnitPassives,
+  dealDamage, flushEffects, flushTriggers, isPendingDeath, notifySustain, payChoice, resolveAction, triggerUnitPassives,
 } from './effects.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf } from './geometry.js';
@@ -112,7 +112,7 @@ export function createBattle(seed: number, sourceSetup: BattleSetup): Battle {
     occ: new Set(units.map((unit) => cellKey(unit.col, unit.row))), zones: [], log: [], ended: null,
     flip: setup.flip ?? false, killMode: setup.killMode ?? 'deferred',
     immediateEffects: setup.immediateEffects ?? false,
-    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], pendingStripShields: [], pendingConduits: [], pendingShieldBreaks: [], pendingBankPayouts: [], conduitFiredThisTick: new Set(), wokenThisTick: new Set(), assistFiredThisTick: new Set(), counterFiredThisTick: new Set(), casts: [],
+    pendingDeaths: [], pendingEffects: [], pendingTriggers: [], pendingKillResets: [], pendingClearStatuses: [], pendingStripShields: [], pendingConduits: [], pendingShieldBreaks: [], pendingBankPayouts: [], conduitFiredThisTick: new Set(), wokenThisTick: new Set(), assistFiredThisTick: new Set(), counterFiredThisTick: new Set(), sealFiredThisTick: new Set(), casts: [],
     consumedSinks: new Set(), deathAttackers: new Map(), lastDeathTick: -999,
     ward: setup.enemyWard ? {
       active: true, breachCategory: setup.enemyWard.breachCategory, brokenTick: null, blockedHits: 0,
@@ -338,6 +338,7 @@ function processStatusBoundary(battle: Battle, order: Unit[]): void {
           type: 'HealApplied', unitId: zone.sourceId ?? unit.id, targetId: unit.id, team: zone.team, value: gain,
           data: { zoneKind: 'sanctuary' },
         });
+        notifySustain(battle, unit);
       }
     }
   }
@@ -582,6 +583,7 @@ export function step(battle: Battle): void {
   battle.wokenThisTick.clear();
   battle.assistFiredThisTick.clear();
   battle.counterFiredThisTick.clear();
+  battle.sealFiredThisTick.clear();
   advanceClock(battle);
   const first = firstTeam(battle.tick, battle.flip);
   const order = ordered(battle, first);

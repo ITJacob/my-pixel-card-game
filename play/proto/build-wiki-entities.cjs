@@ -76,6 +76,7 @@ const TRIGGER_LABEL = {
   on_kill: '击杀时',
   on_death: '阵亡时',
   on_skill_cast: '施法时',
+  on_sustain: '回血/套盾时',
   on_ally_attack: '队友攻击时',
   on_ally_damaged: '队友受击时',
 };
@@ -110,6 +111,7 @@ const HERO_SUMMARY = {
   h16A: '前排 2 格链式风暴斗士（暴君/雷暴归位）：天赋雷弧试探 2 格链弹 2 敌挂 6 拍迟缓；L2 风暴共振仅在邻格有队友时给身旁至多 3 名友方附魔「导雷」并减冷 3 拍；L3 高压击穿在目标有护盾或迟缓时链弹 3 敌（57 均摊，迟缓 +8）并挂 6 拍碎甲；L4 雷暴清算公开吟唱 2 拍，在敌方扎堆或自身带导雷时链弹至多 4 敌（60 均摊、每跳 +7）并全员退条 -12。',
   h12A: '前排工事重装（纯化阻挡地形墙与 2 拍直线贯杀）：天赋立壁封线打 14 伤并在目标身后空位筑起持续 12 拍的阻挡地形墙（敌我不分阻挡走位与位移，撞墙触发壁咚）；L2 固壁御阵仅在场上存在己方阻挡地形时为自身与最危队友挂「坚壁」（非反伤直伤 -25%）并拉条 +15、回能 +1；L3 压壁重撞击退 2 格将敌人推撞石墙触发重壁咚 +16 与 4 拍眩晕；L4 断壁贯杀仅在有墙且自身带坚壁时公开吟唱 2 拍沿 7 格同轴直线穿墙贯通 98 伤（眩晕 +14）并群体击退壁咚。',
   h06A: '前排 2 格律令禁制仲裁官（领养违约罚单）：天赋禁法通告挂 8 拍违约罚单（敌方施放技能或天赋即受 20 点无视护盾反噬并退条 -15）并自回能 +1；L2 缴械令状封锁敌方普攻 6 拍并退条 -12；L3 禁声法槌对带罚单/缴械或蓄力目标施加 6 拍沉默并抽能 -2；L4 终审裁决公开吟唱 2 拍轰出 46 点无视护盾重击（带罚单再 +14）并眩晕 4 拍。',
+  h06B: '后排 3 格反续航查封法官（启用备选区 §八 #3 与 on_sustain 自治状态「查封令」）：天赋签发查封令挂 10 拍查封令（每次获有效治疗或护盾受 18 点无视护盾反噬并能量 -1，每拍限 1 次）并自回能 +1；L2 冻结资产挂 8 拍重伤并退条 -14；L3 强拆清算剥离至多 2 项护盾或增益（查封 +10，每拆 +10）并抽能 -1；L4 全额罚没公开吟唱 1 拍环爆 84 均摊穿盾伤（查封 +14）、续挂查封令并重伤。',
   h19A: '后排长手催眠控场（观众席心理操控归位）：天赋心理催眠隔空零伤害将最远敌人判入 8 拍沉睡（打断吟唱，受直伤立刻惊醒并追加 +12 伤）并回能 +1；L2 潜意识织网仅在敌方有沉睡单位时为自身挂强击（+25%）、回能 +2 并缩短其余技能冷却 2 拍；L3 失声暗示在前排未眠未默时打 24 伤挂 6 拍沉默并抽能 -2；L4 梦魇惊醒仅在目标处于沉睡或沉默时无视射程越过前排轰出 32 穿盾重击（对沉睡再 +12）并眩晕 4 拍。',
   h01A: '前排爆裂护盾反炸承伤手（专注脆盾与震晕爆破）：天赋渡灯脆盾在自身无盾时打 14 伤并自套 18 点爆裂脆盾（被伤害击破时反震周围 1 格至多 3 敌 14 伤并推条 -10）；L2 渡口护持在队友近 4 拍受直伤时给最危队友套 24 点爆裂盾并拉条 +15、回能 +1；L3 催渡逼战仅在自身有盾时打 24 伤挂 6 拍嘲讽逼敌破盾并附 6 拍碎甲；L4 黄昏渡劫给血量比例最低至多 2 名友方套 36 点震晕爆裂厚盾（破盾反震 22 伤、眩晕 3 拍并退条 -12）与拉条 +20。',
   h01B: '后排 3 格双姿态剑誓输出（启用备选区 §八 #7，4 套归档机制全部收官）：天赋守誓·入静切入静谧姿态（受直伤 -25%）、自套 22 盾并净化 1 负面；L2 破誓·燃狂挂易伤并切入狂怒姿态（造伤/承伤 +35%，离静奖能 +2、量表 +20）；L3 黄昏双刃狂怒直线穿透均摊 66 伤拉条 / 静谧虚弱并护低血队友 22 盾；L4 暮光终裁公开吟唱 1 拍轰出 42 点无视护盾伤害（外加已损生命 20%），随后收刀切回静谧姿态并自套 24 盾。',
@@ -645,9 +647,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 137, `skills=${payload.skills.length} (expected 137)`);
-  assert(payload.meta.shopSkillCount === 106 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 106 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 26, 'mvpHeroes must be 26');
+  assert(payload.skills.length === 140, `skills=${payload.skills.length} (expected 140)`);
+  assert(payload.meta.shopSkillCount === 109 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 109 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 27, 'mvpHeroes must be 27');
   assert(payload.enemies.length === 31, `enemies=${payload.enemies.length} (expected 31)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -658,8 +660,8 @@ function runSelfChecks(payload, content) {
       assert(!sk.desc.includes(sk.id), `raw enemy skill id leaked in ${sk.id}`);
     }
   }
-  assert(payload.statuses.length === 11, 'statuses must be 11 active autonomous StatusDefs');
-  assert(payload.statuses.filter((s) => s.mvpImplemented).length === 11, '11 active MVP statuses expected');
+  assert(payload.statuses.length === 12, 'statuses must be 12 active autonomous StatusDefs');
+  assert(payload.statuses.filter((s) => s.mvpImplemented).length === 12, '12 active MVP statuses expected');
   assert(payload.ruleStatuses.length === 27, `ruleStatuses=${payload.ruleStatuses.length} (expected 27)`);
   assert(payload.zones.length === 5, `zones=${payload.zones.length} (expected 5)`);
   assert(payload.zones.filter((z) => z.implemented).length === 5, '5 implemented zones expected');
@@ -680,6 +682,7 @@ function runSelfChecks(payload, content) {
   const statusById = new Map(payload.statuses.map((s) => [s.id, s]));
   assert(statusById.has('st_breach'), 'st_breach missing');
   assert(statusById.get('st_morph')?.producedBy.includes('解枷化狼'), 'st_morph must be actively produced by 解枷化狼');
+  assert(statusById.get('st_seal_order')?.producedBy.includes('签发查封令'), 'st_seal_order must be actively produced by 签发查封令');
   for (const def of content.STATUS_LIST) {
     const row = statusById.get(def.id);
     assert(row && row.duration === def.duration && row.maxStacks === def.maxStacks
@@ -819,6 +822,12 @@ function runSelfChecks(payload, content) {
   assert(h12aL2 && h12aL2.inShop && h12aL2.price === 3 && h12aL2.chainLevel === 'L2' && h12aL2.playerDesc.includes('坚壁') && h12aL2.playerDesc.includes('阻挡地形'), 'sk_l2_12A guard + wall check in shop at 3 expected');
   assert(h12aL3 && h12aL3.inShop && h12aL3.price === 5 && h12aL3.chainLevel === 'L3' && h12aL3.playerDesc.includes('击退 2 格') && h12aL3.playerDesc.includes('眩晕'), 'sk_l3_12A push 2 wall slam stun in shop at 5 expected');
   assert(h12aL4 && h12aL4.inShop && h12aL4.price === 8 && h12aL4.chainLevel === 'L4' && h12aL4.playerDesc.includes('7 格直线上所有敌人') && h12aL4.playerDesc.includes('眩晕') && h12aL4.playerDesc.includes('吟唱 2 拍'), 'sk_l4_12A full-line wall slam castTime 2 in shop at 8 expected');
+  const h06bL2 = skillById.get('sk_l2_06B');
+  const h06bL3 = skillById.get('sk_l3_06B');
+  const h06bL4 = skillById.get('sk_l4_06B');
+  assert(h06bL2 && h06bL2.inShop && h06bL2.price === 3 && h06bL2.chainLevel === 'L2' && h06bL2.playerDesc.includes('重伤') && h06bL2.playerDesc.includes('量表 -14'), 'sk_l2_06B wound + gauge -14 in shop at 3 expected');
+  assert(h06bL3 && h06bL3.inShop && h06bL3.price === 5 && h06bL3.chainLevel === 'L3' && h06bL3.playerDesc.includes('剥离') && h06bL3.playerDesc.includes('查封令'), 'sk_l3_06B strip + seal_order bonus in shop at 5 expected');
+  assert(h06bL4 && h06bL4.inShop && h06bL4.price === 8 && h06bL4.chainLevel === 'L4' && h06bL4.playerDesc.includes('无视护盾') && h06bL4.playerDesc.includes('查封令') && h06bL4.playerDesc.includes('吟唱 1 拍'), 'sk_l4_06B castTime 1 ring pierceShield seal_order in shop at 8 expected');
   const h06aL2 = skillById.get('sk_l2_06A');
   const h06aL3 = skillById.get('sk_l3_06A');
   const h06aL4 = skillById.get('sk_l4_06A');

@@ -72,12 +72,12 @@ test('h12A full chain literals, describe text, guard/wall badges, visual profile
 
   assert.deepEqual(unitVisualProfile('h12A', 0, 0), { color: 0x5c6e78, shape: 'bastion' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 26);
-  assert.equal(CODEX_CATALOG.length, 137);
-  assert.equal(PLAYABLE_CATALOG.length, 106);
+  assert.equal(Object.keys(MVP_HEROES).length, 27);
+  assert.equal(CODEX_CATALOG.length, 140);
+  assert.equal(PLAYABLE_CATALOG.length, 109);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 78);
-  assert.equal(STATUS_LIST.length, 11);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 81);
+  assert.equal(STATUS_LIST.length, 12);
 
   const run = createRun(1212);
   run.roster.h12A = createHeroState('h12A', 1);
