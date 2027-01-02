@@ -1,6 +1,7 @@
 import {
-  ALL_SKILLS, ENEMY_SKILL_LIST, MVP_HEROES, STATUS_LIST,
+  ENEMY_SKILL_LIST, MVP_HEROES, STATUS_LIST,
 } from '../sim/content/index.js';
+import { PLAYABLE_CATALOG } from '../run/catalog.js';
 import { BUFF_SET, DEBUFF_SET } from '../sim/targeting.js';
 import type {
   Effect, Predicate, SkillDef, StatusDef, ZoneKind,
@@ -616,7 +617,8 @@ function buildUsageIndex(): {
       }
     }
   }
-  for (const sk of ALL_SKILLS) {
+  for (const entry of PLAYABLE_CATALOG) {
+    const sk = entry.skill;
     if (!seenSkillIds.has(sk.id)) {
       seenSkillIds.add(sk.id);
       allScanSkills.push(sk);

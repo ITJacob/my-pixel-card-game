@@ -98,7 +98,7 @@
     head.appendChild(el('h3', 'codex-card__title', s.name));
     var meta = el('div', 'codex-card__meta');
     meta.appendChild(el('span', 'codex-chip', s.chainTag || s.chainLevel));
-    meta.appendChild(s.inShop ? iconStat('gold', s.price, '标价') : el('span', 'codex-chip', '商店外'));
+    meta.appendChild(iconStat('gold', s.price, '标价'));
     head.appendChild(meta);
     art.appendChild(head);
 
@@ -125,7 +125,7 @@
     art.appendChild(nums);
 
     var fx = el('div', 'codex-card__fx');
-    fx.appendChild(el('span', 'codex-chip', s.faction));
+    fx.appendChild(el('span', 'codex-chip', s.ownerHeroName ? s.ownerHeroName : s.faction));
     if (s.prereqName) fx.appendChild(el('span', 'codex-chip', '前置：' + s.prereqName));
     art.appendChild(fx);
     return art;
@@ -139,6 +139,9 @@
     head.appendChild(el('h3', 'codex-card__title', h.name));
     var meta = el('div', 'codex-card__meta');
     meta.appendChild(el('span', 'codex-chip codex-chip--accent', h.faction));
+    if (h.familyId || h.familyName) {
+      meta.appendChild(el('span', 'codex-chip codex-chip--family', (h.familyId ? h.familyId + ' · ' : '') + (h.familyName || '')));
+    }
     head.appendChild(meta);
     art.appendChild(head);
 
@@ -260,26 +263,39 @@
     list.id = 'codex-skills-list';
     host.appendChild(list);
 
-    var shopCount = DATA.skills.filter(function (s) { return s.inShop; }).length;
-    var isolatedCount = DATA.skills.length - shopCount;
-    var mvpChainCount = DATA.skills.filter(function (s) { return s.isMvpChain; }).length;
+    var exclCount = DATA.skills.filter(function (s) { return s.scope === 'exclusive' || s.isMvpChain; }).length;
+    var factionCount = DATA.skills.filter(function (s) { return s.scope === 'faction'; }).length;
+    var genericCount = DATA.skills.filter(function (s) { return s.scope === 'generic'; }).length;
     var scope = 'all';
+    var level = '';
     var q = '';
 
     var scopeRow = el('div', 'wiki-pill-row');
     scopeRow.setAttribute('role', 'group');
-    scopeRow.setAttribute('aria-label', '上架范围筛选');
+    scopeRow.setAttribute('aria-label', '技能归属筛选');
     var scopeItems = [
       ['all', '全部 ' + DATA.skills.length],
-      ['shop', '在售 ' + shopCount],
-      ['isolated', '商店外 ' + isolatedCount],
-      ['mvp', 'MVP 链 ' + mvpChainCount],
+      ['exclusive', '英雄专属 ' + exclCount],
+      ['faction', '派系共用 ' + factionCount],
+      ['generic', '通用 ' + genericCount],
     ];
+    var levelRow = el('div', 'wiki-pill-row');
+    levelRow.setAttribute('role', 'group');
+    levelRow.setAttribute('aria-label', '技能层级筛选');
+    var levelItems = [['', '全部层级'], ['L1', 'L1'], ['L2', 'L2'], ['L3', 'L3'], ['L4', 'L4']];
     function syncPills() {
       scopeRow.textContent = '';
       scopeItems.forEach(function (pair) {
         scopeRow.appendChild(pillButton(pair[1], scope === pair[0], function () {
           scope = pair[0];
+          syncPills();
+          apply();
+        }));
+      });
+      levelRow.textContent = '';
+      levelItems.forEach(function (pair) {
+        levelRow.appendChild(pillButton(pair[1], level === pair[0], function () {
+          level = pair[0];
           syncPills();
           apply();
         }));
@@ -291,9 +307,9 @@
     search.type = 'search';
     search.id = 'codex-skills-search';
     search.className = 'wiki-search-input';
-    search.placeholder = '搜卡名 / 效果';
+    search.placeholder = '搜卡名 / 英雄 / 派系 / 效果';
     search.setAttribute('aria-label', '筛选技能');
-    if (controls) controls.append(scopeRow, search);
+    if (controls) controls.append(scopeRow, levelRow, search);
 
     var shown = 0;
     var filtered = DATA.skills.slice();
@@ -303,18 +319,18 @@
       var slice = filtered.slice(shown, shown + BATCH);
       slice.forEach(function (s) { list.appendChild(skillCard(s)); });
       shown += slice.length;
-      if (status) status.textContent = shown + ' / ' + filtered.length + ' 张';
+      if (status) status.textContent = shown + ' / ' + filtered.length + ' 张在售技能';
       if (more) more.hidden = shown >= filtered.length;
     }
 
     function apply() {
       var needle = q.trim().toLowerCase();
       filtered = DATA.skills.filter(function (s) {
-        if (scope === 'shop' && !s.inShop) return false;
-        if (scope === 'isolated' && s.inShop) return false;
-        if (scope === 'mvp' && !s.isMvpChain) return false;
+        var skScope = s.scope || (s.isMvpChain ? 'exclusive' : 'generic');
+        if (scope !== 'all' && skScope !== scope) return false;
+        if (level && s.chainLevel !== level) return false;
         if (!needle) return true;
-        return (s.name + ' ' + s.faction + ' ' + (s.playerDesc || '') + ' ' + s.effects.join(' ')).toLowerCase().indexOf(needle) !== -1;
+        return [s.name, s.faction, s.ownerHeroName || '', s.familyId || '', s.familyName || '', s.playerDesc || '', (s.effects || []).join(' ')].join(' ').toLowerCase().indexOf(needle) !== -1;
       });
       render(true);
     }
@@ -392,9 +408,212 @@
   function initMvpHeroes() {
     var host = document.getElementById('codex-mvp-heroes');
     if (!host || !DATA.mvpHeroes) return;
-    var grid = el('div', 'mvp-hero-grid');
-    DATA.mvpHeroes.forEach(function (h) { grid.appendChild(mvpHeroCard(h)); });
-    host.appendChild(grid);
+    var controls = document.getElementById('codex-mvp-heroes-controls');
+    var status = document.getElementById('codex-mvp-heroes-status');
+
+    var heroFactions = DATA.heroFactions || [];
+    var heroFamilies = DATA.heroFamilies || [];
+    var factionThesisById = {};
+    heroFactions.forEach(function (f) { factionThesisById[f.id] = f.thesis; });
+
+    var groupBy = 'faction';
+    var selectedFaction = '';
+    var selectedFamily = '';
+    var q = '';
+
+    var modeRow = el('div', 'wiki-pill-row');
+    modeRow.setAttribute('role', 'group');
+    modeRow.setAttribute('aria-label', '英雄分组方式');
+    var modeItems = [['faction', '按派系分组'], ['family', '按家族分组'], ['flat', '平铺列表']];
+
+    var factionRow = el('div', 'wiki-pill-row wiki-pill-row--scroll');
+    factionRow.setAttribute('role', 'group');
+    factionRow.setAttribute('aria-label', '按派系筛选');
+
+    var familyRow = el('div', 'wiki-pill-row wiki-pill-row--scroll');
+    familyRow.setAttribute('role', 'group');
+    familyRow.setAttribute('aria-label', '按家族筛选');
+
+    var search = el('input');
+    search.type = 'search';
+    search.id = 'codex-mvp-heroes-search';
+    search.className = 'wiki-search-input';
+    search.placeholder = '搜英雄 / 派系 / 家族 / 技能';
+    search.setAttribute('aria-label', '筛选英雄');
+
+    var factionCounts = {};
+    DATA.mvpHeroes.forEach(function (h) {
+      factionCounts[h.faction] = (factionCounts[h.faction] || 0) + 1;
+    });
+
+    function visibleFamilies() {
+      if (!selectedFaction) return heroFamilies;
+      return heroFamilies.filter(function (fam) { return fam.faction === selectedFaction; });
+    }
+
+    function syncControls() {
+      modeRow.textContent = '';
+      modeItems.forEach(function (pair) {
+        modeRow.appendChild(pillButton(pair[1], groupBy === pair[0], function () {
+          groupBy = pair[0];
+          syncControls();
+          apply();
+        }));
+      });
+
+      factionRow.textContent = '';
+      factionRow.appendChild(pillButton('全部 ' + DATA.mvpHeroes.length, selectedFaction === '', function () {
+        selectedFaction = '';
+        selectedFamily = '';
+        syncControls();
+        apply();
+      }));
+      heroFactions.forEach(function (f) {
+        var cnt = factionCounts[f.id] || 0;
+        var btn = pillButton(f.id + ' ' + cnt, selectedFaction === f.id, function () {
+          selectedFaction = f.id;
+          if (selectedFamily && !visibleFamilies().some(function (fam) { return fam.code === selectedFamily; })) {
+            selectedFamily = '';
+          }
+          syncControls();
+          apply();
+        });
+        btn.title = f.id + ' · ' + f.thesis;
+        factionRow.appendChild(btn);
+      });
+
+      var famCounts = {};
+      DATA.mvpHeroes.forEach(function (h) {
+        if (selectedFaction && h.faction !== selectedFaction) return;
+        famCounts[h.familyCode] = (famCounts[h.familyCode] || 0) + 1;
+      });
+      familyRow.textContent = '';
+      familyRow.appendChild(pillButton('全部家族', selectedFamily === '', function () {
+        selectedFamily = '';
+        syncControls();
+        apply();
+      }));
+      visibleFamilies().forEach(function (fam) {
+        var cnt = famCounts[fam.code] || 0;
+        var btn = pillButton(fam.name + ' ' + cnt, selectedFamily === fam.code, function () {
+          selectedFamily = fam.code;
+          syncControls();
+          apply();
+        });
+        btn.title = fam.label + '（' + fam.faction + '）';
+        familyRow.appendChild(btn);
+      });
+    }
+
+    if (controls) controls.append(modeRow, factionRow, familyRow, search);
+    syncControls();
+
+    function apply() {
+      var needle = q.trim().toLowerCase();
+      var rows = DATA.mvpHeroes.filter(function (h) {
+        if (selectedFaction && h.faction !== selectedFaction) return false;
+        if (selectedFamily && h.familyCode !== selectedFamily) return false;
+        if (!needle) return true;
+        var skillsText = [h.talent.name, h.talent.desc].concat((h.chain || []).map(function (sk) { return sk.name + ' ' + sk.desc; })).join(' ');
+        return [h.name, h.id, h.faction, h.factionThesis || '', h.familyId || '', h.familyName || '', h.summary || '', skillsText].join(' ').toLowerCase().indexOf(needle) !== -1;
+      });
+
+      host.textContent = '';
+      var factionSet = {};
+      var familySet = {};
+      rows.forEach(function (h) {
+        factionSet[h.faction] = true;
+        familySet[h.familyCode || h.familyName] = true;
+      });
+      if (status) {
+        status.textContent = '共 ' + rows.length + ' 名英雄 · ' + Object.keys(factionSet).length + ' 个派系 · ' + Object.keys(familySet).length + ' 个家族';
+      }
+
+      if (!rows.length) {
+        host.appendChild(el('p', 'codex-status', '没有匹配的英雄，换个关键词或分类试试。'));
+        return;
+      }
+
+      if (groupBy === 'flat') {
+        var grid = el('div', 'mvp-hero-grid');
+        rows.forEach(function (h) { grid.appendChild(mvpHeroCard(h)); });
+        host.appendChild(grid);
+        return;
+      }
+
+      if (groupBy === 'family') {
+        var byFam = [];
+        var famIndex = {};
+        rows.forEach(function (h) {
+          var key = h.familyCode || h.familyName || '99';
+          if (famIndex[key] == null) {
+            famIndex[key] = byFam.length;
+            byFam.push({ key: key, title: (h.familyId ? h.familyId + ' · ' : '') + (h.familyName || '未归类'), faction: h.faction, heroes: [] });
+          }
+          byFam[famIndex[key]].heroes.push(h);
+        });
+        byFam.forEach(function (grp) {
+          var sec = el('section', 'codex-group');
+          var head = el('div', 'codex-group__head');
+          head.appendChild(el('h3', null, grp.title));
+          var meta = el('div', 'codex-group__meta');
+          meta.appendChild(el('span', 'codex-chip codex-chip--accent', grp.faction));
+          meta.appendChild(el('span', 'codex-chip', grp.heroes.length + ' 名'));
+          head.appendChild(meta);
+          sec.appendChild(head);
+          var grid = el('div', 'mvp-hero-grid');
+          grp.heroes.forEach(function (h) { grid.appendChild(mvpHeroCard(h)); });
+          sec.appendChild(grid);
+          host.appendChild(sec);
+        });
+        return;
+      }
+
+      var byFaction = [];
+      var facIndex = {};
+      rows.forEach(function (h) {
+        var key = h.faction;
+        if (facIndex[key] == null) {
+          facIndex[key] = byFaction.length;
+          byFaction.push({ faction: key, thesis: h.factionThesis || factionThesisById[key] || '', count: 0, families: [], famIndex: {} });
+        }
+        var fg = byFaction[facIndex[key]];
+        fg.count += 1;
+        var fkey = h.familyCode || h.familyName || '99';
+        if (fg.famIndex[fkey] == null) {
+          fg.famIndex[fkey] = fg.families.length;
+          fg.families.push({ key: fkey, title: (h.familyId ? h.familyId + ' · ' : '') + (h.familyName || '未归类'), heroes: [] });
+        }
+        fg.families[fg.famIndex[fkey]].heroes.push(h);
+      });
+      byFaction.forEach(function (fg) {
+        var sec = el('section', 'codex-group');
+        var head = el('div', 'codex-group__head');
+        head.appendChild(el('h3', null, fg.faction + (fg.thesis ? ' · ' + fg.thesis : '')));
+        var meta = el('div', 'codex-group__meta');
+        meta.appendChild(el('span', 'codex-chip', fg.families.length + ' 家族 · ' + fg.count + ' 名'));
+        head.appendChild(meta);
+        sec.appendChild(head);
+        fg.families.forEach(function (fam) {
+          var sub = el('div', 'codex-subgroup');
+          sub.appendChild(el('h4', 'codex-subgroup__head', fam.title + '（' + fam.heroes.length + '）'));
+          var grid = el('div', 'mvp-hero-grid');
+          fam.heroes.forEach(function (h) { grid.appendChild(mvpHeroCard(h)); });
+          sub.appendChild(grid);
+          sec.appendChild(sub);
+        });
+        host.appendChild(sec);
+      });
+    }
+
+    search.addEventListener('input', function () { q = search.value || ''; apply(); });
+    apply();
+
+    var hash = (location.hash || '').replace(/^#mvp-hero-/, '');
+    if (hash && hash !== location.hash) {
+      var target = document.getElementById('mvp-hero-' + hash);
+      if (target) setTimeout(function () { target.scrollIntoView({ block: 'start' }); }, 0);
+    }
   }
 
   function ruleStatusCard(s) {

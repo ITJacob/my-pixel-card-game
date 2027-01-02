@@ -651,10 +651,24 @@ h1, h2, h3, p { margin-top: 0; }
 .codex-tab { padding: .3rem .58rem; font-size: .82rem; font-weight: 600; }
 .codex-tab.active { background: #c6dbcc; }
 .codex-filters { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; flex: 1 1 auto; justify-content: flex-end; min-width: 0; }
-.codex-level-group, .codex-tier-group, .codex-status-group { display: inline-flex; gap: .22rem; flex-wrap: nowrap; flex: 0 0 auto; }
+.codex-level-group, .codex-tier-group, .codex-status-group, .codex-skill-scope-group { display: inline-flex; gap: .22rem; flex-wrap: nowrap; flex: 0 0 auto; }
 .codex-status-group { flex-wrap: wrap; max-width: 100%; }
-.codex-level-group[hidden], .codex-tier-group[hidden], .codex-status-group[hidden] { display: none !important; }
-.codex-level-btn, .codex-tier-btn, .codex-status-btn {
+.codex-hero-group {
+  display: flex;
+  flex-direction: column;
+  gap: .28rem;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.codex-hero-mode-row, .codex-faction-row, .codex-family-row {
+  display: flex;
+  gap: .22rem;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 100%;
+}
+.codex-hero-group[hidden], .codex-skill-scope-group[hidden], .codex-level-group[hidden], .codex-tier-group[hidden], .codex-status-group[hidden] { display: none !important; }
+.codex-level-btn, .codex-tier-btn, .codex-status-btn, .codex-skill-scope-btn, .codex-hero-mode-btn, .codex-faction-btn, .codex-family-btn {
   padding: .24rem .46rem;
   font-size: .76rem;
   border: 2px solid #282720;
@@ -664,7 +678,22 @@ h1, h2, h3, p { margin-top: 0; }
   white-space: nowrap;
   flex: 0 0 auto;
 }
-.codex-level-btn.active, .codex-tier-btn.active, .codex-status-btn.active { background: #c6dbcc; font-weight: 700; }
+.codex-level-btn.active, .codex-tier-btn.active, .codex-status-btn.active, .codex-skill-scope-btn.active, .codex-hero-mode-btn.active, .codex-faction-btn.active, .codex-family-btn.active { background: #c6dbcc; font-weight: 700; }
+.codex-family-btn { font-size: .72rem; padding: .2rem .42rem; }
+.family-pill { background: #eef0f6; border-color: #6b7280; color: #374151; }
+.codex-group-header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: .45rem;
+  padding: .22rem .5rem;
+  border-left: 4px solid #282720;
+  background: #ece3cf;
+  border-radius: 3px;
+  font-size: .8rem;
+  color: #282720;
+}
+.codex-group-sub { font-size: .72rem; color: #615b4f; }
 .codex-search { flex: 0 1 14rem; min-width: 7rem; width: 100%; font-size: .78rem; padding: .28rem .5rem; }
 
 .codex-results { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
@@ -1977,6 +2006,7 @@ h1, h2, h3, p { margin-top: 0; }
   .sub-topbar-left { gap: .4rem; }
   .sub-nav button, .wiki-link.sub-nav-wiki { font-size: .74rem; padding: .28rem .4rem; }
   .codex-tab { font-size: .76rem; padding: .28rem .42rem; }
+  .codex-faction-row, .codex-family-row { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
   .codex-search { min-width: 6rem; font-size: .72rem; }
   .record-meta { display: none; }
   .record-line1 { font-size: .78rem; }

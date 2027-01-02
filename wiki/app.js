@@ -48,7 +48,7 @@ const SEARCH_INDEX = [
   { title: "可见集与意图预告", page: "mechanics", anchor: "#visible", keywords: ["Visible", "可见集", "意图预告", "移动目标格", "战报归因", "INV-08"] },
 
   /* ---- heroes ---- */
-  { title: "首版去壳 MVP 英雄（6 名）", page: "heroes", anchor: "#mvp-heroes", keywords: ["MVP", "去壳", "派系贰", "派系柒", "派系玖", "真机制", "基因链"] },
+  { title: "MVP 英雄名册（按派系与家族分类）", page: "heroes", anchor: "#mvp-heroes", keywords: ["MVP", "派系", "家族", "分类", "专属链"] },
   { title: "英雄名册：开局 1 人、上场 1..4 人", page: "heroes", anchor: "#main", keywords: ["英雄图鉴", "基准实测", "开局 1 人", "1..4 人", "上限 4"] },
   { title: "先说口径", page: "heroes", anchor: "#baseline", keywords: ["基准实测", "字段读法", "play/src/sim/content", "legacy.ts"] },
   { title: "英雄·壹至肆汇总数值表", page: "heroes", anchor: "#hero-cards", keywords: ["英雄一", "英雄二", "英雄三", "英雄四", "HP", "atk", "rate", "射程", "数值表", "出处"] },
@@ -154,7 +154,7 @@ const SEARCH_INDEX = [
       ALL_INDEX.push({ title: s.name, page: 'skills', anchor: '#skill-' + s.id, keywords: [s.faction, s.family, s.policy, s.playerDesc || ''].concat(s.effects || []) });
     });
     (E.mvpHeroes || []).forEach(function (h) {
-      ALL_INDEX.push({ title: h.name, page: 'heroes', anchor: '#mvp-hero-' + h.id, keywords: [h.faction, h.line, h.summary, h.talent.name] });
+      ALL_INDEX.push({ title: h.name, page: 'heroes', anchor: '#mvp-hero-' + h.id, keywords: [h.faction, h.familyId || '', h.familyName || '', h.line, h.summary, h.talent.name] });
     });
     (E.enemies || []).forEach(function (e) {
       var skillNames = (e.skills || []).map(function (sk) { return sk.name; });

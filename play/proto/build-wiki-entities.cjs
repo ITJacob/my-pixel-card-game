@@ -40,13 +40,14 @@ function loadRuntimeSources() {
     const mvpRaw = require(path.join(PLAY_ROOT, 'src/sim/content/mvp.ts'));
     const labels = require(path.join(PLAY_ROOT, 'src/view/labels.ts'));
     const codexMeta = require(path.join(PLAY_ROOT, 'src/view/codex-meta.ts'));
+    const heroTaxonomyMod = require(path.join(PLAY_ROOT, 'src/view/hero-taxonomy.ts'));
     const policy = require(path.join(PLAY_ROOT, 'src/sim/policy.ts'));
     const describe = require(path.join(PLAY_ROOT, 'src/sim/describe.ts'));
     const statuses = require(path.join(PLAY_ROOT, 'src/sim/statuses.ts'));
     const targeting = require(path.join(PLAY_ROOT, 'src/sim/targeting.ts'));
     const runCatalog = require(path.join(PLAY_ROOT, 'src/run/catalog.ts'));
     const runConfig = require(path.join(PLAY_ROOT, 'src/run/config.ts'));
-    return { content, mvpRaw, labels, codexMeta, policy, describe, statuses, targeting, runCatalog, runConfig };
+    return { content, mvpRaw, labels, codexMeta, heroTaxonomyMod, policy, describe, statuses, targeting, runCatalog, runConfig };
   } finally {
     if (oldTsLoader) require.extensions['.ts'] = oldTsLoader;
     else delete require.extensions['.ts'];
@@ -426,28 +427,35 @@ function skillFactionFamily(skill, chainLevel, mvpOwnerBySkillId) {
 
 function buildEntitiesPayload() {
   const src = loadRuntimeSources();
-  const { content, mvpRaw, labels, codexMeta, policy, describe, statuses: statusRuntime, runCatalog, runConfig } = src;
+  const { content, mvpRaw, labels, codexMeta, heroTaxonomyMod, policy, describe, statuses: statusRuntime, runCatalog, runConfig } = src;
   const { buildSkillCopy, compactEffect } = createBuilderHelpers(src);
   const { factions, families } = parseDoc08();
 
-  const playableIds = new Set(runCatalog.PLAYABLE_CATALOG.map((entry) => entry.skill.id));
   const mvpChainIds = new Set(Object.values(content.MVP_HEROES).flatMap((hero) => (hero.chain ?? []).map((skill) => skill.id)));
   const mvpOwnerBySkillId = new Map();
   for (const hero of Object.values(content.MVP_HEROES)) {
     for (const skill of hero.chain ?? []) mvpOwnerBySkillId.set(skill.id, hero);
   }
 
-  const skills = runCatalog.CODEX_CATALOG.map((entry) => {
+  const skills = runCatalog.PLAYABLE_CATALOG.map((entry) => {
     const s = entry.skill;
     const copy = buildSkillCopy(s);
     const band = s.band !== undefined ? s.band : policy.policyBand(s.defaultPolicy);
+    const owner = mvpOwnerBySkillId.get(s.id);
+    const ownerTax = owner ? heroTaxonomyMod.heroTaxonomy(owner.id, owner.faction) : null;
+    const scope = owner ? 'exclusive' : (s.faction ? 'faction' : 'generic');
     const { faction, family } = skillFactionFamily(s, entry.chainLevel, mvpOwnerBySkillId);
-    const inShop = playableIds.has(s.id);
+    const price = entry.rarity ? runConfig.PRICES[entry.rarity] : runConfig.UNRATED_CHAIN_PRICES[entry.chainLevel];
     return {
       id: s.id,
       name: s.name ?? s.displayName ?? '未命名技能',
       faction,
       family,
+      scope,
+      ownerHeroId: owner ? owner.id : null,
+      ownerHeroName: owner ? owner.name : null,
+      familyId: ownerTax ? ownerTax.familyId : null,
+      familyName: ownerTax ? ownerTax.familyName : null,
       chainLevel: entry.chainLevel,
       chainTag: `链层 ${entry.chainLevel}`,
       effects: s.effects.map((effect) => EFFECT_CN[effect.type] || '效果'),
@@ -462,11 +470,9 @@ function buildEntitiesPayload() {
       describe: s.describe || describe.describeSkill(s),
       rarity: entry.rarity,
       rarityLabel: entry.rarity || '未定档',
-      inShop,
-      price: inShop ? (entry.rarity ? runConfig.PRICES[entry.rarity] : runConfig.UNRATED_CHAIN_PRICES[entry.chainLevel]) : null,
-      priceLabel: inShop
-        ? (entry.rarity ? `${entry.rarity} · ${runConfig.PRICES[entry.rarity]} 金` : `未定档 · ${runConfig.UNRATED_CHAIN_PRICES[entry.chainLevel]} 金`)
-        : '商店外',
+      inShop: true,
+      price,
+      priceLabel: entry.rarity ? `${entry.rarity} · ${price} 金` : `${entry.chainLevel} · ${price} 金`,
       isMvpChain: mvpChainIds.has(s.id),
       pending: entry.rarity === null,
       dmg: s.dmg ?? s.effects.find((effect) => effect.type === 'damage')?.dmg ?? 0,
@@ -479,9 +485,9 @@ function buildEntitiesPayload() {
   });
 
   const producerPool = [
-    ...content.ALL_SKILLS,
-    content.COUNTER_BREACH_HERO.talent,
-    ...(content.COUNTER_BREACH_HERO.chain ?? []),
+    ...Object.values(content.MVP_HEROES).map((hero) => hero.talent),
+    ...runCatalog.PLAYABLE_CATALOG.map((entry) => entry.skill),
+    ...(content.ENEMY_SKILL_LIST || []),
   ];
   const mvpStatusIds = new Set(Object.keys(mvpRaw.MVP_STATUS_DATA));
 
@@ -527,34 +533,42 @@ function buildEntitiesPayload() {
     };
   });
 
-  const mvpHeroes = Object.values(content.MVP_HEROES).map((hero) => ({
-    id: hero.id,
-    name: hero.name,
-    faction: hero.faction,
-    line: hero.line === 0 ? '前排' : '后排',
-    hp: hero.hp,
-    atk: hero.atk,
-    rate: hero.rate,
-    range: hero.range,
-    summary: HERO_SUMMARY[hero.id] || '',
-    talent: {
-      name: hero.talent.name,
-      bandTag: `${describe.BAND_NAMES[hero.talent.band]}档`,
-      desc: buildSkillCopy(hero.talent).playerDesc,
-      cd: hero.talent.cd,
-      cost: hero.talent.cost,
-      castTime: hero.talent.castTime ?? 0,
-    },
-    chain: (hero.chain ?? []).map((sk) => ({
-      level: sk.chainLevel,
-      name: sk.name,
-      bandTag: `${describe.BAND_NAMES[sk.band]}档`,
-      desc: buildSkillCopy(sk).playerDesc,
-      cd: sk.cd,
-      cost: sk.cost,
-      castTime: sk.castTime ?? 0,
-    })),
-  }));
+  const mvpHeroes = heroTaxonomyMod.sortHeroesByTaxonomy(Object.values(content.MVP_HEROES)).map((hero) => {
+    const tax = heroTaxonomyMod.heroTaxonomy(hero.id, hero.faction);
+    return {
+      id: hero.id,
+      name: hero.name,
+      faction: tax.faction,
+      factionIndex: tax.factionIndex,
+      factionThesis: tax.factionThesis,
+      familyCode: tax.familyCode,
+      familyId: tax.familyId,
+      familyName: tax.familyName,
+      line: hero.line === 0 ? '前排' : '后排',
+      hp: hero.hp,
+      atk: hero.atk,
+      rate: hero.rate,
+      range: hero.range,
+      summary: HERO_SUMMARY[hero.id] || '',
+      talent: {
+        name: hero.talent.name,
+        bandTag: `${describe.BAND_NAMES[hero.talent.band]}档`,
+        desc: buildSkillCopy(hero.talent).playerDesc,
+        cd: hero.talent.cd,
+        cost: hero.talent.cost,
+        castTime: hero.talent.castTime ?? 0,
+      },
+      chain: (hero.chain ?? []).map((sk) => ({
+        level: sk.chainLevel,
+        name: sk.name,
+        bandTag: `${describe.BAND_NAMES[sk.band]}档`,
+        desc: buildSkillCopy(sk).playerDesc,
+        cd: sk.cd,
+        cost: sk.cost,
+        castTime: sk.castTime ?? 0,
+      })),
+    };
+  });
 
   const baselineSkills = [
     ...Object.values(content.BASE_TALENTS),
@@ -661,6 +675,8 @@ function buildEntitiesPayload() {
     zones,
     factions,
     families,
+    heroFactions: heroTaxonomyMod.HERO_FACTIONS,
+    heroFamilies: heroTaxonomyMod.HERO_FAMILIES,
   };
 
   runSelfChecks(payload, content);
@@ -669,9 +685,13 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 161, `skills=${payload.skills.length} (expected 161)`);
-  assert(payload.meta.shopSkillCount === 130 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 130 in shop + 31 outside shop');
+  assert(payload.skills.length === 130, `skills=${payload.skills.length} (expected 130)`);
+  assert(payload.meta.shopSkillCount === 130 && payload.meta.isolatedSkillCount === 0, 'wiki skills must be 130 in shop + 0 outside shop');
+  assert(payload.skills.every((s) => s.inShop), 'all wiki skills must be in shop');
   assert(payload.mvpHeroes.length === 34, 'mvpHeroes must be 34');
+  for (const h of payload.mvpHeroes) {
+    assert(h.familyCode && h.familyId && h.familyName && Number.isInteger(h.factionIndex), `missing taxonomy on hero ${h.id}`);
+  }
   assert(payload.enemies.length === 31, `enemies=${payload.enemies.length} (expected 31)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -712,7 +732,10 @@ function runSelfChecks(payload, content) {
   }
 
   const skillById = new Map(payload.skills.map((s) => [s.id, s]));
-  for (const id of ['sk_f08_pasture', 'sk_l2_t1_vanguard']) {
+  for (const archivedId of ['sk_f08_pasture', 'sk_f01_ledger', 'sk_f04_pawn', 'sk_l2_t1_vanguard']) {
+    assert(!skillById.has(archivedId), `archived/non-shop skill ${archivedId} must be excluded from Wiki`);
+  }
+  for (const id of ['sk_l1_charge', 'sk_l4_13B']) {
     const s = skillById.get(id);
     assert(s && s.band === 0 && s.bandTag.includes('反制'), `${id} bandTag must be 反制`);
   }
@@ -742,12 +765,6 @@ function runSelfChecks(payload, content) {
     assert(count === 2, `${fName} must have 2 shared faction skills in shop, got ${count}`);
   }
 
-  for (const id of ['sk_f01_ledger']) {
-    const s = skillById.get(id);
-    assert(s && s.playerDesc.includes('5 点伤害') && !s.playerDesc.includes('各造成 10'), `${id} discount value mismatch`);
-  }
-  const pawn = skillById.get('sk_f04_pawn');
-  assert(pawn && !pawn.playerDesc.includes('到期') && pawn.playerDesc.includes('量表 -6'), 'sk_f04_pawn timing/gauge mismatch');
   const h05aL2 = skillById.get('sk_l2_05A');
   const h05aL3 = skillById.get('sk_l3_05A');
   const h05aL4 = skillById.get('sk_l4_05A');

@@ -627,3 +627,20 @@ figcaption{margin-top:var(--sp-2);font-size:14px;line-height:1.6;color:var(--ink
 .codex-chip--zone-reserved { background:#e6dfd2; border-color:#8d8575; color:#5b5447; }
 .codex-card--reserved { border-style:dashed; background:#f7f1e6; }
 #codex-rule-statuses-controls { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin:var(--sp-3) 0; }
+.codex-controls--stack { flex-direction:column; align-items:stretch; gap:var(--sp-2); }
+.wiki-pill-row--scroll { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; }
+.codex-chip--family { background:#eef0f6; border-color:#6b7280; color:#374151; }
+.codex-group { margin:var(--sp-5) 0; }
+.codex-group__head {
+  display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:var(--sp-2);
+  padding:8px var(--sp-3); margin-bottom:var(--sp-3);
+  border-left:4px solid var(--accent); border-bottom:1px solid var(--rule);
+  background:var(--paper-2); border-radius:3px;
+}
+.codex-group__head h3 { margin:0; font-size:18px; color:var(--ink); }
+.codex-group__meta { display:flex; flex-wrap:wrap; gap:var(--sp-1); align-items:center; }
+.codex-subgroup { margin:var(--sp-3) 0; }
+.codex-subgroup__head {
+  margin:0 0 var(--sp-2); font-size:14px; font-weight:700; color:var(--ink-2);
+  padding-left:var(--sp-2); border-left:2px solid var(--line-soft);
+}
