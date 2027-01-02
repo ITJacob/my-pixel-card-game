@@ -42,6 +42,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   brittle: '碎甲',
   taunt: '嘲讽',
   charm: '魅惑',
+  exile: '放逐',
   wound: '重伤',
   debt_bank: '期票记账',
   fatal_link: '连坐',
@@ -118,6 +119,7 @@ const CATEGORY_HINTS: Record<string, string> = {
   sleep: '沉睡：打断吟唱，禁移禁攻，受非反伤非持续直接伤害立即惊醒并额外 +12 点伤害（毒伤与反伤不惊醒）',
   taunt: '嘲讽：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻',
   charm: '魅惑：打断吟唱，强制普攻最近友方（孤立时反噬 50% 攻击，不回能不重置天赋冷却）',
+  exile: '放逐（不可净化/驱散）：打断吟唱，脱离战场禁移禁攻停表、不可选中且免疫伤害',
   wound: '重伤：持有期间受到的所有回血效果治疗量减半',
   debt_bank: '期票记账：记录期间承受的敌方直接伤害（默认封顶 160 点），到期按比例无视护盾清算，被净化则直接作废',
   fatal_link: '连坐：受直接伤害时，其余每名存活且带「连坐」的队友额外受到 35% 衍生传导伤害（可被净化、免控护膜可挡）',
@@ -439,6 +441,7 @@ function effectScopeSuffix(effect: Effect): string {
   if (effect.onLowestAlly) return '（作用于己方血量最低者）';
   if (effect.onOwnSummons) return '（作用于自身全部存活召唤物）';
   if (effect.onLowestOtherAlly) return '（作用于血量比例最低的其他队友）';
+  if (effect.onSymmetricEnemy) return '（作用于棋盘对称位最近的敌方英雄）';
   if (effect.target || effect.shape) return `（命中改为${targetText(effect.target, effect.shape)}）`;
   return '';
 }
@@ -493,6 +496,8 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
             ? '（打断吟唱，强制锁目标且只用普攻）'
             : effect.category === 'charm'
               ? '（打断吟唱，强制普攻最近友方；孤立时反噬 50% 攻击）'
+            : effect.category === 'exile'
+              ? '（不可净化/驱散，脱离战场禁移禁攻停表、不可选中且免疫伤害）'
             : effect.category === 'wound'
               ? '（治疗量减半）'
               : effect.category === 'cover'

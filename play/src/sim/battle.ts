@@ -209,7 +209,7 @@ function moveAll(battle: Battle, first: Team): void {
   for (const unit of battle.units) {
     unit.moveDest = null;
     if (!unit.alive) continue;
-    if (unit.statuses.some((st) => st.remain > 0 && (st.category === 'snare' || st.category === 'stun' || st.category === 'sleep'))) continue;
+    if (unit.statuses.some((st) => st.remain > 0 && (st.category === 'snare' || st.category === 'stun' || st.category === 'sleep' || st.category === 'exile'))) continue;
     const target = unitById(battle, unit.targetId);
     if (!target) continue;
     const dest = pickDest(battle, unit, target, occupied);
@@ -292,7 +292,7 @@ function advanceUnits(battle: Battle, order: Unit[]): void {
     const categories = new Set(unit.statuses.map((status) => status.category));
     battle.maxDistinctCategoriesOnUnit = Math.max(battle.maxDistinctCategoriesOnUnit, categories.size);
     if (categories.size >= 2) anyCoexist = true;
-    const frozen = unit.statuses.some((st) => st.remain > 0 && st.category === 'freeze_gauge');
+    const frozen = unit.statuses.some((st) => st.remain > 0 && (st.category === 'freeze_gauge' || st.category === 'exile'));
     const slowed = unit.statuses.some((st) => st.remain > 0 && st.category === 'slow');
     const hasted = unit.statuses.some((st) => st.remain > 0 && st.category === 'haste');
     const rate = effectiveRate(unit);
@@ -587,12 +587,13 @@ export function step(battle: Battle): void {
   advanceClock(battle);
   const first = firstTeam(battle.tick, battle.flip);
   const order = ordered(battle, first);
-  advanceUnits(battle, order);
   if (battle.tick === 1) {
     for (const unit of order) {
       if (unit.alive) triggerUnitPassives(battle, unit, 'on_battle_start');
     }
+    if (!battle.immediateEffects && battle.pendingEffects.length) flushEffects(battle);
   }
+  advanceUnits(battle, order);
   updateWard(battle);
   moveAll(battle, first);
 

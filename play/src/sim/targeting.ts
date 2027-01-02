@@ -104,7 +104,7 @@ function chainVictims(battle: Battle, unit: Unit, target: Unit, batch: BatchSpec
   const matchesSide = (other: Unit) => (
     side === 'self' ? other === unit : side === 'ally' ? other.team === unit.team : other.team !== unit.team
   );
-  if (!target.alive || !matchesSide(target)) return [];
+  if (!target.alive || !matchesSide(target) || target.statuses.some((st) => st.remain > 0 && st.category === 'exile')) return [];
   const hopRadius = batch.radius && batch.radius > 0 ? batch.radius : 2;
   const limit = Math.max(1, batch.target.limit || 1);
   const visited = new Set<string>([target.id]);
@@ -112,7 +112,7 @@ function chainVictims(battle: Battle, unit: Unit, target: Unit, batch: BatchSpec
   let current = target;
   while (out.length < limit) {
     const next = battle.units
-      .filter((other) => other.alive && !visited.has(other.id) && matchesSide(other) && hexDist(other, current) <= hopRadius)
+      .filter((other) => other.alive && !visited.has(other.id) && matchesSide(other) && !other.statuses.some((st) => st.remain > 0 && st.category === 'exile') && hexDist(other, current) <= hopRadius)
       .sort((a, b) => hexDist(a, current) - hexDist(b, current)
         || lrow(unit.team, a.row) - lrow(unit.team, b.row)
         || lcol(unit.team, a.col) - lcol(unit.team, b.col)
@@ -132,6 +132,7 @@ export function selectVictims(battle: Battle, unit: Unit, target: Unit, batch: B
   const n = batch.target.area?.n ?? 0;
   const side = batch.target.side;
   const candidates = battle.units.filter((other) => other.alive
+    && !other.statuses.some((st) => st.remain > 0 && st.category === 'exile')
     && (side === 'self' ? other === unit : side === 'ally' ? other.team === unit.team : other.team !== unit.team)
     && (n === 0 || n >= 99 || hexDist(other, center) <= n)
     && cells.has(cellKey(other.col, other.row)));

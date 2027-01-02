@@ -35,12 +35,16 @@ export function totalShield(unit: Unit): number {
   return sum;
 }
 
+export function isExiled(unit: Unit | null | undefined): boolean {
+  return Boolean(unit?.alive && unit.statuses.some((st) => st.remain > 0 && st.category === 'exile'));
+}
+
 export function activeTaunter(battle: Battle, unit: Unit): Unit | null {
   for (const status of unit.statuses) {
     if (status.remain <= 0 || status.category !== 'taunt') continue;
     if (!status.sourceId) return null;
     const source = unitById(battle, status.sourceId);
-    if (source?.alive && source.team !== unit.team) return source;
+    if (source?.alive && source.team !== unit.team && !isExiled(source)) return source;
     status.remain = 0;
   }
   return null;
@@ -53,9 +57,9 @@ export function isUntargetable(unit: Unit | null | undefined): boolean {
 }
 
 export function isSelectableBy(battle: Battle, observerTeam: Team, target: Unit | null | undefined): target is Unit {
-  if (!target?.alive) return false;
+  if (!target?.alive || isExiled(target)) return false;
   if (target.team === observerTeam || !isUntargetable(target)) return true;
-  return !battle.units.some((u) => u.alive && u.team === target.team && !isUntargetable(u));
+  return !battle.units.some((u) => u.alive && u.team === target.team && !isExiled(u) && !isUntargetable(u));
 }
 
 export function targetLost(battle: Battle, unit: Unit, target: Unit | null = unitById(battle, unit.targetId)): boolean {
@@ -447,7 +451,7 @@ export function primaryCastTarget(battle: Battle, unit: Unit, choice: Choice): U
 }
 
 export function choose(battle: Battle, unit: Unit, consumedSinks?: Set<string>): Choice | null {
-  if (unit.statuses.some((st) => st.remain > 0 && (st.category === 'stun' || st.category === 'sleep'))) return null;
+  if (unit.statuses.some((st) => st.remain > 0 && (st.category === 'stun' || st.category === 'sleep' || st.category === 'exile'))) return null;
   const disarmed = unit.statuses.some((st) => st.remain > 0 && st.category === 'disarm');
   if (unit.statuses.some((st) => st.remain > 0 && st.category === 'charm')) {
     return disarmed ? null : {

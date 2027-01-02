@@ -96,6 +96,7 @@ export interface Effect {
   limit?: number;
   multiplier?: number;
   onLowestOtherAlly?: boolean;
+  onSymmetricEnemy?: boolean;
   perMissingHpPct?: number;
   pierceShield?: boolean;
   bonusIfIsolated?: number;

@@ -208,6 +208,17 @@ const RULE_STATUS_TEMPLATES: readonly RuleStatusTemplate[] = [
     detail: '倒戈控制：施加瞬间打断目标吟唱，持续期间禁用技能并强制以普攻打击最近存活队友（不改变阵营归属；衍生伤不触发反伤/连线递归，也不回能、不重置天赋冷却）。无其他存活队友时改为反噬自身 50% 攻击力（向下取整保底 1 点）。缴械期间无法出手，可被净化或免控护膜抵挡。',
   },
   {
+    id: 'rule_exile',
+    category: 'exile',
+    name: '放逐',
+    group: 'control',
+    stackText: '上限 1 层（刷新持续）',
+    durationText: '依技能设定',
+    dispelText: '不可净化 · 不可驱散',
+    summary: '打断吟唱，脱离战场相位：禁移禁攻停表、不可被选中且免疫一切伤害。',
+    detail: '相位隔离控制：施加瞬间打断目标吟唱，持续期间脱离战场相位——不能自主移动或出手、行动条停止增长、敌我双方单体与范围技能均自动跳过该单位，同时免疫一切伤害。放逐期间仍计为存活（不会提前结束战斗），到期原地回归战场。',
+  },
+  {
     id: 'rule_silence',
     category: 'silence',
     name: '沉默',

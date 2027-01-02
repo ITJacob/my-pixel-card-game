@@ -86,20 +86,20 @@ test('h14B full chain literals, describe text, badges, visual profile, shop prog
 
   assert.deepEqual(unitVisualProfile('h14B', 0, 0), { color: 0x5aa391, shape: 'vial' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 30);
-  assert.equal(CODEX_CATALOG.length, 149);
-  assert.equal(PLAYABLE_CATALOG.length, 118);
+  assert.equal(Object.keys(MVP_HEROES).length, 31);
+  assert.equal(CODEX_CATALOG.length, 152);
+  assert.equal(PLAYABLE_CATALOG.length, 121);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 90);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 93);
   assert.equal(STATUS_LIST.length, 12);
   assert.equal(AUTONOMOUS_STATUS_CODEX_LIST.length, 12);
-  assert.equal(RULE_STATUS_CODEX_LIST.length, 29);
-  assert.equal(STATUS_CODEX_LIST.length, 41);
+  assert.equal(RULE_STATUS_CODEX_LIST.length, 30);
+  assert.equal(STATUS_CODEX_LIST.length, 42);
 
   const frontline = Object.values(MVP_HEROES).filter((h) => h.line === 0).length;
   const backline = Object.values(MVP_HEROES).filter((h) => h.line === 1).length;
   assert.equal(frontline, 15);
-  assert.equal(backline, 15);
+  assert.equal(backline, 16);
 
   const run = createRun(1140);
   run.roster.h14B = createHeroState('h14B', 1);

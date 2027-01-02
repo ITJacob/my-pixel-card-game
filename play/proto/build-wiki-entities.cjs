@@ -109,6 +109,7 @@ const HERO_SUMMARY = {
   h07A: '前排 2 格净化驱散斗士链（去假保底，专注反增益/反护盾/反蓄力）：天赋律纹探针挂 8 拍虚弱并自回 1 能；L2 越权清洗仅在有队友带负面时净化至多 2 个负面（每项回血 16）并套 24 盾推条 15；L3 逆向拆解仅在目标带护盾或增益时剥离至多 2 项（基伤 28、每拆 +12 并窃 18 盾）；L4 法条覆写在敌方蓄力或带至少 2 项增益时环形群拆 1 项（基伤 78）并施加 5 拍沉默。',
   h07B: '前排 2 格连坐传导链（启用备选区 T2-01 敌方传导「连坐」）：天赋植入连坐以 2 格链弹连起至多 2 敌挂 10 拍连坐并自回能 +1；L2 链路扩编将连坐向周围 2 格内至多 2 敌传染并自获 22 盾与量表 +12；L3 单点重罚对已连坐目标打出 42 伤（同步向其他连坐敌传导 15 点衍生伤）并挂易伤退条 -12；L4 全网连诛公开吟唱 1 拍环爆至多 3 敌挂连坐 10 拍与虚弱 6 拍。',
   h11A: '后排窥秘隐者（启用首张专属被动与日耀格域）：天赋星象布阵铺设 14 拍「日耀格域」并挂 6 拍碎甲；L2 隐秘注视（专属被动，开局能量 +1，每次施放技能或天赋后自拉条 14、回能 +1 并缩短其余冷却 1 拍）；L3 知识税单在日耀圈/敌方带增益或近 6 拍施法时打出穿盾伤害（碎甲 +10）、挂虚弱并抽能 -2；L4 星穹终解公开吟唱 2 拍轰出穿盾环爆 96（碎甲 +14）、沉默 5 拍并退条 -15。',
+  h11B: '后排对称放逐隐者（启用备选区 T2-09 开局放逐与「放逐」相位控制）：天赋秘境税契不抢铺日耀格域、抽能 -1 推条 -10 并自拉条 +12/回能 +1；L2 开局放逐（专属被动，开局能量 +1，第 1 拍边界放逐棋盘中心对称位最近敌方英雄 10 拍）；L3 落单清算借日耀格域/敌方放逐或能量 ≥ 5 触发，重击孤立敌（+16）并挂 3 拍凝滞；L4 禁域放逐公开吟唱 1 拍无视射程轰击最远敌 32 点穿盾伤并放逐 8 拍、缩短自身其余冷却 2 拍。',
   h03A: '前排昼夜双形态守夜判官（全池标志性 5 费 4 拍公开长吟唱终钟）：天赋晨昏叩钟白天自套免控护膜、黑夜冻停行动条；L2 定更护幕给血量最低至多 2 友套免控护膜与强击（造伤 +25%）；L3 停摆敲击白天打 24 伤套 20 盾并退条 -15，黑夜打 32 伤抽能 -2 并退条 -20；L4 子夜终钟耗 5 能量、公开吟唱 4 拍敲响周围 1 格内至多 3 敌重伤（白天 105 / 黑夜 138）并群体凝滞 5–6 拍。',
   h10A: '前排当铺窃命盗贼（偷窃/错误途径归位，第 3b 批重塑）：天赋顺手牵势窃取敌方护盾或正面增益并偷 1 点能量；L2 惯窃本能（专属被动，开局能 +1、增速 +1，普攻命中窃取 3 点攻击、偷 1 能量与 10 点量表）；L3 厄运转嫁把自身至多 2 个负面状态甩给敌人（无负面改挂易伤）并套 20 盾；L4 窃时漏洞穿盾 36 伤、窃 2 项增益或盾、窃 5 点攻击、偷 60% 量表（20–45）、延迟敌方冷却 +4 并自获迅捷与能量 +2。',
   h16A: '前排 2 格链式风暴斗士（暴君/雷暴归位）：天赋雷弧试探 2 格链弹 2 敌挂 6 拍迟缓；L2 风暴共振仅在邻格有队友时给身旁至多 3 名友方附魔「导雷」并减冷 3 拍；L3 高压击穿在目标有护盾或迟缓时链弹 3 敌（57 均摊，迟缓 +8）并挂 6 拍碎甲；L4 雷暴清算公开吟唱 2 拍，在敌方扎堆或自身带导雷时链弹至多 4 敌（60 均摊、每跳 +7）并全员退条 -12。',
@@ -170,6 +171,7 @@ function createBuilderHelpers(src) {
         : effect.onLowestAlly ? '（作用于血量最低的友方）'
           : effect.onOwnSummons ? '（作用于自身全部存活召唤物）'
             : effect.onLowestOtherAlly ? '（作用于血量最低的其他队友）'
+            : effect.onSymmetricEnemy ? '（作用于棋盘对称位最近的敌方英雄）'
             : effect.target || effect.shape ? `（改作用于${labels.sideLabel(effect.target?.side)}目标）` : '';
     switch (effect.type) {
       case 'damage': {
@@ -233,6 +235,8 @@ function createBuilderHelpers(src) {
               ? '（打断吟唱，强制锁目标且只用普攻）'
               : effect.category === 'charm'
                 ? '（打断吟唱，强制普攻最近友方；孤立时反噬 50% 攻击）'
+              : effect.category === 'exile'
+                ? '（不可净化/驱散，脱离战场禁移禁攻停表、不可选中且免疫伤害）'
               : effect.category === 'wound'
                 ? '（持有期间治疗量减半）'
                 : effect.category === 'cover'
@@ -654,9 +658,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 149, `skills=${payload.skills.length} (expected 149)`);
-  assert(payload.meta.shopSkillCount === 118 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 118 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 30, 'mvpHeroes must be 30');
+  assert(payload.skills.length === 152, `skills=${payload.skills.length} (expected 152)`);
+  assert(payload.meta.shopSkillCount === 121 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 121 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 31, 'mvpHeroes must be 31');
   assert(payload.enemies.length === 31, `enemies=${payload.enemies.length} (expected 31)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -669,7 +673,7 @@ function runSelfChecks(payload, content) {
   }
   assert(payload.statuses.length === 12, 'statuses must be 12 active autonomous StatusDefs');
   assert(payload.statuses.filter((s) => s.mvpImplemented).length === 12, '12 active MVP statuses expected');
-  assert(payload.ruleStatuses.length === 29, `ruleStatuses=${payload.ruleStatuses.length} (expected 29)`);
+  assert(payload.ruleStatuses.length === 30, `ruleStatuses=${payload.ruleStatuses.length} (expected 30)`);
   assert(payload.zones.length === 5, `zones=${payload.zones.length} (expected 5)`);
   assert(payload.zones.filter((z) => z.implemented).length === 5, '5 implemented zones expected');
   for (const rs of payload.ruleStatuses) {
@@ -805,6 +809,12 @@ function runSelfChecks(payload, content) {
   assert(h07aL2 && h07aL2.inShop && h07aL2.price === 3 && h07aL2.chainLevel === 'L2' && h07aL2.playerDesc.includes('净化') && h07aL2.playerDesc.includes('护盾'), 'sk_l2_07A cleanse + shield in shop at 3 expected');
   assert(h07aL3 && h07aL3.inShop && h07aL3.price === 5 && h07aL3.chainLevel === 'L3' && h07aL3.playerDesc.includes('剥离') && h07aL3.playerDesc.includes('28 点伤害'), 'sk_l3_07A strip + steal shield in shop at 5 expected');
   assert(h07aL4 && h07aL4.inShop && h07aL4.price === 8 && h07aL4.chainLevel === 'L4' && h07aL4.playerDesc.includes('剥离') && h07aL4.playerDesc.includes('沉默'), 'sk_l4_07A ring strip + silence in shop at 8 expected');
+  const h11bL2 = skillById.get('sk_l2_11B');
+  const h11bL3 = skillById.get('sk_l3_11B');
+  const h11bL4 = skillById.get('sk_l4_11B');
+  assert(h11bL2 && h11bL2.inShop && h11bL2.price === 3 && h11bL2.chainLevel === 'L2' && h11bL2.bandTag === '被动' && h11bL2.playerDesc.includes('开局能量 +1') && h11bL2.playerDesc.includes('放逐'), 'sk_l2_11B passive startEnergy + exile in shop at 3 expected');
+  assert(h11bL3 && h11bL3.inShop && h11bL3.price === 5 && h11bL3.chainLevel === 'L3' && h11bL3.playerDesc.includes('凝滞') && h11bL3.playerDesc.includes('无其他友军'), 'sk_l3_11B isolated + freeze_gauge in shop at 5 expected');
+  assert(h11bL4 && h11bL4.inShop && h11bL4.price === 8 && h11bL4.chainLevel === 'L4' && h11bL4.playerDesc.includes('无视护盾') && h11bL4.playerDesc.includes('放逐') && h11bL4.playerDesc.includes('吟唱 1 拍'), 'sk_l4_11B castTime 1 pierceShield exile in shop at 8 expected');
   const h11aL2 = skillById.get('sk_l2_11A');
   const h11aL3 = skillById.get('sk_l3_11A');
   const h11aL4 = skillById.get('sk_l4_11A');

@@ -3073,6 +3073,181 @@ export const MVP_HERO_DATA = {
       }
     ]
   },
+  "h11B": {
+    "id": "h11B",
+    "faction": "派系·伍",
+    "name": "知识掮客·放逐",
+    "line": 1,
+    "hp": 205,
+    "atk": 11,
+    "rate": 16,
+    "range": 3,
+    "talent": {
+      "id": "t11B",
+      "name": "秘境税契",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "castTime": 0,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "missing_category",
+        "category": "freeze_gauge"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 14
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": -10,
+          "energy": -1
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 12,
+          "energy": 1,
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_11B",
+        "name": "开局放逐",
+        "chainLevel": "L2",
+        "prerequisite": "t11B",
+        "band": 4,
+        "cd": 0,
+        "cost": 0,
+        "castTime": 0,
+        "passive": {
+          "stats": {
+            "startEnergy": 1
+          },
+          "trigger": "on_battle_start"
+        },
+        "effects": [
+          {
+            "type": "mark",
+            "category": "exile",
+            "ticks": 10,
+            "onSymmetricEnemy": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_11B",
+        "name": "落单清算",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_11B",
+        "band": 3,
+        "cd": 9,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "in_zone",
+              "zoneKind": "beacon",
+              "zoneSide": "ally"
+            },
+            {
+              "type": "enemy_has_category",
+              "category": "exile"
+            },
+            {
+              "type": "self_energy_at",
+              "min": 5
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 28,
+            "bonusIfIsolated": 16
+          },
+          {
+            "type": "mark",
+            "category": "freeze_gauge",
+            "ticks": 3
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": -10
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_11B",
+        "name": "禁域放逐",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_11B",
+        "band": 0,
+        "cd": 18,
+        "cost": 4,
+        "castTime": 1,
+        "ignoreRange": true,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "farthest",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "enemy_charging"
+            },
+            {
+              "type": "has_far_enemy",
+              "min": 2
+            },
+            {
+              "type": "self_hp_below",
+              "pct": 65
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 32,
+            "pierceShield": true
+          },
+          {
+            "type": "mark",
+            "category": "exile",
+            "ticks": 8
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 18,
+            "cd": -2,
+            "skipSelfSlot": true,
+            "onSelf": true
+          }
+        ]
+      }
+    ]
+  },
   "h03A": {
     "id": "h03A",
     "faction": "派系·壹",

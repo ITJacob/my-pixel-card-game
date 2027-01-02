@@ -66,11 +66,11 @@ test('h06A full chain literals, describe text, cast_tax/disarm/silence badges, v
 
   assert.deepEqual(unitVisualProfile('h06A', 0, 0), { color: 0x5a638c, shape: 'scales' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 30);
-  assert.equal(CODEX_CATALOG.length, 149);
-  assert.equal(PLAYABLE_CATALOG.length, 118);
+  assert.equal(Object.keys(MVP_HEROES).length, 31);
+  assert.equal(CODEX_CATALOG.length, 152);
+  assert.equal(PLAYABLE_CATALOG.length, 121);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 90);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 93);
   assert.equal(STATUS_LIST.length, 12);
 
   const run = createRun(606);

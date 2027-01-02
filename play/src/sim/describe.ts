@@ -18,7 +18,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   affliction: '苦难', breach: '破壁', ledger: '挂账', vigil: '值守', quarry: '围猎',
   lease: '借约', debt: '债约', ban: '禁令', hack: '扭曲', appraise: '估价', oath: '誓约',
   shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '空间锚',
-  snare: '围困', vulnerable: '易伤', weaken: '虚弱', stun: '眩晕', taunt: '嘲讽', charm: '魅惑', wound: '重伤',
+  snare: '围困', vulnerable: '易伤', weaken: '虚弱', stun: '眩晕', taunt: '嘲讽', charm: '魅惑', exile: '放逐', wound: '重伤',
   cover: '援护', undying: '锁血不死', silence: '沉默', untargetable: '潜行', disarm: '缴械', slow: '迟缓', conduit: '导雷',
   immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲', guard: '坚壁', sleep: '沉睡', debt_bank: '期票记账', fatal_link: '连坐', stance_fury: '狂怒姿态', stance_calm: '静谧姿态', will_pact: '遗嘱契约', cast_tax: '违约罚单', seal_order: '查封令', death_bill: '催命账单', soul_link: '涓流连线', assist_oath: '圣歌协战', guard_counter: '牧羊反击',
 };
@@ -589,6 +589,13 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
         full: `「魅惑」持续 ${t} 拍、最多 1 层：挂上时打断吟唱，持续期间只能普攻并改打最近存活队友（衍生伤不触发反伤与递归、不回能不重置天赋冷却）；无其他队友时改为自受 50% 攻击力反噬。可被净化与免控护膜抵挡。`,
       };
     }
+    if (category === 'exile') {
+      return {
+        key: `cat:${category}`, name: '放逐', kind: 'mark', role: 'apply',
+        inline: '脱离战场：禁移禁攻停表、不可选中且免疫伤害（不可净化/驱散）',
+        full: `「放逐」持续 ${t} 拍、最多 1 层（不可净化、不可驱散）：挂上时打断吟唱；持续期内脱离战场相位，不能移动或出手、行动条停表、无法被敌我技能或普攻选为目标（含范围技跳过），同时免疫一切伤害；仍计存活，到期原地回归。`,
+      };
+    }
     if (category === 'wound') {
       return {
         key: `cat:${category}`, name: '重伤', kind: 'mark', role: 'apply',
@@ -669,6 +676,8 @@ function categoryRelatedItem(category: string, role: 'apply' | 'read', ticks?: n
           ? `「嘲讽」的效果：打断吟唱，持续期间强制锁定嘲讽者为目标且只会使用普攻。`
           : category === 'charm'
             ? `「魅惑」的效果：打断吟唱，强制普攻最近友方（衍生伤不回能、不重置天赋冷却；孤立时自受 50% 攻击力反噬）。`
+            : category === 'exile'
+              ? `「放逐」的效果（不可净化/驱散）：脱离战场相位，禁移禁攻停表、不可被选中（含范围技跳过）且免疫一切伤害。`
           : category === 'wound'
             ? `「重伤」的效果：持有期间受到的所有回血效果治疗量减半。`
             : category === 'cover'
@@ -827,6 +836,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
   const prefix = effect.onSelf ? '作用于自身，' : effect.onAttacker ? '作用于攻击者，'
     : effect.onLowestAlly ? '作用于生命比例最低的队友，'
       : effect.onLowestOtherAlly ? '作用于血量比例最低的其他队友，'
+        : effect.onSymmetricEnemy ? '对棋盘对称位最近的敌方英雄'
         : `对${effect.target || effect.shape ? narrowedScope : scopeText(batch.target, batch.shape, batch.target.limit, batch.length, batch.radius)}`;
   const join = (text: string) => `${prefix}${text}`;
   switch (effect.type) {
@@ -868,7 +878,7 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
         return join(`施加「期票记账」${effect.ticks ?? 8} 拍（记录期间承受的直接伤害，最高 ${cap} 点，到期按 ${pct}% 无视护盾清算，被净化则作废）`);
       }
       if (related) {
-        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '潜行' || related.name === '缴械' || related.name === '迟缓' || related.name === '导雷' || related.name === '虚弱' || related.name === '嘲讽' || related.name === '魅惑' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死' || related.name === '免控护膜' || related.name === '强击' || related.name === '凝滞' || related.name === '迅捷' || related.name === '碎甲' || related.name === '涓流连线' || related.name === '连坐') {
+        if (related.name === '围困' || related.name === '眩晕' || related.name === '沉默' || related.name === '潜行' || related.name === '缴械' || related.name === '迟缓' || related.name === '导雷' || related.name === '虚弱' || related.name === '嘲讽' || related.name === '魅惑' || related.name === '放逐' || related.name === '重伤' || related.name === '援护' || related.name === '锁血不死' || related.name === '免控护膜' || related.name === '强击' || related.name === '凝滞' || related.name === '迅捷' || related.name === '碎甲' || related.name === '涓流连线' || related.name === '连坐') {
           return join(`施加「${related.name}」${effect.ticks ?? 1} 拍（${related.inline}）`);
         }
         if (effect.category && templateForMarkCategory(effect.category)?.effects.length) {
@@ -1013,6 +1023,9 @@ function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<ty
   if (effect.onLowestOtherAlly) {
     return { subj: '给血量比例最低的其他队友', verb: bareEffectVerb(effect, skill, batch) };
   }
+  if (effect.onSymmetricEnemy) {
+    return { subj: '对棋盘对称位最近的敌方英雄', verb: bareEffectVerb(effect, skill, batch) };
+  }
   if (effect.type === 'spread_status') {
     return { subj: '', verb: effectNumberText(effect, skill, batch) };
   }
@@ -1056,7 +1069,7 @@ function effectSubjAndVerb(effect: Effect, skill: SkillDef, batch: ReturnType<ty
 function bareEffectVerb(effect: Effect, skill: SkillDef, batch: ReturnType<typeof resolveBatch>): string {
   const full = effectNumberText(effect, skill, batch);
   const prefixes = [
-    '作用于自身，', '作用于攻击者，', '作用于生命比例最低的队友，', '作用于血量比例最低的其他队友，',
+    '作用于自身，', '作用于攻击者，', '作用于生命比例最低的队友，', '作用于血量比例最低的其他队友，', '对棋盘对称位最近的敌方英雄',
   ];
   for (const p of prefixes) if (full.startsWith(p)) return full.slice(p.length);
   const idx = full.indexOf('造成 ');

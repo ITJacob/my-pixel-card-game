@@ -1,5 +1,5 @@
 import { statusById, summonById } from './content/index.js';
-import { BASIC_ATTACK_ENERGY, COLS, ENERGY_MAX, ENERGY_START, GAUGE, HELL_DAMAGE_MULT, TALENT_SLOT } from './constants.js';
+import { BASIC_ATTACK_ENERGY, COLS, ENERGY_MAX, ENERGY_START, GAUGE, HELL_DAMAGE_MULT, ROWS, TALENT_SLOT } from './constants.js';
 import { emit } from './events.js';
 import { cellKey, hexDist, lcol, lrow, neighbors, ownHalf, ringCells } from './geometry.js';
 import { activeWallKeys, evalWhen, farthestEnemy, nearestEnemy, unitById } from './policy.js';
@@ -152,7 +152,7 @@ export function dealDamage(
   isDerived = false,
   pierceShield = false,
 ): number {
-  if (!victim.alive) return 0;
+  if (!victim.alive || getStacks(victim, 'exile') > 0) return 0;
   const passiveDmg = isReflect || isDot;
   const hellMult = battle.hell ? HELL_DAMAGE_MULT : 1;
   const vulnMult = !passiveDmg && getStacks(victim, 'vulnerable') > 0 ? 1.25 : 1;
@@ -558,6 +558,8 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
       interruptUnitCasts(battle, target, '被沉睡打断');
     } else if (markCategory === 'silence') {
       interruptUnitCasts(battle, target, '被沉默打断');
+    } else if (markCategory === 'exile') {
+      interruptUnitCasts(battle, target, '被放逐打断');
     }
   } else if (effect.type === 'mount_status') {
     const def = statusById(effect.statusId ?? '');
@@ -1529,6 +1531,15 @@ export function triggerUnitPassives(battle: Battle, unit: Unit, trigger: Passive
         targets = selectVictims(battle, unit, unit, {
           shape: 'single', target: { side: 'ally', area: { center: 'self', n: 99 }, pick: 'lowest_hp_percent', limit: 1 },
         });
+      } else if (effect.onSymmetricEnemy) {
+        const mirror = { col: COLS - 1 - unit.col, row: ROWS - 1 - unit.row };
+        const sym = battle.units
+          .filter((other) => other.alive && !isDying(battle, other) && !other.isSummon && other.team !== unit.team)
+          .sort((a, b) => hexDist(a, mirror) - hexDist(b, mirror)
+            || lrow(unit.team, a.row) - lrow(unit.team, b.row)
+            || lcol(unit.team, a.col) - lcol(unit.team, b.col)
+            || a.idx - b.idx)[0];
+        if (sym) targets = [sym];
       } else if (effect.onSelf || effect.type === 'self_damage') {
         targets = [unit];
       } else {
