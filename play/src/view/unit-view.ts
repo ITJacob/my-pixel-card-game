@@ -125,6 +125,12 @@ function fangPoints(): number[] {
   ];
 }
 
+function portalPoints(): number[] {
+  return [
+    0, -23, 7, -9, 22, -2, 7, 5, 0, 19, -7, 5, -22, -2, -7, -9,
+  ];
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -213,6 +219,7 @@ export class UnitView {
       else if (shape === 'bell') this.body.poly(bellPoints()).fill(color);
       else if (shape === 'arrow') this.body.poly(arrowPoints()).fill(color);
       else if (shape === 'fang') this.body.poly(fangPoints()).fill(color);
+      else if (shape === 'portal') this.body.poly(portalPoints()).fill(color);
       else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
       this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
       this.body.scale.set(this.unit.isSummon ? 0.78 : 1);
@@ -253,6 +260,7 @@ export class UnitView {
     if (shape === 'bell') return bellPoints();
     if (shape === 'arrow') return arrowPoints();
     if (shape === 'fang') return fangPoints();
+    if (shape === 'portal') return portalPoints();
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 

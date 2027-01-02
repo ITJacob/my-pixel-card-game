@@ -4057,6 +4057,208 @@ export const MVP_HERO_DATA = {
       }
     ]
   },
+  "h09B": {
+    "id": "h09B",
+    "faction": "派系·肆",
+    "name": "时空行商·折跃",
+    "line": 0,
+    "hp": 255,
+    "atk": 12,
+    "rate": 16,
+    "range": 2,
+    "talent": {
+      "id": "t09B",
+      "name": "界标锚定",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "missing_category",
+        "category": "waybill"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 14
+        },
+        {
+          "type": "mark",
+          "category": "waybill",
+          "ticks": 10
+        },
+        {
+          "type": "displace",
+          "n": 1,
+          "dir": "push",
+          "wallSlam": {
+            "dmg": 12,
+            "stunTicks": 3
+          }
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_09B",
+        "name": "折跃换位",
+        "chainLevel": "L2",
+        "prerequisite": "t09B",
+        "band": 2,
+        "cd": 9,
+        "cost": 2,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "waybill"
+            },
+            {
+              "type": "target_not_displaced",
+              "window": 3
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 16
+          },
+          {
+            "type": "displace",
+            "dir": "swap"
+          },
+          {
+            "type": "shield",
+            "amount": 22,
+            "ticks": 6,
+            "onSelf": true
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 15,
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_09B",
+        "name": "锚点扩散",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_09B",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "waybill"
+            },
+            {
+              "type": "target_displaced",
+              "window": 3
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 22,
+            "bonusIfCategory": "waybill",
+            "bonusDmg": 8
+          },
+          {
+            "type": "mark",
+            "category": "waybill",
+            "ticks": 10
+          },
+          {
+            "type": "spread_status",
+            "category": "waybill",
+            "radius": 1,
+            "limit": 2,
+            "ticks": 10
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": -12
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_09B",
+        "name": "星门坍缩",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_09B",
+        "band": 0,
+        "cd": 15,
+        "cost": 4,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "enemy",
+          "area": {
+            "center": "target",
+            "n": 1
+          },
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_category",
+              "category": "waybill"
+            },
+            {
+              "type": "enemies_clustered",
+              "min": 2
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 60
+          },
+          {
+            "type": "detonate_category",
+            "category": "waybill",
+            "baseDmg": 14,
+            "perStackDmg": 14
+          },
+          {
+            "type": "displace",
+            "n": 1,
+            "dir": "pull"
+          }
+        ]
+      }
+    ]
+  },
   "h17A": {
     "id": "h17A",
     "faction": "派系·捌",

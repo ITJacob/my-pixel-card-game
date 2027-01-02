@@ -17,7 +17,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   mark: '标记', zone: '格域', prey: '猎物', dawn: '预服药', root: '根须', sewage: '污水',
   affliction: '苦难', breach: '破壁', ledger: '挂账', vigil: '值守', quarry: '围猎',
   lease: '借约', debt: '债约', ban: '禁令', hack: '扭曲', appraise: '估价', oath: '誓约',
-  shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '面单',
+  shepherd: '追偿', appetite: '欲望仓位', exposed: '破绽', parts: '零件', waybill: '空间锚',
   snare: '围困', vulnerable: '易伤', weaken: '虚弱', stun: '眩晕', taunt: '嘲讽', wound: '重伤',
   cover: '援护', undying: '锁血不死', silence: '沉默', untargetable: '潜行', disarm: '缴械', slow: '迟缓', conduit: '导雷',
   immune: '免控护膜', empower: '强击', freeze_gauge: '凝滞', morph: '巨兽变身', morph_rest: '归契', haste: '迅捷', brittle: '碎甲', guard: '坚壁', sleep: '沉睡', debt_bank: '期票记账', stance_fury: '狂怒姿态', stance_calm: '静谧姿态', will_pact: '遗嘱契约', cast_tax: '违约罚单', death_bill: '催命账单', soul_link: '涓流连线', assist_oath: '圣歌协战', guard_counter: '牧羊反击',

@@ -313,13 +313,13 @@ const RULE_STATUS_TEMPLATES: readonly RuleStatusTemplate[] = [
   {
     id: 'rule_waybill',
     category: 'waybill',
-    name: '面单',
+    name: '空间锚',
     group: 'special',
     stackText: '上限 1 层（刷新持续）',
-    durationText: '通常 6 拍',
+    durationText: '通常 10 拍',
     dispelText: '可被净化 · 免控护膜可挡',
-    summary: '家族·肆共享引爆标记，贴上后可被「投递引爆」等结算技引爆造成高额伤害。',
-    detail: '联动引爆标记：由壁咚碰撞、单贴或群贴类技能施加到敌人身上；本身不扣血，但持有时可触发相关终结技的引爆伤害，可被净化清除。',
+    summary: '家族·玖共享引爆标记，贴上并扩散后可被「星门坍缩」等结算技引爆造成高额伤害。',
+    detail: '联动引爆标记：由锚定、壁咚碰撞、单贴或邻格扩散类技能施加到敌人身上；本身不扣血，但持有时可触发相关终结技的引爆伤害，可被净化清除。',
   },
   {
     id: 'rule_morph_rest',

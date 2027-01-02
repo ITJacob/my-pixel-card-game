@@ -70,7 +70,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   shepherd: '追偿',
   appetite: '仓位',
   parts: '零件',
-  waybill: '面单',
+  waybill: '空间锚',
 };
 
 export const STATUS_NAMES: Record<string, string> = {

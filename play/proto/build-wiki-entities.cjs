@@ -113,6 +113,7 @@ const HERO_SUMMARY = {
   h19A: '后排长手催眠控场（观众席心理操控归位）：天赋心理催眠隔空零伤害将最远敌人判入 8 拍沉睡（打断吟唱，受直伤立刻惊醒并追加 +12 伤）并回能 +1；L2 潜意识织网仅在敌方有沉睡单位时为自身挂强击（+25%）、回能 +2 并缩短其余技能冷却 2 拍；L3 失声暗示在前排未眠未默时打 24 伤挂 6 拍沉默并抽能 -2；L4 梦魇惊醒仅在目标处于沉睡或沉默时无视射程越过前排轰出 32 穿盾重击（对沉睡再 +12）并眩晕 4 拍。',
   h01A: '前排爆裂护盾反炸承伤手（专注脆盾与震晕爆破）：天赋渡灯脆盾在自身无盾时打 14 伤并自套 18 点爆裂脆盾（被伤害击破时反震周围 1 格至多 3 敌 14 伤并推条 -10）；L2 渡口护持在队友近 4 拍受直伤时给最危队友套 24 点爆裂盾并拉条 +15、回能 +1；L3 催渡逼战仅在自身有盾时打 24 伤挂 6 拍嘲讽逼敌破盾并附 6 拍碎甲；L4 黄昏渡劫给血量比例最低至多 2 名友方套 36 点震晕爆裂厚盾（破盾反震 22 伤、眩晕 3 拍并退条 -12）与拉条 +20。',
   h09A: '后排蓄伤延时清算师（专注期票借期与长吟唱贴现）：天赋签发期票打 12 伤并贴 14 拍期票（全队直伤共同记账封顶 160，到期按 40% 无视护盾清算，被净化则作废）；L2 过桥借款仅耗 1 能量，在目标带期票时自扣 14 血（保底留 1）立刻自拉条 +45、回能 +3 并缩短其余技能冷却 2 拍；L3 重笔入账轰出 30 点直伤灌满账单并挂 6 拍迟缓；L4 到期贴现在蓄伤达到 20 点时公开吟唱 2 拍，提前按 30 + 70% 无视护盾清算并推条 -15。',
+  h09B: '前排空间折跃与锚点引爆者（启用备选区 §八 #8）：天赋界标锚定挂 10 拍「空间锚」并击退壁咚撞晕；L2 折跃换位与敌方交换位置、自套 22 盾并拉条 +15；L3 锚点扩散追伤并把「空间锚」传染给周围 1 格至多 2 敌兼退条 -12；L4 星门坍缩环爆 60 均摊、引爆圈内所有「空间锚」（14+14/层）并拉拽聚拢。',
   h17A: '后排烈阳灼域与圣歌协战公证官（太阳途径归位，领养圣歌协战）：天赋炽阳开庭在目标脚下铺设持续 12 拍的「灼蚀格域」（每 4 拍造成 10 点持续伤害，不惊醒沉睡）；L2 日耀圣歌在灼蚀圈生效或敌方近 6 拍施法时给血量比例最低至多 2 名队友挂 10 拍「圣歌协战」（队友攻击时追击 14 点，每拍限 1 次）、套 16 点护盾并自回能 +2；L3 烈日留影对灼蚀圈内敌人打 24 伤并施加围困与重伤；L4 正午焚决耗 5 能量、公开吟唱 3 拍轰出周围 1 格至多 3 敌均摊 102 点重伤（对重伤再 +16）并续铺灼蚀圈。',
   h02A: '后排死亡账房与遗嘱尸爆师（纯化为阵亡遗赠与催命尸爆主轴）：天赋立嘱记账平时给最危队友套 14 盾并立 12 拍「遗嘱契约」（不可净化，非召唤物英雄阵亡时全队存活队友获 24 盾、量表 +15 与能量 +2），减员后伤害升至 22 点；L2 生前典押仅在有队友带遗嘱时给最危队友套 24 盾、拉条 +18、挂 8 拍强击（+25%）并自回能 +1；L3 残息催命在目标血量低于 55% 时轰出 28 点穿盾伤并挂 10 拍「催命账单」；L4 终末总账仅在近 10 拍场上有英雄阵亡或己方以少打多时公开吟唱 2 拍轰出 54 点穿盾重击，挂催命账单并自套 22 盾。',
   h20A: '前排灵魂牧场守护核心（纯化为魂链平摊、群体续命与牧犬反击）：天赋系铃连魂为血量比例最低的至多 3 名队友系上 12 拍「涓流连线」（可驱散，所受直接伤害按存活连线人数均分守恒）并套 14 点盾；L2 牧铃续命仅在有连线时给血量比例最低至多 3 名队友回复 14 点生命、续挂 10 拍连线并自回能 +1；L3 牧犬护栏仅在近 4 拍有其他队友受直伤时打 22 伤、挂 5 拍嘲讽并开启 8 拍「牧羊反击」（其他队友受敌方直伤时反击攻击者 15 点并退条 -10，每拍限 1 次，晕/眠停发）；L4 群魂共鸣在己方存活连线至少 2 人时给全队至多 4 人套 24 盾、续连线，并轰出 18 + 每名连线队友 +10 的共鸣重击。',
@@ -643,9 +644,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 131, `skills=${payload.skills.length} (expected 131)`);
-  assert(payload.meta.shopSkillCount === 100 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 100 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 24, 'mvpHeroes must be 24');
+  assert(payload.skills.length === 134, `skills=${payload.skills.length} (expected 134)`);
+  assert(payload.meta.shopSkillCount === 103 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 103 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 25, 'mvpHeroes must be 25');
   assert(payload.enemies.length === 31, `enemies=${payload.enemies.length} (expected 31)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -841,6 +842,12 @@ function runSelfChecks(payload, content) {
   assert(h01aL2 && h01aL2.inShop && h01aL2.price === 3 && h01aL2.chainLevel === 'L2' && h01aL2.playerDesc.includes('被伤害击破时') && h01aL2.playerDesc.includes('护盾'), 'sk_l2_01A break shield in shop at 3 expected');
   assert(h01aL3 && h01aL3.inShop && h01aL3.price === 5 && h01aL3.chainLevel === 'L3' && h01aL3.playerDesc.includes('嘲讽') && h01aL3.playerDesc.includes('碎甲'), 'sk_l3_01A taunt + brittle in shop at 5 expected');
   assert(h01aL4 && h01aL4.inShop && h01aL4.price === 8 && h01aL4.chainLevel === 'L4' && h01aL4.playerDesc.includes('至多 2 名') && h01aL4.playerDesc.includes('护盾') && h01aL4.playerDesc.includes('眩晕'), 'sk_l4_01A 2-ally stun break shield in shop at 8 expected');
+  const h09bL2 = skillById.get('sk_l2_09B');
+  const h09bL3 = skillById.get('sk_l3_09B');
+  const h09bL4 = skillById.get('sk_l4_09B');
+  assert(h09bL2 && h09bL2.inShop && h09bL2.price === 3 && h09bL2.chainLevel === 'L2' && h09bL2.playerDesc.includes('交换位置') && h09bL2.playerDesc.includes('护盾'), 'sk_l2_09B swap + shield in shop at 3 expected');
+  assert(h09bL3 && h09bL3.inShop && h09bL3.price === 5 && h09bL3.chainLevel === 'L3' && h09bL3.playerDesc.includes('空间锚') && h09bL3.playerDesc.includes('传染'), 'sk_l3_09B spread waybill in shop at 5 expected');
+  assert(h09bL4 && h09bL4.inShop && h09bL4.price === 8 && h09bL4.chainLevel === 'L4' && h09bL4.playerDesc.includes('引爆') && h09bL4.playerDesc.includes('空间锚') && h09bL4.playerDesc.includes('拉拽'), 'sk_l4_09B ring detonate waybill + pull in shop at 8 expected');
   const h09aL2 = skillById.get('sk_l2_09A');
   const h09aL3 = skillById.get('sk_l3_09A');
   const h09aL4 = skillById.get('sk_l4_09A');
