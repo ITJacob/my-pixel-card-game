@@ -116,7 +116,7 @@ test('扩展后的状态图鉴（29 项）与格域图鉴（5 类）覆盖全部
   assert.equal(AUTONOMOUS_STATUS_CODEX_LIST.length, 12);
   assert.equal(RULE_STATUS_CODEX_LIST.length, 30);
   assert.equal(STATUS_CODEX_LIST.length, 42);
-  assert.equal(ZONE_CODEX_LIST.length, 5);
+  assert.equal(ZONE_CODEX_LIST.length, 6);
 
   const coveredCategories = new Set(STATUS_CODEX_LIST.map((entry) => entry.category));
   for (const status of STATUS_LIST) {
@@ -135,7 +135,7 @@ test('扩展后的状态图鉴（29 项）与格域图鉴（5 类）覆盖全部
     }
   }
 
-  const expectedZones = ['hunt', 'beacon', 'hazard', 'sanctuary', 'wall'];
+  const expectedZones = ['hunt', 'beacon', 'hazard', 'sanctuary', 'wall', 'totem'];
   assert.deepEqual(ZONE_CODEX_LIST.map((z) => z.kind), expectedZones);
   for (const zone of ZONE_CODEX_LIST) {
     assert.ok(zone.name && zone.boardLabel && zone.summary && zone.detail);

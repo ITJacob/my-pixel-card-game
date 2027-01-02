@@ -4135,6 +4135,234 @@ export const MVP_HERO_DATA = {
       }
     ]
   },
+  "h12B": {
+    "id": "h12B",
+    "faction": "派系·伍",
+    "name": "完美工厂·磁塔",
+    "line": 0,
+    "hp": 295,
+    "atk": 11,
+    "rate": 15,
+    "range": 2,
+    "talent": {
+      "id": "t12B",
+      "name": "架设磁塔",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 10,
+      "cost": 2,
+      "castTime": 0,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "any_of",
+        "conditions": [
+          {
+            "type": "not",
+            "condition": {
+              "type": "has_zone",
+              "zoneKind": "totem",
+              "zoneSide": "ally"
+            }
+          },
+          {
+            "type": "self_hp_below",
+            "pct": 75
+          }
+        ]
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 12
+        },
+        {
+          "type": "hex_zone",
+          "zoneKind": "totem",
+          "placement": "near_target",
+          "ticks": 16,
+          "interval": 4,
+          "pulseRadius": 2,
+          "tickDmg": 12
+        },
+        {
+          "type": "gauge_shift",
+          "gauge": 0,
+          "energy": 1,
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_12B",
+        "name": "磁极偏折",
+        "chainLevel": "L2",
+        "prerequisite": "t12B",
+        "band": 2,
+        "cd": 9,
+        "cost": 2,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_zone",
+              "zoneKind": "totem",
+              "zoneSide": "ally"
+            },
+            {
+              "type": "self_hp_below",
+              "pct": 80
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 16
+          },
+          {
+            "type": "displace",
+            "n": 1,
+            "dir": "push",
+            "wallSlam": {
+              "dmg": 14,
+              "stunTicks": 3
+            }
+          },
+          {
+            "type": "shield",
+            "amount": 24,
+            "ticks": 6,
+            "onSelf": true
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 12,
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_12B",
+        "name": "电磁过载",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_12B",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "castTime": 0,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "stable",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_zone",
+              "zoneKind": "totem",
+              "zoneSide": "ally"
+            },
+            {
+              "type": "enemies_clustered",
+              "min": 2
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 26
+          },
+          {
+            "type": "mark",
+            "category": "conduit",
+            "ticks": 8,
+            "onSelf": true
+          },
+          {
+            "type": "mark",
+            "category": "disarm",
+            "ticks": 4
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_12B",
+        "name": "磁暴坍缩",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_12B",
+        "band": 0,
+        "cd": 16,
+        "cost": 4,
+        "castTime": 1,
+        "shape": "ring",
+        "radius": 1,
+        "target": {
+          "side": "enemy",
+          "area": {
+            "center": "target",
+            "n": 1
+          },
+          "pick": "stable",
+          "limit": 3
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "has_zone",
+              "zoneKind": "totem",
+              "zoneSide": "ally",
+              "nearTarget": true
+            },
+            {
+              "type": "enemies_clustered",
+              "min": 2
+            },
+            {
+              "type": "enemy_charging"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 78
+          },
+          {
+            "type": "displace",
+            "n": 1,
+            "dir": "pull"
+          },
+          {
+            "type": "mark",
+            "category": "stun",
+            "ticks": 3
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": -15
+          }
+        ]
+      }
+    ]
+  },
   "h06A": {
     "id": "h06A",
     "faction": "派系·叁",

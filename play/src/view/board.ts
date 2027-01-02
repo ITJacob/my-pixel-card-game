@@ -88,12 +88,15 @@ export class HexBoard {
     this.setHighlights(allyPreview, PALETTE.ally);
     const cells = new Map(this.highlights);
     const wallCells = new Set<number>();
+    const totemCells = new Map<number, number>();
     const hazardCells = new Map<number, number>();
     const sanctuaryCells = new Map<number, number>();
     for (const cell of intentPreviewCells(battle, 1)) cells.set(cellKey(cell.col, cell.row), PALETTE.enemy);
     for (const zone of battle.zones) {
       if (zone.kind === 'wall') {
         for (const key of zone.cells) wallCells.add(key);
+      } else if (zone.kind === 'totem') {
+        for (const key of zone.cells) totemCells.set(key, zone.team === 0 ? PALETTE.ally : PALETTE.enemy);
       } else if (zone.kind === 'hazard') {
         for (const key of zone.cells) hazardCells.set(key, zone.team === 0 ? PALETTE.ally : PALETTE.enemy);
       } else if (zone.kind === 'sanctuary') {
@@ -128,6 +131,13 @@ export class HexBoard {
       this.overlay.moveTo(point.x - 12, point.y - 6).lineTo(point.x + 12, point.y - 6).stroke({ color: PALETTE.ink, alpha: 0.45, width: 1.6 });
       this.overlay.moveTo(point.x - 12, point.y + 6).lineTo(point.x + 12, point.y + 6).stroke({ color: PALETTE.ink, alpha: 0.45, width: 1.6 });
     }
+    for (const [key, border] of totemCells) {
+      const cell = { col: key % COLS, row: Math.floor(key / COLS) };
+      const point = hexToPixel(cell);
+      this.overlay.poly(hexPoints(point.x, point.y, 24)).fill({ color: PALETTE.totem, alpha: 0.46 });
+      this.overlay.poly(hexPoints(point.x, point.y, 24)).stroke({ color: border, alpha: 0.9, width: 2.2 });
+      this.overlay.circle(point.x, point.y, 8).stroke({ color: PALETTE.white, alpha: 0.78, width: 1.8 });
+    }
     for (const unit of battle.units) {
       if (!unit.alive || !unit.intent.moveDest) continue;
       const point = hexToPixel(unit.intent.moveDest);
@@ -154,7 +164,8 @@ export class HexBoard {
           : zone.kind === 'hazard' ? '灼蚀'
             : zone.kind === 'sanctuary' ? '庇护'
               : zone.kind === 'wall' ? '阻挡'
-                : '域';
+                : zone.kind === 'totem' ? '磁塔'
+                  : '域';
       label.text = `${kindLabel} ${zone.remain}拍`;
       label.visible = true;
       this.zoneLabels.addChild(label);

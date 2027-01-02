@@ -510,11 +510,13 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
       sourceId: caster.id,
       age: 0,
       ...(effect.interval !== undefined ? { interval: effect.interval } : {}),
+      ...(effect.pulseRadius !== undefined ? { pulseRadius: effect.pulseRadius } : {}),
       ...(effect.tickDmg !== undefined ? { tickDmg: effect.tickDmg } : {}),
       ...(effect.tickHeal !== undefined ? { tickHeal: effect.tickHeal } : {}),
     };
     const extraData = {
       ...(effect.interval !== undefined ? { interval: effect.interval } : {}),
+      ...(effect.pulseRadius !== undefined ? { pulseRadius: effect.pulseRadius } : {}),
       ...(effect.tickDmg !== undefined ? { tickDmg: effect.tickDmg } : {}),
       ...(effect.tickHeal !== undefined ? { tickHeal: effect.tickHeal } : {}),
     };
@@ -529,6 +531,32 @@ function applyNonDamage(battle: Battle, pending: PendingEffect, plan: DisplacePl
         type: 'ZoneCreated', unitId: caster.id, team: caster.team,
         cells: behind.map((cell) => ({ ...cell })),
         data: { remain: effect.ticks ?? 1, kind, placement: 'behind_target', ...extraData },
+      });
+    } else if (effect.placement === 'near_target') {
+      const wallKeys = activeWallKeys(battle);
+      const nearTarget = neighbors(target.col, target.row)
+        .filter((cell) => {
+          const k = cellKey(cell.col, cell.row);
+          return !battle.occ.has(k) && !wallKeys.has(k);
+        })
+        .sort((a, b) => hexDist(a, caster) - hexDist(b, caster)
+          || lrow(caster.team, a.row) - lrow(caster.team, b.row)
+          || lcol(caster.team, a.col) - lcol(caster.team, b.col));
+      const chosen = nearTarget[0] ?? neighbors(caster.col, caster.row)
+        .filter((cell) => {
+          const k = cellKey(cell.col, cell.row);
+          return !battle.occ.has(k) && !wallKeys.has(k);
+        })
+        .sort((a, b) => hexDist(a, target) - hexDist(b, target)
+          || lrow(caster.team, a.row) - lrow(caster.team, b.row)
+          || lcol(caster.team, a.col) - lcol(caster.team, b.col))[0];
+      if (!chosen) return;
+      const cells = new Set([cellKey(chosen.col, chosen.row)]);
+      battle.zones.push({ cells, remain: effect.ticks ?? 1, team: caster.team, kind, tick: battle.tick, used: false, ...extraZone });
+      emit(battle, {
+        type: 'ZoneCreated', unitId: caster.id, team: caster.team,
+        cells: [{ ...chosen }],
+        data: { remain: effect.ticks ?? 1, kind, placement: 'near_target', ...extraData },
       });
     } else {
       const radius = Math.max(0, effect.radius ?? 0);

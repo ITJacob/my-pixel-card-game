@@ -74,14 +74,14 @@ test('h01A full chain literals, describe text, visual profile, shop progression,
 
   assert.deepEqual(unitVisualProfile('h01A', 0, 0), { color: 0xc28642, shape: 'lantern' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 31);
-  assert.equal(CODEX_CATALOG.length, 152);
-  assert.equal(PLAYABLE_CATALOG.length, 121);
+  assert.equal(Object.keys(MVP_HEROES).length, 32);
+  assert.equal(CODEX_CATALOG.length, 155);
+  assert.equal(PLAYABLE_CATALOG.length, 124);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 93);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 96);
   assert.equal(STATUS_LIST.length, 12);
   // sanctuary engine support remains implemented (5/5); producer moves from h19A to h15A in Batch 3
-  assert.equal(ZONE_CODEX_LIST.filter((z) => z.implemented).length, 5);
+  assert.equal(ZONE_CODEX_LIST.filter((z) => z.implemented).length, 6);
 
   const run = createRun(101);
   run.roster.h01A = createHeroState('h01A', 1);

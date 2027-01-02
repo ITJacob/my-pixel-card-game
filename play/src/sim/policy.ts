@@ -189,7 +189,7 @@ const readStatus = (trace: EvalTrace, holder: Unit | null, category?: string): b
 export function activeWallKeys(battle: Battle): Set<number> {
   const keys = new Set<number>();
   for (const zone of battle.zones) {
-    if (zone.kind !== 'wall' || zone.remain <= 0 || zone.tick >= battle.tick) continue;
+    if ((zone.kind !== 'wall' && zone.kind !== 'totem') || zone.remain <= 0 || zone.tick >= battle.tick) continue;
     for (const key of zone.cells) keys.add(key);
   }
   return keys;

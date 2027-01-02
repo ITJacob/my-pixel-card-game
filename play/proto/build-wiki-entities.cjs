@@ -114,6 +114,7 @@ const HERO_SUMMARY = {
   h10A: '前排当铺窃命盗贼（偷窃/错误途径归位，第 3b 批重塑）：天赋顺手牵势窃取敌方护盾或正面增益并偷 1 点能量；L2 惯窃本能（专属被动，开局能 +1、增速 +1，普攻命中窃取 3 点攻击、偷 1 能量与 10 点量表）；L3 厄运转嫁把自身至多 2 个负面状态甩给敌人（无负面改挂易伤）并套 20 盾；L4 窃时漏洞穿盾 36 伤、窃 2 项增益或盾、窃 5 点攻击、偷 60% 量表（20–45）、延迟敌方冷却 +4 并自获迅捷与能量 +2。',
   h16A: '前排 2 格链式风暴斗士（暴君/雷暴归位）：天赋雷弧试探 2 格链弹 2 敌挂 6 拍迟缓；L2 风暴共振仅在邻格有队友时给身旁至多 3 名友方附魔「导雷」并减冷 3 拍；L3 高压击穿在目标有护盾或迟缓时链弹 3 敌（57 均摊，迟缓 +8）并挂 6 拍碎甲；L4 雷暴清算公开吟唱 2 拍，在敌方扎堆或自身带导雷时链弹至多 4 敌（60 均摊、每跳 +7）并全员退条 -12。',
   h12A: '前排工事重装（纯化阻挡地形墙与 2 拍直线贯杀）：天赋立壁封线打 14 伤并在目标身后空位筑起持续 12 拍的阻挡地形墙（敌我不分阻挡走位与位移，撞墙触发壁咚）；L2 固壁御阵仅在场上存在己方阻挡地形时为自身与最危队友挂「坚壁」（非反伤直伤 -25%）并拉条 +15、回能 +1；L3 压壁重撞击退 2 格将敌人推撞石墙触发重壁咚 +16 与 4 拍眩晕；L4 断壁贯杀仅在有墙且自身带坚壁时公开吟唱 2 拍沿 7 格同轴直线穿墙贯通 98 伤（眩晕 +14）并群体击退壁咚。',
+  h12B: '前排磁塔图腾控场链（启用备选区 T3-03 第 6 类格域「磁塔图腾」）：天赋架设磁塔在目标身旁空位落塔（阻挡通行与位移、撞塔壁咚，每 4 拍将 2 格内敌人拉近 1 格并造成 12 点脉冲持续伤）；L2 磁极偏折击退 1 格壁咚晕 3 拍并自套 24 盾拉条 +12；L3 电磁过载给自身挂 8 拍稀缺「导雷」并缴械目标 4 拍；L4 磁暴坍缩公开吟唱 1 拍环爆拉拢眩晕 3 拍并退条 -15。',
   h06A: '前排 2 格律令禁制仲裁官（领养违约罚单）：天赋禁法通告挂 8 拍违约罚单（敌方施放技能或天赋即受 20 点无视护盾反噬并退条 -15）并自回能 +1；L2 缴械令状封锁敌方普攻 6 拍并退条 -12；L3 禁声法槌对带罚单/缴械或蓄力目标施加 6 拍沉默并抽能 -2；L4 终审裁决公开吟唱 2 拍轰出 46 点无视护盾重击（带罚单再 +14）并眩晕 4 拍。',
   h06B: '后排 3 格反续航查封法官（启用备选区 §八 #3 与 on_sustain 自治状态「查封令」）：天赋签发查封令挂 10 拍查封令（每次获有效治疗或护盾受 18 点无视护盾反噬并能量 -1，每拍限 1 次）并自回能 +1；L2 冻结资产挂 8 拍重伤并退条 -14；L3 强拆清算剥离至多 2 项护盾或增益（查封 +10，每拆 +10）并抽能 -1；L4 全额罚没公开吟唱 1 拍环爆 84 均摊穿盾伤（查封 +14）、续挂查封令并重伤。',
   h19A: '后排长手催眠控场（观众席心理操控归位）：天赋心理催眠隔空零伤害将最远敌人判入 8 拍沉睡（打断吟唱，受直伤立刻惊醒并追加 +12 伤）并回能 +1；L2 潜意识织网仅在敌方有沉睡单位时为自身挂强击（+25%）、回能 +2 并缩短其余技能冷却 2 拍；L3 失声暗示在前排未眠未默时打 24 伤挂 6 拍沉默并抽能 -2；L4 梦魇惊醒仅在目标处于沉睡或沉默时无视射程越过前排轰出 32 穿盾重击（对沉睡再 +12）并眩晕 4 拍。',
@@ -249,9 +250,12 @@ function createBuilderHelpers(src) {
       case 'mount_status':
         return { text: `附加「${labels.statusName(effect.statusId)}」${scopeNote}`, step: labels.statusName(effect.statusId) };
       case 'hex_zone': {
-        const zName = effect.zoneKind === 'beacon' ? '日耀格域' : effect.zoneKind === 'hazard' ? '灼蚀格域' : effect.zoneKind === 'sanctuary' ? '庇护格域' : effect.zoneKind === 'wall' ? '阻挡地形' : '猎场格域';
+        const zName = effect.zoneKind === 'beacon' ? '日耀格域' : effect.zoneKind === 'hazard' ? '灼蚀格域' : effect.zoneKind === 'sanctuary' ? '庇护格域' : effect.zoneKind === 'wall' ? '阻挡地形' : effect.zoneKind === 'totem' ? '磁塔图腾' : '猎场格域';
         if (effect.placement === 'behind_target') {
           return { text: `在目标身后空位筑起持续 ${effect.ticks ?? 1} 拍的${zName}（阻挡移动与位移，撞墙触发壁咚）`, step: `筑${zName} ${effect.ticks ?? 1}拍` };
+        }
+        if (effect.placement === 'near_target' || effect.zoneKind === 'totem') {
+          return { text: `在目标身旁空位架设持续 ${effect.ticks ?? 1} 拍的${zName}（阻挡通行，每 ${effect.interval ?? 4} 拍拉拽并造成 ${effect.tickDmg ?? 0} 点持续伤害）`, step: `架${zName} ${effect.ticks ?? 1}拍` };
         }
         return { text: `写入持续 ${effect.ticks ?? 1} 拍的${zName}${scopeNote}`, step: `${zName} ${effect.ticks ?? 1}拍` };
       }
@@ -658,9 +662,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 152, `skills=${payload.skills.length} (expected 152)`);
-  assert(payload.meta.shopSkillCount === 121 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 121 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 31, 'mvpHeroes must be 31');
+  assert(payload.skills.length === 155, `skills=${payload.skills.length} (expected 155)`);
+  assert(payload.meta.shopSkillCount === 124 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 124 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 32, 'mvpHeroes must be 32');
   assert(payload.enemies.length === 31, `enemies=${payload.enemies.length} (expected 31)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -674,8 +678,8 @@ function runSelfChecks(payload, content) {
   assert(payload.statuses.length === 12, 'statuses must be 12 active autonomous StatusDefs');
   assert(payload.statuses.filter((s) => s.mvpImplemented).length === 12, '12 active MVP statuses expected');
   assert(payload.ruleStatuses.length === 30, `ruleStatuses=${payload.ruleStatuses.length} (expected 30)`);
-  assert(payload.zones.length === 5, `zones=${payload.zones.length} (expected 5)`);
-  assert(payload.zones.filter((z) => z.implemented).length === 5, '5 implemented zones expected');
+  assert(payload.zones.length === 6, `zones=${payload.zones.length} (expected 6)`);
+  assert(payload.zones.filter((z) => z.implemented).length === 6, '6 implemented zones expected');
   for (const rs of payload.ruleStatuses) {
     assert(rs.name && rs.summary && rs.detail && rs.groupLabel, `invalid ruleStatus ${rs.id}`);
     for (const bad of FORBIDDEN_TERMS) {
@@ -839,6 +843,12 @@ function runSelfChecks(payload, content) {
   assert(h16aL2 && h16aL2.inShop && h16aL2.price === 3 && h16aL2.chainLevel === 'L2' && h16aL2.playerDesc.includes('导雷') && h16aL2.playerDesc.includes('冷却 -3'), 'sk_l2_16A conduit + cd reduction in shop at 3 expected');
   assert(h16aL3 && h16aL3.inShop && h16aL3.price === 5 && h16aL3.chainLevel === 'L3' && h16aL3.playerDesc.includes('链式弹射') && h16aL3.playerDesc.includes('碎甲'), 'sk_l3_16A chain brittle in shop at 5 expected');
   assert(h16aL4 && h16aL4.inShop && h16aL4.price === 8 && h16aL4.chainLevel === 'L4' && h16aL4.playerDesc.includes('链式弹射') && h16aL4.playerDesc.includes('每多弹跳 1 次再 +7') && h16aL4.playerDesc.includes('吟唱 2 拍'), 'sk_l4_16A escalating chain castTime 2 in shop at 8 expected');
+  const h12bL2 = skillById.get('sk_l2_12B');
+  const h12bL3 = skillById.get('sk_l3_12B');
+  const h12bL4 = skillById.get('sk_l4_12B');
+  assert(h12bL2 && h12bL2.inShop && h12bL2.price === 3 && h12bL2.chainLevel === 'L2' && h12bL2.playerDesc.includes('击退 1 格') && h12bL2.playerDesc.includes('壁咚') && h12bL2.playerDesc.includes('护盾'), 'sk_l2_12B push wallSlam + shield in shop at 3 expected');
+  assert(h12bL3 && h12bL3.inShop && h12bL3.price === 5 && h12bL3.chainLevel === 'L3' && h12bL3.playerDesc.includes('导雷') && h12bL3.playerDesc.includes('缴械'), 'sk_l3_12B conduit + disarm in shop at 5 expected');
+  assert(h12bL4 && h12bL4.inShop && h12bL4.price === 8 && h12bL4.chainLevel === 'L4' && h12bL4.playerDesc.includes('拉拽') && h12bL4.playerDesc.includes('眩晕') && h12bL4.playerDesc.includes('吟唱 1 拍'), 'sk_l4_12B castTime 1 ring pull + stun in shop at 8 expected');
   const h12aL2 = skillById.get('sk_l2_12A');
   const h12aL3 = skillById.get('sk_l3_12A');
   const h12aL4 = skillById.get('sk_l4_12A');

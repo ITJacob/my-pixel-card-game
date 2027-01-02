@@ -354,7 +354,7 @@ export function predicateSummary(when: SkillDef['when']): string {
       if (when.condition?.type === 'has_zone') {
         const inner = when.condition;
         const sideText = inner.zoneSide === 'enemy' ? '敌方' : inner.zoneSide === 'any' ? '' : '己方';
-        const kindText = inner.zoneKind === 'beacon' ? '日耀格域' : inner.zoneKind === 'hazard' ? '灼蚀格域' : inner.zoneKind === 'sanctuary' ? '庇护格域' : inner.zoneKind === 'wall' ? '阻挡地形' : inner.zoneKind === 'hunt' ? '猎场格域' : '格域';
+        const kindText = inner.zoneKind === 'beacon' ? '日耀格域' : inner.zoneKind === 'hazard' ? '灼蚀格域' : inner.zoneKind === 'sanctuary' ? '庇护格域' : inner.zoneKind === 'wall' ? '阻挡地形' : inner.zoneKind === 'totem' ? '磁塔图腾' : inner.zoneKind === 'hunt' ? '猎场格域' : '格域';
         return inner.nearTarget ? `目标周围 1 格内没有${sideText}${kindText}` : `场上不存在${sideText}${kindText}`;
       }
       if (when.condition?.type === 'enemy_has_category') {
@@ -364,7 +364,7 @@ export function predicateSummary(when: SkillDef['when']): string {
     }
     case 'has_zone': {
       const sideText = when.zoneSide === 'enemy' ? '敌方' : when.zoneSide === 'any' ? '' : '己方';
-      const kindText = when.zoneKind === 'beacon' ? '日耀格域' : when.zoneKind === 'hazard' ? '灼蚀格域' : when.zoneKind === 'sanctuary' ? '庇护格域' : when.zoneKind === 'wall' ? '阻挡地形' : when.zoneKind === 'hunt' ? '猎场格域' : '格域';
+      const kindText = when.zoneKind === 'beacon' ? '日耀格域' : when.zoneKind === 'hazard' ? '灼蚀格域' : when.zoneKind === 'sanctuary' ? '庇护格域' : when.zoneKind === 'wall' ? '阻挡地形' : when.zoneKind === 'totem' ? '磁塔图腾' : when.zoneKind === 'hunt' ? '猎场格域' : '格域';
       return when.nearTarget ? `目标周围 1 格内存在${sideText}${kindText}` : `场上存在${sideText}${kindText}`;
     }
     case 'enemy_has_category': return `敌方场上有单位带有「${categoryLabel(when.category)}」`;
@@ -519,9 +519,11 @@ export function skillEffectSummary(effect: Effect, skill?: SkillDef | null): str
       break;
     }
     case 'hex_zone': {
-      const zName = effect.zoneKind === 'beacon' ? '日耀格域' : effect.zoneKind === 'hazard' ? '灼蚀格域' : effect.zoneKind === 'sanctuary' ? '庇护格域' : effect.zoneKind === 'wall' ? '阻挡地形' : '猎场格域';
+      const zName = effect.zoneKind === 'beacon' ? '日耀格域' : effect.zoneKind === 'hazard' ? '灼蚀格域' : effect.zoneKind === 'sanctuary' ? '庇护格域' : effect.zoneKind === 'wall' ? '阻挡地形' : effect.zoneKind === 'totem' ? '磁塔图腾' : '猎场格域';
       if (effect.placement === 'behind_target') {
         text = `在目标身后空位筑起${zName}（持续 ${effect.ticks ?? 1} 拍，阻挡移动与位移）`;
+      } else if (effect.placement === 'near_target') {
+        text = `在目标身旁空位架设${zName}（持续 ${effect.ticks ?? 1} 拍，阻挡移动并每 ${effect.interval ?? 4} 拍拉拽脉冲）`;
       } else {
         text = `在${(effect.radius ?? 0) >= 1 ? '目标周围 1 环' : '目标格'}铺出${zName}（持续 ${effect.ticks ?? 1} 拍）`;
       }

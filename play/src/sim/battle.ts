@@ -313,6 +313,7 @@ function advanceUnits(battle: Battle, order: Unit[]): void {
 function processStatusBoundary(battle: Battle, order: Unit[]): void {
   const dueSanctuaries: Battle['zones'] = [];
   const dueHazards: Battle['zones'] = [];
+  const dueTotems: Battle['zones'] = [];
   for (const zone of battle.zones) {
     zone.remain--;
     zone.age = (zone.age ?? 0) + 1;
@@ -320,6 +321,7 @@ function processStatusBoundary(battle: Battle, order: Unit[]): void {
     if (interval > 0 && zone.age % interval === 0) {
       if (zone.kind === 'sanctuary' && (zone.tickHeal ?? 0) > 0) dueSanctuaries.push(zone);
       else if (zone.kind === 'hazard' && (zone.tickDmg ?? 0) > 0) dueHazards.push(zone);
+      else if (zone.kind === 'totem') dueTotems.push(zone);
     }
   }
   // Pass A: all due sanctuary zones heal alive allies inside
@@ -354,6 +356,85 @@ function processStatusBoundary(battle: Battle, order: Unit[]): void {
       if (unit.team === zone.team || !zone.cells.has(cellKey(unit.col, unit.row))) continue;
       zone.used = true;
       dealDamage(battle, source, unit, rawDmg, false, true);
+    }
+  }
+  // Pass C: due totem zones pull enemies 1 hex closer then pulse DoT damage
+  if (dueTotems.length > 0) {
+    const wallKeys = activeWallKeys(battle);
+    const pulledByZone = new Map<typeof battle.zones[number], number>();
+    for (const zone of dueTotems) {
+      const firstKey = [...zone.cells][0];
+      if (firstKey === undefined) continue;
+      const totemCell = { col: firstKey % COLS, row: Math.floor(firstKey / COLS) };
+      const pulseRadius = zone.pulseRadius ?? 2;
+      let pulled = 0;
+      const candidates = order.filter((u) => (
+        u.alive && u.hp > 0 && !isPendingDeath(battle, u.id)
+        && u.team !== zone.team
+        && !u.statuses.some((st) => st.remain > 0 && st.category === 'exile')
+        && hexDist(u, totemCell) <= pulseRadius
+        && hexDist(u, totemCell) > 1
+      ));
+      const planned: Array<{ unit: Unit; dest: Cell }> = [];
+      for (const unit of candidates) {
+        const currentDist = hexDist(unit, totemCell);
+        const dest = neighbors(unit.col, unit.row)
+          .filter((cell) => {
+            const k = cellKey(cell.col, cell.row);
+            return hexDist(cell, totemCell) < currentDist
+              && !battle.occ.has(k) && !wallKeys.has(k)
+              && !(unit.line === 1 && !ownHalf(unit.team, cell.row));
+          })
+          .sort((a, b) => hexDist(a, totemCell) - hexDist(b, totemCell)
+            || lrow(zone.team, a.row) - lrow(zone.team, b.row)
+            || lcol(zone.team, a.col) - lcol(zone.team, b.col))[0];
+        if (dest) planned.push({ unit, dest });
+      }
+      for (const { unit, dest } of planned) {
+        const k = cellKey(dest.col, dest.row);
+        if (battle.occ.has(k) || wallKeys.has(k)) continue;
+        const from = { col: unit.col, row: unit.row };
+        battle.occ.delete(cellKey(from.col, from.row));
+        unit.col = dest.col;
+        unit.row = dest.row;
+        battle.occ.add(k);
+        unit.displacedTick = battle.tick;
+        battle.metrics[zone.team].pull++;
+        zone.used = true;
+        pulled++;
+        emit(battle, {
+          type: 'UnitDisplaced', unitId: zone.sourceId ?? unit.id, targetId: unit.id,
+          team: zone.team, from, to: dest, data: { dir: 'pull', steps: 1, totem: true },
+        });
+      }
+      pulledByZone.set(zone, pulled);
+    }
+    for (const zone of dueTotems) {
+      const firstKey = [...zone.cells][0];
+      if (firstKey === undefined) continue;
+      const totemCell = { col: firstKey % COLS, row: Math.floor(firstKey / COLS) };
+      const pulseRadius = zone.pulseRadius ?? 2;
+      const rawDmg = zone.tickDmg ?? 0;
+      const source = (zone.sourceId ? unitById(battle, zone.sourceId) : null)
+        ?? battle.units.find((u) => u.team === zone.team)
+        ?? null;
+      let hit = 0;
+      if (source && rawDmg > 0) {
+        for (const unit of order) {
+          if (!unit.alive || unit.hp <= 0 || isPendingDeath(battle, unit.id)) continue;
+          if (unit.team === zone.team) continue;
+          if (unit.statuses.some((st) => st.remain > 0 && st.category === 'exile')) continue;
+          if (hexDist(unit, totemCell) > pulseRadius) continue;
+          zone.used = true;
+          hit++;
+          dealDamage(battle, source, unit, rawDmg, false, true);
+        }
+      }
+      emit(battle, {
+        type: 'TotemPulse', unitId: zone.sourceId ?? undefined, team: zone.team,
+        from: totemCell, value: rawDmg,
+        data: { radius: pulseRadius, pulled: pulledByZone.get(zone) ?? 0, hit },
+      });
     }
   }
   for (const zone of battle.zones) {

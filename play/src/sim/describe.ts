@@ -29,6 +29,7 @@ export const ZONE_KIND_NAMES: Record<string, string> = {
   hazard: '灼蚀格域',
   sanctuary: '庇护格域',
   wall: '阻挡地形',
+  totem: '磁塔图腾',
 };
 
 const STATUS_NAMES: Record<string, string> = {
@@ -893,6 +894,9 @@ export function effectNumberText(effect: Effect, skill: SkillDef, batch = resolv
       const zName = ZONE_KIND_NAMES[zKind] ?? '猎场格域';
       if (effect.placement === 'behind_target') {
         return `在目标身后空位筑起持续 ${effect.ticks ?? 1} 拍的${zName}（阻挡移动与位移，撞墙可触发壁咚）`;
+      }
+      if (effect.placement === 'near_target' || zKind === 'totem') {
+        return `在目标身旁空位架设持续 ${effect.ticks ?? 1} 拍的${zName}（阻挡移动与位移，每 ${effect.interval ?? 4} 拍将周围 ${effect.pulseRadius ?? 2} 格内敌人拉近 1 格并造成 ${effect.tickDmg ?? 0} 点持续伤害）`;
       }
       if (zKind === 'hazard' && effect.tickDmg) {
         return join(`铺出周围 ${effect.radius ?? 1} 格、持续 ${effect.ticks ?? 1} 拍的${zName}（每 ${effect.interval ?? 4} 拍对圈内敌人造成 ${effect.tickDmg} 点持续伤害，不反伤、不惊醒沉睡）`);

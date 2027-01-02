@@ -167,6 +167,12 @@ function prismPoints(): number[] {
   ];
 }
 
+function coilPoints(): number[] {
+  return [
+    -6, -22, 6, -22, 16, -12, 10, -4, 18, 4, 12, 12, 18, 20, -18, 20, -12, 12, -18, 4, -10, -4, -16, -12,
+  ];
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -262,6 +268,7 @@ export class UnitView {
       else if (shape === 'vial') this.body.poly(vialPoints()).fill(color);
       else if (shape === 'link') this.body.poly(linkPoints()).fill(color);
       else if (shape === 'prism') this.body.poly(prismPoints()).fill(color);
+      else if (shape === 'coil') this.body.poly(coilPoints()).fill(color);
       else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
       this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
       this.body.scale.set(this.unit.isSummon ? 0.78 : 1);
@@ -309,6 +316,7 @@ export class UnitView {
     if (shape === 'vial') return vialPoints();
     if (shape === 'link') return linkPoints();
     if (shape === 'prism') return prismPoints();
+    if (shape === 'coil') return coilPoints();
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 

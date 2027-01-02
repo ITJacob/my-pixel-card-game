@@ -10,6 +10,7 @@ export const PALETTE = {
   night: 0x4e5278,
   white: 0xfffaf0,
   wall: 0x5c5850,
+  totem: 0x3f7b94,
   hazard: 0xc85a2b,
   sanctuary: 0x3c9168,
 };
@@ -40,6 +41,7 @@ export const HERO_COLORS: Record<string, number> = {
   h10A: 0x4d6b7a,
   h16A: 0x7d6b4e,
   h12A: 0x5c6e78,
+  h12B: 0x48768c,
   h06A: 0x5a638c,
   h06B: 0x3b4d78,
   h19A: 0xb85d3b,

@@ -2,7 +2,7 @@ export type Team = 0 | 1;
 export type Winner = Team | 2;
 export type Line = 0 | 1;
 export type Shape = 'single' | 'ring' | 'line' | 'cone' | 'chain';
-export type ZoneKind = 'hunt' | 'beacon' | 'hazard' | 'sanctuary' | 'wall';
+export type ZoneKind = 'hunt' | 'beacon' | 'hazard' | 'sanctuary' | 'wall' | 'totem';
 export type CubeAxis = 'q' | 'r' | 's';
 export type TargetSide = 'enemy' | 'ally' | 'self';
 export type TargetPick = 'stable' | 'nearest' | 'farthest' | 'lowest_hp_percent' | 'highest_hp_percent' | 'debuffed_first';
@@ -109,8 +109,9 @@ export interface Effect {
   shieldTicks?: number;
   perHopBonus?: number;
   zoneKind?: ZoneKind;
-  placement?: 'ring' | 'behind_target';
+  placement?: 'ring' | 'behind_target' | 'near_target';
   interval?: number;
+  pulseRadius?: number;
   tickDmg?: number;
   tickHeal?: number;
   skipSelfSlot?: boolean;
@@ -301,6 +302,7 @@ export interface ZoneInstance {
   sourceId?: string;
   age?: number;
   interval?: number;
+  pulseRadius?: number;
   tickDmg?: number;
   tickHeal?: number;
 }

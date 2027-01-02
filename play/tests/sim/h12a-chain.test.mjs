@@ -72,11 +72,11 @@ test('h12A full chain literals, describe text, guard/wall badges, visual profile
 
   assert.deepEqual(unitVisualProfile('h12A', 0, 0), { color: 0x5c6e78, shape: 'bastion' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 31);
-  assert.equal(CODEX_CATALOG.length, 152);
-  assert.equal(PLAYABLE_CATALOG.length, 121);
+  assert.equal(Object.keys(MVP_HEROES).length, 32);
+  assert.equal(CODEX_CATALOG.length, 155);
+  assert.equal(PLAYABLE_CATALOG.length, 124);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 93);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 96);
   assert.equal(STATUS_LIST.length, 12);
 
   const run = createRun(1212);
