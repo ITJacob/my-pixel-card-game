@@ -362,7 +362,7 @@ test('same seed and automatic decisions replay the entire run bit for bit', () =
 test('rolled hero offers allow buying all remaining heroes at 18/32/48/60 and allHeroesRound reachable', () => {
   let state = preparation(1234);
   state.gold = 5000;
-  assert.equal(state.heroShop.length, 21);
+  assert.equal(state.heroShop.length, 22);
   const prices = [];
   let guard = 0;
   while (state.heroShop.length && guard++ < 200) {
@@ -378,8 +378,8 @@ test('rolled hero offers allow buying all remaining heroes at 18/32/48/60 and al
     assert.equal(result.state.team.includes(heroOffer.heroId), false, 'hero offer purchase does not auto-field');
     state = result.state;
   }
-  assert.deepEqual(prices, [18, 32, 48, ...Array(18).fill(60)]);
-  assert.equal(Object.keys(state.roster).length, 22);
+  assert.deepEqual(prices, [18, 32, 48, ...Array(19).fill(60)]);
+  assert.equal(Object.keys(state.roster).length, 23);
   assert.equal(state.heroShop.length, 0);
   assert.equal(state.stats.allHeroesRound, state.round);
   for (let i = 0; i < 20; i++) {
@@ -393,7 +393,7 @@ test('rolled hero offers allow buying all remaining heroes at 18/32/48/60 and al
     auto = rollShop({ ...auto, shopRefresh: auto.shopRefresh + 1 }, undefined, false);
     auto = autoPrepare(auto);
   }
-  assert.equal(Object.keys(auto.roster).length, 22);
+  assert.equal(Object.keys(auto.roster).length, 23);
   assert.notEqual(auto.stats.allHeroesRound, null);
 });
 
@@ -402,8 +402,8 @@ test('PLAYABLE_CATALOG isolates unreachable t1..t4 chains and legacy-excluded ca
     'sk_l2_t1_vanguard', 'sk_l2_t1_breaker', 'sk_l2_t2_bolt',
     'sk_l2_t3_arc', 'sk_l2_t4_ward', 'sk_l3_t1_finale',
   ];
-  assert.equal(CODEX_CATALOG.length, 125);
-  assert.equal(PLAYABLE_CATALOG.length, 94);
+  assert.equal(CODEX_CATALOG.length, 128);
+  assert.equal(PLAYABLE_CATALOG.length, 97);
   for (const id of [...unreachable, ...SHOP_EXCLUDED_SKILL_IDS]) {
     assert.equal(PLAYABLE_CATALOG.some((entry) => entry.skill.id === id), false, id);
     assert.equal(CODEX_CATALOG.some((entry) => entry.skill.id === id), true, id);

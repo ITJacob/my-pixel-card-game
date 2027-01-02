@@ -156,6 +156,186 @@ export const MVP_HERO_DATA = {
       }
     ]
   },
+  "h05A": {
+    "id": "h05A",
+    "faction": "派系·贰",
+    "name": "围猎狙手·四响",
+    "line": 1,
+    "hp": 195,
+    "atk": 14,
+    "rate": 16,
+    "range": 4,
+    "talent": {
+      "id": "t05A",
+      "name": "测距校准",
+      "chainLevel": "L0",
+      "prerequisite": null,
+      "band": 1,
+      "cd": 8,
+      "cost": 2,
+      "shape": "single",
+      "target": {
+        "side": "enemy",
+        "pick": "stable",
+        "limit": 1
+      },
+      "when": {
+        "type": "cadence_below",
+        "max": 3
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "dmg": 14
+        },
+        {
+          "type": "mark",
+          "category": "vulnerable",
+          "ticks": 6
+        },
+        {
+          "type": "cadence_shift",
+          "amount": 1,
+          "onSelf": true
+        }
+      ]
+    },
+    "chain": [
+      {
+        "id": "sk_l2_05A",
+        "name": "后撤卡距",
+        "chainLevel": "L2",
+        "prerequisite": "t05A",
+        "band": 2,
+        "cd": 9,
+        "cost": 2,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "nearest",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "distance_band",
+              "min": 1,
+              "max": 2
+            },
+            {
+              "type": "missing_category",
+              "category": "snare"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 18
+          },
+          {
+            "type": "displace",
+            "n": 1,
+            "dir": "push"
+          },
+          {
+            "type": "gauge_shift",
+            "gauge": 18,
+            "energy": 1,
+            "onSelf": true
+          }
+        ]
+      },
+      {
+        "id": "sk_l3_05A",
+        "name": "第四响·穿甲",
+        "chainLevel": "L3",
+        "prerequisite": "sk_l2_05A",
+        "band": 3,
+        "cd": 10,
+        "cost": 3,
+        "resetCadence": true,
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "lowest_hp_percent",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "cadence_at",
+              "min": 3
+            },
+            {
+              "type": "has_category",
+              "category": "snare"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 34,
+            "pierceShield": true,
+            "bonusIfCategory": "vulnerable",
+            "bonusDmg": 12
+          },
+          {
+            "type": "mark",
+            "category": "wound",
+            "ticks": 6
+          }
+        ]
+      },
+      {
+        "id": "sk_l4_05A",
+        "name": "终幕点杀",
+        "chainLevel": "L4",
+        "prerequisite": "sk_l3_05A",
+        "band": 0,
+        "cd": 16,
+        "cost": 4,
+        "castTime": 1,
+        "resetCadence": true,
+        "onKillReset": {
+          "resetCd": true,
+          "refundEnergy": 3,
+          "refundGauge": 35,
+          "setCadence": 2
+        },
+        "shape": "single",
+        "target": {
+          "side": "enemy",
+          "pick": "lowest_hp_percent",
+          "limit": 1
+        },
+        "when": {
+          "type": "any_of",
+          "conditions": [
+            {
+              "type": "hp_percent",
+              "pct": 45
+            },
+            {
+              "type": "cadence_at",
+              "min": 3
+            }
+          ]
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "dmg": 46,
+            "pierceShield": true,
+            "bonusIfIsolated": 12
+          }
+        ]
+      }
+    ]
+  },
   "h05B": {
     "id": "h05B",
     "faction": "派系·贰",

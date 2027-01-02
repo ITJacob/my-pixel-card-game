@@ -113,6 +113,12 @@ function bellPoints(): number[] {
   ];
 }
 
+function arrowPoints(): number[] {
+  return [
+    0, -23, 18, -3, 7, -3, 7, 19, 0, 13, -7, 19, -7, -3, -18, -3,
+  ];
+}
+
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Graphics();
@@ -199,6 +205,7 @@ export class UnitView {
       else if (shape === 'pillar') this.body.poly(pillarPoints()).fill(color);
       else if (shape === 'seal') this.body.poly(sealPoints()).fill(color);
       else if (shape === 'bell') this.body.poly(bellPoints()).fill(color);
+      else if (shape === 'arrow') this.body.poly(arrowPoints()).fill(color);
       else this.body.poly([-17, -18, 17, -18, 19, 2, 0, 20, -19, 2]).fill(color);
       this.body.poly(this.shapeOutline(shape), true).stroke({ color: PALETTE.ink, width: 3 });
       this.body.scale.set(this.unit.isSummon ? 0.78 : 1);
@@ -237,6 +244,7 @@ export class UnitView {
     if (shape === 'pillar') return pillarPoints();
     if (shape === 'seal') return sealPoints();
     if (shape === 'bell') return bellPoints();
+    if (shape === 'arrow') return arrowPoints();
     return [-17, -18, 17, -18, 19, 2, 0, 20, -19, 2];
   }
 

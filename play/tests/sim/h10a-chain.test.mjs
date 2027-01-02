@@ -92,17 +92,17 @@ test('h10A full chain literals, describe text, badges, visual profile, shop prog
 
   assert.deepEqual(unitVisualProfile('h10A', 0, 0), { color: 0x4d6b7a, shape: 'crescent' });
 
-  assert.equal(Object.keys(MVP_HEROES).length, 22);
-  assert.equal(CODEX_CATALOG.length, 125);
-  assert.equal(PLAYABLE_CATALOG.length, 94);
+  assert.equal(Object.keys(MVP_HEROES).length, 23);
+  assert.equal(CODEX_CATALOG.length, 128);
+  assert.equal(PLAYABLE_CATALOG.length, 97);
   assert.equal(CODEX_CATALOG.filter((e) => !e.shopPool).length, 31);
-  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 66);
+  assert.equal(PLAYABLE_CATALOG.filter((e) => e.skill.prerequisite && e.skill.id.startsWith('sk_l')).length, 69);
   assert.equal(STATUS_LIST.length, 11);
 
   const frontline = Object.values(MVP_HEROES).filter((h) => h.line === 0).length;
   const backline = Object.values(MVP_HEROES).filter((h) => h.line === 1).length;
   assert.equal(frontline, 11);
-  assert.equal(backline, 11);
+  assert.equal(backline, 12);
 
   const run = createRun(1010);
   run.roster.h10A = createHeroState('h10A', 1);

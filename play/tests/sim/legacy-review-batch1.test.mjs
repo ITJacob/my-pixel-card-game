@@ -21,8 +21,8 @@ function dummyHero(id = 'legacy_dummy') {
 }
 
 test('L01/L02/L03 + legacy sk_f* cleanup + H02..H09 batches: catalog shopPool split is 36 in shop and 31 outside while codex stays 67', () => {
-  assert.equal(CODEX_CATALOG.length, 125);
-  assert.equal(PLAYABLE_CATALOG.length, 94);
+  assert.equal(CODEX_CATALOG.length, 128);
+  assert.equal(PLAYABLE_CATALOG.length, 97);
   assert.equal(CODEX_CATALOG.filter((entry) => !entry.shopPool).length, 31);
   assert.equal(SHOP_EXCLUDED_SKILL_IDS.size, 25);
   assert.ok(SHOP_EXCLUDED_SKILL_IDS.has('sk_f04_courier') && SHOP_EXCLUDED_SKILL_IDS.has('sk_f09_bank'));

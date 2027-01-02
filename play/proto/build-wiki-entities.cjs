@@ -93,6 +93,7 @@ const POLICY_FAMILY = {
 
 const HERO_SUMMARY = {
   h04A: '前排跃迁刺客链（刺客归位）：天赋影步切入无视射程直跳最远敌人身旁并锁定；L2 匿影脱身进入 6 拍潜行（敌方单体索敌跳过自身并作废锁定自身的吟唱，仍受范围伤害）并自拉条 20；L3 卸刃断势施加 6 拍缴械（禁止普攻）并抽能 -2；L4 孤影绝杀在潜行或目标缴械时破隐背刺（孤立 +16、缴械 +10）并解除自身潜行。',
+  h05A: '后排四响穿盾狙击链（启用备选区 §八 #9 节拍收割）：射程 4，天赋测距校准挂 6 拍易伤并额外推进节拍 +1；L2 后撤卡距击退近敌 1 格并自拉条 +18、回能 +1；L3 第四响·穿甲在满 3 层节拍或目标被围困时打出 34 点无视护盾伤害（易伤 +12）并挂 6 拍重伤；L4 终幕点杀公开吟唱 1 拍轰出 46 点无视护盾伤害（孤立 +12），若击杀敌人立即重置本技能冷却、返还 3 点能量、自拉条 +35 并回填节拍至 2 层。',
   h05B: '中距猎场围困链（4 独立档位，去除易伤）：天赋圈定猎场 2 费铺格域；L2 合围绞索 2 费拉拽 1 格并围困定身；L3 猎场贯刺在目标被围困或共轴时 7 格直线均摊 72 伤并退条 -12；L4 终幕围杀（b:0，吟唱 2 拍）在围困或射程内 ≥2 敌时环爆 84（围困 +24）、群体围困并回能 +1。',
   h14A: '远程养命单链（昼夜双形态）：st_dawn 独立计时不重置救命倒计时；天赋与 L2 降至 2 费适配紧凑能量，L2 护药温汤治疗 18 并套盾 24 护过成熟窗，L3 月华药矢打 28 并挂 6 拍虚弱压制敌方输出、自拉条 10 与回能 +1，L4 满月反哺白天压制反哺最低血队友、黑夜给至多 3 名队友套群盾推条并供能（炼狱环境内仍照常昼夜切换）。',
   h15A: '前排护盾嘲讽与沃土庇护坦（正式接收「庇护格域」，补齐派系·柒友方滋养）：天赋 2 费扎根套 18 盾；L2 根墙引火 2 费震伤 2 格至多 3 敌、嘲讽 8 拍并套 22 盾；L3 沃土生根在场上无己方庇护格域时震伤周围 1 格（39 均摊，嘲讽 +10）并在自身脚下铺设持续 12 拍的庇护格域（每 4 拍回血 10，重伤减半）；L4 磐石盾撞在护盾至少 20 点时轰出 20 + 护盾 100% 重击并眩晕 4 拍。',
@@ -641,9 +642,9 @@ function buildEntitiesPayload() {
 
 function runSelfChecks(payload, content) {
   const assert = (cond, msg) => { if (!cond) throw new Error(`WIKI ENTITIES SELF-CHECK FAIL: ${msg}`); };
-  assert(payload.skills.length === 125, `skills=${payload.skills.length} (expected 125)`);
-  assert(payload.meta.shopSkillCount === 94 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 94 in shop + 31 outside shop');
-  assert(payload.mvpHeroes.length === 22, 'mvpHeroes must be 22');
+  assert(payload.skills.length === 128, `skills=${payload.skills.length} (expected 128)`);
+  assert(payload.meta.shopSkillCount === 97 && payload.meta.isolatedSkillCount === 31, 'shop pool must be 97 in shop + 31 outside shop');
+  assert(payload.mvpHeroes.length === 23, 'mvpHeroes must be 23');
   assert(payload.enemies.length === 31, `enemies=${payload.enemies.length} (expected 31)`);
   for (const enemy of payload.enemies) {
     assert(enemy.name && enemy.summary && enemy.skills.length >= 1, `invalid enemy ${enemy.id}`);
@@ -718,6 +719,12 @@ function runSelfChecks(payload, content) {
   }
   const pawn = skillById.get('sk_f04_pawn');
   assert(pawn && !pawn.playerDesc.includes('到期') && pawn.playerDesc.includes('量表 -6'), 'sk_f04_pawn timing/gauge mismatch');
+  const h05aL2 = skillById.get('sk_l2_05A');
+  const h05aL3 = skillById.get('sk_l3_05A');
+  const h05aL4 = skillById.get('sk_l4_05A');
+  assert(h05aL2 && h05aL2.inShop && h05aL2.price === 3 && h05aL2.chainLevel === 'L2' && h05aL2.playerDesc.includes('击退 1 格') && h05aL2.playerDesc.includes('量表 +18'), 'sk_l2_05A push + gauge +18 in shop at 3 expected');
+  assert(h05aL3 && h05aL3.inShop && h05aL3.price === 5 && h05aL3.chainLevel === 'L3' && h05aL3.playerDesc.includes('无视护盾') && h05aL3.playerDesc.includes('重伤') && h05aL3.playerDesc.includes('清空节拍'), 'sk_l3_05A pierceShield + wound + resetCadence in shop at 5 expected');
+  assert(h05aL4 && h05aL4.inShop && h05aL4.price === 8 && h05aL4.chainLevel === 'L4' && h05aL4.playerDesc.includes('吟唱 1 拍') && h05aL4.playerDesc.includes('无视护盾') && h05aL4.playerDesc.includes('重置本技能冷却'), 'sk_l4_05A castTime 1 + onKillReset in shop at 8 expected');
   const h05bL2 = skillById.get('sk_l2_05B');
   const h05bL3 = skillById.get('sk_l3_05B');
   const h05bL4 = skillById.get('sk_l4_05B');
